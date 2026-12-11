@@ -1,6 +1,6 @@
 # Porch build, test and lint entry points. Run `make help` for the list.
 
-GO_PKGS := ./cmd/... ./internal/...
+GO_PKGS := ./cmd/... ./internal/... ./tools/...
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION)
 
@@ -23,8 +23,12 @@ build: client ## Build bin/porch with the client embedded
 	go build -trimpath -ldflags "$(LDFLAGS)" -o bin/porch ./cmd/porch
 
 .PHONY: dev
-dev: client ## Build the client and run the server on :8080
-	go run -ldflags "$(LDFLAGS)" ./cmd/porch
+dev: client ## Run the app with examples/porch.yaml behind the forward-auth stand-in: open http://localhost:8000
+	@echo "app: http://localhost:8000 (as admin)   login/logout: http://localhost:8001/login, /logout"
+	@trap 'kill 0' EXIT INT TERM; \
+	go run -ldflags "$(LDFLAGS)" ./cmd/porch -listen 127.0.0.1:8080 -config examples/porch.yaml & \
+	go run ./tools/authproxy & \
+	wait
 
 .PHONY: generate
 generate: ## Regenerate TypeScript types (internal/api) and the config schema
@@ -42,14 +46,14 @@ test: web/node_modules ## Run Go and client tests
 
 .PHONY: lint
 lint: web/node_modules ## Run Go and client linters and the type check
-	@out=$$(gofmt -l cmd internal); if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
+	@out=$$(gofmt -l cmd internal tools); if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
 	go vet $(GO_PKGS)
 	go tool staticcheck $(GO_PKGS)
 	cd web && npm run lint && npm run typecheck
 
 .PHONY: fmt
 fmt: web/node_modules ## Format Go and client code
-	gofmt -w cmd internal
+	gofmt -w cmd internal tools
 	cd web && npm run format
 
 .PHONY: image

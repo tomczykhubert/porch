@@ -10,11 +10,25 @@ proxy or none.
 Requirements: Go 1.27+, Node.js 26 (`.node-version`), make.
 
 ```sh
-make dev     # build the client, run the server on :8080
+make dev     # the app with examples/porch.yaml behind a forward-auth stand-in: http://localhost:8000
 make test    # Go and client tests
 make lint    # gofmt, go vet, staticcheck, Biome, TypeScript type check
 make build   # bin/porch with the client embedded
 make help    # all targets
+```
+
+`make dev` runs the app on `127.0.0.1:8080` and [`tools/authproxy`](tools/authproxy/main.go) in front of
+it on `localhost:8000`, which behaves like a forward-auth proxy: every request waits 200 ms (the
+cost of a real auth check), then is forwarded with `Remote-User` / `Remote-Groups`, or, when logged
+out, redirected to a login page on another origin (`localhost:8001`). You start logged in as
+`admin`; `http://localhost:8001/logout` logs out and the login page lets you pick `admin` or
+`family`. Tests drive it through its control API:
+
+```sh
+curl -s localhost:8001/_control/state                                    # current state
+curl -s -d '{"logged_in": false, "denial": "401"}' localhost:8001/_control/state
+curl -s -d '{"user": "family", "groups": ["family"]}' localhost:8001/_control/state
+curl -s localhost:8001/_control/requests                                  # request log
 ```
 
 Layout:
@@ -26,6 +40,9 @@ Layout:
 | `internal/api` | data shapes sent to the client; TypeScript types are generated from them (`make generate`) |
 | `internal/assets` | embeds the client build output (`dist/`, not committed) |
 | `web/` | the client: TypeScript + Preact, bundled with esbuild |
+| `tools/authproxy` | forward-auth stand-in for development and tests (not shipped) |
+| `examples/` | sample configuration |
+| `schema/` | JSON Schema of the config file, generated (`make generate`) |
 
 Contributing rules are in [`AGENTS.md`](AGENTS.md).
 
