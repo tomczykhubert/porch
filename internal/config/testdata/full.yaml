@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=../../../schema/porch.schema.json
+version: 1
+
+locale: en
+theme: system
+
+auth:
+  mode: forward
+  preset: authentik
+  trusted_proxies: [172.18.0.0/16, 10.0.0.5]
+
+audiences:
+  admin:
+    groups: [admins]
+
+search:
+  engine: google
+
+weather:
+  latitude: 50.06
+  longitude: 19.94
+  units: metric
+
+header:
+  links:
+    - name: Source code
+      url: https://git.example.com/me/infra
+      icon: git.svg
+      audiences: [admin]
+
+tabs:
+  - name: Home
+    groups:
+      - name: Media
+        tiles:
+          - name: Photos
+            description: Family photo library
+            url: https://photos.example.com
+            icon: immich.svg
+            color: "#4250af"
+            monitor:
+              url: http://immich:2283/api/server/ping
+            widget:
+              type: immich
+              url: http://immich:2283
+              api_key: { env: IMMICH_API_KEY }
+          - name: Films
+            url: https://films.example.com
+            icon: jellyfin.svg
+            monitor: false
+
+  - name: Server
+    audiences: [admin]
+    groups:
+      - name: Infrastructure
+        tiles:
+          - name: Proxmox
+            url: https://pve.example.com:8006
+            icon: proxmox.svg
+            widget:
+              type: proxmox
+              url: https://pve.example.com:8006
+              token_id: { env: PROXMOX_TOKEN_ID }
+              token_secret: { file: /run/secrets/proxmox_token }
+        links:
+          - name: Backblaze
+            url: https://secure.backblaze.com
+            icon: backblaze.svg
+
+sites:
+  - name: Marketplace
+    url: https://shop.example.com
+    description: shop marketplace
+    icon: shop.svg
+  - name: Router
+    url: https://192.168.1.1
+    audiences: [admin]

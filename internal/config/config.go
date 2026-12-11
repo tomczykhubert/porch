@@ -1,0 +1,138 @@
+// Package config reads, validates and describes Porch's YAML configuration.
+//
+// The Go types below are the single source of truth: the decoder, the validation, the
+// defaults and the published JSON Schema (`porch schema`) are all derived from them.
+//
+// Struct tags understood by this package:
+//
+//	yaml:"name"      the key in the file (snake_case)
+//	required:"true"  the key must be present (and, for strings and lists, not empty)
+//	default:"value"  used when the key is absent
+//	enum:"a,b,c"     allowed values (an empty value is allowed unless required)
+//	doc:"..."        description, published in the JSON Schema
+package config
+
+// Version is the config format version this build reads.
+const Version = 1
+
+// Everyone is the built-in audience every viewer belongs to.
+const Everyone = "everyone"
+
+// Config is the whole configuration file.
+type Config struct {
+	Version   int                 `yaml:"version" required:"true" enum:"1" doc:"Config format version. Must be 1."`
+	Locale    string              `yaml:"locale" default:"en" enum:"en,pl" doc:"Language of the user interface."`
+	Theme     string              `yaml:"theme" default:"system" enum:"system,dark,light" doc:"Default colour theme. 'system' follows the device; viewers can override it in the UI."`
+	Auth      Auth                `yaml:"auth" doc:"How viewers are identified."`
+	Audiences map[string]Audience `yaml:"audiences" doc:"Named groups of viewers, mapped from the groups the proxy reports. Every viewer is also in the built-in audience 'everyone'."`
+	Search    Search              `yaml:"search" doc:"The web search offered as the last search result."`
+	Weather   *Weather            `yaml:"weather" doc:"Weather in the top bar. Omit to hide it."`
+	Header    Header              `yaml:"header" doc:"The top bar."`
+	Tabs      []Tab               `yaml:"tabs" doc:"Tabs of the page, each with groups of tiles."`
+	Sites     []Site              `yaml:"sites" doc:"Entries never shown on the page, only found by search."`
+}
+
+// Auth configures how the viewer and their groups are read.
+type Auth struct {
+	Mode               string   `yaml:"mode" default:"none" enum:"none,forward" doc:"'forward': read the user and groups from headers set by a forward-auth proxy. 'none': no login; every viewer is anonymous."`
+	Preset             string   `yaml:"preset" enum:"authentik,authelia,oauth2-proxy" doc:"Fills the header names and the groups separator for a known proxy. Explicit 'headers' and 'groups_separator' take precedence."`
+	Headers            Headers  `yaml:"headers" doc:"Names of the headers carrying the user and their groups."`
+	GroupsSeparator    string   `yaml:"groups_separator" doc:"Separator between groups in the groups header. Default: from the preset, else ','."`
+	TrustedProxies     []CIDR   `yaml:"trusted_proxies" doc:"Addresses or CIDRs of the proxy allowed to send the headers. Headers from anywhere else are ignored. Required in 'forward' mode."`
+	AnonymousAudiences []string `yaml:"anonymous_audiences" doc:"Audiences granted to anonymous viewers (mode 'none'), besides 'everyone'."`
+}
+
+// Headers names the forward-auth headers.
+type Headers struct {
+	User   string `yaml:"user" doc:"Header with the user name, e.g. Remote-User."`
+	Groups string `yaml:"groups" doc:"Header with the user's groups, e.g. Remote-Groups."`
+}
+
+// Audience is a named group of viewers.
+type Audience struct {
+	Groups []string `yaml:"groups" required:"true" doc:"Viewers in any of these proxy groups belong to this audience."`
+}
+
+// Search configures the web search engine.
+type Search struct {
+	Engine string `yaml:"engine" default:"duckduckgo" enum:"google,duckduckgo,bing,brave,startpage,kagi,ecosia,searxng,custom" doc:"The web search engine."`
+	URL    string `yaml:"url" doc:"For 'custom': the search URL with {query} where the text goes. For 'searxng': the instance's base URL."`
+	Name   string `yaml:"name" doc:"Label of the search row (custom engines)."`
+	Icon   string `yaml:"icon" doc:"Icon file of the search row (custom engines), from the icons directory."`
+}
+
+// Weather configures the weather in the top bar.
+type Weather struct {
+	Latitude  float64 `yaml:"latitude" required:"true" doc:"Latitude of the place, -90 to 90."`
+	Longitude float64 `yaml:"longitude" required:"true" doc:"Longitude of the place, -180 to 180."`
+	Units     string  `yaml:"units" default:"metric" enum:"metric,imperial" doc:"Units of temperature and wind."`
+}
+
+// Header is the top bar.
+type Header struct {
+	Links []Link `yaml:"links" doc:"Small icon links at the right of the top bar."`
+}
+
+// Tab is a tab of the page.
+type Tab struct {
+	Name      string   `yaml:"name" required:"true" doc:"Name of the tab."`
+	Audiences []string `yaml:"audiences" doc:"Only these audiences see the tab. Default: everyone."`
+	Groups    []Group  `yaml:"groups" doc:"Groups of tiles in the tab."`
+}
+
+// Group is a group of tiles and links within a tab.
+type Group struct {
+	Name      string   `yaml:"name" doc:"Name of the group (optional)."`
+	Audiences []string `yaml:"audiences" doc:"Only these audiences see the group. Default: everyone."`
+	Tiles     []Tile   `yaml:"tiles" doc:"Apps shown as tiles."`
+	Links     []Link   `yaml:"links" doc:"Small shortcuts shown in the group."`
+}
+
+// Tile is an app on the page.
+type Tile struct {
+	Name        string   `yaml:"name" required:"true" doc:"Name of the app."`
+	Description string   `yaml:"description" doc:"Short description, also matched by search."`
+	URL         URL      `yaml:"url" required:"true" doc:"Address the tile opens."`
+	Icon        string   `yaml:"icon" doc:"Icon file name in the icons directory, e.g. immich.svg."`
+	Color       string   `yaml:"color" doc:"Tint of the tile, '#rgb' or '#rrggbb' (quote it: a bare # starts a YAML comment)."`
+	Audiences   []string `yaml:"audiences" doc:"Only these audiences see the tile. Default: everyone."`
+	Monitor     *Monitor `yaml:"monitor" doc:"Status check. Default: probe 'url' (any answer below 500 is up). false turns it off; {url: ...} probes another address."`
+	Widget      *Widget  `yaml:"widget" doc:"Live numbers from the app. 'type' selects the widget; the other keys depend on it."`
+}
+
+// Link is a small shortcut (top bar or group).
+type Link struct {
+	Name      string   `yaml:"name" required:"true" doc:"Name of the link, also matched by search."`
+	URL       URL      `yaml:"url" required:"true" doc:"Address the link opens."`
+	Icon      string   `yaml:"icon" doc:"Icon file name in the icons directory."`
+	Audiences []string `yaml:"audiences" doc:"Only these audiences see the link. Default: everyone."`
+}
+
+// Site is an entry found only by search.
+type Site struct {
+	Name        string   `yaml:"name" required:"true" doc:"Name of the site."`
+	URL         URL      `yaml:"url" required:"true" doc:"Address of the site."`
+	Description string   `yaml:"description" doc:"Words the site is also found by, e.g. 'shop marketplace'."`
+	Icon        string   `yaml:"icon" doc:"Icon file name in the icons directory."`
+	Audiences   []string `yaml:"audiences" doc:"Only these audiences find the site. Default: everyone."`
+}
+
+// Preset holds the header names of a known forward-auth proxy.
+type Preset struct {
+	User, Groups, Separator string
+}
+
+// Presets are the known forward-auth proxies.
+var Presets = map[string]Preset{
+	"authentik":    {User: "X-authentik-username", Groups: "X-authentik-groups", Separator: "|"},
+	"authelia":     {User: "Remote-User", Groups: "Remote-Groups", Separator: ","},
+	"oauth2-proxy": {User: "X-Auth-Request-User", Groups: "X-Auth-Request-Groups", Separator: ","},
+}
+
+// Default returns the configuration used when no file exists: an empty page, no login.
+func Default() *Config {
+	c := &Config{Version: Version}
+	applyDefaults(reflectValue(c))
+	newDecoder().validate(c) // derives values such as the groups separator
+	return c
+}

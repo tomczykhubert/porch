@@ -6,6 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -15,6 +16,7 @@ import (
 	"time"
 
 	"github.com/tomczykhubert/porch/internal/assets"
+	"github.com/tomczykhubert/porch/internal/config"
 	"github.com/tomczykhubert/porch/internal/server"
 )
 
@@ -23,21 +25,37 @@ var version = "dev"
 
 func main() {
 	flag.Usage = func() {
-		fmt.Fprintf(flag.CommandLine.Output(), "Usage: porch [flags] [serve|healthcheck]\n\n"+
+		fmt.Fprintf(flag.CommandLine.Output(), "Usage: porch [flags] [serve|validate|schema|healthcheck]\n\n"+
 			"  serve        run the server (default)\n"+
+			"  validate     check the config file and print every problem found\n"+
+			"  schema       print the JSON Schema of the config file\n"+
 			"  healthcheck  exit 0 if the server on -listen answers /healthz (for container health checks)\n\nFlags:\n")
 		flag.PrintDefaults()
 	}
 	listen := flag.String("listen", envOr("PORCH_LISTEN", ":8080"), "address to listen on (env PORCH_LISTEN)")
+	configPath := flag.String("config", envOr("PORCH_CONFIG", "/config/porch.yaml"), "config file (env PORCH_CONFIG)")
 	flag.Parse()
 
 	switch cmd := flag.Arg(0); cmd {
 	case "", "serve":
 		logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
-		if err := run(*listen, logger); err != nil {
+		cfg, err := loadConfig(*configPath, logger)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		if err := run(*listen, cfg, logger); err != nil {
 			logger.Error("exit", "err", err)
 			os.Exit(1)
 		}
+	case "validate":
+		if _, err := config.Load(*configPath); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		fmt.Printf("%s: OK\n", *configPath)
+	case "schema":
+		_, _ = os.Stdout.Write(config.SchemaJSON())
 	case "healthcheck":
 		if err := healthcheck(*listen); err != nil {
 			fmt.Fprintln(os.Stderr, "unhealthy:", err)
@@ -82,10 +100,21 @@ func healthcheckURL(listen string) (string, error) {
 	return "http://" + net.JoinHostPort(host, port) + "/healthz", nil
 }
 
-func run(listen string, logger *slog.Logger) error {
+// loadConfig reads the config file. A missing file is not an error: Porch starts with an empty
+// page so a first run shows something; an invalid file is, so a typo never goes unnoticed.
+func loadConfig(path string, logger *slog.Logger) (*config.Config, error) {
+	cfg, err := config.Load(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		logger.Warn("no config file, starting with an empty page", "path", path)
+		return config.Default(), nil
+	}
+	return cfg, err
+}
+
+func run(listen string, cfg *config.Config, logger *slog.Logger) error {
 	srv := &http.Server{
 		Addr:              listen,
-		Handler:           server.New(server.Options{Version: version, Assets: assets.FS(), Logger: logger}),
+		Handler:           server.New(server.Options{Version: version, Config: cfg, Assets: assets.FS(), Logger: logger}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 

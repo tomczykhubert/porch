@@ -1,0 +1,421 @@
+{
+  "$id": "https://raw.githubusercontent.com/tomczykhubert/porch/main/schema/porch.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "properties": {
+    "audiences": {
+      "additionalProperties": {
+        "additionalProperties": false,
+        "properties": {
+          "groups": {
+            "description": "Viewers in any of these proxy groups belong to this audience.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "groups"
+        ],
+        "type": "object"
+      },
+      "description": "Named groups of viewers, mapped from the groups the proxy reports. Every viewer is also in the built-in audience 'everyone'.",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_-]*$"
+      },
+      "type": "object"
+    },
+    "auth": {
+      "additionalProperties": false,
+      "description": "How viewers are identified.",
+      "properties": {
+        "anonymous_audiences": {
+          "description": "Audiences granted to anonymous viewers (mode 'none'), besides 'everyone'.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "groups_separator": {
+          "description": "Separator between groups in the groups header. Default: from the preset, else ','.",
+          "type": "string"
+        },
+        "headers": {
+          "additionalProperties": false,
+          "description": "Names of the headers carrying the user and their groups.",
+          "properties": {
+            "groups": {
+              "description": "Header with the user's groups, e.g. Remote-Groups.",
+              "type": "string"
+            },
+            "user": {
+              "description": "Header with the user name, e.g. Remote-User.",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "mode": {
+          "default": "none",
+          "description": "'forward': read the user and groups from headers set by a forward-auth proxy. 'none': no login; every viewer is anonymous.",
+          "enum": [
+            "none",
+            "forward"
+          ],
+          "type": "string"
+        },
+        "preset": {
+          "description": "Fills the header names and the groups separator for a known proxy. Explicit 'headers' and 'groups_separator' take precedence.",
+          "enum": [
+            "authentik",
+            "authelia",
+            "oauth2-proxy"
+          ],
+          "type": "string"
+        },
+        "trusted_proxies": {
+          "description": "Addresses or CIDRs of the proxy allowed to send the headers. Headers from anywhere else are ignored. Required in 'forward' mode.",
+          "items": {
+            "description": "An IP address or CIDR, e.g. 172.18.0.0/16.",
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "header": {
+      "additionalProperties": false,
+      "description": "The top bar.",
+      "properties": {
+        "links": {
+          "description": "Small icon links at the right of the top bar.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "audiences": {
+                "description": "Only these audiences see the link. Default: everyone.",
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "icon": {
+                "description": "Icon file name in the icons directory.",
+                "type": "string"
+              },
+              "name": {
+                "description": "Name of the link, also matched by search.",
+                "type": "string"
+              },
+              "url": {
+                "description": "Address the link opens.",
+                "format": "uri",
+                "pattern": "^https?://[^/]+",
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "url"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "locale": {
+      "default": "en",
+      "description": "Language of the user interface.",
+      "enum": [
+        "en",
+        "pl"
+      ],
+      "type": "string"
+    },
+    "search": {
+      "additionalProperties": false,
+      "description": "The web search offered as the last search result.",
+      "properties": {
+        "engine": {
+          "default": "duckduckgo",
+          "description": "The web search engine.",
+          "enum": [
+            "google",
+            "duckduckgo",
+            "bing",
+            "brave",
+            "startpage",
+            "kagi",
+            "ecosia",
+            "searxng",
+            "custom"
+          ],
+          "type": "string"
+        },
+        "icon": {
+          "description": "Icon file of the search row (custom engines), from the icons directory.",
+          "type": "string"
+        },
+        "name": {
+          "description": "Label of the search row (custom engines).",
+          "type": "string"
+        },
+        "url": {
+          "description": "For 'custom': the search URL with {query} where the text goes. For 'searxng': the instance's base URL.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "sites": {
+      "description": "Entries never shown on the page, only found by search.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "audiences": {
+            "description": "Only these audiences find the site. Default: everyone.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": {
+            "description": "Words the site is also found by, e.g. 'shop marketplace'.",
+            "type": "string"
+          },
+          "icon": {
+            "description": "Icon file name in the icons directory.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Name of the site.",
+            "type": "string"
+          },
+          "url": {
+            "description": "Address of the site.",
+            "format": "uri",
+            "pattern": "^https?://[^/]+",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "url"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "tabs": {
+      "description": "Tabs of the page, each with groups of tiles.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "audiences": {
+            "description": "Only these audiences see the tab. Default: everyone.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "groups": {
+            "description": "Groups of tiles in the tab.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "audiences": {
+                  "description": "Only these audiences see the group. Default: everyone.",
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "links": {
+                  "description": "Small shortcuts shown in the group.",
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "audiences": {
+                        "description": "Only these audiences see the link. Default: everyone.",
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "icon": {
+                        "description": "Icon file name in the icons directory.",
+                        "type": "string"
+                      },
+                      "name": {
+                        "description": "Name of the link, also matched by search.",
+                        "type": "string"
+                      },
+                      "url": {
+                        "description": "Address the link opens.",
+                        "format": "uri",
+                        "pattern": "^https?://[^/]+",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "url"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "name": {
+                  "description": "Name of the group (optional).",
+                  "type": "string"
+                },
+                "tiles": {
+                  "description": "Apps shown as tiles.",
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "audiences": {
+                        "description": "Only these audiences see the tile. Default: everyone.",
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "color": {
+                        "description": "Tint of the tile, '#rgb' or '#rrggbb' (quote it: a bare # starts a YAML comment).",
+                        "type": "string"
+                      },
+                      "description": {
+                        "description": "Short description, also matched by search.",
+                        "type": "string"
+                      },
+                      "icon": {
+                        "description": "Icon file name in the icons directory, e.g. immich.svg.",
+                        "type": "string"
+                      },
+                      "monitor": {
+                        "description": "Status check. Default: probe 'url' (any answer below 500 is up). false turns it off; {url: ...} probes another address.",
+                        "oneOf": [
+                          {
+                            "description": "false turns the status check off; true keeps the default.",
+                            "type": "boolean"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "url": {
+                                "format": "uri",
+                                "pattern": "^https?://[^/]+",
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          }
+                        ]
+                      },
+                      "name": {
+                        "description": "Name of the app.",
+                        "type": "string"
+                      },
+                      "url": {
+                        "description": "Address the tile opens.",
+                        "format": "uri",
+                        "pattern": "^https?://[^/]+",
+                        "type": "string"
+                      },
+                      "widget": {
+                        "additionalProperties": true,
+                        "description": "Live numbers from the app. 'type' selects the widget; the other keys depend on it.",
+                        "properties": {
+                          "type": {
+                            "description": "The widget, e.g. immich.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "url"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "Name of the tab.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "theme": {
+      "default": "system",
+      "description": "Default colour theme. 'system' follows the device; viewers can override it in the UI.",
+      "enum": [
+        "system",
+        "dark",
+        "light"
+      ],
+      "type": "string"
+    },
+    "version": {
+      "description": "Config format version. Must be 1.",
+      "enum": [
+        1
+      ],
+      "type": "integer"
+    },
+    "weather": {
+      "additionalProperties": false,
+      "description": "Weather in the top bar. Omit to hide it.",
+      "properties": {
+        "latitude": {
+          "description": "Latitude of the place, -90 to 90.",
+          "type": "number"
+        },
+        "longitude": {
+          "description": "Longitude of the place, -180 to 180.",
+          "type": "number"
+        },
+        "units": {
+          "default": "metric",
+          "description": "Units of temperature and wind.",
+          "enum": [
+            "metric",
+            "imperial"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "version"
+  ],
+  "title": "Porch configuration",
+  "type": "object"
+}

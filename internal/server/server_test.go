@@ -11,6 +11,7 @@ import (
 	"testing/fstest"
 
 	"github.com/tomczykhubert/porch/internal/api"
+	"github.com/tomczykhubert/porch/internal/config"
 )
 
 func newTestServer(t *testing.T) *httptest.Server {
@@ -82,5 +83,16 @@ func TestAssets(t *testing.T) {
 		if res, _ := get(t, srv, path); res.StatusCode != http.StatusNotFound {
 			t.Errorf("%s: got %d, want 404", path, res.StatusCode)
 		}
+	}
+}
+
+func TestPageUsesConfiguredLocale(t *testing.T) {
+	cfg := config.Default()
+	cfg.Locale = "pl"
+	srv := httptest.NewServer(New(Options{Version: "dev", Config: cfg, Assets: fstest.MapFS{}}))
+	defer srv.Close()
+	_, body := get(t, srv, "/")
+	if !strings.Contains(body, `<html lang="pl">`) || !strings.Contains(body, `"locale":"pl"`) {
+		t.Errorf("locale not applied:\n%s", body)
 	}
 }

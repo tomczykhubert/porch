@@ -1,0 +1,225 @@
+package config
+
+import (
+	"errors"
+	"os"
+	"reflect"
+	"strings"
+	"testing"
+
+	"go.yaml.in/yaml/v3"
+)
+
+func TestParseFullExample(t *testing.T) {
+	c, err := Load("testdata/full.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := c.Auth
+	if a.Mode != "forward" || a.Headers.User != "X-authentik-username" || a.Headers.Groups != "X-authentik-groups" || a.GroupsSeparator != "|" {
+		t.Errorf("auth from preset: %+v", a)
+	}
+	if len(a.TrustedProxies) != 2 || a.TrustedProxies[0].String() != "172.18.0.0/16" || a.TrustedProxies[1].String() != "10.0.0.5/32" {
+		t.Errorf("trusted proxies: %v", a.TrustedProxies)
+	}
+	if got := c.Audiences["admin"].Groups; !reflect.DeepEqual(got, []string{"admins"}) {
+		t.Errorf("audience admin: %v", got)
+	}
+	if c.Search.Engine != "google" || c.Weather == nil || c.Weather.Latitude != 50.06 || c.Weather.Units != "metric" {
+		t.Errorf("search/weather: %+v %+v", c.Search, c.Weather)
+	}
+	if len(c.Tabs) != 2 || c.Tabs[1].Audiences[0] != "admin" {
+		t.Fatalf("tabs: %+v", c.Tabs)
+	}
+	photos := c.Tabs[0].Groups[0].Tiles[0]
+	if photos.URL != "https://photos.example.com" || photos.Color != "#4250af" || photos.Monitor == nil ||
+		photos.Monitor.URL != "http://immich:2283/api/server/ping" || photos.Widget == nil || photos.Widget.Type != "immich" {
+		t.Errorf("photos tile: %+v monitor=%+v widget=%+v", photos, photos.Monitor, photos.Widget)
+	}
+	if films := c.Tabs[0].Groups[0].Tiles[1]; films.Monitor == nil || !films.Monitor.Disabled {
+		t.Errorf("films monitor: %+v", films.Monitor)
+	}
+	if got := c.Tabs[1].Groups[0].Links[0].Name; got != "Backblaze" {
+		t.Errorf("group link: %q", got)
+	}
+	if len(c.Sites) != 2 || c.Sites[1].Audiences[0] != "admin" {
+		t.Errorf("sites: %+v", c.Sites)
+	}
+}
+
+func TestDefaults(t *testing.T) {
+	for name, c := range map[string]*Config{"Default()": Default(), "version only": mustParse(t, "version: 1\n")} {
+		if c.Version != 1 || c.Locale != "en" || c.Theme != "system" || c.Auth.Mode != "none" ||
+			c.Search.Engine != "duckduckgo" || c.Auth.GroupsSeparator != "," || c.Weather != nil {
+			t.Errorf("%s: %+v", name, c)
+		}
+	}
+	c := mustParse(t, "version: 1\nweather: { latitude: 0, longitude: 0 }\n")
+	if c.Weather == nil || c.Weather.Units != "metric" {
+		t.Errorf("weather defaults: %+v", c.Weather)
+	}
+}
+
+func mustParse(t *testing.T, src string) *Config {
+	t.Helper()
+	c, err := Parse("test.yaml", []byte(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func parseErrors(t *testing.T, src string) []Error {
+	t.Helper()
+	_, err := Parse("test.yaml", []byte(src))
+	var errs *Errors
+	if !errors.As(err, &errs) {
+		t.Fatalf("want *Errors, got %v", err)
+	}
+	_ = errs.Error() // sorts
+	return errs.List
+}
+
+func TestErrors(t *testing.T) {
+	cases := []struct {
+		name string
+		src  string
+		want []Error
+	}{
+		{"unknown key with suggestion", "version: 1\nauth:\n  trusted_proxy: [10.0.0.1]\n",
+			[]Error{{3, 3, "auth", `unknown key "trusted_proxy" (did you mean "trusted_proxies"?)`}}},
+		{"unknown key without suggestion", "version: 1\ncolour_scheme: dark\n",
+			[]Error{{2, 1, "", `unknown key "colour_scheme"`}}},
+		{"URL without scheme", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: Photos\n            url: photos.example.com\n",
+			[]Error{{7, 18, "tabs[0].groups[0].tiles[0].url", `"photos.example.com" is not a URL (add https://)`}}},
+		{"URL with another scheme", "version: 1\nsites:\n  - name: FTP\n    url: ftp://files.example.com\n",
+			[]Error{{4, 10, "sites[0].url", `"ftp://files.example.com" is not an http(s) URL`}}},
+		{"enum with suggestion", "version: 1\ntheme: drak\n",
+			[]Error{{2, 8, "theme", `unknown value "drak" (did you mean "dark"?); one of: system, dark, light`}}},
+		{"missing required key", "version: 1\nsites:\n  - url: https://a.example\n",
+			[]Error{{3, 5, "sites[0]", `missing required key "name"`}}},
+		{"empty required value", "version: 1\nsites:\n  - name: \"\"\n    url: https://a.example\n",
+			[]Error{{3, 11, "sites[0].name", "must not be empty"}}},
+		{"null required value", "version: 1\nsites:\n  - name:\n    url: https://a.example\n",
+			[]Error{{3, 5, "sites[0]", `missing required key "name"`}}},
+		{"list expected", "version: 1\ntabs: Home\n",
+			[]Error{{2, 7, "tabs", `expected a list, got "Home"`}}},
+		{"number expected", "version: 1\nweather:\n  latitude: north\n  longitude: 19\n",
+			[]Error{{3, 13, "weather.latitude", `expected a number, got "north"`}}},
+		{"missing version", "locale: en\n",
+			[]Error{{1, 1, "", `missing required key "version"`}}},
+		{"unsupported version", "version: 2\n",
+			[]Error{{1, 10, "version", "unsupported version 2 (this Porch reads version 1)"}}},
+		{"forward without trusted proxies", "version: 1\nauth:\n  mode: forward\n  preset: authelia\n",
+			[]Error{{3, 3, "auth", "mode forward needs trusted_proxies: the addresses of the proxy allowed to send the headers"}}},
+		{"forward without headers", "version: 1\nauth:\n  mode: forward\n  trusted_proxies: [10.0.0.1]\n",
+			[]Error{{3, 3, "auth", "mode forward needs the header names: set preset, or headers.user and headers.groups"}}},
+		{"bad CIDR", "version: 1\nauth:\n  trusted_proxies: [10.0.0.0/33]\n",
+			[]Error{{3, 21, "auth.trusted_proxies[0]", `"10.0.0.0/33" is not an IP address or CIDR (e.g. 172.18.0.0/16)`}}},
+		{"unknown audience", "version: 1\naudiences:\n  admin:\n    groups: [admins]\nsites:\n  - name: Router\n    url: https://192.168.1.1\n    audiences: [admn]\n",
+			[]Error{{8, 17, "sites[0].audiences[0]", `unknown audience "admn" (did you mean "admin"?)`}}},
+		{"reserved audience", "version: 1\naudiences:\n  everyone:\n    groups: [all]\n",
+			[]Error{{3, 3, "audiences.everyone", `"everyone" is built in; every viewer is in it`}}},
+		{"bad audience name", "version: 1\naudiences:\n  Admins:\n    groups: [admins]\n",
+			[]Error{{3, 3, "audiences.Admins", `audience name "Admins": use lowercase letters, digits, - and _`}}},
+		{"audience without groups", "version: 1\naudiences:\n  admin: {}\n",
+			[]Error{{3, 10, "audiences.admin", `missing required key "groups"`}}},
+		{"custom search without {query}", "version: 1\nsearch:\n  engine: custom\n  url: https://search.example.com/\n",
+			[]Error{{4, 8, "search.url", "must contain {query} where the search text goes"}}},
+		{"searxng without url", "version: 1\nsearch:\n  engine: searxng\n",
+			[]Error{{3, 3, "search", "engine searxng needs url: the instance's base address"}}},
+		{"latitude out of range", "version: 1\nweather: { latitude: 91, longitude: 0 }\n",
+			[]Error{{2, 22, "weather.latitude", "91 is out of range -90 to 90"}}},
+		{"icon with a path", "version: 1\nsites:\n  - name: A\n    url: https://a.example\n    icon: ../secret.svg\n",
+			[]Error{{5, 11, "sites[0].icon", `"../secret.svg" is not an icon file name (a name like app.svg in the icons directory; svg, png, webp, jpg or ico)`}}},
+		{"bad colour", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            color: blue\n",
+			[]Error{{8, 20, "tabs[0].groups[0].tiles[0].color", `"blue" is not a colour; use '#rgb' or '#rrggbb' in quotes`}}},
+		{"monitor of the wrong shape", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            monitor: [x]\n",
+			[]Error{{8, 22, "tabs[0].groups[0].tiles[0].monitor", "expected false or { url: ... }, got a list"}}},
+		{"widget without type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { url: https://a.example }\n",
+			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", `missing required key "type"`}}},
+		{"empty file", "", []Error{{0, 0, "", `the file is empty; it needs at least "version: 1"`}}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := parseErrors(t, tc.src)
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("got  %#v\nwant %#v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestErrorsAreAllReportedInOrder(t *testing.T) {
+	src := `version: 1
+theme: drak
+auth:
+  trusted_proxy: []
+sites:
+  - name: A
+    url: a.example
+  - url: https://b.example
+`
+	_, err := Parse("porch.yaml", []byte(src))
+	want := `porch.yaml: 4 errors
+  2:8    theme: unknown value "drak" (did you mean "dark"?); one of: system, dark, light
+  4:3    auth: unknown key "trusted_proxy" (did you mean "trusted_proxies"?)
+  7:10   sites[0].url: "a.example" is not a URL (add https://)
+  8:5    sites[1]: missing required key "name"`
+	if err == nil || err.Error() != want {
+		t.Errorf("got:\n%v\nwant:\n%s", err, want)
+	}
+}
+
+func TestSyntaxError(t *testing.T) {
+	// The YAML library reports the start of the block it could not close (line 2 here).
+	got := parseErrors(t, "version: 1\ntabs:\n  - name: Home\n   bad indent: x\n")
+	if len(got) != 1 || got[0].Line == 0 || !strings.HasPrefix(got[0].Msg, "invalid YAML: ") {
+		t.Errorf("got %#v", got)
+	}
+}
+
+func TestSecret(t *testing.T) {
+	var s struct {
+		Literal Secret `yaml:"literal"`
+		Env     Secret `yaml:"env"`
+		File    Secret `yaml:"file"`
+		Both    Secret `yaml:"both"`
+		Typo    Secret `yaml:"typo"`
+	}
+	src := "literal: hunter2\nenv: { env: API_KEY }\nfile: { file: /run/secrets/key }\nboth: { env: A, file: /b }\ntypo: { evn: A }\n"
+	var root yaml.Node
+	if err := yaml.Unmarshal([]byte(src), &root); err != nil {
+		t.Fatal(err)
+	}
+	d := newDecoder()
+	d.decode(reflect.ValueOf(&s).Elem(), root.Content[0], "")
+	want := []Error{
+		{1, 10, "literal", "a secret must be { env: NAME } or { file: PATH }, not a value"},
+		{4, 7, "both", "a secret needs exactly one of env or file"},
+		{5, 9, "typo", `unknown key "evn" (did you mean "env"?)`},
+		{5, 7, "typo", "a secret needs exactly one of env or file"},
+	}
+	if !reflect.DeepEqual(d.errs, want) {
+		t.Errorf("got  %#v\nwant %#v", d.errs, want)
+	}
+	if s.Env.Env != "API_KEY" || s.File.File != "/run/secrets/key" {
+		t.Errorf("decoded %+v", s)
+	}
+}
+
+func TestLoadMissingFile(t *testing.T) {
+	_, err := Load("testdata/does-not-exist.yaml")
+	if !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("want os.ErrNotExist, got %v", err)
+	}
+}
+
+func TestSuggest(t *testing.T) {
+	cases := map[string]string{"trusted_proxy": "trusted_proxies", "drak": "dark", "admn": "admin", "zzz": "", "Theme": "theme"}
+	for word, want := range cases {
+		if got := suggest(word, []string{"trusted_proxies", "dark", "admin", "theme", "locale"}); got != want {
+			t.Errorf("suggest(%q) = %q, want %q", word, got, want)
+		}
+	}
+}

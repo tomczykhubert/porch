@@ -1,0 +1,164 @@
+package config
+
+import (
+	"net/netip"
+	"net/url"
+	"reflect"
+	"strings"
+
+	"go.yaml.in/yaml/v3"
+)
+
+// URL is an absolute http(s) address.
+type URL string
+
+func (u *URL) unmarshalNode(d *decoder, n *yaml.Node, path string) {
+	if n.Kind != yaml.ScalarNode {
+		d.errorf(n, path, "expected an address, got %s", describe(n))
+		return
+	}
+	s := strings.TrimSpace(n.Value)
+	if !strings.Contains(s, "://") {
+		d.errorf(n, path, "%q is not a URL (add https://)", s)
+		return
+	}
+	p, err := url.Parse(s)
+	if err != nil || (p.Scheme != "http" && p.Scheme != "https") || p.Host == "" {
+		d.errorf(n, path, "%q is not an http(s) URL", s)
+		return
+	}
+	*u = URL(s)
+}
+
+func (URL) jsonSchema() map[string]any {
+	return map[string]any{"type": "string", "pattern": "^https?://[^/]+", "format": "uri"}
+}
+
+// CIDR is an address range; a single address means just that address.
+type CIDR struct{ netip.Prefix }
+
+func (c *CIDR) unmarshalNode(d *decoder, n *yaml.Node, path string) {
+	if n.Kind != yaml.ScalarNode {
+		d.errorf(n, path, "expected an address or CIDR, got %s", describe(n))
+		return
+	}
+	if p, err := netip.ParsePrefix(n.Value); err == nil {
+		c.Prefix = p.Masked()
+		return
+	}
+	if a, err := netip.ParseAddr(n.Value); err == nil {
+		c.Prefix = netip.PrefixFrom(a, a.BitLen())
+		return
+	}
+	d.errorf(n, path, "%q is not an IP address or CIDR (e.g. 172.18.0.0/16)", n.Value)
+}
+
+func (CIDR) jsonSchema() map[string]any {
+	return map[string]any{"type": "string", "description": "An IP address or CIDR, e.g. 172.18.0.0/16."}
+}
+
+// Secret is a reference to a secret value: an environment variable or a file. The value itself
+// never appears in the config file.
+type Secret struct {
+	Env  string `yaml:"env" doc:"Name of the environment variable holding the secret."`
+	File string `yaml:"file" doc:"Path of the file holding the secret (e.g. a Docker secret)."`
+}
+
+func (s *Secret) unmarshalNode(d *decoder, n *yaml.Node, path string) {
+	if n.Kind != yaml.MappingNode {
+		d.errorf(n, path, "a secret must be { env: NAME } or { file: PATH }, not a value")
+		return
+	}
+	d.decodeStruct(reflect.ValueOf(s).Elem(), n, path)
+	if (s.Env == "") == (s.File == "") {
+		d.errorf(n, path, "a secret needs exactly one of env or file")
+	}
+}
+
+func (Secret) jsonSchema() map[string]any {
+	ref := func(key, doc string) map[string]any {
+		return map[string]any{
+			"type":                 "object",
+			"properties":           map[string]any{key: map[string]any{"type": "string", "minLength": 1, "description": doc}},
+			"required":             []string{key},
+			"additionalProperties": false,
+		}
+	}
+	return map[string]any{
+		"description": "A secret, referenced and never written here: { env: NAME } or { file: PATH }.",
+		"oneOf": []any{
+			ref("env", "Name of the environment variable holding the secret."),
+			ref("file", "Path of the file holding the secret (e.g. a Docker secret)."),
+		},
+	}
+}
+
+// Monitor is a tile's status check.
+type Monitor struct {
+	// Disabled is set by `monitor: false`.
+	Disabled bool
+	// URL to probe instead of the tile's address.
+	URL URL `yaml:"url" doc:"Address to probe instead of the tile's, e.g. an internal health endpoint."`
+}
+
+func (m *Monitor) unmarshalNode(d *decoder, n *yaml.Node, path string) {
+	if n.Kind == yaml.ScalarNode && n.Tag == "!!bool" {
+		m.Disabled = n.Value == "false"
+		return
+	}
+	if n.Kind != yaml.MappingNode {
+		d.errorf(n, path, "expected false or { url: ... }, got %s", describe(n))
+		return
+	}
+	d.decodeStruct(reflect.ValueOf(m).Elem(), n, path)
+}
+
+func (Monitor) jsonSchema() map[string]any {
+	return map[string]any{
+		"oneOf": []any{
+			map[string]any{"type": "boolean", "description": "false turns the status check off; true keeps the default."},
+			map[string]any{
+				"type":                 "object",
+				"properties":           map[string]any{"url": URL("").jsonSchema()},
+				"additionalProperties": false,
+			},
+		},
+	}
+}
+
+// Widget is a tile's widget. Its keys other than type depend on the widget and are validated
+// by it; until then they are kept as YAML.
+type Widget struct {
+	Type string
+	Node *yaml.Node
+}
+
+func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
+	if n.Kind != yaml.MappingNode {
+		d.errorf(n, path, "expected a mapping with a type, got %s", describe(n))
+		return
+	}
+	w.Node = n
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		if n.Content[i].Value == "type" {
+			t := resolve(n.Content[i+1])
+			if t.Kind != yaml.ScalarNode || t.Value == "" {
+				d.errorf(t, join(path, "type"), "expected the widget's name, got %s", describe(t))
+				return
+			}
+			w.Type = t.Value
+			d.nodes[join(path, "type")] = t
+			return
+		}
+	}
+	d.errorf(n, path, "missing required key %q", "type")
+}
+
+func (Widget) jsonSchema() map[string]any {
+	return map[string]any{
+		"type":                 "object",
+		"properties":           map[string]any{"type": map[string]any{"type": "string", "description": "The widget, e.g. immich."}},
+		"required":             []string{"type"},
+		"additionalProperties": true,
+	}
+}
