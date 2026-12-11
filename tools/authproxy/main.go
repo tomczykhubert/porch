@@ -33,7 +33,7 @@ func main() {
 	userHeader := flag.String("user-header", "Remote-User", "header carrying the user name")
 	groupsHeader := flag.String("groups-header", "Remote-Groups", "header carrying the groups")
 	separator := flag.String("separator", ",", "separator between groups")
-	users := flag.String("users", "admin=admins,family=family", "users offered at login: name=group|group,...")
+	users := flag.String("users", "alice=admins,bob=users", "users offered at login: name=group|group,...")
 	delay := flag.Duration("delay", 200*time.Millisecond, "wait before answering each request")
 	loggedOut := flag.Bool("logged-out", false, "start logged out (default: logged in as the first user)")
 	denial := flag.String("denial", "redirect", "how to refuse while logged out: redirect or 401")
@@ -94,7 +94,7 @@ func publicHost(listen string) string {
 	return listen
 }
 
-// parseUsers reads "admin=admins|ops,family=family,guest=".
+// parseUsers reads "alice=admins|ops,bob=users,guest=".
 func parseUsers(s string) ([]User, error) {
 	var users []User
 	for _, part := range strings.Split(s, ",") {

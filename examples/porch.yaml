@@ -2,7 +2,8 @@
 #
 # Sample configuration used by `make dev` and the end-to-end tests. It runs behind the
 # forward-auth stand-in (tools/authproxy), which sends Remote-User / Remote-Groups from
-# 127.0.0.1. Log in as "admin" (group admins) to see everything, or "family" for the home tab.
+# 127.0.0.1. Log in as "alice" (group admins) to see everything, or "bob" (group users) for the
+# Home tab only.
 version: 1
 
 locale: en

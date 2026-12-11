@@ -21,13 +21,13 @@ make help    # all targets
 it on `localhost:8000`, which behaves like a forward-auth proxy: every request waits 200 ms (the
 cost of a real auth check), then is forwarded with `Remote-User` / `Remote-Groups`, or, when logged
 out, redirected to a login page on another origin (`localhost:8001`). You start logged in as
-`admin`; `http://localhost:8001/logout` logs out and the login page lets you pick `admin` or
-`family`. Tests drive it through its control API:
+`alice` (group `admins`); `http://localhost:8001/logout` logs out and the login page lets you pick
+`alice` or `bob` (group `users`). Tests drive it through its control API:
 
 ```sh
 curl -s localhost:8001/_control/state                                    # current state
 curl -s -d '{"logged_in": false, "denial": "401"}' localhost:8001/_control/state
-curl -s -d '{"user": "family", "groups": ["family"]}' localhost:8001/_control/state
+curl -s -d '{"user": "bob", "groups": ["users"]}' localhost:8001/_control/state
 curl -s localhost:8001/_control/requests                                  # request log
 ```
 

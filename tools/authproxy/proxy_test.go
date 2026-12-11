@@ -35,7 +35,7 @@ func newFixture(t *testing.T, st State) *fixture {
 	s := New(Options{
 		Upstream: up, LoginURL: loginURL,
 		UserHeader: "Remote-User", GroupsHeader: "Remote-Groups", Separator: ",",
-		Users: []User{{Name: "admin", Groups: []string{"admins", "ops"}}, {Name: "kid"}},
+		Users: []User{{Name: "alice", Groups: []string{"admins", "ops"}}, {Name: "guest"}},
 		State: st,
 	})
 	f.login.Config.Handler = s.Login()
@@ -73,7 +73,7 @@ func control(t *testing.T, f *fixture, body string) {
 }
 
 func TestLoggedInForwardsWithIdentityHeaders(t *testing.T) {
-	f := newFixture(t, State{LoggedIn: true, User: "admin", Groups: []string{"admins", "ops"}, Denial: "redirect"})
+	f := newFixture(t, State{LoggedIn: true, User: "alice", Groups: []string{"admins", "ops"}, Denial: "redirect"})
 	req, _ := http.NewRequest("GET", f.proxy.URL+"/page", nil)
 	req.Header.Set("Remote-User", "intruder")
 	req.Header.Set("Remote-Groups", "admins,root")
@@ -82,7 +82,7 @@ func TestLoggedInForwardsWithIdentityHeaders(t *testing.T) {
 		t.Fatalf("got %d %q", res.StatusCode, body)
 	}
 	h := <-f.seen
-	if got := h.Values("Remote-User"); !reflect.DeepEqual(got, []string{"admin"}) {
+	if got := h.Values("Remote-User"); !reflect.DeepEqual(got, []string{"alice"}) {
 		t.Errorf("Remote-User %v: the client's value must be replaced", got)
 	}
 	if got := h.Values("Remote-Groups"); !reflect.DeepEqual(got, []string{"admins,ops"}) {
@@ -118,7 +118,7 @@ func TestLoggedOut401(t *testing.T) {
 }
 
 func TestDelay(t *testing.T) {
-	f := newFixture(t, State{LoggedIn: true, User: "admin", Denial: "redirect", DelayMS: 150})
+	f := newFixture(t, State{LoggedIn: true, User: "alice", Denial: "redirect", DelayMS: 150})
 	start := time.Now()
 	get(t, f.proxy.URL+"/")
 	if d := time.Since(start); d < 150*time.Millisecond {
@@ -131,7 +131,7 @@ func TestLoginLogoutAndControl(t *testing.T) {
 
 	// The login page offers the users.
 	_, page := get(t, f.login.URL+"/login?rd="+url.QueryEscape(f.proxy.URL+"/"))
-	if !strings.Contains(page, "admin (admins, ops)") || !strings.Contains(page, "kid") {
+	if !strings.Contains(page, "alice (admins, ops)") || !strings.Contains(page, "guest") {
 		t.Errorf("login page:\n%s", page)
 	}
 	// Logging in as the second user returns to rd.
@@ -145,14 +145,14 @@ func TestLoginLogoutAndControl(t *testing.T) {
 	if res, _ := get(t, f.proxy.URL+"/"); res.StatusCode != 200 {
 		t.Fatalf("after login: %d", res.StatusCode)
 	}
-	if h := <-f.seen; h.Get("Remote-User") != "kid" || h.Get("Remote-Groups") != "" {
+	if h := <-f.seen; h.Get("Remote-User") != "guest" || h.Get("Remote-Groups") != "" {
 		t.Errorf("headers after login: %v", h)
 	}
 
 	// The control API switches the user and the denial.
-	control(t, f, `{"user": "admin", "groups": ["admins"]}`)
+	control(t, f, `{"user": "alice", "groups": ["admins"]}`)
 	get(t, f.proxy.URL+"/")
-	if h := <-f.seen; h.Get("Remote-User") != "admin" || h.Get("Remote-Groups") != "admins" {
+	if h := <-f.seen; h.Get("Remote-User") != "alice" || h.Get("Remote-Groups") != "admins" {
 		t.Errorf("headers after control: %v", h)
 	}
 	control(t, f, `{"logged_in": false, "denial": "401"}`)
@@ -181,7 +181,7 @@ func TestLoginLogoutAndControl(t *testing.T) {
 }
 
 func TestRequestLog(t *testing.T) {
-	f := newFixture(t, State{LoggedIn: true, User: "admin", Denial: "redirect"})
+	f := newFixture(t, State{LoggedIn: true, User: "alice", Denial: "redirect"})
 	get(t, f.proxy.URL+"/")
 	get(t, f.proxy.URL+"/missing")
 	control(t, f, `{"logged_in": false}`)
@@ -213,8 +213,8 @@ func TestRequestLog(t *testing.T) {
 }
 
 func TestParseUsers(t *testing.T) {
-	got, err := parseUsers("admin=admins|ops, family=family,guest=")
-	want := []User{{"admin", []string{"admins", "ops"}}, {"family", []string{"family"}}, {"guest", nil}}
+	got, err := parseUsers("alice=admins|ops, bob=users,guest=")
+	want := []User{{"alice", []string{"admins", "ops"}}, {"bob", []string{"users"}}, {"guest", nil}}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, %v", got, err)
 	}
