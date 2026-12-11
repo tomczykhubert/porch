@@ -2,6 +2,8 @@ name: Image
 
 # Pull requests that change the image definition: build for both platforms and smoke-test, no
 #   push. Code changes are already built and tested by CI, so they do not wait for this.
+#   Temporary, to save Actions minutes while the repository is private: once it is public
+#   (unlimited minutes), drop the pull_request `paths` filter so every PR builds the image (#54).
 # Push to main that changes anything in the image: ghcr.io/<owner>/porch:edge and :sha-<short>.
 # Tag vX.Y.Z: :X.Y.Z and :X.Y (GitHub does not apply path filters to tag pushes).
 
