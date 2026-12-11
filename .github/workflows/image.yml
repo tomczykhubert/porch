@@ -3,12 +3,24 @@ name: Image
 # Pull requests: build for both platforms and smoke-test, no push.
 # Push to main: ghcr.io/<owner>/porch:edge and :sha-<short>.
 # Tag vX.Y.Z: :X.Y.Z and :X.Y.
+# Branch events run only when something that goes into the image changed (docs-only changes do
+# not); GitHub does not apply path filters to tag pushes, so releases always build.
 
 on:
   pull_request:
+    paths: &image-paths
+      - Dockerfile
+      - .dockerignore
+      - go.mod
+      - go.sum
+      - cmd/**
+      - internal/**
+      - web/**
+      - .github/workflows/image.yml
   push:
     branches: [main]
     tags: ["v*.*.*"]
+    paths: *image-paths
 
 permissions:
   contents: read
