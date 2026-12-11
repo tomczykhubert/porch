@@ -1,0 +1,4 @@
+# Generates TypeScript types for the client from the Go types it receives (`make generate`).
+packages:
+  - path: github.com/tomczykhubert/porch/internal/api
+    output_path: web/src/generated/api.ts

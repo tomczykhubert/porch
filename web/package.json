@@ -1,0 +1,25 @@
+{
+  "name": "porch-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "preact": "11.3.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "allowScripts": {
+    "esbuild": false
+  }
+}
