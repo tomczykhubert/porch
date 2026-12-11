@@ -10,6 +10,7 @@ import (
 	"net/http"
 
 	"github.com/tomczykhubert/porch/internal/api"
+	"github.com/tomczykhubert/porch/internal/config"
 )
 
 //go:embed templates/*.html
@@ -20,6 +21,7 @@ var page = template.Must(template.ParseFS(templates, "templates/page.html"))
 // Options configures the handler.
 type Options struct {
 	Version string
+	Config  *config.Config
 	Assets  fs.FS
 	Logger  *slog.Logger
 }
@@ -28,6 +30,9 @@ type Options struct {
 func New(opts Options) http.Handler {
 	if opts.Logger == nil {
 		opts.Logger = slog.Default()
+	}
+	if opts.Config == nil {
+		opts.Config = config.Default()
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", pageHandler(opts))
@@ -42,7 +47,7 @@ func New(opts Options) http.Handler {
 func pageHandler(opts Options) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		data := struct{ Boot api.BootData }{
-			Boot: api.BootData{Version: opts.Version, Locale: "en"},
+			Boot: api.BootData{Version: opts.Version, Locale: opts.Config.Locale},
 		}
 		var buf bytes.Buffer
 		if err := page.Execute(&buf, data); err != nil {

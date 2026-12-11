@@ -1,0 +1,60 @@
+package config
+
+import (
+	"errors"
+	"os"
+	"regexp"
+	"strconv"
+
+	"go.yaml.in/yaml/v3"
+)
+
+// Load reads and validates the config file at path. A missing file is reported as an error
+// wrapping fs.ErrNotExist; an invalid one as *Errors.
+func Load(path string) (*Config, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	return Parse(path, data)
+}
+
+// Parse validates a config file's content; name is used in error messages.
+func Parse(name string, data []byte) (*Config, error) {
+	var root yaml.Node
+	if err := yaml.Unmarshal(data, &root); err != nil {
+		return nil, &Errors{File: name, List: []Error{syntaxError(err)}}
+	}
+	c := &Config{}
+	applyDefaults(reflectValue(c))
+	d := newDecoder()
+	doc := &root
+	if doc.Kind == yaml.DocumentNode && len(doc.Content) > 0 {
+		doc = doc.Content[0]
+	}
+	if doc.Kind == 0 { // empty file
+		d.errorf(nil, "", "the file is empty; it needs at least \"version: %d\"", Version)
+	} else {
+		d.decode(reflectValue(c), doc, "")
+		d.validate(c)
+	}
+	if len(d.errs) > 0 {
+		return nil, &Errors{File: name, List: d.errs}
+	}
+	return c, nil
+}
+
+var yamlLine = regexp.MustCompile(`^yaml: (?:line (\d+): )?(.*)$`)
+
+func syntaxError(err error) Error {
+	var te *yaml.TypeError
+	if errors.As(err, &te) && len(te.Errors) > 0 {
+		err = errors.New(te.Errors[0])
+	}
+	m := yamlLine.FindStringSubmatch(err.Error())
+	if m == nil {
+		return Error{Msg: "invalid YAML: " + err.Error()}
+	}
+	line, _ := strconv.Atoi(m[1])
+	return Error{Line: line, Column: 1, Msg: "invalid YAML: " + m[2]}
+}

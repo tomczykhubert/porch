@@ -27,12 +27,13 @@ dev: client ## Build the client and run the server on :8080
 	go run -ldflags "$(LDFLAGS)" ./cmd/porch
 
 .PHONY: generate
-generate: ## Regenerate TypeScript types from internal/api
+generate: ## Regenerate TypeScript types (internal/api) and the config schema
 	go tool tygo generate
+	go run ./cmd/porch schema > schema/porch.schema.json
 
 .PHONY: check-generated
 check-generated: generate ## Fail if generated files are out of date
-	@git diff --exit-code -- web/src/generated || (echo "generated files are stale: run 'make generate' and commit"; exit 1)
+	@git diff --exit-code -- web/src/generated schema || (echo "generated files are stale: run 'make generate' and commit"; exit 1)
 
 .PHONY: test
 test: web/node_modules ## Run Go and client tests
