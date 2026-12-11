@@ -51,6 +51,10 @@ fmt: web/node_modules ## Format Go and client code
 	gofmt -w cmd internal
 	cd web && npm run format
 
+.PHONY: image
+image: ## Build the container image for this machine as porch:dev
+	docker build --build-arg VERSION=$(VERSION) -t porch:dev .
+
 .PHONY: clean
 clean: ## Remove build output
 	rm -rf bin
