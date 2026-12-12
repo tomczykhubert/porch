@@ -161,10 +161,33 @@ tabs:
 	}
 }
 
+func TestThemeSwitch(t *testing.T) {
+	body := renderPage(t, "version: 1\nlocale: pl\ntheme: dark\n")
+	for _, want := range []string{
+		`<html lang="pl" data-theme="dark">`,
+		`localStorage.getItem("porch-theme")`,
+		`<button class="theme-switch" type="button" aria-label="Motyw: ciemny" title="Motyw: ciemny"`,
+		`data-label-system="Motyw: systemowy" data-label-light="Motyw: jasny" data-label-dark="Motyw: ciemny"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page lacks %s", want)
+		}
+	}
+
+	// theme_switch: false: no button, and no saved choice applied (no head script).
+	body = renderPage(t, "version: 1\ntheme: dark\ntheme_switch: false\n")
+	if strings.Contains(body, "theme-switch") || strings.Contains(body, "localStorage") {
+		t.Error("theme_switch: false should leave out the switch and the head script")
+	}
+	if !strings.Contains(body, `data-theme="dark"`) {
+		t.Error("the configured theme is missing")
+	}
+}
+
 func TestPageWithOneTabHasNoTabLinks(t *testing.T) {
-	body := renderPage(t, oneTab)
+	body := renderPage(t, oneTab+"theme_switch: false\n")
 	if strings.Contains(body, `class="tab-links"`) || strings.Contains(body, `<header`) {
-		t.Error("a single tab without header links should have no top bar")
+		t.Error("a single tab without header links or theme switch should have no top bar")
 	}
 	if !strings.Contains(body, `<section class="tab" id="tab-home"`) {
 		t.Error("the tab is missing")

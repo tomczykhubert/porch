@@ -373,7 +373,9 @@ every new tab, which gives up the speed goal.
 (translucent cards, ~1px light border, thin top highlight, background blur, a light tint per app
 colour), big figures in a geometric display face over a neutral UI sans, all fonts self-hosted.
 Dark and light themes are both first-class: the system preference by default, a default in config
-and an override in the UI; text contrast ≥ 4.5:1 in both, checked by a test. On a phone the search
+(`theme`) and a switch in the top bar (one icon button cycling system → light → dark, remembered
+per browser, applied before the first paint so nothing flashes; `theme_switch: false` hides it and
+keeps everyone on `theme`); text contrast ≥ 4.5:1 in both, checked by a test. On a phone the search
 field sits at the bottom. The palette is a command palette over the page, results grouped by type.
 
 ## 9. Testing and measurement

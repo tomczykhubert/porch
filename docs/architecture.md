@@ -32,7 +32,7 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | `internal/viewer` | Who is looking: the viewer's audiences, from the groups in the forward-auth headers; in forward mode a request not from a trusted proxy, or without a user, is an error. |
 | `internal/api` | The data shapes the server sends to the client. TypeScript types are generated from them. |
 | `internal/assets` | Embeds the client build output (`dist/`, not committed). |
-| `web/` | The client: `page.css` (the Bento Glass look, colour tokens for both themes, self-hosted Inter and Space Grotesk), and TypeScript: `tabs.ts` marks the current tab link, `clock.ts` keeps the time current, `weather.ts` shows and refreshes the weather; bundled by esbuild into `internal/assets/dist`. |
+| `web/` | The client: `page.css` (the Bento Glass look, colour tokens for both themes, self-hosted Inter and Space Grotesk), and TypeScript: `tabs.ts` marks the current tab link, `theme.ts` wires the theme switch, `clock.ts` keeps the time current, `weather.ts` shows and refreshes the weather; bundled by esbuild into `internal/assets/dist`. |
 | `tools/authproxy` | A forward-auth proxy stand-in for development and tests (`proxy.go`: the proxy; `login.go`: the login page and control API). Not shipped. |
 | `examples/` | Sample config used by `make dev` and the tests, with a few generic icons in `examples/icons/`. |
 | `schema/` | The generated JSON Schema of the config file. |
@@ -117,6 +117,11 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   `internal/assets` embeds. Go builds work without a client build thanks to `dist/.gitkeep`; the
   page then has no script.
 
+- **Theme switch.** The server sets `<html data-theme>` from `theme:`; with `theme_switch: true`
+  (the default) a small inline script in `<head>` applies the viewer's saved choice
+  (`localStorage` key `porch-theme`) before the first paint, and `theme.ts` cycles system → light
+  → dark on the button. The button's labels come from the locale files, rendered by the server as
+  `data-label-*`.
 - **Clock and weather.** The clock card's time is set by the browser (`clock.ts`), never by the
   server, so a page served from a cache still shows the right time. The weather comes from
   `GET /api/weather` (registered through `scoped`; 204 without a place, 503 before the first

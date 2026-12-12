@@ -18,5 +18,8 @@
   "weather.snow_showers": "Przelotny śnieg",
   "weather.thunderstorm": "Burza",
   "weather.thunderstorm_hail": "Burza z gradem",
-  "weather.unknown": "Pogoda nieznana"
+  "weather.unknown": "Pogoda nieznana",
+  "theme.system": "Motyw: systemowy",
+  "theme.light": "Motyw: jasny",
+  "theme.dark": "Motyw: ciemny"
 }
