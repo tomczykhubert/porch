@@ -320,6 +320,8 @@ func TestPageShowsIconsAndFallsBackToInitials(t *testing.T) {
 header:
   links:
     - { name: Repo, url: "https://git.example.com", icon: photos.svg }
+    - { name: Docs, url: "https://docs.example.com", icon: photos.svg, icon_only: true }
+    - { name: Wiki, url: "https://wiki.example.com", icon: missing.svg, icon_only: true }
 tabs:
   - name: Home
     groups:
@@ -339,10 +341,19 @@ tabs:
 	if !strings.Contains(body, `<span class="tile-icon" aria-hidden="true">F</span>`) {
 		t.Error("Films (icon file missing) should show its initial")
 	}
-	if !strings.Contains(body, `<a class="icon-link" href="https://git.example.com" title="Repo" aria-label="Repo"><img src="`+img[1]+`" alt="" width="32" height="32"></a>`) {
-		t.Error("a top-bar link with an icon should show only the icon, named by title and aria-label")
+	for _, want := range []string{
+		// By default a link shows its icon and its name.
+		`<a href="https://git.example.com"><img src="` + img[1] + `" alt="" width="16" height="16"> Repo</a>`,
+		// icon_only: just the icon, named by title and aria-label.
+		`<a class="icon-link" href="https://docs.example.com" title="Docs" aria-label="Docs"><img src="` + img[1] + `" alt=""></a>`,
+		// icon_only with a missing icon file: the name shows instead.
+		`<a href="https://wiki.example.com">Wiki</a>`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page lacks %s", want)
+		}
 	}
-	if n := strings.Count(log.String(), "icon file not found"); n != 1 || !strings.Contains(log.String(), "icon=films.svg") {
+	if n := strings.Count(log.String(), "icon file not found"); n != 2 || !strings.Contains(log.String(), "icon=films.svg") {
 		t.Errorf("missing icon logged %d times:\n%s", n, log.String())
 	}
 	if res, _ := get(t, srv, img[1]); res.StatusCode != 200 || res.Header.Get("Content-Type") != "image/svg+xml" {

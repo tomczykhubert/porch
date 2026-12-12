@@ -147,6 +147,9 @@ func (d *decoder) validateLinks(path string, links []Link, audiences []string) {
 	for i, l := range links {
 		p := fmt.Sprintf("%s[%d]", path, i)
 		d.checkIcon(p, l.Icon)
+		if l.IconOnly && l.Icon == "" {
+			d.at(p+".icon_only", "needs an icon to show")
+		}
 		d.checkAudiences(p+".audiences", l.Audiences, audiences)
 	}
 }

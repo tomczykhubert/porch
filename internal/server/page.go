@@ -41,9 +41,10 @@ type tileView struct {
 
 // linkView is a shortcut: a small link in a group or the top bar.
 type linkView struct {
-	Name    string
-	URL     string
-	IconURL string
+	Name     string
+	URL      string
+	IconURL  string
+	IconOnly bool // show just the icon; false when the icon file is missing, so the name shows
 }
 
 // iconURL returns the address of an icon file, or "" if there is none (icons.Dir.URL).
@@ -84,7 +85,9 @@ func newTileView(t config.Tile, color string, icon iconURL) tileView {
 func newLinkViews(links []config.Link, icon iconURL) []linkView {
 	var out []linkView
 	for _, l := range links {
-		out = append(out, linkView{Name: l.Name, URL: string(l.URL), IconURL: iconFor(l.Icon, icon)})
+		v := linkView{Name: l.Name, URL: string(l.URL), IconURL: iconFor(l.Icon, icon)}
+		v.IconOnly = l.IconOnly && v.IconURL != ""
+		out = append(out, v)
 	}
 	return out
 }

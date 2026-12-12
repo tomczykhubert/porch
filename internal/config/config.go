@@ -112,6 +112,7 @@ type Link struct {
 	Name      string   `yaml:"name" required:"true" doc:"Name of the link, also matched by search."`
 	URL       URL      `yaml:"url" required:"true" doc:"Address the link opens."`
 	Icon      string   `yaml:"icon" doc:"Icon file name in the icons directory."`
+	IconOnly  bool     `yaml:"icon_only" doc:"Show only the icon; the name becomes the tooltip and the label for screen readers. Needs icon."`
 	Audiences []string `yaml:"audiences" doc:"Only these audiences see the link. Default: everyone."`
 }
 
