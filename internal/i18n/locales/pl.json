@@ -40,5 +40,9 @@
   "widget.unavailable": "Brak danych",
   "number.decimal": ",",
   "number.thousand": " tys.",
-  "number.million": " mln"
+  "number.million": " mln",
+  "widget.proxmox.guests": "maszyny",
+  "widget.proxmox.cpu": "CPU",
+  "widget.proxmox.memory": "pamięć",
+  "widget.proxmox.memory_warn": "prawie pełna"
 }

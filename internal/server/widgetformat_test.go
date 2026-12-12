@@ -105,3 +105,18 @@ func TestLoneTiles(t *testing.T) {
 		}
 	}
 }
+
+func TestFormatFieldWithTotal(t *testing.T) {
+	for _, tc := range []struct {
+		value, total float64
+		unit         string
+	}{
+		{9, 10, "/10"},
+		{9, 12_345, "/12,3 tys."},
+	} {
+		got := formatField(widgets.Field{Label: "widget.proxmox.guests", Value: tc.value, Total: tc.total, Unit: widgets.Count}, "pl")
+		if got.Value != "9" || got.Unit != tc.unit || got.Label != "maszyny" {
+			t.Errorf("%v of %v: %+v, want 9 %s maszyny", tc.value, tc.total, got, tc.unit)
+		}
+	}
+}

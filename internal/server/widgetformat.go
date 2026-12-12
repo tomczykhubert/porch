@@ -27,6 +27,9 @@ func formatField(f widgets.Field, locale string) api.WidgetField {
 		Value: formatNumber(f.Value, f.Unit, locale),
 		Unit:  unitText(f.Unit),
 	}
+	if f.Total > 0 { // "9" with "/10" after it: running of all
+		out.Unit = "/" + formatNumber(f.Total, widgets.Count, locale)
+	}
 	if f.Bar {
 		share := math.Round(math.Min(math.Max(f.Value/100, 0), 1)*10000) / 10000
 		out.Bar = &share
