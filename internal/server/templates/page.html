@@ -85,7 +85,7 @@
       <div class="card clock"{{if .HasWeather}} data-weather{{end}}>
         <div class="clock-now">
           <span class="clock-date"></span>
-          <span class="clock-time"></span>
+          <span class="clock-time"><span class="clock-digits"></span><span class="clock-period"></span></span>
         </div>
         {{- if .HasWeather}}
         <div class="weather" hidden>

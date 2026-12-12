@@ -461,6 +461,8 @@ a.icon-link:hover {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
+  /* The figures size to the card, not the window: the card is two columns at every width. */
+  container-type: inline-size;
 }
 .clock-now,
 .weather {
@@ -489,6 +491,52 @@ a.icon-link:hover {
 .clock-time {
   font-size: 5.25rem;
   letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+/* AM / PM in 12-hour locales: small, beside the digits, so the time never wraps. */
+.clock-period {
+  margin-left: 0.25rem;
+  font-size: 1.75rem;
+  letter-spacing: 0;
+}
+/*
+ * Smaller figures only where they would not fit. Measured worst case: "12:59 PM" plus a gap and
+ * "-12,5°" needs 22.5rem of the card's width at full size and 16.25rem at the next size (the
+ * weather text may wrap). On a phone the rows are 7.5rem tall, so the figures are smaller whatever
+ * the width (the mockup's 56 px).
+ */
+@media (max-width: 40em) {
+  .clock-time {
+    font-size: 3.5rem;
+  }
+  .clock-period {
+    font-size: 1.25rem;
+  }
+  .weather-temperature {
+    font-size: 1.875rem;
+  }
+}
+@container (max-width: 22.5rem) {
+  .clock-time {
+    font-size: 3.5rem;
+  }
+  .clock-period {
+    font-size: 1.25rem;
+  }
+  .weather-temperature {
+    font-size: 1.875rem;
+  }
+}
+@container (max-width: 16.25rem) {
+  .clock-time {
+    font-size: 2.5rem;
+  }
+  .clock-period {
+    font-size: 1rem;
+  }
+  .weather-icon {
+    display: none;
+  }
 }
 .weather-temperature {
   font-size: 2.5rem;
@@ -503,12 +551,6 @@ a.icon-link:hover {
   stroke-linejoin: round;
 }
 @media (max-width: 40em) {
-  .clock-time {
-    font-size: 3.5rem;
-  }
-  .weather-temperature {
-    font-size: 1.875rem;
-  }
   .clock-date,
   .weather-text {
     font-size: 0.75rem;
