@@ -32,7 +32,7 @@ header:
   links:
     - name: Porch on GitHub
       url: https://github.com/tomczykhubert/porch
-      icon: repo.svg
+      icon: github.svg
       audiences: [admin]
 
 tabs:

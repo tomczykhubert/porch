@@ -21,7 +21,11 @@
 {{- if .HeaderLinks}}
   <ul class="header-links">
   {{- range .HeaderLinks}}
-    <li><a href="{{.URL}}">{{if .IconURL}}<img src="{{.IconURL}}" alt="" width="16" height="16"> {{end}}{{.Name}}</a></li>
+    {{- if .IconURL}}
+    <li><a class="icon-link" href="{{.URL}}" title="{{.Name}}" aria-label="{{.Name}}"><img src="{{.IconURL}}" alt="" width="32" height="32"></a></li>
+    {{- else}}
+    <li><a href="{{.URL}}">{{.Name}}</a></li>
+    {{- end}}
   {{- end}}
   </ul>
 {{- end}}

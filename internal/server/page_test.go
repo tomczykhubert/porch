@@ -339,8 +339,8 @@ tabs:
 	if !strings.Contains(body, `<span class="tile-icon" aria-hidden="true">F</span>`) {
 		t.Error("Films (icon file missing) should show its initial")
 	}
-	if !strings.Contains(body, `<img src="`+img[1]+`" alt="" width="16" height="16"> Repo`) {
-		t.Error("the header link has no icon")
+	if !strings.Contains(body, `<a class="icon-link" href="https://git.example.com" title="Repo" aria-label="Repo"><img src="`+img[1]+`" alt="" width="32" height="32"></a>`) {
+		t.Error("a top-bar link with an icon should show only the icon, named by title and aria-label")
 	}
 	if n := strings.Count(log.String(), "icon file not found"); n != 1 || !strings.Contains(log.String(), "icon=films.svg") {
 		t.Errorf("missing icon logged %d times:\n%s", n, log.String())

@@ -175,6 +175,18 @@ a {
   color: var(--text-muted);
 }
 
+/* A top-bar link with an icon shows only the icon; its name is the tooltip and the label. */
+.header-links a.icon-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 10px;
+}
+.header-links a.icon-link img {
+  display: block;
+  border-radius: 10px;
+}
+
 /* Hover, then the current tab (later, so it wins when hovered too). */
 .header-links a:hover,
 .links a:hover {
