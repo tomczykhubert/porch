@@ -314,6 +314,28 @@ Why there can be no loop: a navigation happens only after a check said "gone", a
 purge, so the navigation it triggers cannot be served the cached page again; the proxy's own
 redirects never reach the page's code.
 
+**How the cache is built** (choices left to the implementation, now made):
+
+- **Versioned addresses**: the server hashes each client file at start and the page links
+  `/assets/main.js?v=<hash>`, as icons already have. A versioned address names one exact file, so
+  it can be kept for good. Only a matching `?v=` is served `immutable`, so an old page can never pin
+  new content under its old address. Rejected: content-hashed file names from the build, which
+  give the same result with more parts (Go reading a manifest, names changing every build) while
+  icons would still need versions; and CSS and JS inlined into the page, which adds ~23 KB to
+  every page and every background refresh, makes a strict CSP harder, and still leaves fonts and
+  icons as separate files.
+- **One cache per version**, holding the page and its files together. A new worker drops the old
+  caches, pages included, so a cached page is never served with files the cache lacks. The first
+  new tab after an upgrade goes to the network once.
+- **Only a plain success is stored** (200, same origin, not redirected). A login redirect or a 401
+  answering the background refresh can never become what a new tab shows. This also guards the
+  "no loop" argument below if a refresh races a purge.
+- **The worker script is served by Porch** at `/sw.js`, its first line carrying the version, the
+  precache list and the switch, so its bytes change exactly when the build or the switch does.
+- **A switch, `service_worker: false`**, removes the worker from browsers that have it (it clears
+  its caches and unregisters) for a deployment where it misbehaves. Browsers allow a worker only
+  over HTTPS or on localhost; elsewhere the page works as before, only not instantly.
+
 **Accepted trade-off:** after a logout, a new tab shows the cached page for one round trip through
 the proxy (~100–300 ms) before it goes to the login. Avoiding that means waiting for the network on
 every new tab, which gives up the speed goal.
