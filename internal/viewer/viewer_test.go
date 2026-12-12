@@ -81,3 +81,24 @@ func TestAudiences(t *testing.T) {
 		})
 	}
 }
+
+func TestUser(t *testing.T) {
+	fwd, none := mustConfig(t, forwardConfig), mustConfig(t, noAuthConfig)
+	for _, tc := range []struct {
+		name string
+		cfg  *config.Config
+		user string
+		want string
+	}{
+		{"forward: the proxy's user, trimmed", fwd, " alice ", "alice"},
+		{"no auth: anonymous, whatever the headers say", none, "alice", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := httptest.NewRequest("GET", "/", nil)
+			r.Header.Set("X-authentik-username", tc.user)
+			if got := User(r, tc.cfg); got != tc.want {
+				t.Errorf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

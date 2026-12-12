@@ -37,6 +37,11 @@ export interface BootData {
    */
   webSearch: WebSearch;
   /**
+   * User is the viewer's opaque id, as /api/session answers it; the page leaves when the session
+   * answers another one (a different account in the same browser).
+   */
+  user: string;
+  /**
    * ServiceWorker tells the client to register /sw.js, which serves the page and its files from
    * the browser's own cache (config key service_worker).
    */
@@ -78,6 +83,13 @@ export interface WebSearch {
   iconUrl?: string;
   initial: string;
   color: string;
+}
+/**
+ * Session is the answer of /api/session: who the proxy says is looking, as an opaque id (never
+ * the user name). The page compares it with the one it was rendered for.
+ */
+export interface Session {
+  user: string;
 }
 /**
  * Statuses is the answer of /api/status: the state ("up", "down", "unknown") of each monitored
