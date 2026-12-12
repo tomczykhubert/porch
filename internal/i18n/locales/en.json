@@ -18,5 +18,8 @@
   "weather.snow_showers": "Snow showers",
   "weather.thunderstorm": "Thunderstorm",
   "weather.thunderstorm_hail": "Thunderstorm with hail",
-  "weather.unknown": "Weather unknown"
+  "weather.unknown": "Weather unknown",
+  "theme.system": "Theme: system",
+  "theme.light": "Theme: light",
+  "theme.dark": "Theme: dark"
 }

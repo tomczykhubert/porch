@@ -7,14 +7,16 @@ import (
 
 	"github.com/tomczykhubert/porch/internal/api"
 	"github.com/tomczykhubert/porch/internal/config"
+	"github.com/tomczykhubert/porch/internal/i18n"
 )
 
 // pageView is what the page template renders: the config's tabs, groups, tiles and shortcuts,
 // ready to print. Building it is separate from rendering so it can be tested without HTML.
 type pageView struct {
 	Boot        api.BootData
-	Theme       string // system, dark or light: the default theme from the config
-	HasWeather  bool   // the config has a place: the clock card shows the weather
+	Theme       string           // system, dark or light: the default theme from the config
+	ThemeSwitch *themeSwitchView // nil when the config hides the switch
+	HasWeather  bool             // the config has a place: the clock card shows the weather
 	HeaderLinks []linkView
 	Tabs        []tabView
 }
@@ -40,6 +42,25 @@ type tileView struct {
 	Color       string // from the config, else one of Porch's palette picked by the name
 }
 
+// themeSwitchView holds the switch's labels in the page's locale, one per theme, and the label of
+// the theme the page starts with.
+type themeSwitchView struct {
+	System, Light, Dark, Current string
+}
+
+func newThemeSwitchView(cfg *config.Config) *themeSwitchView {
+	if !cfg.ThemeSwitch {
+		return nil
+	}
+	v := &themeSwitchView{
+		System: i18n.T(cfg.Locale, "theme.system"),
+		Light:  i18n.T(cfg.Locale, "theme.light"),
+		Dark:   i18n.T(cfg.Locale, "theme.dark"),
+	}
+	v.Current = map[string]string{"system": v.System, "light": v.Light, "dark": v.Dark}[cfg.Theme]
+	return v
+}
+
 // linkView is a shortcut: a small link in a group or the top bar.
 type linkView struct {
 	Name     string
@@ -55,6 +76,7 @@ func newPageView(cfg *config.Config, version string, icon iconURL) pageView {
 	v := pageView{
 		Boot:        api.BootData{Version: version, Locale: cfg.Locale},
 		Theme:       cfg.Theme,
+		ThemeSwitch: newThemeSwitchView(cfg),
 		HasWeather:  cfg.Weather != nil,
 		HeaderLinks: newLinkViews(cfg.Header.Links, icon),
 	}

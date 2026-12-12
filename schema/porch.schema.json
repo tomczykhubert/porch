@@ -377,13 +377,18 @@
     },
     "theme": {
       "default": "system",
-      "description": "Default colour theme. 'system' follows the device; viewers can override it in the UI.",
+      "description": "Default colour theme. 'system' follows the device; viewers can change it with the theme switch unless theme_switch is false.",
       "enum": [
         "system",
         "dark",
         "light"
       ],
       "type": "string"
+    },
+    "theme_switch": {
+      "default": true,
+      "description": "Show the theme switch in the top bar; a viewer's choice is remembered in their browser. false hides it and keeps everyone on theme.",
+      "type": "boolean"
     },
     "version": {
       "description": "Config format version. Must be 1.",

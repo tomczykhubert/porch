@@ -258,6 +258,36 @@ a.icon-link:hover {
   }
 }
 
+/* The theme switch: an icon button like the icon links; the icon shows the current theme. */
+.theme-switch {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid var(--card-edge);
+  background: var(--pill);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.theme-icon {
+  display: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:root[data-theme="system"] .theme-icon-system,
+:root[data-theme="light"] .theme-icon-light,
+:root[data-theme="dark"] .theme-icon-dark {
+  display: block;
+}
+
 /* Hover, then the current tab (later, so it wins when hovered too). */
 .header-links a:hover,
 .links a:hover {
@@ -266,6 +296,9 @@ a.icon-link:hover {
 .tab-links a:hover {
   color: var(--text);
   background: var(--pill);
+}
+.theme-switch:hover {
+  color: var(--text);
 }
 .tab-links a[aria-current="page"] {
   background: var(--pill-active);
@@ -413,6 +446,7 @@ a.icon-link:hover {
 
 /* Keyboard focus: the accent colour, on everything that can be focused. */
 .tile:focus-visible,
+.theme-switch:focus-visible,
 .tab-links a:focus-visible,
 .header-links a:focus-visible,
 .links a:focus-visible {
