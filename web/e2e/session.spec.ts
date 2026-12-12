@@ -134,13 +134,63 @@ test("after logging in again the page works in the same tab, and the next tab is
   await expect(tab).toHaveURL(/:18000\/$/);
   await expectWorking(tab);
 
-  // The worker is ready again from this page; the next tab is its copy, not the server's: with a
-  // proxy this slow, a tab that waited for the server could not be working in time.
-  await tab.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  // The worker restores its files in the background; once its cache is complete the next tab is
+  // its copy, not the server's: with a proxy this slow, a tab that waited for the server could not
+  // be working in time.
+  await expect
+    .poll(() =>
+      tab.evaluate(async () => {
+        for (const name of await caches.keys()) {
+          if (await (await caches.open(name)).match("/porch-cache-complete")) return true;
+        }
+        return false;
+      }),
+    )
+    .toBe(true);
   await setState(request, { delay_ms: 3000 });
   const next = await context.newPage();
   await next.goto("/", { timeout: 1500 });
   await expectWorking(next, 1500);
+});
+
+test("a proxy that refuses only the session check does not make the page reload forever", async ({
+  context,
+  request,
+}) => {
+  await warm(context);
+  // The page gets through, /api/session does not (a stricter rule for /api/, a WAF): leaving would
+  // only bring the same page back from the network, and leaving again would never end.
+  await setState(request, { refused_paths: ["/api/session"] });
+
+  const tab = await context.newPage();
+  const commits = countCommits(tab);
+  await tab.goto("/", { waitUntil: "commit" });
+  await expectSettledOn(tab, /:18000\/$/, commits, 2);
+});
+
+test("a background refresh that lands after a purge does not make the cache whole again", async ({
+  context,
+  request,
+}) => {
+  await warm(context);
+  await setState(request, { delay_ms: 2000 });
+  const tab = await context.newPage();
+  await tab.goto("/"); // the cached page; its refresh waits 2 s at the proxy
+
+  // Meanwhile the session ends elsewhere and this browser's caches are purged; then the slow
+  // refresh lands with the old page. The next tab must not be served it from a "complete" cache.
+  await tab.evaluate(async () => {
+    for (const name of await caches.keys())
+      if (name.startsWith("porch-")) await caches.delete(name);
+  });
+  await tab.waitForTimeout(3000);
+  const complete = await tab.evaluate(async () => {
+    for (const name of await caches.keys()) {
+      if (await (await caches.open(name)).match("/porch-cache-complete")) return true;
+    }
+    return false;
+  });
+  expect(complete, "a cache marked complete after the purge").toBe(false);
 });
 
 test("offline, the cached page stays", async ({ context }) => {
@@ -164,6 +214,7 @@ async function reset(request: APIRequestContext): Promise<void> {
     groups: ["admins"],
     denial: "redirect",
     delay_ms: 200,
+    refused_paths: [],
   });
 }
 

@@ -37,10 +37,16 @@ self.addEventListener("fetch", (event) => {
   const route = routeOf(event.request, self.location.origin, PORCH_WORKER.precache);
   if (route === "page") {
     const refresh = refreshPage(event.request);
-    // Offline or logged out, the cached page stays; logged in again after a purge, the files come
-    // back so the next tab is instant again.
-    event.waitUntil(refresh.then(restoreAfterPurge, ignore));
-    event.respondWith(cachedPage(pageKey(event.request.url)).then((page) => page ?? refresh));
+    const hit = cachedPage(pageKey(event.request.url));
+    event.respondWith(hit.then((page) => page ?? refresh));
+    // Offline or logged out, the cached page stays. A navigation the cache could not answer is the
+    // one after a purge (logged in again, or the other account): its page brings the files back.
+    // A refresh behind a cache hit never does: landing late, after a purge, it would undo it.
+    event.waitUntil(
+      Promise.all([hit, refresh]).then(([cachedCopy, page]) => {
+        if (!cachedCopy) return restoreAfterPurge(page);
+      }, ignore),
+    );
   } else if (route === "cached-file") {
     event.respondWith(cached(event.request).then((file) => file ?? fetchAndKeep(event.request)));
   }
@@ -61,8 +67,9 @@ async function precache(): Promise<void> {
 
 /**
  * After the page purged the caches (the session ended) the worker stays, and it installs only once.
- * So when a refreshed page of this version comes back (logged in again, or another account), the
- * worker stores the files again and marks the cache complete; the page is already stored.
+ * So when a navigation missed the cache and its page is of this version (logged in again, or
+ * another account), the worker stores the files again and marks the cache complete; the page is
+ * already stored.
  */
 async function restoreAfterPurge(page: Response): Promise<void> {
   if (!storablePage(page, PORCH_WORKER.version) || (await cached(COMPLETE))) return;

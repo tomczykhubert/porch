@@ -302,8 +302,8 @@ hosts or apps.
    `fetch(<session endpoint>, { redirect: "manual" })`.
    - 200 → carry on; the response carries an opaque user identifier.
    - Opaque redirect, 401 or 403 → **purge** the page and data caches, then **one**
-     `location.replace` to the same URL. With nothing cached the navigation goes to the network,
-     and the proxy sends the browser to its login.
+     `location.replace` to the page's address. With nothing cached the navigation goes to the
+     network, and the proxy sends the browser to its login.
    - Network error → offline, not logged out: keep the page.
 3. **User switch.** The cached page carries its user's identifier; if the check returns another
    one, purge and replace at once.
@@ -312,7 +312,12 @@ hosts or apps.
 
 Why there can be no loop: a navigation happens only after a check said "gone", and only after the
 purge, so the navigation it triggers cannot be served the cached page again; the proxy's own
-redirects never reach the page's code.
+redirects never reach the page's code. That assumes the proxy answers the page and the check
+alike. One that lets the page through but refuses the check (a stricter rule for `/api/`, a WAF)
+would bring the same page back from the network, which would leave again, forever. So a tab that
+left less than 30 s ago and hears "gone" again stays: the proxy itself serves that page, so
+staying shows no more than it allows. A check that says the session holds clears the guard, so a
+later logout leaves at once.
 
 **How the cache is built** (choices left to the implementation, now made):
 
@@ -342,9 +347,11 @@ redirects never reach the page's code.
   that page is treated as missing and the navigation goes to the network (and the login). This
   keeps the "no loop" argument above true, and the page never bare, if a refresh races a purge.
 - **After a purge the worker restores itself.** The page deletes the caches, but the worker stays
-  installed, and installing is what stores the files. So when a refreshed page of the worker's
-  version comes back (logged in again, or the other account's page) to a cache without the
-  marker, the worker stores the files again and writes the marker; the next tab is instant again.
+  installed, and installing is what stores the files. So when a navigation the cache could not
+  answer brings a page of the worker's version (logged in again, or the other account's page) to
+  a cache without the marker, the worker stores the files again and writes the marker; the next
+  tab is instant again. A refresh behind a cache hit never restores: landing late, after a purge,
+  it would undo the purge and serve the old account's page to the next tab.
   Rejected: unregistering the worker when leaving, which a second open Porch tab defeats (Chromium
   revives the unregistered worker on the next registration, without installing it again).
 

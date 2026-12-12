@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Answer, checkDelay, verdict } from "./session";
+import { type Answer, checkDelay, mayLeave, verdict } from "./session";
 
 describe("checkDelay", () => {
   it.each([
@@ -47,5 +47,21 @@ describe("verdict", () => {
     { name: "offline, not a logout", answer: { kind: "network-error" }, result: "stay" },
   ])("$name: $result", ({ answer, result }) => {
     expect(verdict(answer, "aaaa")).toBe(result);
+  });
+});
+
+describe("mayLeave", () => {
+  it.each([
+    { name: "never left from this tab", lastLeft: undefined, now: 100_000, ok: true },
+    { name: "left 31 s ago", lastLeft: 69_000, now: 100_000, ok: true },
+    {
+      name: "left 5 s ago: the network served the page again, so leaving again would loop",
+      lastLeft: 95_000,
+      now: 100_000,
+      ok: false,
+    },
+    { name: "the clock went backwards since", lastLeft: 200_000, now: 100_000, ok: true },
+  ])("$name: $ok", ({ lastLeft, now, ok }) => {
+    expect(mayLeave(lastLeft, now)).toBe(ok);
   });
 });

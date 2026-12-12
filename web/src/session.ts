@@ -4,6 +4,9 @@
 /** At most one check per this interval, so switching tabs back and forth sends few requests. */
 export const CHECK_INTERVAL_MS = 5000;
 
+/** A tab that left less than this long ago and is told "gone" again does not leave again. */
+export const LEAVE_COOLDOWN_MS = 30_000;
+
 /**
  * How long to wait before checking: 0 for now, or the time left in the current interval. A check
  * asked for too early is deferred, never dropped: a return to the tab right after the previous
@@ -38,4 +41,15 @@ export function verdict(answer: Answer, pageUser: string): "stay" | "leave" {
   if (answer.status === 401 || answer.status === 403) return "leave";
   if (answer.status === 200) return answer.user === pageUser ? "stay" : "leave";
   return "stay";
+}
+
+/**
+ * Whether the page may leave, given when this tab last left. Leaving once sends the browser to the
+ * network: after a real logout that is the proxy's login, not the page. If the page comes back and
+ * hears "gone" again, the proxy lets the page through but refuses /api/session (a stricter rule
+ * for /api/, a WAF), and leaving again would reload forever; the page stays, which shows no more
+ * than the proxy itself allows. A clock that went backwards allows leaving.
+ */
+export function mayLeave(lastLeft: number | undefined, now: number): boolean {
+  return lastLeft === undefined || now < lastLeft || now - lastLeft >= LEAVE_COOLDOWN_MS;
 }

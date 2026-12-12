@@ -117,6 +117,17 @@ func TestLoggedOut401(t *testing.T) {
 	}
 }
 
+func TestRefusedPathsAreDeniedEvenLoggedIn(t *testing.T) {
+	// Like a proxy rule that asks more of some paths (two factors for /api/, a WAF rule).
+	f := newFixture(t, State{LoggedIn: true, User: "alice", Denial: "401", RefusedPaths: []string{"/api/session"}})
+	if res, _ := get(t, f.proxy.URL+"/api/session"); res.StatusCode != http.StatusUnauthorized {
+		t.Errorf("refused path: status %d, want 401", res.StatusCode)
+	}
+	if res, body := get(t, f.proxy.URL+"/"); res.StatusCode != http.StatusOK || body != "app /" {
+		t.Errorf("other path: %d %q, want the app", res.StatusCode, body)
+	}
+}
+
 func TestDelay(t *testing.T) {
 	f := newFixture(t, State{LoggedIn: true, User: "alice", Denial: "redirect", DelayMS: 150})
 	start := time.Now()
