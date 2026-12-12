@@ -1,0 +1,143 @@
+# Porch — architecture
+
+A map of the code for someone opening it for the first time: what each part owns, how data flows
+from the config file to the page, and how to make the common changes. *Why* the product works
+this way is in [`design.md`](design.md); this document is about *where*.
+
+Keep it current: a PR that moves responsibilities between packages, adds a package or changes a
+flow below updates this file.
+
+## Contents
+
+1. [The parts](#1-the-parts)
+2. [From config file to page](#2-from-config-file-to-page)
+3. [The config package](#3-the-config-package)
+4. [Server and client](#4-server-and-client)
+5. [Development tools and CI](#5-development-tools-and-ci)
+6. [How to…](#6-how-to)
+7. [Non-obvious choices](#7-non-obvious-choices)
+
+## 1. The parts
+
+One Go binary serves everything; the client is TypeScript compiled into files embedded in it.
+
+| Path | Owns |
+| --- | --- |
+| `cmd/porch` | The binary: flags and the commands `serve` (default), `validate`, `schema`, `healthcheck`. Wiring only. |
+| `internal/config` | The config file: its types, reading and validation with positioned errors, defaults, the JSON Schema, secrets, and watching the file for changes. |
+| `internal/server` | HTTP routes: the page (`html/template`), the client assets, `/healthz`. Reads the current config on every request. |
+| `internal/api` | The data shapes the server sends to the client. TypeScript types are generated from them. |
+| `internal/assets` | Embeds the client build output (`dist/`, not committed). |
+| `web/` | The client: TypeScript + Preact, bundled by esbuild into `internal/assets/dist`. |
+| `tools/authproxy` | A forward-auth proxy stand-in for development and tests. Not shipped. |
+| `examples/` | Sample config used by `make dev` and the tests. |
+| `schema/` | The generated JSON Schema of the config file. |
+
+Go commands name the packages explicitly (`./cmd/... ./internal/... ./tools/...`, see the
+`Makefile`) instead of `./...`, so they never walk `web/node_modules`.
+
+## 2. From config file to page
+
+```text
+porch.yaml ──Watcher.Load / file-system event──▶ Parse ──▶ *Config ──Store.Set──▶ Store
+                                                  │                                 │
+                                       errors with line:column             Current(), per request
+                                                                                    ▼
+browser ◀── HTML page (html/template) with BootData as JSON ◀── server page handler
+   │
+   └─ web/src/boot.ts parses BootData ─▶ web/src/main.tsx renders
+```
+
+1. `cmd/porch` creates a `config.Store` and a `config.Watcher`, and calls `Watcher.Load`: a
+   missing file gives `config.Default()`, an invalid one stops the start.
+2. `serve` starts the HTTP server and `Watcher.Run`, which waits for file-system events on the
+   config file's directory and calls `Watcher.Check`; a valid new file replaces the config in the
+   `Store`, an invalid one is logged and ignored.
+3. Each request reads `Store.Current()` once and renders from it, so a reload applies to the next
+   request and a request never sees half of one config and half of another.
+4. The page embeds `api.BootData` as JSON in `<script id="porch-boot">`; the client reads it
+   before rendering.
+
+## 3. The config package
+
+The Go types in `config.go` are the single source of truth. Struct tags describe each key:
+
+```go
+Theme string `yaml:"theme" default:"system" enum:"system,dark,light" doc:"Default colour theme..."`
+```
+
+`yaml` is the key, `required`, `default` and `enum` drive validation and defaults, and `doc` is
+the description in the JSON Schema. Everything else is derived from these types:
+
+| File | Does |
+| --- | --- |
+| `config.go` | The types, the forward-auth presets, `Default()`. |
+| `load.go` | `Load(path)` and `Parse(name, data)`: YAML → node tree → decode → validate → `*Config` or `*Errors`. |
+| `decode.go` | Walks the YAML node tree alongside the Go types (reflection), collecting every error with its position: unknown keys, wrong types, missing required keys, enum values. Applies defaults. Records each value's node so later checks can point at it. |
+| `types.go` | Types that decode themselves: `URL`, `CIDR`, `Secret`, `Monitor` (`false` or `{url}`), `Widget` (keeps its YAML for the widget to validate). Each also gives its JSON Schema. |
+| `validate.go` | Checks that depend on more than one value: forward auth needs header names and trusted proxies, audience references exist, search engine settings, ranges, icon names, colours. Fills values from presets. |
+| `schema.go` | Builds the JSON Schema from the types (`porch schema`, `make generate`). |
+| `errors.go`, `suggest.go` | The error list and its formatting; "did you mean" suggestions. |
+| `secret.go` | Resolving `{ env }` / `{ file }` references; `Redacted`, which never prints its value. |
+| `watch.go` | `Store` (the current config) and `Watcher` (load at start, reload on file events). |
+
+Tests: `config_test.go` pins every error to its exact line, column, path and message;
+`schema_test.go` checks the generated schema file is current and agrees with the parser;
+`testdata/full.yaml` is a complete example.
+
+## 4. Server and client
+
+- `internal/server.New(Options)` returns the handler for all routes. The page is rendered into a
+  buffer first, so a template error becomes a clean 500, and is served `Cache-Control: private`.
+  Assets come from the embedded `dist/`; dotfiles are hidden.
+- Shapes shared with the client live in `internal/api`. `make generate` runs tygo to write
+  `web/src/generated/api.ts`; CI fails if that file is stale (`make check-generated`).
+- The client (`web/`) is bundled by `web/build.mjs` (esbuild) into `internal/assets/dist`, which
+  `internal/assets` embeds. Go builds work without a client build thanks to `dist/.gitkeep`; the
+  page then has no script.
+
+## 5. Development tools and CI
+
+- `make dev` runs the app with `examples/porch.yaml` on `127.0.0.1:8080` behind
+  `tools/authproxy` on `localhost:8000`. The stand-in delays each request, sets
+  `Remote-User`/`Remote-Groups`, and when logged out redirects to its login page on
+  `localhost:8001` (or answers 401). Its `/_control/` API lets tests switch user, log out and read
+  the request log (see the README).
+- `.github/workflows/ci.yml`: one job running `make lint`, `make check-generated`, `make test`,
+  `make build` on every PR and push to `main`; required to merge.
+- `.github/workflows/image.yml`: builds and smoke-tests the container image and publishes it to
+  GHCR (when, see [design §4.7](design.md#47-container-image-builds)).
+- `Dockerfile`: Node builds the client, Go cross-compiles the binary, the final image is
+  distroless with only `/porch`; its `HEALTHCHECK` runs `porch healthcheck`.
+
+## 6. How to…
+
+**Add a config key.** Add the field with its tags to the right type in `config.go`. If its
+validity depends on other values, add the check to `validate.go`. Add error cases to
+`config_test.go` (with the exact position) and, if useful, the key to `testdata/full.yaml` and
+`examples/porch.yaml`. Run `make generate` to update the schema; commit it.
+
+**Add a type that decodes itself** (a value with its own syntax). Implement `unmarshalNode` and
+`jsonSchema` on it in `types.go`, as `URL` does.
+
+**Send new data to the client.** Add it to a type in `internal/api`, run `make generate`, use the
+generated TypeScript type in `web/src`.
+
+**Add a command.** Add a case to the dispatch in `cmd/porch/main.go` that calls a new function,
+and describe it in the usage text.
+
+**Test behaviour behind forward auth.** Run the app behind `tools/authproxy` (as `make dev`
+does) and drive it through `/_control/state`.
+
+## 7. Non-obvious choices
+
+- **A reflection-based decoder** (`decode.go`) instead of plain `yaml.Unmarshal`: the library
+  stops at the first error and loses positions; walking the node tree with the types reports
+  every problem with its line and column, and lets the schema, defaults and validation come from
+  the same struct tags.
+- **The watcher watches the directory, not the file**: renames (how editors and Ansible save),
+  deletion and recreation, and symlink swaps are invisible to a watch on the file itself.
+- **`Redacted` keeps the secret behind a pointer**: `fmt` does not call `String()` on unexported
+  fields, so a struct printed with `%+v` would otherwise show the value.
+- **`Store` is an atomic pointer**: a request reads one complete config, even while a reload
+  swaps it.
