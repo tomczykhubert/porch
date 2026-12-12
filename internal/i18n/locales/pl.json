@@ -32,5 +32,13 @@
   "search.group_sites": "Strony",
   "search.group_web": "Internet",
   "search.web": "Szukaj w {engine}",
-  "search.visit": "Otwórz adres"
+  "search.visit": "Otwórz adres",
+  "widget.immich.photos": "zdjęcia",
+  "widget.immich.videos": "filmy",
+  "widget.immich.disk": "dysk",
+  "widget.immich.disk_warn": "prawie pełny",
+  "widget.unavailable": "Brak danych",
+  "number.decimal": ",",
+  "number.thousand": " tys.",
+  "number.million": " mln"
 }

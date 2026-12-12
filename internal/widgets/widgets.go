@@ -37,6 +37,8 @@ type Field struct {
 // Widget fetches its fields. secrets holds the config's secrets by name, already resolved.
 type Widget interface {
 	Fetch(ctx context.Context, client *http.Client, secrets map[string]string) ([]Field, error)
+	// Placeholder is the fields without values, shown until the first fetch has answered.
+	Placeholder() []Field
 }
 
 // New returns the widget for a config entry; ok is false for a type this build does not know.

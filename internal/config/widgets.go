@@ -18,3 +18,21 @@ type ImmichWidget struct {
 func (w ImmichWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"api_key": w.APIKey}
 }
+
+// Secrets returns the secrets of whichever type the widget is.
+func (w Widget) Secrets() map[string]Secret {
+	switch {
+	case w.Immich != nil:
+		return w.Immich.Secrets()
+	}
+	return nil
+}
+
+// Address returns the app's address of whichever type the widget is.
+func (w Widget) Address() string {
+	switch {
+	case w.Immich != nil:
+		return string(w.Immich.URL)
+	}
+	return ""
+}

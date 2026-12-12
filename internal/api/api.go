@@ -20,6 +20,9 @@ type BootData struct {
 	// User is the viewer's opaque id, as /api/session answers it; the page leaves when the session
 	// answers another one (a different account in the same browser).
 	User string `json:"user"`
+	// Widgets are the last known figures of the viewer's widgets, by widget key; the client
+	// refreshes them from /api/widgets.
+	Widgets map[string]Widget `json:"widgets,omitempty"`
 	// ServiceWorker tells the client to register /sw.js, which serves the page and its files from
 	// the browser's own cache (config key service_worker).
 	ServiceWorker bool `json:"serviceWorker"`
@@ -48,6 +51,29 @@ type WebSearch struct {
 	IconURL string `json:"iconUrl,omitempty"`
 	Initial string `json:"initial"`
 	Color   string `json:"color"`
+}
+
+// Widget is one tile's widget as the viewer sees it: its figures, ready to show. /api/widgets
+// answers a map of these by widget key.
+type Widget struct {
+	// State is "ok", "pending" (no figures yet; the first fetch runs) or "unavailable" (the app
+	// did not answer and the last figures are too old to show).
+	State  string        `json:"state"`
+	Fields []WidgetField `json:"fields"`
+	// Unavailable is the line shown in place of the figures when State is "unavailable".
+	Unavailable string `json:"unavailable,omitempty"`
+}
+
+// WidgetField is one figure, formatted for the viewer's locale on the server.
+type WidgetField struct {
+	Label string `json:"label"` // e.g. "zdjęcia"
+	Value string `json:"value"` // e.g. "48,2 tys." or "–" while pending
+	Unit  string `json:"unit"`  // "%", "ms" or ""
+	// Bar is the share of a whole (0–1) shown as a bar under the figure, for percentages.
+	Bar *float64 `json:"bar,omitempty"`
+	// Warn marks a figure past its widget's threshold; WarnText says so in words.
+	Warn     bool   `json:"warn,omitempty"`
+	WarnText string `json:"warnText,omitempty"`
 }
 
 // Session is the answer of /api/session: who the proxy says is looking, as an opaque id (never

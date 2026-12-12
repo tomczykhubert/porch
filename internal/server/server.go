@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"sync"
 
 	"github.com/tomczykhubert/porch/internal/config"
@@ -20,7 +21,12 @@ import (
 //go:embed templates/*.html
 var templates embed.FS
 
-var page = template.Must(template.ParseFS(templates, "templates/page.html"))
+var page = template.Must(template.New("page.html").Funcs(template.FuncMap{"barWidth": barWidth}).ParseFS(templates, "templates/page.html"))
+
+// barWidth writes a widget bar's share (0–1) as a CSS percentage for its style attribute.
+func barWidth(share *float64) template.CSS {
+	return template.CSS(strconv.FormatFloat(*share*100, 'f', 2, 64) + "%")
+}
 
 // Options configures the handler.
 type Options struct {
@@ -29,6 +35,7 @@ type Options struct {
 	Icons   icons.Dir
 	Weather *weather.Service // nil: no weather
 	Status  *status.Service  // nil: no status dots
+	Widgets *Widgets         // nil: no widgets
 	Assets  fs.FS
 	Logger  *slog.Logger
 }
@@ -47,9 +54,10 @@ func New(opts Options) http.Handler {
 	// Everything but the health check is for viewers who came through the proxy.
 	assets := newAssetIndex(opts.Assets)
 	viewers := http.NewServeMux()
-	viewers.HandleFunc("GET /{$}", scoped(opts.Config, opts.Logger, pageHandler(opts.Version, assets, opts.Icons, opts.Weather, opts.Status, opts.Logger)))
+	viewers.HandleFunc("GET /{$}", scoped(opts.Config, opts.Logger, pageHandler(opts.Version, assets, opts.Icons, opts.Weather, opts.Status, opts.Widgets, opts.Logger)))
 	viewers.HandleFunc("GET /api/status", scoped(opts.Config, opts.Logger, statusHandler(opts.Status)))
 	viewers.HandleFunc("GET /api/session", sessionHandler(opts.Config))
+	viewers.HandleFunc("GET /api/widgets", scoped(opts.Config, opts.Logger, widgetsHandler(opts.Widgets)))
 	viewers.HandleFunc("GET /api/weather", scoped(opts.Config, opts.Logger, weatherHandler(opts.Weather, opts.Logger)))
 	viewers.HandleFunc("GET /sw.js", workerHandler(opts.Config, assets, opts.Logger))
 	viewers.Handle("GET /assets/", http.StripPrefix("/assets/", assets.handler()))
@@ -97,7 +105,7 @@ func scoped(store *config.Store, logger *slog.Logger, h scopedHandler) http.Hand
 	}
 }
 
-func pageHandler(version string, assets assetIndex, iconDir icons.Dir, svc *weather.Service, statusSvc *status.Service, logger *slog.Logger) scopedHandler {
+func pageHandler(version string, assets assetIndex, iconDir icons.Dir, svc *weather.Service, statusSvc *status.Service, widgetSvc *Widgets, logger *slog.Logger) scopedHandler {
 	var missing sync.Map // icon names already reported missing
 	iconURL := func(name string) string {
 		url := iconDir.URL(name)
@@ -109,7 +117,7 @@ func pageHandler(version string, assets assetIndex, iconDir icons.Dir, svc *weat
 		return url
 	}
 	return func(w http.ResponseWriter, r *http.Request, visible *config.Config) {
-		view := newPageView(visible, version, iconURL, statesFor(statusSvc, visible))
+		view := newPageView(visible, version, iconURL, statesFor(statusSvc, visible), widgetSvc.forConfig(visible))
 		view.Boot.Weather = cachedWeather(svc, visible)
 		view.CSSURL, view.JSURL = assets.URL("page.css"), assets.URL("main.js")
 		view.Boot.User = sessionID(viewer.User(r, visible))

@@ -1,0 +1,150 @@
+package server
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"maps"
+	"net/http"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/tomczykhubert/porch/internal/api"
+	"github.com/tomczykhubert/porch/internal/config"
+	"github.com/tomczykhubert/porch/internal/i18n"
+	"github.com/tomczykhubert/porch/internal/live"
+	"github.com/tomczykhubert/porch/internal/widgets"
+)
+
+const (
+	widgetTTL   = 30 * time.Second // figures older than this are fetched again when someone looks
+	widgetRetry = time.Minute      // after a failed fetch, wait this long before the next
+)
+
+// Widgets fetches and keeps the figures of the tiles' widgets (docs/design.md §7). Figures are
+// fetched only when someone looks, kept in a shared store, and reach the viewer formatted, by a
+// key that names a widget without revealing its address or credentials.
+type Widgets struct {
+	store    *live.Store[[]widgets.Field]
+	client   *http.Client
+	secrets  config.SecretSource
+	logger   *slog.Logger
+	reported sync.Map // keys of widgets already logged as left out
+}
+
+// NewWidgets returns the widgets service; secrets are read from src at every fetch, so a replaced
+// secret file applies without a restart.
+func NewWidgets(src config.SecretSource, logger *slog.Logger) *Widgets {
+	return &Widgets{
+		store:   live.New[[]widgets.Field](widgetTTL, widgetRetry),
+		client:  &http.Client{Timeout: widgets.Timeout},
+		secrets: src,
+		logger:  logger,
+	}
+}
+
+// forConfig returns the widgets of cfg (the part of the config the viewer may see) by key, and
+// starts the fetches that are due. A widget whose secrets cannot be read is left out: its tile
+// shows as a plain tile.
+func (s *Widgets) forConfig(cfg *config.Config) map[string]api.Widget {
+	out := map[string]api.Widget{}
+	if s == nil {
+		return out
+	}
+	for _, tab := range cfg.Tabs {
+		for _, g := range tab.Groups {
+			for _, t := range g.Tiles {
+				if t.Widget == nil {
+					continue
+				}
+				key := widgetKey(tab.Name, g.Name, t)
+				if w, ok := s.widget(key, *t.Widget, cfg.Locale); ok {
+					out[key] = w
+				}
+			}
+		}
+	}
+	return out
+}
+
+// widget returns what one widget shows now, and starts its fetch when due.
+func (s *Widgets) widget(key string, cw config.Widget, locale string) (api.Widget, bool) {
+	w, ok := widgets.New(cw)
+	if !ok || !s.usable(key, cw) {
+		return api.Widget{}, false
+	}
+	entry := s.store.Get(key, func(ctx context.Context) ([]widgets.Field, error) {
+		secrets, err := s.resolve(cw)
+		if err != nil {
+			return nil, err
+		}
+		return w.Fetch(ctx, s.client, secrets)
+	})
+	out := api.Widget{State: widgetState(entry, s.store.Now())}
+	switch out.State {
+	case "ok":
+		for _, f := range entry.Value {
+			out.Fields = append(out.Fields, formatField(f, locale))
+		}
+	case "pending":
+		for _, f := range w.Placeholder() {
+			out.Fields = append(out.Fields, placeholderField(f, locale))
+		}
+	case "unavailable":
+		out.Unavailable = i18n.T(locale, "widget.unavailable")
+	}
+	return out, true
+}
+
+// usable reports whether the widget's secrets can be read; the first time they cannot, it logs
+// which one and why (never a value).
+func (s *Widgets) usable(key string, cw config.Widget) bool {
+	_, err := s.resolve(cw)
+	if err == nil {
+		return true
+	}
+	if _, seen := s.reported.LoadOrStore(key, true); !seen {
+		s.logger.Warn("widget left out: its secret cannot be read", "type", cw.Type, "err", err)
+	}
+	return false
+}
+
+// resolve reads every secret of the widget by name.
+func (s *Widgets) resolve(cw config.Widget) (map[string]string, error) {
+	out := map[string]string{}
+	for name, secret := range cw.Secrets() {
+		v, err := secret.Resolve(s.secrets)
+		if err != nil {
+			return nil, errors.Join(errors.New(name), err)
+		}
+		out[name] = v.Value()
+	}
+	return out, nil
+}
+
+// widgetKey names a widget in pages and responses without revealing its address or credentials.
+// It covers where the secrets come from (never their values), so two tiles that differ only in
+// credentials (a different token for each audience) never share figures.
+func widgetKey(tab, group string, t config.Tile) string {
+	parts := []string{tab, group, t.Name, t.Widget.Type, t.Widget.Address()}
+	secrets := t.Widget.Secrets()
+	for _, name := range slices.Sorted(maps.Keys(secrets)) {
+		parts = append(parts, name+"=env:"+secrets[name].Env+",file:"+secrets[name].File)
+	}
+	sum := sha256.Sum256([]byte(strings.Join(parts, "\x00")))
+	return hex.EncodeToString(sum[:6])
+}
+
+// widgetsHandler serves GET /api/widgets: the viewer's widgets by key, for the client's refresh.
+func widgetsHandler(s *Widgets) scopedHandler {
+	return func(w http.ResponseWriter, r *http.Request, visible *config.Config) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "private, no-cache")
+		_ = json.NewEncoder(w).Encode(s.forConfig(visible))
+	}
+}

@@ -32,5 +32,13 @@
   "search.group_sites": "Sites",
   "search.group_web": "Web",
   "search.web": "Search with {engine}",
-  "search.visit": "Visit URL"
+  "search.visit": "Visit URL",
+  "widget.immich.photos": "photos",
+  "widget.immich.videos": "videos",
+  "widget.immich.disk": "disk",
+  "widget.immich.disk_warn": "almost full",
+  "widget.unavailable": "No data",
+  "number.decimal": ".",
+  "number.thousand": "K",
+  "number.million": "M"
 }

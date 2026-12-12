@@ -42,6 +42,14 @@ func (w immich) Fetch(ctx context.Context, client *http.Client, secrets map[stri
 	}, nil
 }
 
+func (immich) Placeholder() []Field {
+	return []Field{
+		{Label: "widget.immich.photos", Unit: Count},
+		{Label: "widget.immich.videos", Unit: Count},
+		{Label: "widget.immich.disk", Unit: Percent, Bar: true},
+	}
+}
+
 // get asks one endpoint and decodes its JSON into into. Errors name the path and the status,
 // never the key.
 func (w immich) get(ctx context.Context, client *http.Client, key, path string, into any) error {

@@ -71,7 +71,7 @@ func mustConfig(t *testing.T, src string) *config.Config {
 
 func TestNewPageView(t *testing.T) {
 	cfg := mustConfig(t, twoTabs)
-	v := newPageView(cfg, "v1", func(string) string { return "" }, nil)
+	v := newPageView(cfg, "v1", func(string) string { return "" }, nil, nil)
 	// Tiles without a colour get one from the palette (colors_test.go covers how).
 	home := cfg.Tabs[0].Groups
 	films := groupColors(home[0].Tiles)[1]
@@ -83,10 +83,10 @@ func TestNewPageView(t *testing.T) {
 				{Name: "Photos", Description: "Family photo library", URL: "https://photos.example.com", Initial: "P", Color: "#4250af"},
 				{Name: "films", URL: "https://films.example.com", Initial: "F", Color: films},
 			}},
-			{Tiles: []tileView{{Name: "Łódź maps", URL: "https://maps.example.com", Initial: "Ł", Color: maps}}},
+			{Tiles: []tileView{{Name: "Łódź maps", URL: "https://maps.example.com", Initial: "Ł", Color: maps, Lone: true}}},
 		}},
 		{ID: "tab-server", Name: "Server", Groups: []groupView{
-			{Name: "Infrastructure", Tiles: []tileView{{Name: "Hypervisor", URL: "https://pve.example.com:8006", Initial: "H", Color: hypervisor}}},
+			{Name: "Infrastructure", Tiles: []tileView{{Name: "Hypervisor", URL: "https://pve.example.com:8006", Initial: "H", Color: hypervisor, Lone: true}}},
 		}},
 	}
 	if !reflect.DeepEqual(v.Tabs, want) {
@@ -117,7 +117,7 @@ func TestPageRendersTabsGroupsAndTiles(t *testing.T) {
 		`<a class="tile card" href="https://films.example.com" style="--tile-color: #`,
 		`<span class="tile-icon" aria-hidden="true">Ł</span>`,
 		`<section class="tab" id="tab-server" aria-label="Server">`,
-		`<a class="tile card" href="https://pve.example.com:8006" style="--tile-color: #`,
+		`<a class="tile card tile-lone" href="https://pve.example.com:8006" style="--tile-color: #`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %s", want)
