@@ -167,9 +167,9 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   `server/widgets.go` (`Widgets`) resolves its secrets (at every fetch), keys it (`widgetKey`),
   keeps its fields in `internal/live` and leaves it out when a secret cannot be read;
   `widgetformat.go` translates the labels and formats the figures for the locale and decides the
-  state (`ok`, `pending`, `unavailable`). The page renders the figures into the tile (layout "F")
-  and carries them in `BootData.widgets`; `GET /api/widgets` (through `scoped`) answers the same map
-  for `widgets.ts`, which puts the strings in place. `loneTiles` (`page.go`) marks the plain tiles
+  state (`ok`, `pending`, `unavailable`). The page renders the figures into the tile (layout "F");
+  `GET /api/widgets` (through `scoped`) answers them by key for `widgets.ts`, which puts the strings
+  in place. `loneTiles` (`page.go`) marks the plain tiles
   that span the row on a phone.
 - **Tile status.** The page shows each monitored tile's last known state (the page request also
   starts the checks that are due), and `GET /api/status` (through `scoped`, so only the viewer's

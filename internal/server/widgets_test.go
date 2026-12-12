@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/tomczykhubert/porch/internal/api"
 	"github.com/tomczykhubert/porch/internal/config"
@@ -114,13 +115,17 @@ func TestPageRendersLastWidgetValues(t *testing.T) {
 			t.Errorf("page lacks %s", want)
 		}
 	}
-	boot := bootData(t, page)
-	if len(boot.Widgets) != 1 {
-		t.Fatalf("boot widgets: %+v", boot.Widgets)
+	// The figures are in the HTML; the boot data does not carry them a second time.
+	if strings.Contains(page[strings.Index(page, "porch-boot"):], `"widgets"`) {
+		t.Error("the boot data carries the widgets, which nothing reads")
 	}
-	for _, widget := range boot.Widgets {
+	var widgets map[string]api.Widget
+	if err := json.Unmarshal([]byte(askAs(t, srv, "/api/widgets", "alice", "admins")), &widgets); err != nil || len(widgets) != 1 {
+		t.Fatalf("/api/widgets: %v %v", widgets, err)
+	}
+	for _, widget := range widgets {
 		if widget.State != "ok" || len(widget.Fields) != 3 || widget.Fields[2].Value != "12" {
-			t.Errorf("boot widget: %+v", widget)
+			t.Errorf("widget: %+v", widget)
 		}
 	}
 }
@@ -172,5 +177,50 @@ func TestWidgetsFollowAudiences(t *testing.T) {
 	var got map[string]api.Widget
 	if err := json.Unmarshal([]byte(askAs(t, srv, "/api/widgets", "bob", "users")), &got); err != nil || len(got) != 0 {
 		t.Errorf("/api/widgets for bob: %v %v, want empty", got, err)
+	}
+}
+
+func TestWidgetKeyIsNeverSentWhereARedirectPoints(t *testing.T) {
+	var leaked atomic.Bool
+	elsewhere := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("x-api-key") != "" {
+			leaked.Store(true)
+		}
+		_, _ = io.WriteString(w, "<html>login</html>")
+	}))
+	t.Cleanup(elsewhere.Close)
+	// An address behind the forward-auth proxy answers with a redirect to its login.
+	behindProxy := httptest.NewServer(http.RedirectHandler(elsewhere.URL+"/login", http.StatusFound))
+	t.Cleanup(behindProxy.Close)
+
+	srv, w := widgetServer(t, widgetConfig(behindProxy.URL, false), map[string]string{"IMMICH_KEY": immichKey}, &bytes.Buffer{})
+	askAs(t, srv, "/", "alice", "admins")
+	w.store.Settle()
+	if leaked.Load() {
+		t.Error("the API key reached the host the redirect pointed to")
+	}
+	if body := askAs(t, srv, "/api/widgets", "alice", "admins"); !strings.Contains(body, `"unavailable"`) {
+		t.Errorf("/api/widgets: %s, want unavailable after a redirect", body)
+	}
+}
+
+func TestFailedWidgetFetchIsLoggedOncePerStreak(t *testing.T) {
+	immich, _ := fakeImmich(t, true)
+	var logs bytes.Buffer
+	srv, w := widgetServer(t, widgetConfig(immich.URL, false), map[string]string{"IMMICH_KEY": immichKey}, &logs)
+	now := time.Unix(1_000_000, 0)
+	w.store.Now = func() time.Time { return now }
+
+	askAs(t, srv, "/", "alice", "admins")
+	w.store.Settle()
+	now = now.Add(2 * widgetRetry) // past the wait: the next look fetches, and fails, again
+	askAs(t, srv, "/", "alice", "admins")
+	w.store.Settle()
+
+	if n := strings.Count(logs.String(), "widget not refreshed"); n != 1 {
+		t.Errorf("logged %d times, want once for the streak:\n%s", n, logs.String())
+	}
+	if !strings.Contains(logs.String(), "401") || strings.Contains(logs.String(), immichKey) {
+		t.Errorf("want the status in the log and never the key:\n%s", logs.String())
 	}
 }

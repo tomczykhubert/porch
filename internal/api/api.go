@@ -20,9 +20,6 @@ type BootData struct {
 	// User is the viewer's opaque id, as /api/session answers it; the page leaves when the session
 	// answers another one (a different account in the same browser).
 	User string `json:"user"`
-	// Widgets are the last known figures of the viewer's widgets, by widget key; the client
-	// refreshes them from /api/widgets.
-	Widgets map[string]Widget `json:"widgets,omitempty"`
 	// ServiceWorker tells the client to register /sw.js, which serves the page and its files from
 	// the browser's own cache (config key service_worker).
 	ServiceWorker bool `json:"serviceWorker"`

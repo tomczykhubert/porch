@@ -112,9 +112,6 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 		}
 		v.Tabs = append(v.Tabs, tab)
 	}
-	if len(widgets) > 0 {
-		v.Boot.Widgets = widgets
-	}
 	v.Boot.Search = newSearchItems(v, cfg.Sites, icon)
 	v.Boot.WebSearch = newWebSearch(cfg.Search, cfg.Locale, icon)
 	v.Search = newSearchView(cfg.Locale)

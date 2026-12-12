@@ -42,11 +42,6 @@ export interface BootData {
    */
   user: string;
   /**
-   * Widgets are the last known figures of the viewer's widgets, by widget key; the client
-   * refreshes them from /api/widgets.
-   */
-  widgets?: { [key: string]: Widget};
-  /**
    * ServiceWorker tells the client to register /sw.js, which serves the page and its files from
    * the browser's own cache (config key service_worker).
    */

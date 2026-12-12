@@ -487,7 +487,7 @@ every new tab, which gives up the speed goal.
   logic; a scheduler polling all the time (work when nobody looks).
 - **Data never reaches the browser unformatted, or with credentials.** The server fetches with the
   app's credentials, formats every figure for the viewer's locale ("48,2 tys.", "48.2K"), and the
-  page carries the formatted figures; `/api/widgets` answers the same for the client's refresh (2 s
+  page carries the formatted figures in its HTML; `/api/widgets` answers the same for the client's refresh (2 s
   after load, then every minute while visible). A cached page therefore shows the right figures at
   once, without reformatting after the first paint. Rejected: formatting in the browser, which
   needs raw numbers in the page and changes the figures just after they appear.

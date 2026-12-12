@@ -41,8 +41,13 @@ type Widgets struct {
 // secret file applies without a restart.
 func NewWidgets(src config.SecretSource, logger *slog.Logger) *Widgets {
 	return &Widgets{
-		store:   live.New[[]widgets.Field](widgetTTL, widgetRetry),
-		client:  &http.Client{Timeout: widgets.Timeout},
+		store: live.New[[]widgets.Field](widgetTTL, widgetRetry),
+		client: &http.Client{
+			Timeout: widgets.Timeout,
+			// Never follow a redirect: Go would carry custom headers such as Immich's x-api-key to
+			// the new host, and an address behind the forward-auth proxy redirects to its login.
+			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		},
 		secrets: src,
 		logger:  logger,
 	}
@@ -79,11 +84,13 @@ func (s *Widgets) widget(key string, cw config.Widget, locale string) (api.Widge
 		return api.Widget{}, false
 	}
 	entry := s.store.Get(key, func(ctx context.Context) ([]widgets.Field, error) {
-		secrets, err := s.resolve(cw)
-		if err != nil {
-			return nil, err
+		fields, err := s.fetch(ctx, w, cw)
+		// Once per streak of failures: the operator learns why (a missing permission, a wrong
+		// address) without a line every minute.
+		if err != nil && !s.store.Peek(key).Failed {
+			s.logger.Warn("widget not refreshed", "type", cw.Type, "err", err)
 		}
-		return w.Fetch(ctx, s.client, secrets)
+		return fields, err
 	})
 	out := api.Widget{State: widgetState(entry, s.store.Now())}
 	switch out.State {
@@ -99,6 +106,14 @@ func (s *Widgets) widget(key string, cw config.Widget, locale string) (api.Widge
 		out.Unavailable = i18n.T(locale, "widget.unavailable")
 	}
 	return out, true
+}
+
+func (s *Widgets) fetch(ctx context.Context, w widgets.Widget, cw config.Widget) ([]widgets.Field, error) {
+	secrets, err := s.resolve(cw)
+	if err != nil {
+		return nil, err
+	}
+	return w.Fetch(ctx, s.client, secrets)
 }
 
 // usable reports whether the widget's secrets can be read; the first time they cannot, it logs
