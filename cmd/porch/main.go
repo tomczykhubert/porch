@@ -6,7 +6,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -39,12 +38,13 @@ func main() {
 	switch cmd := flag.Arg(0); cmd {
 	case "", "serve":
 		logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
-		cfg, err := loadConfig(*configPath, logger)
-		if err != nil {
+		store := &config.Store{}
+		watcher := &config.Watcher{Path: *configPath, Store: store, Logger: logger}
+		if err := watcher.Load(); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
-		if err := run(*listen, cfg, logger); err != nil {
+		if err := run(*listen, store, watcher, logger); err != nil {
 			logger.Error("exit", "err", err)
 			os.Exit(1)
 		}
@@ -100,26 +100,16 @@ func healthcheckURL(listen string) (string, error) {
 	return "http://" + net.JoinHostPort(host, port) + "/healthz", nil
 }
 
-// loadConfig reads the config file. A missing file is not an error: Porch starts with an empty
-// page so a first run shows something; an invalid file is, so a typo never goes unnoticed.
-func loadConfig(path string, logger *slog.Logger) (*config.Config, error) {
-	cfg, err := config.Load(path)
-	if errors.Is(err, fs.ErrNotExist) {
-		logger.Warn("no config file, starting with an empty page", "path", path)
-		return config.Default(), nil
-	}
-	return cfg, err
-}
-
-func run(listen string, cfg *config.Config, logger *slog.Logger) error {
+func run(listen string, store *config.Store, watcher *config.Watcher, logger *slog.Logger) error {
 	srv := &http.Server{
 		Addr:              listen,
-		Handler:           server.New(server.Options{Version: version, Config: cfg, Assets: assets.FS(), Logger: logger}),
+		Handler:           server.New(server.Options{Version: version, Config: store, Assets: assets.FS(), Logger: logger}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	go watcher.Run(ctx)
 
 	errc := make(chan error, 1)
 	go func() {
