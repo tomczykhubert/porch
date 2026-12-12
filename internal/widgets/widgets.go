@@ -27,6 +27,7 @@ const (
 type Field struct {
 	Label     string // i18n key, e.g. "widget.immich.photos"
 	Value     float64
+	Total     float64 // shown after the value as "/Total" when not 0 (9 of 10 guests running)
 	Unit      Unit
 	Bar       bool   // show Value/100 as a bar (percentages of a whole)
 	Warn      bool   // past the widget's fixed threshold
@@ -45,6 +46,8 @@ func New(w config.Widget) (Widget, bool) {
 	switch {
 	case w.Immich != nil:
 		return immich{url: string(w.Immich.URL)}, true
+	case w.Proxmox != nil:
+		return proxmox{url: string(w.Proxmox.URL)}, true
 	}
 	return nil, false
 }
