@@ -13,6 +13,7 @@ import (
 
 	"github.com/tomczykhubert/porch/internal/config"
 	"github.com/tomczykhubert/porch/internal/icons"
+	"github.com/tomczykhubert/porch/internal/status"
 	"github.com/tomczykhubert/porch/internal/viewer"
 	"github.com/tomczykhubert/porch/internal/weather"
 )
@@ -28,6 +29,7 @@ type Options struct {
 	Config  *config.Store // read on every request, so a reload applies at once
 	Icons   icons.Dir
 	Weather *weather.Service // nil: no weather
+	Status  *status.Service  // nil: no status dots
 	Assets  fs.FS
 	Logger  *slog.Logger
 }
@@ -42,7 +44,8 @@ func New(opts Options) http.Handler {
 	}
 	// Everything but the health check is for viewers who came through the proxy.
 	viewers := http.NewServeMux()
-	viewers.HandleFunc("GET /{$}", scoped(opts.Config, opts.Logger, pageHandler(opts.Version, opts.Icons, opts.Weather, opts.Logger)))
+	viewers.HandleFunc("GET /{$}", scoped(opts.Config, opts.Logger, pageHandler(opts.Version, opts.Icons, opts.Weather, opts.Status, opts.Logger)))
+	viewers.HandleFunc("GET /api/status", scoped(opts.Config, opts.Logger, statusHandler(opts.Status)))
 	viewers.HandleFunc("GET /api/weather", scoped(opts.Config, opts.Logger, weatherHandler(opts.Weather, opts.Logger)))
 	viewers.Handle("GET /assets/", http.StripPrefix("/assets/", assetHandler(opts.Assets)))
 	viewers.Handle("GET /icons/{name}", opts.Icons.Handler())
@@ -89,7 +92,7 @@ func scoped(store *config.Store, logger *slog.Logger, h scopedHandler) http.Hand
 	}
 }
 
-func pageHandler(version string, iconDir icons.Dir, svc *weather.Service, logger *slog.Logger) scopedHandler {
+func pageHandler(version string, iconDir icons.Dir, svc *weather.Service, statusSvc *status.Service, logger *slog.Logger) scopedHandler {
 	var missing sync.Map // icon names already reported missing
 	iconURL := func(name string) string {
 		url := iconDir.URL(name)
@@ -101,7 +104,7 @@ func pageHandler(version string, iconDir icons.Dir, svc *weather.Service, logger
 		return url
 	}
 	return func(w http.ResponseWriter, r *http.Request, visible *config.Config) {
-		view := newPageView(visible, version, iconURL)
+		view := newPageView(visible, version, iconURL, statesFor(statusSvc, visible))
 		view.Boot.Weather = cachedWeather(svc, visible)
 		var buf bytes.Buffer
 		if err := page.Execute(&buf, view); err != nil {

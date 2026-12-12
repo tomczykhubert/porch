@@ -24,7 +24,16 @@ export interface BootData {
    * client shows it at once and refreshes it from /api/weather.
    */
   weather?: Weather;
+  /**
+   * Labels are the UI strings the client sets itself, in the page's locale, by i18n key.
+   */
+  labels: { [key: string]: string};
 }
+/**
+ * Statuses is the answer of /api/status: the state ("up", "down", "unknown") of each monitored
+ * tile the viewer can see, by its status key.
+ */
+export type Statuses = { [key: string]: string};
 /**
  * Weather is the weather on the clock card, served by /api/weather.
  */

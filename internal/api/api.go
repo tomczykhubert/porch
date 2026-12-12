@@ -11,7 +11,13 @@ type BootData struct {
 	// Weather is the last known weather, if the config has a place and a reading exists yet; the
 	// client shows it at once and refreshes it from /api/weather.
 	Weather *Weather `json:"weather,omitempty"`
+	// Labels are the UI strings the client sets itself, in the page's locale, by i18n key.
+	Labels map[string]string `json:"labels"`
 }
+
+// Statuses is the answer of /api/status: the state ("up", "down", "unknown") of each monitored
+// tile the viewer can see, by its status key.
+type Statuses map[string]string
 
 // Weather is the weather on the clock card, served by /api/weather.
 type Weather struct {

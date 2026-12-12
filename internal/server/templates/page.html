@@ -42,6 +42,7 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
 </header>
 {{- end}}
 {{- if .HasWeather}}{{template "weather-icons"}}{{end}}
+{{- if .HasStatus}}{{template "status-icons"}}{{end}}
 {{- template "clock" .}}
 <main class="tabs">
 {{- range .Tabs}}
@@ -56,6 +57,9 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
       {{- range .Tiles}}
         <li>
           <a class="tile card" href="{{.URL}}" style="--tile-color: {{.Color}}">
+            {{- if .StatusKey}}
+            <span class="tile-status" data-status-key="{{.StatusKey}}" data-status="{{.Status}}" title="{{.StatusLabel}}">{{if eq .Status "unknown"}}<svg class="status-checking" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.25"/><circle cx="12" cy="12" r="2.25"/><circle cx="19" cy="12" r="2.25"/></svg>{{else}}<svg aria-hidden="true"><use href="#status-{{.Status}}"></use></svg>{{end}}<span class="tile-status-text">{{.StatusLabel}}</span></span>
+            {{- end}}
             {{- if .IconURL}}
             <img class="tile-icon" src="{{.IconURL}}" alt="" width="48" height="48">
             {{- else}}
@@ -128,5 +132,13 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
   <symbol id="weather-rain" viewBox="0 0 24 24"><use href="#weather-cloud" y="-4"/><path d="M9 17l-1 3M13 17l-1 3M17 17l-1 3"/></symbol>
   <symbol id="weather-snow" viewBox="0 0 24 24"><use href="#weather-cloud" y="-4"/><path d="M9 18h.01M13 18h.01M17 18h.01M11 21h.01M15 21h.01"/></symbol>
   <symbol id="weather-storm" viewBox="0 0 24 24"><use href="#weather-cloud" y="-4"/><path d="M13 14l-2.5 4h3L11 22"/></symbol>
+</svg>
+{{- end}}
+{{- /* The glyphs of a checked status, so it is told by shape and words as well as colour. (The
+       dots of "checking" are drawn in the tile, so each can be animated.) */}}
+{{- define "status-icons"}}
+<svg class="sprite" aria-hidden="true">
+  <symbol id="status-up" viewBox="0 0 24 24"><path d="M6 12.5l4 4L18 8"/></symbol>
+  <symbol id="status-down" viewBox="0 0 24 24"><path d="M7.5 7.5l9 9M16.5 7.5l-9 9"/></symbol>
 </svg>
 {{- end}}

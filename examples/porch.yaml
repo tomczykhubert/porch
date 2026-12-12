@@ -4,7 +4,8 @@
 # forward-auth stand-in (tools/authproxy), which sends Remote-User / Remote-Groups from
 # 127.0.0.1. Icons come from examples/icons/ (the icons directory next to this file).
 # Log in as "alice" (group admins) to see everything, or "bob" (group users) for the
-# Home tab only.
+# Home tab only. The example apps do not exist, so their status checks are off (monitor: false),
+# except two that show both dot colours.
 version: 1
 
 locale: en
@@ -45,17 +46,22 @@ tabs:
           - name: Photos
             description: Family photo library
             url: https://photos.example.com
+            monitor: { url: "http://127.0.0.1:8080/healthz" } # Porch itself: a green dot
             icon: photos.svg
             color: "#4250af"
           - name: Films
             description: Films and series
             url: https://films.example.com
+            monitor: { url: "http://127.0.0.1:9" } # nothing listens there: a red dot
             icon: films.svg
             color: "#8b45a8"
             color: "#aa5cc3"
           - name: Music
             description: Music library
             url: https://music.example.com
+            # A documentation address (RFC 5737) where nothing answers: "Checking" until the
+            # check times out after 5 seconds, then "Down".
+            monitor: { url: "http://192.0.2.1" }
             icon: music.svg
             color: "#c2410c"
       - name: Documents
@@ -63,12 +69,15 @@ tabs:
           - name: Papers
             description: Scanned documents and receipts
             url: https://papers.example.com
+            monitor: false
           - name: Recipes
             description: Family cookbook
             url: https://recipes.example.com
+            monitor: false
           - name: Bookmarks
             description: Saved links
             url: https://links.example.com
+            monitor: false
 
   - name: Server
     audiences: [admin]
@@ -78,14 +87,17 @@ tabs:
           - name: Hypervisor
             description: Virtual machines and containers
             url: https://pve.example.com:8006
+            monitor: false
             icon: hypervisor.svg
             color: "#1f6f4a"
           - name: Backups
             description: Backup server
             url: https://backup.example.com
+            monitor: false
           - name: DNS
             description: Ad blocking and local DNS
             url: https://dns.example.com
+            monitor: false
         links:
           - name: Cloud backup
             url: https://backup-provider.example.com

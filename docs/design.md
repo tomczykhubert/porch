@@ -52,7 +52,7 @@ its sections; change it in the same PR as a change of direction.
 - Editing the configuration from the page, user accounts or a database: the config file is the
   source of truth.
 - Being an identity provider or a monitoring system: Porch reads the proxy's headers and shows a
-  status dot; alerting belongs elsewhere.
+  tile status; alerting belongs elsewhere.
 - A browser extension.
 
 **Anti-goals** (would make it a failure even if it technically works)
@@ -202,6 +202,38 @@ new icon) and fetching icons by name on the server (needs internet and a third-p
 Rejected: rendering the time on the server (wrong when cached), fetching the weather in the
 browser (a third-party request from every viewer), and creating the locale files before any
 string needed them.
+
+### 4.5c Tile status
+
+A monitored tile shows whether its app answers: the server requests the tile's address (or
+`monitor.url`; `monitor: false` turns it off) and any answer below 500 counts as up, so a login
+redirect from forward auth does too. Checks run only when someone looks at the page, at most once a
+minute per address, in the background (a viewer never waits for them); responses carry a short key
+per tile, never the checked address, since a monitor URL may be an internal host.
+
+Rejected: a scheduler probing all the time (work when nobody looks), and probing from the browser
+(it cannot reach internal hosts, and would leak them).
+
+**How it looks**: a small label, top right and level with the app icon, with a glyph and words in
+the state's colour: "Up" with a check, "Down" with a cross, "Checking" with three dots lighting up
+in turn (still for viewers who ask for less motion) until the first result, at most the 5-second
+timeout. Unmonitored tiles have none, so the label also tells which tiles are watched. On a tile
+too narrow for the longest label (a container query on the tile, measured: 11.5rem of content) only
+the glyph shows, in a circle; the words stay for screen readers and the browser's tooltip.
+
+Each locale picks words that read naturally rather than translating word for word (Polish:
+"Działa" / "Nie odpowiada"). "Running" was rejected: Porch knows only that the address answered,
+not that the app runs.
+
+Rejected:
+
+- a coloured dot alone: colour as the only signal fails WCAG 1.4.1 and readers with deuteranopia;
+- a solid badge with a glyph but no words: too loud on every tile;
+- the glyph alone on every tile: the wide tiles looked empty, and the words were only in a tooltip
+  that shows after a second of stillness;
+- the full label on every tile: it ran into the app icon on tiles narrower than about 225 px
+  (windows of 760–1000 px and phones);
+- showing only problems: no way to tell a watched tile that is up from one not watched.
 
 ### 4.6 Config reload
 
