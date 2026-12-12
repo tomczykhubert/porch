@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
-	"strings"
 	"sync"
 
 	"github.com/tomczykhubert/porch/internal/config"
@@ -42,12 +41,17 @@ func New(opts Options) http.Handler {
 	if opts.Config == nil {
 		opts.Config = config.NewStore(config.Default())
 	}
+	if opts.Assets == nil {
+		opts.Assets = embed.FS{} // no client build: the page has no script or styles
+	}
 	// Everything but the health check is for viewers who came through the proxy.
+	assets := newAssetIndex(opts.Assets)
 	viewers := http.NewServeMux()
-	viewers.HandleFunc("GET /{$}", scoped(opts.Config, opts.Logger, pageHandler(opts.Version, opts.Icons, opts.Weather, opts.Status, opts.Logger)))
+	viewers.HandleFunc("GET /{$}", scoped(opts.Config, opts.Logger, pageHandler(opts.Version, assets, opts.Icons, opts.Weather, opts.Status, opts.Logger)))
 	viewers.HandleFunc("GET /api/status", scoped(opts.Config, opts.Logger, statusHandler(opts.Status)))
 	viewers.HandleFunc("GET /api/weather", scoped(opts.Config, opts.Logger, weatherHandler(opts.Weather, opts.Logger)))
-	viewers.Handle("GET /assets/", http.StripPrefix("/assets/", assetHandler(opts.Assets)))
+	viewers.HandleFunc("GET /sw.js", workerHandler(opts.Config, assets, opts.Logger))
+	viewers.Handle("GET /assets/", http.StripPrefix("/assets/", assets.handler()))
 	viewers.Handle("GET /icons/{name}", opts.Icons.Handler())
 
 	mux := http.NewServeMux()
@@ -92,7 +96,7 @@ func scoped(store *config.Store, logger *slog.Logger, h scopedHandler) http.Hand
 	}
 }
 
-func pageHandler(version string, iconDir icons.Dir, svc *weather.Service, statusSvc *status.Service, logger *slog.Logger) scopedHandler {
+func pageHandler(version string, assets assetIndex, iconDir icons.Dir, svc *weather.Service, statusSvc *status.Service, logger *slog.Logger) scopedHandler {
 	var missing sync.Map // icon names already reported missing
 	iconURL := func(name string) string {
 		url := iconDir.URL(name)
@@ -106,6 +110,7 @@ func pageHandler(version string, iconDir icons.Dir, svc *weather.Service, status
 	return func(w http.ResponseWriter, r *http.Request, visible *config.Config) {
 		view := newPageView(visible, version, iconURL, statesFor(statusSvc, visible))
 		view.Boot.Weather = cachedWeather(svc, visible)
+		view.CSSURL, view.JSURL = assets.URL("page.css"), assets.URL("main.js")
 		var buf bytes.Buffer
 		if err := page.Execute(&buf, view); err != nil {
 			logger.Error("render page", "err", err)
@@ -115,6 +120,7 @@ func pageHandler(version string, iconDir icons.Dir, svc *weather.Service, status
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		// The page is per user; never store it in shared caches.
 		w.Header().Set("Cache-Control", "private, no-cache")
+		w.Header().Set("Porch-Version", workerVersion(assets, visible.ServiceWorker))
 		_, _ = w.Write(buf.Bytes())
 	}
 }
@@ -123,27 +129,4 @@ func pageHandler(version string, iconDir icons.Dir, svc *weather.Service, status
 func healthz(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	_, _ = w.Write([]byte("ok\n"))
-}
-
-// assetHandler serves the client build output, hiding dotfiles (e.g. dist/.gitkeep).
-func assetHandler(assets fs.FS) http.Handler {
-	files := http.FileServerFS(assets)
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if hasDotSegment(r.URL.Path) {
-			http.NotFound(w, r)
-			return
-		}
-		if strings.HasPrefix(r.URL.Path, "fonts/") {
-			// Font files are named by their content (web/build.mjs), so a name never changes meaning.
-			w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
-		} else {
-			w.Header().Set("Cache-Control", "private, no-cache")
-		}
-		files.ServeHTTP(w, r)
-	})
-}
-
-// hasDotSegment reports whether any segment of the path starts with a dot.
-func hasDotSegment(path string) bool {
-	return strings.HasPrefix(path, ".") || strings.Contains(path, "/.")
 }

@@ -2,6 +2,8 @@ package server
 
 import (
 	"encoding/json"
+	"fmt"
+	"hash/fnv"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -20,13 +22,33 @@ func newTestServer(t *testing.T, cfg *config.Config) *httptest.Server {
 	if cfg == nil {
 		cfg = config.Default()
 	}
-	assets := fstest.MapFS{
-		"main.js":  {Data: []byte("console.log('porch')")},
-		".gitkeep": {Data: nil},
-	}
-	srv := httptest.NewServer(New(Options{Version: "v1.2.3-test", Config: config.NewStore(cfg), Assets: assets}))
+	return serveBuild(t, cfg, fakeBuild())
+}
+
+// serveBuild serves cfg with the given client build.
+func serveBuild(t *testing.T, cfg *config.Config, build fstest.MapFS) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewServer(New(Options{Version: "v1.2.3-test", Config: config.NewStore(cfg), Assets: build}))
 	t.Cleanup(srv.Close)
 	return srv
+}
+
+// fakeBuild stands in for the client build output (internal/assets/dist).
+func fakeBuild() fstest.MapFS {
+	return fstest.MapFS{
+		"main.js":           {Data: []byte("console.log('porch')")},
+		"page.css":          {Data: []byte("body{}")},
+		"fonts/x-abc.woff2": {Data: []byte("font")},
+		"sw.js":             {Data: []byte("// the worker")},
+		".gitkeep":          {Data: nil},
+	}
+}
+
+// versionOf is the version a client file's address carries: the FNV-1a hash of its content.
+func versionOf(content string) string {
+	h := fnv.New64a()
+	h.Write([]byte(content))
+	return fmt.Sprintf("%x", h.Sum64())
 }
 
 func get(t *testing.T, srv *httptest.Server, path string) (*http.Response, string) {
@@ -72,8 +94,35 @@ func TestPageEmbedsBootData(t *testing.T) {
 	if boot.Version != "v1.2.3-test" || boot.Locale != "en" {
 		t.Errorf("boot data %+v", boot)
 	}
-	if !strings.Contains(body, `<script type="module" src="/assets/main.js">`) {
-		t.Error("page does not load the client bundle")
+}
+
+func TestPageLinksVersionedAssets(t *testing.T) {
+	_, body := get(t, newTestServer(t, nil), "/")
+	for _, want := range []string{
+		`<link rel="stylesheet" href="/assets/page.css?v=` + versionOf("body{}") + `">`,
+		`<script type="module" src="/assets/main.js?v=` + versionOf("console.log('porch')") + `">`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page lacks %s", want)
+		}
+	}
+}
+
+func TestAssetCacheControl(t *testing.T) {
+	srv := newTestServer(t, nil)
+	const kept, checked = "private, max-age=31536000, immutable", "private, no-cache"
+	for _, tc := range []struct{ name, path, want string }{
+		{"the current version is kept", "/assets/main.js?v=" + versionOf("console.log('porch')"), kept},
+		{"a stale version is checked, so it cannot pin new content", "/assets/main.js?v=stale", checked},
+		{"an unversioned address is checked", "/assets/main.js", checked},
+		{"a font is named by its content, so it is kept", "/assets/fonts/x-abc.woff2", kept},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			res, _ := get(t, srv, tc.path)
+			if res.StatusCode != http.StatusOK || res.Header.Get("Cache-Control") != tc.want {
+				t.Errorf("%s: %d %q, want 200 %q", tc.path, res.StatusCode, res.Header.Get("Cache-Control"), tc.want)
+			}
+		})
 	}
 }
 

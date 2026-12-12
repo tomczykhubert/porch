@@ -6,7 +6,7 @@ const watch = process.argv.includes("--watch");
 
 /** @type {esbuild.BuildOptions} */
 const options = {
-  entryPoints: ["src/main.ts", "src/page.css"],
+  entryPoints: ["src/main.ts", "src/page.css", "src/sw.ts"],
   outdir: "../internal/assets/dist",
   bundle: true,
   // Fonts imported by page.css are copied next to it, named by their content.

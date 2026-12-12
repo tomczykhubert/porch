@@ -17,6 +17,9 @@ type BootData struct {
 	Search []SearchItem `json:"search"`
 	// WebSearch is the palette's last row, which sends the typed text to the configured engine.
 	WebSearch WebSearch `json:"webSearch"`
+	// ServiceWorker tells the client to register /sw.js, which serves the page and its files from
+	// the browser's own cache (config key service_worker).
+	ServiceWorker bool `json:"serviceWorker"`
 }
 
 // SearchItem is an entry the search palette can find: a tile, a shortcut or a hidden site.

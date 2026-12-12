@@ -4,6 +4,8 @@ import { defineConfig, devices } from "@playwright/test";
 // `make dev`, in Chromium and WebKit. `make e2e` builds the binaries first.
 export default defineConfig({
   testDir: "e2e",
+  // The forward-auth stand-in has one global state (logged in or out), so tests run one at a time.
+  workers: 1,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL: "http://127.0.0.1:18000" },

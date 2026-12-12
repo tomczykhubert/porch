@@ -23,6 +23,8 @@ type pageView struct {
 	HeaderLinks []linkView
 	Tabs        []tabView
 	Search      searchView
+	CSSURL      string // the client files' versioned addresses (assetIndex.URL)
+	JSURL       string
 }
 
 type tabView struct {
@@ -81,7 +83,7 @@ type iconURL func(name string) string
 
 func newPageView(cfg *config.Config, version string, icon iconURL, states map[string]status.State) pageView {
 	v := pageView{
-		Boot: api.BootData{Version: version, Locale: cfg.Locale, Labels: map[string]string{
+		Boot: api.BootData{Version: version, Locale: cfg.Locale, ServiceWorker: cfg.ServiceWorker, Labels: map[string]string{
 			"status.up":      i18n.T(cfg.Locale, "status.up"),
 			"status.down":    i18n.T(cfg.Locale, "status.down"),
 			"status.unknown": i18n.T(cfg.Locale, "status.unknown"),

@@ -175,6 +175,11 @@
       },
       "type": "object"
     },
+    "service_worker": {
+      "default": true,
+      "description": "Serve the page and its files from the browser's own cache (a Service Worker), so a new tab opens at once. Browsers allow it only over HTTPS or on localhost. false removes the worker from browsers that have it.",
+      "type": "boolean"
+    },
     "sites": {
       "description": "Entries never shown on the page, only found by search.",
       "items": {

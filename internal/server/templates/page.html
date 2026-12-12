@@ -10,9 +10,9 @@
 try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
 </script>
 {{- end}}
-<link rel="stylesheet" href="/assets/page.css">
+<link rel="stylesheet" href="{{.CSSURL}}">
 <script type="application/json" id="porch-boot">{{.Boot}}</script>
-<script type="module" src="/assets/main.js"></script>
+<script type="module" src="{{.JSURL}}"></script>
 </head>
 <body>
 <header class="top-bar">

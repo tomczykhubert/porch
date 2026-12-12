@@ -314,6 +314,39 @@ Why there can be no loop: a navigation happens only after a check said "gone", a
 purge, so the navigation it triggers cannot be served the cached page again; the proxy's own
 redirects never reach the page's code.
 
+**How the cache is built** (choices left to the implementation, now made):
+
+- **Versioned addresses**: the server hashes each client file at start and the page links
+  `/assets/main.js?v=<hash>`, as icons already have. A versioned address names one exact file, so
+  it can be kept for good. Only a matching `?v=` is served `immutable`, so an old page can never pin
+  new content under its old address. Rejected: content-hashed file names from the build, which
+  give the same result with more parts (Go reading a manifest, names changing every build) while
+  icons would still need versions; and CSS and JS inlined into the page, which adds ~23 KB to
+  every page and every background refresh, makes a strict CSP harder, and still leaves fonts and
+  icons as separate files.
+- **One cache per version**, holding the page and its files together. A new worker stores the files
+  and then the page when it installs, and drops the old caches, pages included, when it takes over,
+  so a cached page is never served with files the cache lacks. The tab after the first visit is
+  already instant. After an upgrade, the first tab is still the old worker's copy; the new worker
+  installs meanwhile, and the next tab is the new version, also without waiting.
+- **Only a plain success is stored** (200, same origin, not redirected). A login redirect or a 401
+  answering the background refresh can never become what a new tab shows.
+- **Only a page of the worker's own version is stored.** The server stamps each page with the
+  version of the build it links (header `Porch-Version`, the same version `/sw.js` carries). After
+  an upgrade, the old worker's background refresh gets the new page, and that page links files the
+  old cache does not have. If the new worker failed to install and the session then expired, the
+  page would be served bare. A page without the stamp (a proxy's own page answered with 200) is not
+  kept either.
+- **A cached page is served only from a complete cache.** Precaching writes a marker last. A
+  refresh answered after a purge re-creates the cache with only the page in it; without the marker,
+  that page is treated as missing and the navigation goes to the network (and the login). This
+  keeps the "no loop" argument above true, and the page never bare, if a refresh races a purge.
+- **The worker script is served by Porch** at `/sw.js`, its first line carrying the version, the
+  precache list and the switch, so its bytes change exactly when the build or the switch does.
+- **A switch, `service_worker: false`**, removes the worker from browsers that have it (it clears
+  its caches and unregisters) for a deployment where it misbehaves. Browsers allow a worker only
+  over HTTPS or on localhost; elsewhere the page works as before, only not instantly.
+
 **Accepted trade-off:** after a logout, a new tab shows the cached page for one round trip through
 the proxy (~100–300 ms) before it goes to the login. Avoiding that means waiting for the network on
 every new tab, which gives up the speed goal.
