@@ -203,6 +203,17 @@ Rejected: rendering the time on the server (wrong when cached), fetching the wea
 browser (a third-party request from every viewer), and creating the locale files before any
 string needed them.
 
+### 4.5c Status dots
+
+A tile's dot shows whether its app answers: the server requests the tile's address (or
+`monitor.url`; `monitor: false` turns it off) and any answer below 500 counts as up, so a login
+redirect from forward auth does too. Checks run only when someone looks at the page, at most once a
+minute per address, in the background (a viewer never waits for them); responses carry a short key
+per tile, never the checked address, since a monitor URL may be an internal host.
+
+Rejected: a scheduler probing all the time (work when nobody looks), and probing from the browser
+(it cannot reach internal hosts, and would leak them).
+
 ### 4.6 Config reload
 
 A changed config file applies **without a restart**, as in Glance (Dashy, Homer and mostly

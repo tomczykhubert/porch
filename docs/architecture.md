@@ -29,10 +29,11 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | `internal/icons` | Serves the icon files from the icons directory next to the config file (`/icons/{name}`), with versioned URLs; read on every call, so files added or replaced while running are picked up. |
 | `internal/i18n` | The UI's strings: one JSON file per locale in `locales/`, English as the fallback (`T(locale, key)`). A test keeps every locale complete and the config's accepted locales equal to the files. |
 | `internal/weather` | Fetches the current weather from Open-Meteo for the clock card. A reading is served at once; a stale one (over 15 minutes) is refreshed by one background request, and after a failure it waits 2 minutes before trying again. Maps WMO codes to an icon and an i18n key. |
+| `internal/status` | Checks the tiles' addresses for the status dots, only when someone looks: a known state is served at once, a missing or minute-old one is checked by one background request per address; any answer below 500 (a login redirect too) is up. `Key` names an address without revealing it. |
 | `internal/viewer` | Who is looking: the viewer's audiences, from the groups in the forward-auth headers; in forward mode a request not from a trusted proxy, or without a user, is an error. |
 | `internal/api` | The data shapes the server sends to the client. TypeScript types are generated from them. |
 | `internal/assets` | Embeds the client build output (`dist/`, not committed). |
-| `web/` | The client: `page.css` (the Bento Glass look, colour tokens for both themes, self-hosted Inter and Space Grotesk), and TypeScript: `tabs.ts` marks the current tab link, `theme.ts` wires the theme switch, `clock.ts` keeps the time current, `weather.ts` shows and refreshes the weather; bundled by esbuild into `internal/assets/dist`. |
+| `web/` | The client: `page.css` (the Bento Glass look, colour tokens for both themes, self-hosted Inter and Space Grotesk), and TypeScript: `tabs.ts` marks the current tab link, `theme.ts` wires the theme switch, `clock.ts` keeps the time current, `weather.ts` shows and refreshes the weather, `status.ts` refreshes the status dots; bundled by esbuild into `internal/assets/dist`. |
 | `tools/authproxy` | A forward-auth proxy stand-in for development and tests (`proxy.go`: the proxy; `login.go`: the login page and control API). Not shipped. |
 | `examples/` | Sample config used by `make dev` and the tests, with a few generic icons in `examples/icons/`. |
 | `schema/` | The generated JSON Schema of the config file. |
@@ -122,6 +123,11 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   (`localStorage` key `porch-theme`) before the first paint, and `theme.ts` cycles system → light
   → dark on the button. The button's labels come from the locale files, rendered by the server as
   `data-label-*`.
+- **Status dots.** The page shows each monitored tile's last known state (the page request also
+  starts the checks that are due), and `GET /api/status` (through `scoped`, so only the viewer's
+  tiles) returns the states by key, never the checked addresses; the client refreshes them two
+  seconds after load and each minute while the tab is visible. Status words for screen readers and
+  tooltips come in `BootData.Labels`.
 - **Clock and weather.** The clock card's time is set by the browser (`clock.ts`), never by the
   server, so a page served from a cache still shows the right time. The weather comes from
   `GET /api/weather` (registered through `scoped`; 204 without a place, 503 before the first

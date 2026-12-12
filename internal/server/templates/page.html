@@ -56,6 +56,9 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
       {{- range .Tiles}}
         <li>
           <a class="tile card" href="{{.URL}}" style="--tile-color: {{.Color}}">
+            {{- if .StatusKey}}
+            <span class="tile-status" data-status-key="{{.StatusKey}}" data-status="{{.Status}}" title="{{.StatusLabel}}"><span class="visually-hidden">{{.StatusLabel}}</span></span>
+            {{- end}}
             {{- if .IconURL}}
             <img class="tile-icon" src="{{.IconURL}}" alt="" width="48" height="48">
             {{- else}}

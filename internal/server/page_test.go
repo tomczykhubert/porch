@@ -71,7 +71,7 @@ func mustConfig(t *testing.T, src string) *config.Config {
 
 func TestNewPageView(t *testing.T) {
 	cfg := mustConfig(t, twoTabs)
-	v := newPageView(cfg, "v1", func(string) string { return "" })
+	v := newPageView(cfg, "v1", func(string) string { return "" }, nil)
 	// Tiles without a colour get one from the palette (colors_test.go covers how).
 	home := cfg.Tabs[0].Groups
 	films := groupColors(home[0].Tiles)[1]

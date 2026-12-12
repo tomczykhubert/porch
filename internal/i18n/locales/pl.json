@@ -21,5 +21,8 @@
   "weather.unknown": "Pogoda nieznana",
   "theme.system": "Motyw: systemowy",
   "theme.light": "Motyw: jasny",
-  "theme.dark": "Motyw: ciemny"
+  "theme.dark": "Motyw: ciemny",
+  "status.up": "Działa",
+  "status.down": "Nie odpowiada",
+  "status.unknown": "Jeszcze nie sprawdzono"
 }

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"cmp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -8,6 +9,7 @@ import (
 	"github.com/tomczykhubert/porch/internal/api"
 	"github.com/tomczykhubert/porch/internal/config"
 	"github.com/tomczykhubert/porch/internal/i18n"
+	"github.com/tomczykhubert/porch/internal/status"
 )
 
 // pageView is what the page template renders: the config's tabs, groups, tiles and shortcuts,
@@ -38,6 +40,9 @@ type tileView struct {
 	Description string
 	URL         string
 	IconURL     string // "" when the tile has no icon or its file is missing
+	StatusKey   string // names the tile's dot for the client; "" when not monitored
+	Status      string // up, down or unknown
+	StatusLabel string // the status in words, for the tooltip and screen readers
 	Initial     string // shown when there is no icon
 	Color       string // from the config, else one of Porch's palette picked by the name
 }
@@ -72,9 +77,13 @@ type linkView struct {
 // iconURL returns the address of an icon file, or "" if there is none (icons.Dir.URL).
 type iconURL func(name string) string
 
-func newPageView(cfg *config.Config, version string, icon iconURL) pageView {
+func newPageView(cfg *config.Config, version string, icon iconURL, states map[string]status.State) pageView {
 	v := pageView{
-		Boot:        api.BootData{Version: version, Locale: cfg.Locale},
+		Boot: api.BootData{Version: version, Locale: cfg.Locale, Labels: map[string]string{
+			"status.up":      i18n.T(cfg.Locale, "status.up"),
+			"status.down":    i18n.T(cfg.Locale, "status.down"),
+			"status.unknown": i18n.T(cfg.Locale, "status.unknown"),
+		}},
 		Theme:       cfg.Theme,
 		ThemeSwitch: newThemeSwitchView(cfg),
 		HasWeather:  cfg.Weather != nil,
@@ -86,7 +95,12 @@ func newPageView(cfg *config.Config, version string, icon iconURL) pageView {
 			group := groupView{Name: g.Name, Links: newLinkViews(g.Links, icon)}
 			colors := groupColors(g.Tiles)
 			for i, tile := range g.Tiles {
-				group.Tiles = append(group.Tiles, newTileView(tile, colors[i], icon))
+				tv := newTileView(tile, colors[i], icon)
+				if u := monitorURL(tile); u != "" && states != nil {
+					st := cmp.Or(states[u], status.Unknown)
+					tv.StatusKey, tv.Status, tv.StatusLabel = status.Key(u), string(st), i18n.T(cfg.Locale, "status."+string(st))
+				}
+				group.Tiles = append(group.Tiles, tv)
 			}
 			tab.Groups = append(tab.Groups, group)
 		}

@@ -68,6 +68,9 @@
   --pill-active-text: #eef0f4;
   --tint: 18%;
   --tint-hover: 32%;
+  --status-up: #15803d;
+  --status-down: #b91c1c;
+  --status-unknown: #6b7280;
   --card-edge-hover: rgb(15 20 30 / 0.18);
   --accent: #5b4bd6;
 }
@@ -89,6 +92,9 @@
     --pill-active-text: #0b0c10;
     --tint: 24%;
     --tint-hover: 40%;
+    --status-up: #34d399;
+    --status-down: #f87171;
+    --status-unknown: #6b7280;
     --card-edge-hover: rgb(255 255 255 / 0.24);
     --accent: #a99cff;
   }
@@ -108,6 +114,9 @@
   --pill-active-text: #0b0c10;
   --tint: 24%;
   --tint-hover: 40%;
+  --status-up: #34d399;
+  --status-down: #f87171;
+  --status-unknown: #6b7280;
   --card-edge-hover: rgb(255 255 255 / 0.24);
   --accent: #a99cff;
 }
@@ -386,6 +395,7 @@ a.icon-link:hover {
 /* A tile: a card tinted by the app's colour (--tile-color), icon on top, name and description below. */
 .tile {
   --tile-tint: var(--tint);
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -592,4 +602,31 @@ a.icon-link:hover {
   .weather-icon {
     display: none;
   }
+}
+
+/* A tile's status dot, top right: green when the app answers, red when not, grey before the first
+ * check. Its words are for screen readers (and the tooltip). */
+.tile-status {
+  position: absolute;
+  top: 1.5rem;
+  right: 1.5rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--status-unknown);
+}
+.tile-status[data-status="up"] {
+  background: var(--status-up);
+}
+.tile-status[data-status="down"] {
+  background: var(--status-down);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
