@@ -30,7 +30,7 @@ func workerHandler(store *config.Store, assets assetIndex, logger *slog.Logger) 
 			http.NotFound(w, r) // a Go build without the client: no worker, the page works without it
 			return
 		}
-		line, err := workerConfigLine(assets.precache(), store.Current().ServiceWorker)
+		line, err := workerConfigLine(assets, store.Current().ServiceWorker)
 		if err != nil {
 			logger.Error("render worker config", "err", err)
 			http.Error(w, "internal error", http.StatusInternalServerError)
@@ -44,19 +44,21 @@ func workerHandler(store *config.Store, assets assetIndex, logger *slog.Logger) 
 }
 
 // workerConfigLine is the script's first line, `const PORCH_WORKER = {...};`.
-func workerConfigLine(precache []string, enabled bool) ([]byte, error) {
-	data, err := json.Marshal(workerConfig{Version: workerVersion(precache, enabled), Precache: precache, Enabled: enabled})
+func workerConfigLine(assets assetIndex, enabled bool) ([]byte, error) {
+	precache := assets.precache()
+	data, err := json.Marshal(workerConfig{Version: workerVersion(assets, enabled), Precache: precache, Enabled: enabled})
 	if err != nil {
 		return nil, err
 	}
 	return fmt.Appendf(nil, "const PORCH_WORKER = %s;\n", data), nil
 }
 
-// workerVersion changes whenever anything in the worker's config does. The page carries it too
-// (header Porch-Version), so a worker keeps only a page of its own version: a newer build's page
-// links files that worker's cache does not have.
-func workerVersion(precache []string, enabled bool) string {
+// workerVersion changes whenever the worker's config or its own code does, so a fixed worker
+// starts with a clean cache instead of entries stored under its predecessor's rules. The page
+// carries it too (header Porch-Version), so a worker keeps only a page of its own version: a newer
+// build's page links files that worker's cache does not have.
+func workerVersion(assets assetIndex, enabled bool) string {
 	h := fnv.New64a()
-	fmt.Fprintf(h, "%v %q", enabled, precache)
+	fmt.Fprintf(h, "%v %q %s", enabled, assets.precache(), assets.versions["sw.js"])
 	return fmt.Sprintf("%x", h.Sum64())
 }

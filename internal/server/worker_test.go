@@ -52,8 +52,12 @@ func TestWorkerScriptVersionFollowsBuildAndSwitch(t *testing.T) {
 	_, base, _ := readWorkerScript(t, "version: 1\n", nil)
 	_, rebuilt, _ := readWorkerScript(t, "version: 1\n", map[string]string{"main.js": "console.log('new')"})
 	_, off, _ := readWorkerScript(t, "version: 1\nservice_worker: false\n", nil)
+	_, fixed, _ := readWorkerScript(t, "version: 1\n", map[string]string{"sw.js": "// a fixed worker"})
 	if rebuilt.Version == base.Version {
 		t.Error("a new build must change the version, or browsers keep the old worker")
+	}
+	if fixed.Version == base.Version {
+		t.Error("a change to the worker alone must change the version, so it starts with a clean cache")
 	}
 	if off.Enabled || off.Version == base.Version {
 		t.Errorf("switched off: %+v, base version %s", off, base.Version)

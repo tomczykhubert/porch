@@ -134,7 +134,7 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   `const PORCH_WORKER = {version, precache, enabled}`. The precache list is every client file but
   the worker. The version changes with the build and the switch, so browsers install a new worker.
   The worker keeps one cache, `porch-<version>`, holding the page and the files:
-  - it precaches on install and drops other versions' caches on activate;
+  - on install it stores the files, then the page; on activate it drops other versions' caches;
   - it answers the navigation to `/` from the cache and refreshes it in the background;
   - it answers versioned files and precached fonts from the cache;
   - it leaves everything else to the network: `/api/*`, other origins, unversioned addresses,

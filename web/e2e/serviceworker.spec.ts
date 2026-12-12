@@ -26,12 +26,14 @@ test("from the second visit, a new tab is the worker's page and files, without w
 }) => {
   await warm(context);
   await request.post(`${CONTROL}/requests/reset`);
+  // A proxy this slow would show: the tab must be working long before it could answer.
+  await request.post(`${CONTROL}/state`, { data: { delay_ms: 3000 } });
 
   const page = await context.newPage();
   const files = servedFiles(page);
-  const document = await page.goto("/");
+  const document = await page.goto("/", { timeout: 1500 });
   expect(document?.fromServiceWorker(), "the page").toBe(true);
-  await expectWorking(page);
+  await expectWorking(page, 1500);
   expect(files).toEqual({ "page.css": true, "main.js": true });
   expect((await requests(request)).filter((r) => r.path.startsWith("/assets/"))).toEqual([]);
 });
@@ -98,16 +100,15 @@ test.describe("without a Service Worker", () => {
 
 async function logIn(request: APIRequestContext): Promise<void> {
   await request.post(`${CONTROL}/state`, {
-    data: { logged_in: true, user: "alice", groups: ["admins"], denial: "redirect" },
+    data: { logged_in: true, user: "alice", groups: ["admins"], denial: "redirect", delay_ms: 200 },
   });
 }
 
-/** Two visits: the first installs the worker, the second (through it) stores the page. */
+/** One visit: it installs the worker, which stores the page and its files before it is ready. */
 async function warm(context: BrowserContext): Promise<Page> {
   const page = await context.newPage();
   await page.goto("/");
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
-  await page.goto("/");
   return page;
 }
 
@@ -122,10 +123,12 @@ function servedFiles(page: Page): Record<string, boolean> {
 }
 
 /** Styled (page.css applied) and running (main.js opens the palette on a key). */
-async function expectWorking(page: Page): Promise<void> {
-  await expect(page.locator(".tile-name").first()).toHaveCSS("font-family", /Inter Variable/);
+async function expectWorking(page: Page, timeout?: number): Promise<void> {
+  await expect(page.locator(".tile-name").first()).toHaveCSS("font-family", /Inter Variable/, {
+    timeout,
+  });
   await page.keyboard.press("p");
-  await expect(page.locator("dialog.palette")).toBeVisible();
+  await expect(page.locator("dialog.palette")).toBeVisible({ timeout });
 }
 
 async function requests(request: APIRequestContext): Promise<LoggedRequest[]> {

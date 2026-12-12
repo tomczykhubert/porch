@@ -324,9 +324,11 @@ redirects never reach the page's code.
   icons would still need versions; and CSS and JS inlined into the page, which adds ~23 KB to
   every page and every background refresh, makes a strict CSP harder, and still leaves fonts and
   icons as separate files.
-- **One cache per version**, holding the page and its files together. A new worker drops the old
-  caches, pages included, so a cached page is never served with files the cache lacks. The first
-  new tab after an upgrade goes to the network once.
+- **One cache per version**, holding the page and its files together. A new worker stores the files
+  and then the page when it installs, and drops the old caches, pages included, when it takes over,
+  so a cached page is never served with files the cache lacks. The tab after the first visit is
+  already instant. After an upgrade, the first tab is still the old worker's copy; the new worker
+  installs meanwhile, and the next tab is the new version, also without waiting.
 - **Only a plain success is stored** (200, same origin, not redirected). A login redirect or a 401
   answering the background refresh can never become what a new tab shows.
 - **Only a page of the worker's own version is stored.** The server stamps each page with the

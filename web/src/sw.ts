@@ -46,8 +46,10 @@ self.addEventListener("fetch", (event) => {
 });
 
 /**
- * Stores everything the page needs to run. Fails the install (the browser tries again later) rather
- * than keep a login page in place of a file.
+ * Stores everything the page needs to run, then the page itself, so the very next tab is instant
+ * (also the first one after an upgrade). Fails the install (the browser tries again later) rather
+ * than keep a login page in place of a file; a page that cannot be stored now is stored by the
+ * next visit's background refresh.
  */
 async function precache(): Promise<void> {
   const cache = await caches.open(CACHE);
@@ -58,6 +60,7 @@ async function precache(): Promise<void> {
       await cache.put(url, response);
     }),
   );
+  await refreshPage(new Request("/")).catch(ignore);
   await cache.put(COMPLETE, new Response());
 }
 
