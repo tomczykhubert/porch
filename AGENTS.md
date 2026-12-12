@@ -75,6 +75,9 @@ The aim is code a newcomer can read top to bottom. In practice:
 6. **Keep the docs current in the same PR**: a change of structure updates
    `docs/architecture.md`; a decision (a choice between alternatives) is recorded in
    `docs/design.md` with what was rejected and why.
+7. **Turn corrections into rules**: when a review corrects how something was done and the lesson
+   applies to anyone working here, add it to this file as one line (details go to `docs/`, with
+   a link). Remove rules that no longer apply.
 
 ## Verification
 
