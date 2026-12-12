@@ -160,9 +160,9 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   it presses keys over CDP), with the same config behind the stand-in at 200 ms per request, on
   ports 19080/19000. `newtab.perf.ts` drives the browser, `report.ts` computes the medians and
   prints the table (unit-tested with the client tests), `budget.ts` holds the limits CI enforces.
-  Budgets are set from the CI job's measured numbers, not a laptop's: times at 1.5× the baseline,
-  requests at the baseline, the gzip size of `main.js` at 1.25×; a change that makes things faster
-  lowers them in the same PR.
+  Budgets are set from the CI job's measured numbers, not a laptop's (the rule is in
+  [design §9](design.md#9-testing-and-measurement)); a change that makes things faster lowers them
+  in the same PR.
 - `.github/workflows/ci.yml`: the job "lint, test, build" (`make lint`, `make check-generated`,
   `make test`, `make build`), required to merge, the job "end to end" (`make e2e`) and the job
   "speed" (`make perf`, which prints the table in its log), on every PR and push to `main`.
