@@ -57,6 +57,7 @@ The aim is code a newcomer can read top to bottom. In practice:
   behaviour.
 - **Interfaces** are small and declared where they are used ("accept interfaces, return
   structs").
+- **Touch targets** (links, buttons, tabs) are at least 48 × 48 px.
 - **TypeScript**: the same rules; logic (search, folding, ranking) in pure functions, separate
   from code that touches the page.
 - **Before opening a PR**, reread the whole diff as a reviewer would and run a simplification pass

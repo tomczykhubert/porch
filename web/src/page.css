@@ -149,7 +149,10 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
+  box-sizing: border-box;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 16px;
   border-radius: 999px;
   font-size: 0.8125rem;
   text-decoration: none;
@@ -166,8 +169,15 @@ a {
   background: var(--pill);
   border: 1px solid var(--card-edge);
 }
+/* Every target in the top bar and in link lists is at least 48 × 48 px (AGENTS.md). */
 .tab-links a {
-  padding: 8px 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 18px;
   border-radius: 10px;
   font-weight: 500;
   font-size: 0.875rem;
@@ -175,10 +185,7 @@ a {
   color: var(--text-muted);
 }
 
-/*
- * A link set to icon_only: just the icon, as tall as the tab switcher (32 px in a group), lifting
- * and brightening on hover like a tile.
- */
+/* A link set to icon_only: just the icon, 48 px, lifting and brightening on hover like a tile. */
 a.icon-link {
   padding: 0;
   border: 0;
@@ -191,14 +198,9 @@ a.icon-link {
 }
 a.icon-link img {
   display: block;
-  width: 42px;
-  height: 42px;
+  width: 48px;
+  height: 48px;
   border-radius: 14px;
-}
-.links a.icon-link img {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
 }
 a.icon-link:hover {
   transform: translateY(-2px);
