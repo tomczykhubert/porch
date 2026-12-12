@@ -72,18 +72,62 @@ describe("search by address", () => {
   });
 });
 
+describe("search without diacritics", () => {
+  const items = [
+    item("Zdjęcia", "https://photos.example.com"),
+    item("Tłumacz", "https://translate.example.com"),
+    item("Urząd", "https://office.example.com"),
+    item("Książki", "https://books.example.com"),
+  ];
+
+  it.each([
+    ["zdjecia", "Zdjęcia"],
+    ["tlumacz", "Tłumacz"],
+    ["urzad", "Urząd"],
+    ["ksiazki", "Książki"],
+    ["KSIĄŻKI", "Książki"],
+  ])("%s finds %s", (query, want) => {
+    expect(names(items, query)).toEqual([want]);
+  });
+});
+
+describe("fold", () => {
+  it.each([
+    ["Zdjęcia", "zdjecia"],
+    ["ŁÓDŹ", "lodz"],
+    ["Ærøskøbing", "aeroskobing"],
+    ["Đakovo", "dakovo"],
+    ["Þórshöfn", "thorshofn"],
+    ["İstanbul", "istanbul"],
+    ["Œuvre", "oeuvre"],
+    ["Ελληνικά", "ελληνικα"],
+    ["कुछ", "कुछ"], // the vowel sign is a combining mark but not an accent
+  ])("%s → %s", (text, want) => expect(fold(text).text).toBe(want));
+});
+
 describe("highlight", () => {
   it("marks the matched part of the original text", () => {
     const [m] = search([item("Home Assistant", "https://ha.example.com")], "assi");
     expect(m && "Home Assistant".slice(m.start, m.end)).toBe("Assi");
   });
 
+  it("marks the original letters of a match typed without diacritics", () => {
+    const [m] = search([item("Tłumacz", "https://translate.example.com")], "tlum");
+    expect(m && "Tłumacz".slice(m.start, m.end)).toBe("Tłum");
+  });
+
   it("maps back across a character that folds to two", () => {
-    // "İ" lower-cases to "i" plus a combining dot: two code units from one character.
-    const f = fold("İstanbul");
-    expect(f.text.length).toBe("İstanbul".length + 1);
-    expect(f.original(3, 6)).toEqual([2, 5]); // "tan"
-    expect(f.original(0, 1)).toEqual([0, 1]); // half of "İ" still marks all of it
+    const f = fold("Straße");
+    expect(f.text).toBe("strasse");
+    expect(f.original(4, 7)).toEqual([4, 6]); // "sse" → "ße"
+    expect(f.original(4, 5)).toEqual([4, 5]); // half of "ß" still marks all of it
+  });
+
+  it("keeps a combining mark with its letter", () => {
+    // "e" followed by U+0328 COMBINING OGONEK, as some systems store "ę"; the mark folds to nothing.
+    const f = fold("Zdje\u0328cia");
+    expect(f.text).toBe("zdjecia");
+    expect(f.original(2, 4)).toEqual([2, 5]); // "je" → "je" and its ogonek
   });
 });
 
