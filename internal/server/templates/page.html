@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{.Boot.Locale}}">
+<html lang="{{.Boot.Locale}}" data-theme="{{.Theme}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -36,19 +36,21 @@
       <h2>{{.Name}}</h2>
       {{- end}}
       {{- if .Tiles}}
-      <ul class="tiles">
+      <ul class="bento">
       {{- range .Tiles}}
         <li>
-          <a class="tile" href="{{.URL}}"{{if .Color}} style="--tile-color: {{.Color}}"{{end}}>
+          <a class="tile card" href="{{.URL}}" style="--tile-color: {{.Color}}">
             {{- if .IconURL}}
-            <img class="tile-icon" src="{{.IconURL}}" alt="" width="40" height="40">
+            <img class="tile-icon" src="{{.IconURL}}" alt="" width="48" height="48">
             {{- else}}
             <span class="tile-icon" aria-hidden="true">{{.Initial}}</span>
             {{- end}}
-            <span class="tile-name">{{.Name}}</span>
-            {{- if .Description}}
-            <span class="tile-description">{{.Description}}</span>
-            {{- end}}
+            <span class="tile-text">
+              <span class="tile-name">{{.Name}}</span>
+              {{- if .Description}}
+              <span class="tile-description">{{.Description}}</span>
+              {{- end}}
+            </span>
           </a>
         </li>
       {{- end}}

@@ -70,17 +70,23 @@ func mustConfig(t *testing.T, src string) *config.Config {
 }
 
 func TestNewPageView(t *testing.T) {
-	v := newPageView(mustConfig(t, twoTabs), "v1", func(string) string { return "" })
+	cfg := mustConfig(t, twoTabs)
+	v := newPageView(cfg, "v1", func(string) string { return "" })
+	// Tiles without a colour get one from the palette (colors_test.go covers how).
+	home := cfg.Tabs[0].Groups
+	films := groupColors(home[0].Tiles)[1]
+	maps := groupColors(home[1].Tiles)[0]
+	hypervisor := groupColors(cfg.Tabs[1].Groups[0].Tiles)[0]
 	want := []tabView{
 		{ID: "tab-home", Name: "Home", Groups: []groupView{
 			{Name: "Media", Tiles: []tileView{
 				{Name: "Photos", Description: "Family photo library", URL: "https://photos.example.com", Initial: "P", Color: "#4250af"},
-				{Name: "films", URL: "https://films.example.com", Initial: "F"},
+				{Name: "films", URL: "https://films.example.com", Initial: "F", Color: films},
 			}},
-			{Tiles: []tileView{{Name: "Łódź maps", URL: "https://maps.example.com", Initial: "Ł"}}},
+			{Tiles: []tileView{{Name: "Łódź maps", URL: "https://maps.example.com", Initial: "Ł", Color: maps}}},
 		}},
 		{ID: "tab-server", Name: "Server", Groups: []groupView{
-			{Name: "Infrastructure", Tiles: []tileView{{Name: "Hypervisor", URL: "https://pve.example.com:8006", Initial: "H"}}},
+			{Name: "Infrastructure", Tiles: []tileView{{Name: "Hypervisor", URL: "https://pve.example.com:8006", Initial: "H", Color: hypervisor}}},
 		}},
 	}
 	if !reflect.DeepEqual(v.Tabs, want) {
@@ -105,14 +111,14 @@ func TestPageRendersTabsGroupsAndTiles(t *testing.T) {
 		`<a href="#tab-server">Server</a>`,
 		`<section class="tab" id="tab-home" aria-label="Home">`,
 		`<h2>Media</h2>`,
-		`<a class="tile" href="https://photos.example.com" style="--tile-color: #4250af">`,
+		`<a class="tile card" href="https://photos.example.com" style="--tile-color: #4250af">`,
 		`<span class="tile-icon" aria-hidden="true">P</span>`,
 		`<span class="tile-name">Photos</span>`,
 		`<span class="tile-description">Family photo library</span>`,
-		`<a class="tile" href="https://films.example.com">`,
+		`<a class="tile card" href="https://films.example.com" style="--tile-color: #`,
 		`<span class="tile-icon" aria-hidden="true">Ł</span>`,
 		`<section class="tab" id="tab-server" aria-label="Server">`,
-		`<a class="tile" href="https://pve.example.com:8006">`,
+		`<a class="tile card" href="https://pve.example.com:8006" style="--tile-color: #`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %s", want)
@@ -150,7 +156,7 @@ tabs:
 		}
 	}
 	// A group with links only has no (empty) tile list.
-	if strings.Contains(body, `<ul class="tiles">`) {
+	if strings.Contains(body, `<ul class="bento">`) {
 		t.Error("an empty tile list was rendered")
 	}
 }
@@ -326,7 +332,7 @@ tabs:
 
 	_, body := get(t, srv, "/")
 	get(t, srv, "/") // a second render must not log the missing icon again
-	img := regexp.MustCompile(`<img class="tile-icon" src="(/icons/photos\.svg\?v=[0-9a-f]+)" alt="" width="40" height="40">`).FindStringSubmatch(body)
+	img := regexp.MustCompile(`<img class="tile-icon" src="(/icons/photos\.svg\?v=[0-9a-f]+)" alt="" width="48" height="48">`).FindStringSubmatch(body)
 	if img == nil {
 		t.Fatalf("Photos has no icon:\n%s", body)
 	}

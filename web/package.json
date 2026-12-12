@@ -18,5 +18,8 @@
   },
   "allowScripts": {
     "esbuild": false
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.1"
   }
 }

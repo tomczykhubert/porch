@@ -126,7 +126,12 @@ func assetHandler(assets fs.FS) http.Handler {
 			http.NotFound(w, r)
 			return
 		}
-		w.Header().Set("Cache-Control", "private, no-cache")
+		if strings.HasPrefix(r.URL.Path, "fonts/") {
+			// Font files are named by their content (web/build.mjs), so a name never changes meaning.
+			w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+		} else {
+			w.Header().Set("Cache-Control", "private, no-cache")
+		}
 		files.ServeHTTP(w, r)
 	})
 }

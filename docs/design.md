@@ -334,6 +334,20 @@ every new tab, which gives up the speed goal.
 
 ## 8. Look
 
+**Porch's own identity** is the default; deployers configure only a tile's `color` and the default
+`theme` (an accent and backgrounds may follow, #50; a full custom theme is not planned).
+
+- Ground: near-black graphite (`#0b0c10`) in dark, soft off-white (`#eef0f4`) in light, with
+  faint violet and blue light in two corners.
+- Text: `#e6e9ef` / muted `#a9afbc` in dark, `#12141a` / `#4a5060` in light. Accent (focus
+  rings): violet, `#a99cff` dark, `#5b4bd6` light.
+- **Tile palette**: twelve hues (blue, indigo, violet, fuchsia, pink, red, orange, amber, green,
+  teal, cyan, sky) that all keep white initials readable. A tile without `color` gets one by its
+  name; within a group, colours already used are skipped while any are left, so neighbours differ
+  (a name alone would repeat colours: two of nine names share one more often than not).
+- Tokens live in `web/src/page.css`; a test checks text contrast on cards in both themes,
+  including cards tinted by every palette colour, and that the two dark-theme blocks agree.
+
 "Bento Glass": cards of different sizes on a 4-column grid (2 on a phone), restrained glass
 (translucent cards, ~1px light border, thin top highlight, background blur, a light tint per app
 colour), big figures in a geometric display face over a neutral UI sans, all fonts self-hosted.
