@@ -17,7 +17,12 @@ export default defineConfig({
     {
       command: "../bin/porch -listen 127.0.0.1:18080 -config e2e/porch.yaml",
       url: "http://127.0.0.1:18080/healthz",
-      env: { ...process.env, E2E_IMMICH_KEY: "test-key" } as Record<string, string>,
+      env: {
+        ...process.env,
+        E2E_IMMICH_KEY: "test-key",
+        E2E_PVE_TOKEN_ID: "porch@pve!e2e",
+        E2E_PVE_TOKEN_SECRET: "test-key",
+      } as Record<string, string>,
     },
     {
       // The apps the widgets read (tools/fakeapps); it answers 401 without a key, which is ready.

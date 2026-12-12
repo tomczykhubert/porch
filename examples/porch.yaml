@@ -112,6 +112,11 @@ tabs:
             monitor: false
             icon: hypervisor.svg
             color: "#1f6f4a"
+            widget: # a self-signed Proxmox also needs ca: { file: ... } (docs/widgets.md)
+              type: proxmox
+              url: http://127.0.0.1:8090/pve
+              token_id: { env: PROXMOX_TOKEN_ID }
+              token_secret: { env: PROXMOX_TOKEN_SECRET }
           - name: Backups
             description: Backup server
             url: https://backup.example.com

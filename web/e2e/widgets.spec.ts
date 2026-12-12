@@ -45,6 +45,15 @@ test("a widget whose app fails says it has no data, quietly", async ({ page }) =
   await expect(backup.locator(".widget-figures")).toHaveCSS("display", "none");
 });
 
+test("Proxmox shows guests running of all, CPU and memory", async ({ page }) => {
+  await page.goto("/");
+  const pve = tile(page, "Hypervisor");
+  await expect(pve.locator(".widget-value").first()).toHaveText("9/10", { timeout: 5000 });
+  await expect(pve.locator(".widget-label")).toHaveText(["guests", "CPU", "memory"]);
+  await expect(pve.locator(".widget-value").nth(1)).toHaveText("10%");
+  await expect(pve.locator(".widget-value").nth(2)).toHaveText("66%");
+});
+
 test("a widget of another audience is in neither the page nor /api/widgets", async ({
   page,
   request,
@@ -54,7 +63,7 @@ test("a widget of another audience is in neither the page nor /api/widgets", asy
   await page.goto("/");
   await expect(tile(page, "Archive")).toHaveCount(0);
   const bobs = Object.keys(await (await request.get("/api/widgets")).json()).length;
-  expect([adminCount, bobs]).toEqual([3, 2]);
+  expect([adminCount, bobs]).toEqual([4, 3]);
 });
 
 test("on a phone, widget tiles and a plain tile without a partner span the row, in config order", async ({

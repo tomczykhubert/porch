@@ -70,6 +70,14 @@ tabs:
               { type: immich, url: "http://127.0.0.1:18090/down", api_key: { env: E2E_IMMICH_KEY } }
           - { name: Tasks, url: "https://tasks.example.com", monitor: false }
           - { name: Mail, url: "https://mail.example.com", monitor: false }
+          - name: Hypervisor
+            url: "https://pve.example.com"
+            monitor: false
+            widget:
+              type: proxmox
+              url: "http://127.0.0.1:18090/pve"
+              token_id: { env: E2E_PVE_TOKEN_ID }
+              token_secret: { env: E2E_PVE_TOKEN_SECRET }
 
 sites:
   - { name: Shop, description: marketplace, url: "https://shop.example.com" }

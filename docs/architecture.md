@@ -29,7 +29,7 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | `internal/icons` | Serves the icon files from the icons directory next to the config file (`/icons/{name}`), with versioned URLs; read on every call, so files added or replaced while running are picked up. |
 | `internal/i18n` | The UI's strings: one JSON file per locale in `locales/`, English as the fallback (`T(locale, key)`). A test keeps every locale complete and the config's accepted locales equal to the files. |
 | `internal/live` | The shared store of fetched values (`Store[T]`): the last value at once, one background fetch per key when stale, a wait after a failure. Widgets, the weather and the tile status keep their values in it. |
-| `internal/widgets` | The widgets' fetching, one file per app (`immich.go`); `widgets.go` holds the `Widget` interface and the raw `Field`. Tests run against recorded answers in `testdata/`. See [`widgets.md`](widgets.md). |
+| `internal/widgets` | The widgets' fetching, one file per app (`immich.go`, `proxmox.go`); `widgets.go` holds the `Widget` interface and the raw `Field`. Tests run against recorded answers in `testdata/`. See [`widgets.md`](widgets.md). |
 | `internal/weather` | Fetches the current weather from Open-Meteo for the clock card, kept in `internal/live`: a reading is served at once; a stale one (over 15 minutes) is refreshed by one background request, and after a failure it waits 2 minutes before trying again. Maps WMO codes to an icon and an i18n key. |
 | `internal/status` | Checks the tiles' addresses for the tile status labels, only when someone looks, kept in `internal/live`: a known state is served at once, a missing or minute-old one is checked by one background request per address; any answer below 500 (a login redirect too) is up. `Key` names an address without revealing it. |
 | `internal/viewer` | Who is looking: the viewer's audiences, from the groups in the forward-auth headers; in forward mode a request not from a trusted proxy, or without a user, is an error. |
@@ -37,7 +37,7 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | `internal/assets` | Embeds the client build output (`dist/`, not committed). |
 | `web/` | The client: `page.css` (the Bento Glass look, colour tokens for both themes, self-hosted Inter and Space Grotesk), and TypeScript: `tabs.ts` marks the current tab link, `theme.ts` wires the theme switch, `clock.ts` keeps the time current, `weather.ts` shows and refreshes the weather, `status.ts` refreshes the tile status labels, `search.ts` folds diacritics, finds and ranks, `palette.ts` runs the search field and palette, `serviceworker.ts` registers the Service Worker, `session.ts` decides when to check the session and what its answer means, `sessioncheck.ts` runs the check on the page, `widgets.ts` refreshes the widget figures, `sw.ts` is the worker itself (type-checked apart, by `tsconfig.sw.json`, as it has a worker's globals) and `worker-rules.ts` its decisions; end-to-end tests in `web/e2e`; the new-tab speed measurement in `web/perf`; bundled by esbuild into `internal/assets/dist`. |
 | `tools/authproxy` | A forward-auth proxy stand-in for development and tests (`proxy.go`: the proxy; `login.go`: the login page and control API). Not shipped. |
-| `tools/fakeapps` | Answers like the apps the widgets read (Immich), from the recorded answers, for the e2e tests: `/ok`, `/full` (past the threshold), `/down`. Not shipped. |
+| `tools/fakeapps` | Answers like the apps the widgets read, from the recorded answers, for `make dev` and the e2e tests: Immich at `/ok`, `/full` (past the threshold), `/down`; Proxmox at `/pve`. Not shipped. |
 | `examples/` | Sample config used by `make dev` and the tests, with a few generic icons in `examples/icons/`. |
 | `schema/` | The generated JSON Schema of the config file. |
 
@@ -164,7 +164,9 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   → dark on the button. The button's labels come from the locale files, rendered by the server as
   `data-label-*`.
 - **Widgets.** A tile's `widget:` is decoded by type into its struct (`config/widgets.go`).
-  `server/widgets.go` (`Widgets`) resolves its secrets (at every fetch), keys it (`widgetKey`),
+  `server/widgets.go` (`Widgets`) resolves its secrets (at every fetch), builds its HTTP client from
+  its TLS options (`widgettls.go`: also trusting its CA, or checking nothing; never following a
+  redirect), keys it (`widgetKey`),
   keeps its fields in `internal/live` and leaves it out when a secret cannot be read;
   `widgetformat.go` translates the labels and formats the figures for the locale and decides the
   state (`ok`, `pending`, `unavailable`). The page renders the figures into the tile (layout "F");
@@ -187,7 +189,8 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
 ## 5. Development tools and CI
 
 - `make dev` runs the app with `examples/porch.yaml` on `127.0.0.1:8080` behind
-  `tools/authproxy` on `localhost:8000`. The stand-in delays each request, sets
+  `tools/authproxy` on `localhost:8000`, and `tools/fakeapps` on `127.0.0.1:8090`, which the
+  example's widget tiles read. The stand-in delays each request, sets
   `Remote-User`/`Remote-Groups`, and when logged out redirects to its login page on
   `localhost:8001` (or answers 401). Its `/_control/` API lets tests switch user, log out and read
   the request log (see the README).

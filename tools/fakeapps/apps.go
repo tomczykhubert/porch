@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // immichFiles maps a variant and an Immich API path to its recorded answer in the test data.
@@ -12,9 +13,10 @@ var immichFiles = map[string]map[string]string{
 	"full": {"/api/server/statistics": "statistics.json", "/api/server/storage": "storage-full.json"},
 }
 
-// New answers like Immich, from the recorded answers under dir (internal/widgets/testdata):
-// /ok/... as recorded, /full/... with a disk past the widget's threshold, /down/... with 500, and
-// 401 to a request without key.
+// New answers like the apps, from the recorded answers under dir (internal/widgets/testdata).
+// Immich: /ok/... as recorded, /full/... with a disk past the widget's threshold, /down/... with
+// 500, and 401 to a request without key. Proxmox: /pve/... as recorded, for any token whose secret
+// is key.
 func New(dir, key string) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /down/", func(w http.ResponseWriter, _ *http.Request) {
@@ -32,14 +34,26 @@ func New(dir, key string) http.Handler {
 				http.NotFound(w, r)
 				return
 			}
-			body, err := os.ReadFile(filepath.Join(dir, "immich", file))
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-				return
-			}
-			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write(body)
+			serveFile(w, filepath.Join(dir, "immich", file))
 		})
 	}
+	mux.HandleFunc("GET /pve/api2/json/cluster/resources", func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.Header.Get("Authorization"), "PVEAPIToken=") ||
+			!strings.HasSuffix(r.Header.Get("Authorization"), "="+key) {
+			w.WriteHeader(http.StatusUnauthorized) // as Proxmox: no body
+			return
+		}
+		serveFile(w, filepath.Join(dir, "proxmox", "cluster-resources.json"))
+	})
 	return mux
+}
+
+func serveFile(w http.ResponseWriter, path string) {
+	body, err := os.ReadFile(path)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write(body)
 }

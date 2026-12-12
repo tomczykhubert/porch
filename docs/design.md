@@ -498,6 +498,15 @@ every new tab, which gives up the speed goal.
   plain tile and the server logs it once. An app that fails keeps its last figures for 5 minutes;
   after that, or when it never answered, the widget says it has no data. Age alone never does: after
   a break the first tab shows the stored figures and refreshes them, rather than flashing "no data".
+- **Certificates.** A widget checks the app's certificate. For a self-signed app it takes either
+  `ca` (a CA to trust as well, so the certificate is still checked) or `skip_tls_verify` (no check,
+  logged as a warning per widget); not both. The CA file comes first in the docs. Rejected: only
+  `skip_tls_verify`, as most dashboards offer, because it lets anyone in between read the
+  credentials the server holds for that app. A widget's client never follows a redirect, whatever
+  its options. The warning is logged once per widget while the server runs, since the server has
+  no event for a config reload.
+- **Proxmox in a cluster** shows the figures of all online nodes together; a node that is down
+  shows only as its guests not running. Per-node figures are left for later.
 - **Widgets are compiled in and arrive by PR.** Rejected: runtime plugins (Go's `plugin` package is
   fragile across versions and platforms) and client-side fetching (would expose credentials). A
   generic JSON widget configured in YAML (#44) covers services without a dedicated one.

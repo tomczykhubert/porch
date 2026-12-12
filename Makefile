@@ -26,7 +26,7 @@ build: client ## Build bin/porch with the client embedded
 dev: client ## Run the app with examples/porch.yaml behind the forward-auth stand-in: open http://localhost:8000
 	@echo "app: http://localhost:8000 (as alice, group admins)   login/logout: http://localhost:8001/login, /logout"
 	@trap 'kill 0' EXIT INT TERM; \
-	IMMICH_API_KEY=dev-key go run -ldflags "$(LDFLAGS)" ./cmd/porch -listen 127.0.0.1:8080 -config examples/porch.yaml & \
+	IMMICH_API_KEY=dev-key PROXMOX_TOKEN_ID='porch@pve!dev' PROXMOX_TOKEN_SECRET=dev-key go run -ldflags "$(LDFLAGS)" ./cmd/porch -listen 127.0.0.1:8080 -config examples/porch.yaml & \
 	go run ./tools/authproxy & \
 	go run ./tools/fakeapps -listen 127.0.0.1:8090 -dir internal/widgets/testdata -key dev-key & \
 	wait
