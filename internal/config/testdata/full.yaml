@@ -3,6 +3,7 @@ version: 1
 
 locale: en
 theme: system
+service_worker: true
 
 auth:
   mode: forward

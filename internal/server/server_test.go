@@ -22,7 +22,13 @@ func newTestServer(t *testing.T, cfg *config.Config) *httptest.Server {
 	if cfg == nil {
 		cfg = config.Default()
 	}
-	srv := httptest.NewServer(New(Options{Version: "v1.2.3-test", Config: config.NewStore(cfg), Assets: fakeBuild()}))
+	return serveBuild(t, cfg, fakeBuild())
+}
+
+// serveBuild serves cfg with the given client build.
+func serveBuild(t *testing.T, cfg *config.Config, build fstest.MapFS) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewServer(New(Options{Version: "v1.2.3-test", Config: config.NewStore(cfg), Assets: build}))
 	t.Cleanup(srv.Close)
 	return srv
 }
@@ -33,6 +39,7 @@ func fakeBuild() fstest.MapFS {
 		"main.js":           {Data: []byte("console.log('porch')")},
 		"page.css":          {Data: []byte("body{}")},
 		"fonts/x-abc.woff2": {Data: []byte("font")},
+		"sw.js":             {Data: []byte("// the worker")},
 		".gitkeep":          {Data: nil},
 	}
 }

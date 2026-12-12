@@ -51,7 +51,7 @@ func TestParseFullExample(t *testing.T) {
 func TestDefaults(t *testing.T) {
 	for name, c := range map[string]*Config{"Default()": Default(), "version only": mustParse(t, "version: 1\n")} {
 		if c.Version != 1 || c.Locale != "en" || c.Theme != "system" || c.Auth.Mode != "none" ||
-			c.Search.Engine != "duckduckgo" || c.Auth.GroupsSeparator != "," || c.Weather != nil || !c.ThemeSwitch {
+			c.Search.Engine != "duckduckgo" || c.Auth.GroupsSeparator != "," || c.Weather != nil || !c.ThemeSwitch || !c.ServiceWorker {
 			t.Errorf("%s: %+v", name, c)
 		}
 	}

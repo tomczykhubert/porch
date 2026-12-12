@@ -50,6 +50,7 @@ func New(opts Options) http.Handler {
 	viewers.HandleFunc("GET /{$}", scoped(opts.Config, opts.Logger, pageHandler(opts.Version, assets, opts.Icons, opts.Weather, opts.Status, opts.Logger)))
 	viewers.HandleFunc("GET /api/status", scoped(opts.Config, opts.Logger, statusHandler(opts.Status)))
 	viewers.HandleFunc("GET /api/weather", scoped(opts.Config, opts.Logger, weatherHandler(opts.Weather, opts.Logger)))
+	viewers.HandleFunc("GET /sw.js", workerHandler(opts.Config, assets, opts.Logger))
 	viewers.Handle("GET /assets/", http.StripPrefix("/assets/", assets.handler()))
 	viewers.Handle("GET /icons/{name}", opts.Icons.Handler())
 

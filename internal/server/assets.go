@@ -5,6 +5,8 @@ import (
 	"hash/fnv"
 	"io/fs"
 	"net/http"
+	"path"
+	"slices"
 	"strings"
 )
 
@@ -65,6 +67,20 @@ func (a assetIndex) handler() http.Handler {
 		}
 		files.ServeHTTP(w, r)
 	})
+}
+
+// precache lists the addresses the Service Worker stores when it installs: everything the page
+// may need to run, but not the worker's own script or source maps.
+func (a assetIndex) precache() []string {
+	var urls []string
+	for name := range a.versions {
+		if name == "sw.js" || path.Ext(name) == ".map" {
+			continue
+		}
+		urls = append(urls, a.URL(name))
+	}
+	slices.Sort(urls)
+	return urls
 }
 
 func isFont(name string) bool {
