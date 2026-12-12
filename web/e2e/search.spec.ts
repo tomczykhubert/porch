@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// The search field and palette (#22) and what they find (#24), as a viewer uses them.
+// The search field, the palette, what it finds and the web search, as a viewer uses them.
 
 test.beforeEach(async ({ context, page }) => {
   // The apps in e2e/porch.yaml do not exist; answer for them so opening one stays offline.
@@ -88,4 +88,45 @@ test("a hidden site is not on the page but is found, under Sites", async ({ page
   await page.keyboard.type("market");
   await expect(chosen(page)).toHaveText("Shop");
   await expect(palette(page).getByRole("group", { name: "Sites" })).toBeVisible();
+});
+
+test("the web search is the last row and opens the engine with the typed text", async ({
+  page,
+}) => {
+  await page.keyboard.type("fil");
+  const rows = palette(page).locator(".palette-row");
+  await expect(rows.last()).toContainText("Search with Example Search");
+  await expect(chosen(page)).toHaveText("Films"); // a match still comes first
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("https://search.example.com/?q=fil");
+});
+
+test("with no match, Enter searches the web for the text as typed", async ({ page }) => {
+  await page.keyboard.type("polka & co");
+  await expect(chosen(page)).toHaveText("polka & co");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("https://search.example.com/?q=polka%20%26%20co");
+});
+
+test("⌘/Ctrl+Enter searches the web in a new tab", async ({ context, page }) => {
+  await page.keyboard.type("zzz");
+  const opened = context.waitForEvent("page");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  await expect(await opened).toHaveURL("https://search.example.com/?q=zzz");
+  await expect(page).toHaveURL(/127\.0\.0\.1:18000/);
+});
+
+test("long typed text gives way to the engine's label on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.keyboard.type("a very long search query that someone might type into the palette");
+  const row = palette(page).locator(".palette-row").last();
+  const label = row.locator(".palette-detail");
+  await expect(label).toHaveText("Search with Example Search");
+  const [rowBox, labelBox] = [await row.boundingBox(), await label.boundingBox()];
+  expect(labelBox && rowBox && labelBox.x + labelBox.width).toBeLessThanOrEqual(
+    (rowBox?.x ?? 0) + (rowBox?.width ?? 0),
+  );
+  expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });

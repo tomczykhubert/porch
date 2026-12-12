@@ -3,6 +3,7 @@ package i18n
 import (
 	"maps"
 	"reflect"
+	"regexp"
 	"slices"
 	"testing"
 
@@ -22,6 +23,20 @@ func TestLocalesAreComplete(t *testing.T) {
 		for k, v := range messages {
 			if v == "" {
 				t.Errorf("%s: %s is empty", locale, k)
+			}
+		}
+	}
+}
+
+// A translation keeps the English text's placeholders ("{engine}"), which the code fills in.
+func TestLocalesKeepThePlaceholders(t *testing.T) {
+	placeholder := regexp.MustCompile(`\{[a-z]+\}`)
+	for key, english := range catalogs[fallback] {
+		want := slices.Sorted(slices.Values(placeholder.FindAllString(english, -1)))
+		for locale, messages := range catalogs {
+			got := slices.Sorted(slices.Values(placeholder.FindAllString(messages[key], -1)))
+			if !slices.Equal(got, want) {
+				t.Errorf("%s: %s has placeholders %v, want %v", locale, key, got, want)
 			}
 		}
 	}

@@ -161,11 +161,11 @@
           "type": "string"
         },
         "icon": {
-          "description": "Icon file of the search row (custom engines), from the icons directory.",
+          "description": "Icon file of the search row, from the icons directory. Default: the name's initial.",
           "type": "string"
         },
         "name": {
-          "description": "Label of the search row (custom engines).",
+          "description": "Name of the engine in the search row. Default: the preset's name; for 'custom', the URL's host.",
           "type": "string"
         },
         "url": {

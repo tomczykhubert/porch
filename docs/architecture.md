@@ -25,7 +25,7 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | --- | --- |
 | `cmd/porch` | The binary: flags and the commands `serve` (default), `validate`, `schema`, `healthcheck` (`main.go`; the health check in `healthcheck.go`). Wiring only. |
 | `internal/config` | The config file: its types, reading and validation with positioned errors, defaults, the JSON Schema, secrets, and watching the file for changes. |
-| `internal/server` | HTTP routes: the page (`page.go` builds what it shows from the config, `colors.go` gives tiles without a colour one from Porch's palette, `search.go` lists what the viewer's search finds, `templates/page.html` renders it), the client assets, `/healthz`. Reads the current config on every request. |
+| `internal/server` | HTTP routes: the page (`page.go` builds what it shows from the config, `colors.go` gives tiles without a colour one from Porch's palette, `search.go` lists what the viewer's search finds, `websearch.go` builds the web search row from the engine presets or the config's template, `templates/page.html` renders it), the client assets, `/healthz`. Reads the current config on every request. |
 | `internal/icons` | Serves the icon files from the icons directory next to the config file (`/icons/{name}`), with versioned URLs; read on every call, so files added or replaced while running are picked up. |
 | `internal/i18n` | The UI's strings: one JSON file per locale in `locales/`, English as the fallback (`T(locale, key)`). A test keeps every locale complete and the config's accepted locales equal to the files. |
 | `internal/weather` | Fetches the current weather from Open-Meteo for the clock card. A reading is served at once; a stale one (over 15 minutes) is refreshed by one background request, and after a failure it waits 2 minutes before trying again. Maps WMO codes to an icon and an i18n key. |
@@ -120,10 +120,12 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
 
 - **Search.** The page carries everything the viewer's search can find in `BootData.Search`
   (`search.go`: tiles, shortcuts and hidden sites, built from the config already limited to the
-  viewer's audiences), so the palette needs no request and answers from the first key. The server
-  renders the field and the palette (`<dialog>`) with their words; `search.ts` finds and ranks
-  (pure functions), `palette.ts` opens the palette on a click or the first typed character, draws
-  the rows and handles the keys.
+  viewer's audiences), so the palette needs no request and answers from the first key; the web
+  search row comes in `BootData.WebSearch` (`websearch.go`: the engine's address with `{query}`,
+  the row's label and icon). The server renders the field and the palette (`<dialog>`) with their
+  words; `search.ts` finds and ranks and fills the web search address (pure functions),
+  `palette.ts` opens the palette on a click or the first typed character, draws the rows and
+  handles the keys.
 - **Theme switch.** The server sets `<html data-theme>` from `theme:`; with `theme_switch: true`
   (the default) a small inline script in `<head>` applies the viewer's saved choice
   (`localStorage` key `porch-theme`) before the first paint, and `theme.ts` cycles system → light

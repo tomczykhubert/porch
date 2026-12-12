@@ -47,6 +47,14 @@ export function shownAddress(url: string): string {
     .replace(/\/$/, "");
 }
 
+/**
+ * The web search address for the typed text: the engine's template with {query} replaced by the
+ * text, encoded but otherwise as typed (docs/design.md §6: the typed text is never rewritten).
+ */
+export function webSearchURL(template: string, query: string): string {
+  return template.replaceAll("{query}", encodeURIComponent(query));
+}
+
 function matchItem(item: SearchItem, q: string): Match | undefined {
   const name = fold(item.name);
   const at = name.text.indexOf(q);

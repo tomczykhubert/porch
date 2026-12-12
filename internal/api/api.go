@@ -15,6 +15,8 @@ type BootData struct {
 	Labels map[string]string `json:"labels"`
 	// Search lists what the search palette can find, already limited to what the viewer may see.
 	Search []SearchItem `json:"search"`
+	// WebSearch is the palette's last row, which sends the typed text to the configured engine.
+	WebSearch WebSearch `json:"webSearch"`
 }
 
 // SearchItem is an entry the search palette can find: a tile, a shortcut or a hidden site.
@@ -25,6 +27,18 @@ type SearchItem struct {
 	Description string `json:"description,omitempty"`
 	URL         string `json:"url"`
 	// IconURL is the icon's address; without one, the row shows Initial on Color.
+	IconURL string `json:"iconUrl,omitempty"`
+	Initial string `json:"initial"`
+	Color   string `json:"color"`
+}
+
+// WebSearch is the search palette's web search row.
+type WebSearch struct {
+	// URL is the engine's search address with {query} where the typed text goes, encoded.
+	URL string `json:"url"`
+	// Label names the row in the page's locale, e.g. "Search with DuckDuckGo".
+	Label string `json:"label"`
+	// IconURL is the configured icon's address; without one, the row shows Initial on Color.
 	IconURL string `json:"iconUrl,omitempty"`
 	Initial string `json:"initial"`
 	Color   string `json:"color"`

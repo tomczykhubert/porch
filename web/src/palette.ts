@@ -1,18 +1,18 @@
-import type { SearchItem } from "./generated/api";
-import { type Match, search, shownAddress } from "./search";
+import type { SearchItem, WebSearch } from "./generated/api";
+import { type Match, search, shownAddress, webSearchURL } from "./search";
 
 /**
  * Wires the search field and the palette (docs/design.md §6): a click on the field, or typing
- * anywhere on the page, opens the palette; the results follow the input; ↑ ↓ choose, Enter opens
- * in this tab and ⌘/Ctrl+Enter in a new one, Esc or a click outside closes.
+ * anywhere on the page, opens the palette; the results follow the input, the web search last; ↑ ↓
+ * choose, Enter opens in this tab and ⌘/Ctrl+Enter in a new one, Esc or a click outside closes.
  */
-export function mountPalette(items: SearchItem[]): void {
+export function mountPalette(items: SearchItem[], web: WebSearch): void {
   const dialog = document.querySelector<HTMLDialogElement>("dialog.palette");
   const input = dialog?.querySelector<HTMLInputElement>("input");
   const results = dialog?.querySelector<HTMLElement>(".palette-results");
   const field = document.querySelector<HTMLButtonElement>(".search-field");
   if (!dialog || !input || !results || !field) return;
-  const list = new ResultList(results, input);
+  const list = new ResultList(results, input, web);
 
   // showModal focuses the input, the dialog's first focusable element.
   field.addEventListener("click", () => dialog.showModal());
@@ -21,14 +21,16 @@ export function mountPalette(items: SearchItem[]): void {
     // so the browser types it there (the event is not cancelled).
     if (!dialog.open && startsTyping(e)) dialog.showModal();
   });
-  input.addEventListener("input", () => list.show(search(items, input.value)));
+  input.addEventListener("input", () => {
+    list.show(search(items, input.value), input.value.trim());
+  });
   input.addEventListener("keydown", (e) => list.onKey(e));
   dialog.addEventListener("click", (e) => {
     if (e.target === dialog) dialog.close(); // the backdrop: the box inside fills the dialog
   });
   dialog.addEventListener("close", () => {
     input.value = "";
-    list.show([]);
+    list.show([], "");
   });
 }
 
@@ -49,24 +51,25 @@ function startsTyping(e: KeyboardEvent): boolean {
 
 /** The palette's results: the rows of each group, the chosen row, and opening it. */
 class ResultList {
-  private matches: Match[] = [];
   private rows: HTMLAnchorElement[] = [];
   private chosen = 0;
 
   constructor(
     private readonly results: HTMLElement,
     private readonly input: HTMLInputElement,
+    private readonly web: WebSearch,
   ) {}
 
-  /** Shows the matches, grouped by kind in the order the page gives the groups. */
-  show(matches: Match[]): void {
+  /**
+   * Shows the matches grouped by kind, in the order the page gives the groups, and the web search
+   * for the typed text in the last group. The first row is chosen: the best match, if any.
+   */
+  show(matches: Match[], query: string): void {
     this.rows = [];
-    this.matches = [];
     for (const group of this.results.querySelectorAll<HTMLElement>(".palette-group")) {
-      const inGroup = matches.filter((m) => m.item.kind === group.dataset.kind);
-      group.hidden = inGroup.length === 0;
-      group.querySelector(".palette-rows")?.replaceChildren(...inGroup.map((m) => this.row(m)));
-      this.matches.push(...inGroup);
+      const rows = this.groupRows(group.dataset.kind, matches, query);
+      group.hidden = rows.length === 0;
+      group.querySelector(".palette-rows")?.replaceChildren(...rows);
     }
     this.results.hidden = this.rows.length === 0;
     this.input.setAttribute("aria-expanded", String(!this.results.hidden));
@@ -78,7 +81,7 @@ class ResultList {
       e.preventDefault(); // the caret stays where it is
       this.choose(this.chosen + (e.key === "ArrowDown" ? 1 : -1));
     } else if (e.key === "Enter" && !e.isComposing) {
-      const url = this.matches[this.chosen]?.item.url;
+      const url = this.rows[this.chosen]?.href;
       if (!url) return;
       e.preventDefault();
       if (e.metaKey || e.ctrlKey) window.open(url, "_blank", "noopener");
@@ -101,28 +104,57 @@ class ResultList {
     row.scrollIntoView({ block: "nearest" });
   }
 
-  /** A row: the icon (or the initial on the item's colour), the name, and the description or address. */
-  private row(m: Match): HTMLAnchorElement {
+  /** The rows of one group: the web search for the typed text, or the matches of that kind. */
+  private groupRows(
+    kind: string | undefined,
+    matches: Match[],
+    query: string,
+  ): HTMLAnchorElement[] {
+    if (kind === "web") return query === "" ? [] : [this.webRow(query)];
+    return matches.filter((m) => m.item.kind === kind).map((m) => this.matchRow(m));
+  }
+
+  /** A found item's row: its icon, its name, and its description or address. */
+  private matchRow(m: Match): HTMLAnchorElement {
+    const name = text("palette-name", m.item.name, m.field === "name" ? m : undefined);
+    const detail = m.field === "address" ? shownAddress(m.item.url) : (m.item.description ?? "");
+    const content = [icon(m.item), name];
+    if (detail) content.push(text("palette-detail", detail, m.field === "name" ? undefined : m));
+    return this.row(m.item.url, ...content);
+  }
+
+  /** The web search row: the engine's icon, the typed text, and "Search with <engine>". */
+  private webRow(query: string): HTMLAnchorElement {
+    const url = webSearchURL(this.web.url, query);
+    const row = this.row(
+      url,
+      icon(this.web),
+      text("palette-name", query),
+      text("palette-detail", this.web.label),
+    );
+    row.classList.add("palette-row-web");
+    return row;
+  }
+
+  /** A row that opens url, chosen when the pointer moves over it. */
+  private row(url: string, ...content: HTMLElement[]): HTMLAnchorElement {
     const index = this.rows.length;
     const a = element("a", "palette-row");
     a.id = `search-result-${index}`;
-    a.href = m.item.url;
+    a.href = url;
     a.tabIndex = -1;
     a.setAttribute("role", "option");
     a.addEventListener("mousemove", () => {
       if (this.chosen !== index) this.choose(index);
     });
-    a.append(icon(m.item), text("palette-name", m.item.name, m.field === "name" ? m : undefined));
-    const detail = m.field === "address" ? shownAddress(m.item.url) : (m.item.description ?? "");
-    if (detail) {
-      a.append(text("palette-detail", detail, m.field === "name" ? undefined : m));
-    }
+    a.append(...content);
     this.rows.push(a);
     return a;
   }
 }
 
-function icon(item: SearchItem): HTMLElement {
+/** The icon of a row, or the initial on its colour. */
+function icon(item: Pick<SearchItem, "iconUrl" | "initial" | "color">): HTMLElement {
   if (item.iconUrl) {
     const img = element("img", "palette-icon");
     img.src = item.iconUrl;

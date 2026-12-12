@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SearchItem } from "./generated/api";
-import { fold, Rank, search, shownAddress } from "./search";
+import { fold, Rank, search, shownAddress, webSearchURL } from "./search";
 
 const item = (name: string, url: string, description = "", kind = "app"): SearchItem => ({
   kind,
@@ -93,4 +93,24 @@ describe("shownAddress", () => {
     ["http://192.168.1.1:8080", "192.168.1.1:8080"],
     ["https://wiki.example.com/page/", "wiki.example.com/page"],
   ])("%s → %s", (url, want) => expect(shownAddress(url)).toBe(want));
+});
+
+describe("webSearchURL", () => {
+  it.each([
+    ["https://duckduckgo.com/?q={query}", "polka", "https://duckduckgo.com/?q=polka"],
+    // The typed text goes as typed: not folded, not corrected.
+    ["https://duckduckgo.com/?q={query}", "półka", "https://duckduckgo.com/?q=p%C3%B3%C5%82ka"],
+    [
+      "https://duckduckgo.com/?q={query}",
+      "a&b=c #1 ?/+",
+      "https://duckduckgo.com/?q=a%26b%3Dc%20%231%20%3F%2F%2B",
+    ],
+    [
+      "https://find.example.com/{query}/?again={query}",
+      "x y",
+      "https://find.example.com/x%20y/?again=x%20y",
+    ],
+  ])("%s with %j → %s", (template, query, want) => {
+    expect(webSearchURL(template, query)).toBe(want);
+  });
 });

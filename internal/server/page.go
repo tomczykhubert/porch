@@ -110,6 +110,7 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 		v.Tabs = append(v.Tabs, tab)
 	}
 	v.Boot.Search = newSearchItems(v, cfg.Sites, icon)
+	v.Boot.WebSearch = newWebSearch(cfg.Search, cfg.Locale, icon)
 	v.Search = newSearchView(cfg.Locale)
 	return v
 }
@@ -120,6 +121,7 @@ type searchView struct {
 	KeyboardHint string // placeholder where there is a keyboard: typing anywhere searches
 	TouchHint    string // placeholder on touch screens
 	Apps, Sites  string // headings of the result groups
+	Web          string // heading of the web search row
 }
 
 func newSearchView(locale string) searchView {
@@ -129,6 +131,7 @@ func newSearchView(locale string) searchView {
 		TouchHint:    i18n.T(locale, "search.hint_touch"),
 		Apps:         i18n.T(locale, "search.group_apps"),
 		Sites:        i18n.T(locale, "search.group_sites"),
+		Web:          i18n.T(locale, "search.group_web"),
 	}
 }
 

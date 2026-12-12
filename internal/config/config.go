@@ -65,8 +65,8 @@ type Audience struct {
 type Search struct {
 	Engine string `yaml:"engine" default:"duckduckgo" enum:"google,duckduckgo,bing,brave,startpage,kagi,ecosia,searxng,custom" doc:"The web search engine."`
 	URL    string `yaml:"url" doc:"For 'custom': the search URL with {query} where the text goes. For 'searxng': the instance's base URL."`
-	Name   string `yaml:"name" doc:"Label of the search row (custom engines)."`
-	Icon   string `yaml:"icon" doc:"Icon file of the search row (custom engines), from the icons directory."`
+	Name   string `yaml:"name" doc:"Name of the engine in the search row. Default: the preset's name; for 'custom', the URL's host."`
+	Icon   string `yaml:"icon" doc:"Icon file of the search row, from the icons directory. Default: the name's initial."`
 }
 
 // Weather configures the weather on the clock card.
