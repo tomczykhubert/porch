@@ -374,13 +374,15 @@ every new tab, which gives up the speed goal.
   keep the page's order. Results are grouped Apps, Sites, Web. The list comes with the page
   (`BootData.Search`, already limited to the viewer's audiences), so the palette answers from the
   first key without a request.
-- **Folding**: query and index are folded with Unicode NFD, combining marks stripped, then **one
-  table shared by all locales** for letters NFD does not decompose (`ł → l`, `ß → ss`, `ø → o`…).
-  One table rather than one per locale: names are often mixed (a German app on a Polish page),
-  the replacements do not conflict between languages, and a new locale needs no table. The
-  highlight maps the match back to the original characters. **The typed text is never rewritten**:
-  the same text goes to the web search (an autocorrect that turned "polka" into "półka" was
-  rejected for this reason).
+- **Folding**: query and index are folded with Unicode NFD, accents stripped (the combining marks
+  that are diacritics), then **one table shared by all locales** for letters NFD does not
+  decompose (`ł → l`, `ß → ss`, `ø → o`…). One table rather than one per locale: names are often
+  mixed (a German app on a Polish page), the replacements do not conflict between languages, and
+  a new locale needs no table. Stripping every combining mark was rejected: some are vowel signs
+  (the "u" in Devanagari "कु"), and dropping them makes different words match. The highlight maps
+  the match back to the original characters. **The typed text is never rewritten**: the same text
+  goes to the web search (an autocorrect that turned "polka" into "półka" was rejected for this
+  reason).
 - **Visit URL**: when the query looks like an address it is the first row; if an item also
   matches, that item is selected by default (so a half-typed host never opens a wrong URL), and
   ↑ reaches "Visit URL". With no match, "Visit URL" is selected.

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// The search field and palette (#22) and what they find (#24), as a viewer uses them.
+// The search field and palette (#22) and what they find (#24, #23), as a viewer uses them.
 
 test.beforeEach(async ({ context, page }) => {
   // The apps in e2e/porch.yaml do not exist; answer for them so opening one stays offline.
@@ -88,4 +88,11 @@ test("a hidden site is not on the page but is found, under Sites", async ({ page
   await page.keyboard.type("market");
   await expect(chosen(page)).toHaveText("Shop");
   await expect(palette(page).getByRole("group", { name: "Sites" })).toBeVisible();
+});
+
+test("typing without diacritics finds the name and marks its own letters", async ({ page }) => {
+  await page.keyboard.type("ksieg");
+  await expect(chosen(page)).toHaveText("Księgarnia");
+  await expect(chosen(page).locator("mark")).toHaveText("Księg");
+  await expect(input(page)).toHaveValue("ksieg"); // the typed text is never rewritten
 });
