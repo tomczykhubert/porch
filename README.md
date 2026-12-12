@@ -13,14 +13,15 @@ Requirements: Go 1.27+, Node.js 26 (`.node-version`), make.
 make dev     # the app with examples/porch.yaml behind a forward-auth stand-in: http://localhost:8000
 make test    # Go and client tests
 make e2e     # end-to-end tests in Chromium and WebKit (web/e2e, config web/e2e/porch.yaml)
+make perf    # new-tab speed behind the stand-in: a table of medians (web/perf, Chromium)
 make lint    # gofmt, go vet, staticcheck, Biome, TypeScript type check
 make build   # bin/porch with the client embedded
 make help    # all targets
 ```
 
 Before the first `make e2e`, download the browsers once: `cd web && npx playwright install chromium webkit`.
-The end-to-end tests run Porch and the stand-in on ports 18080 and 18000, so they do not clash with
-`make dev`.
+The end-to-end tests run Porch and the stand-in on ports 18080 and 18000, and the speed measurement
+on 19080 and 19000, so they do not clash with `make dev`.
 
 `make dev` runs the app on `127.0.0.1:8080` and [`tools/authproxy`](tools/authproxy/main.go) in front of
 it on `localhost:8000`, which behaves like a forward-auth proxy: every request waits 200 ms (the

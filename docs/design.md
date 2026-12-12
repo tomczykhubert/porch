@@ -454,7 +454,12 @@ field sits at the bottom. The palette is a command palette over the page, result
 - **Speed**: a headless browser over CDP behind the stand-in; two warm-up visits, then 10 new tabs;
   medians of "typing opens the palette" (a probe presses a key every 10 ms from the first moment),
   "tiles on screen", load event and requests to the server. CI prints the table on every run and
-  fails on a clear regression; the critical client JS has a size budget.
+  fails on a clear regression; the critical client JS has a size budget. "Tiles on screen" is the
+  first contentful paint: the tiles are in the server-rendered HTML and paint with the page.
+  Rejected: Element Timing on the tiles, which would add markup only for the measurement. A clear
+  regression means over a budget set from the CI runner's own first measurement (times 1.5×,
+  requests 1×, JS size 1.25×): CI machines are slower and noisier than a laptop, so the targets
+  (typing ≤ 50 ms, tiles ≤ 100 ms) are printed beside the numbers rather than enforced.
 - Bugs are reproduced by a failing test before they are fixed.
 
 ## 10. Left to the implementation

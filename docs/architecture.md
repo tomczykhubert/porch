@@ -33,7 +33,7 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | `internal/viewer` | Who is looking: the viewer's audiences, from the groups in the forward-auth headers; in forward mode a request not from a trusted proxy, or without a user, is an error. |
 | `internal/api` | The data shapes the server sends to the client. TypeScript types are generated from them. |
 | `internal/assets` | Embeds the client build output (`dist/`, not committed). |
-| `web/` | The client: `page.css` (the Bento Glass look, colour tokens for both themes, self-hosted Inter and Space Grotesk), and TypeScript: `tabs.ts` marks the current tab link, `theme.ts` wires the theme switch, `clock.ts` keeps the time current, `weather.ts` shows and refreshes the weather, `status.ts` refreshes the tile status labels, `search.ts` folds diacritics, finds and ranks, `palette.ts` runs the search field and palette; end-to-end tests in `web/e2e`; bundled by esbuild into `internal/assets/dist`. |
+| `web/` | The client: `page.css` (the Bento Glass look, colour tokens for both themes, self-hosted Inter and Space Grotesk), and TypeScript: `tabs.ts` marks the current tab link, `theme.ts` wires the theme switch, `clock.ts` keeps the time current, `weather.ts` shows and refreshes the weather, `status.ts` refreshes the tile status labels, `search.ts` folds diacritics, finds and ranks, `palette.ts` runs the search field and palette; end-to-end tests in `web/e2e`; the new-tab speed measurement in `web/perf`; bundled by esbuild into `internal/assets/dist`. |
 | `tools/authproxy` | A forward-auth proxy stand-in for development and tests (`proxy.go`: the proxy; `login.go`: the login page and control API). Not shipped. |
 | `examples/` | Sample config used by `make dev` and the tests, with a few generic icons in `examples/icons/`. |
 | `schema/` | The generated JSON Schema of the config file. |
@@ -156,9 +156,16 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   `bin/porch` with `web/e2e/porch.yaml` behind the stand-in, on ports 18080/18000 so they do not
   clash with `make dev`. That config reaches nothing outside: no weather, no status checks, and
   the tests answer every `*.example.com` address themselves.
+- `make perf` measures how fast a new tab becomes usable (`web/perf`, Playwright, Chromium only:
+  it presses keys over CDP), with the same config behind the stand-in at 200 ms per request, on
+  ports 19080/19000. `newtab.perf.ts` drives the browser, `report.ts` computes the medians and
+  prints the table (unit-tested with the client tests), `budget.ts` holds the limits CI enforces.
+  Budgets are set from the CI job's measured numbers, not a laptop's: times at 1.5× the baseline,
+  requests at the baseline, the gzip size of `main.js` at 1.25×; a change that makes things faster
+  lowers them in the same PR.
 - `.github/workflows/ci.yml`: the job "lint, test, build" (`make lint`, `make check-generated`,
-  `make test`, `make build`), required to merge, and the job "end to end" (`make e2e`), on every
-  PR and push to `main`.
+  `make test`, `make build`), required to merge, the job "end to end" (`make e2e`) and the job
+  "speed" (`make perf`, which prints the table in its log), on every PR and push to `main`.
 - `.github/workflows/image.yml`: builds and smoke-tests the container image and publishes it to
   GHCR (when, see [design §4.7](design.md#47-container-image-builds)).
 - `Dockerfile`: Node builds the client, Go cross-compiles the binary, the final image is
