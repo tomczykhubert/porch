@@ -18,6 +18,7 @@ import (
 	"github.com/tomczykhubert/porch/internal/config"
 	"github.com/tomczykhubert/porch/internal/icons"
 	"github.com/tomczykhubert/porch/internal/server"
+	"github.com/tomczykhubert/porch/internal/status"
 	"github.com/tomczykhubert/porch/internal/weather"
 )
 
@@ -109,6 +110,7 @@ func serve(opts options) error {
 		Config:  store,
 		Icons:   iconDir,
 		Weather: weather.New(weather.DefaultURL, logger),
+		Status:  status.New(),
 		Assets:  assets.FS(),
 		Logger:  logger,
 	})

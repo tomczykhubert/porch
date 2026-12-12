@@ -21,5 +21,8 @@
   "weather.unknown": "Weather unknown",
   "theme.system": "Theme: system",
   "theme.light": "Theme: light",
-  "theme.dark": "Theme: dark"
+  "theme.dark": "Theme: dark",
+  "status.up": "Up",
+  "status.down": "Down",
+  "status.unknown": "Checking"
 }
