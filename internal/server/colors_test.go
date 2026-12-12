@@ -172,21 +172,26 @@ func TestThemeContrast(t *testing.T) {
 	}
 }
 
-// Text sizes are rem in steps of 0.125rem (whole pixels at the default 16 px), never px.
-func TestFontSizes(t *testing.T) {
+// Text sizes are in rem, never px; and every rem value (sizes, spacing) is a step of 0.125rem,
+// so it is a whole number of pixels at the default 16 px.
+func TestRemSteps(t *testing.T) {
 	css, err := os.ReadFile("../../web/src/page.css")
 	if err != nil {
 		t.Fatal(err)
 	}
-	sizes := regexp.MustCompile(`font-size:\s*([^;]+);`).FindAllStringSubmatch(string(css), -1)
-	if len(sizes) == 0 {
-		t.Fatal("no font-size found in page.css")
+	for _, m := range regexp.MustCompile(`font-size:\s*([^;]+);`).FindAllStringSubmatch(string(css), -1) {
+		if !strings.HasSuffix(m[1], "rem") {
+			t.Errorf("font-size: %s; want rem", m[1])
+		}
 	}
-	for _, m := range sizes {
-		v, ok := strings.CutSuffix(m[1], "rem")
-		n, err := strconv.ParseFloat(v, 64)
-		if !ok || err != nil || math.Mod(n, 0.125) != 0 {
-			t.Errorf("font-size: %s; want rem in steps of 0.125rem", m[1])
+	values := regexp.MustCompile(`(\d*\.?\d+)rem\b`).FindAllStringSubmatch(string(css), -1)
+	if len(values) < 10 {
+		t.Fatalf("only %d rem values found in page.css", len(values))
+	}
+	for _, m := range values {
+		n, _ := strconv.ParseFloat(m[1], 64)
+		if math.Mod(n, 0.125) != 0 {
+			t.Errorf("%srem is not a step of 0.125rem (a whole pixel at 16 px)", m[1])
 		}
 	}
 }

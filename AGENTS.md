@@ -57,9 +57,11 @@ The aim is code a newcomer can read top to bottom. In practice:
   behaviour.
 - **Interfaces** are small and declared where they are used ("accept interfaces, return
   structs").
-- **Touch targets** (links, buttons, tabs) are at least 48 × 48 px.
-- **Font sizes** are in `rem`, in steps of 0.125rem (2 px at the default 16 px): whole pixels that
-  still follow the reader's font-size setting.
+- **Touch targets**: the clickable area of a link, button or tab is at least 3rem × 3rem (48 px at
+  the default size). The visible shape may be smaller if its clickable area extends around it.
+- **Sizes in CSS**: font sizes, and the sizes and spacing around text, are in `rem`, in steps of
+  0.125rem (2 px at the default 16 px): whole pixels that still follow the reader's font-size
+  setting; breakpoints in `em`. Borders, shadows and decoration stay in px.
 - **TypeScript**: the same rules; logic (search, folding, ranking) in pure functions, separate
   from code that touches the page.
 - **Before opening a PR**, reread the whole diff as a reviewer would and run a simplification pass
