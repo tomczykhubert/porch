@@ -42,7 +42,7 @@ test("a widget whose app fails says it has no data, quietly", async ({ page }) =
   await page.goto("/");
   const backup = tile(page, "Backup");
   await expect(backup.locator(".widget-unavailable")).toHaveText("No data", { timeout: 5000 });
-  await expect(backup.locator(".widget-figures")).toBeHidden();
+  await expect(backup.locator(".widget-figures")).toHaveCSS("display", "none");
 });
 
 test("a widget of another audience is in neither the page nor /api/widgets", async ({

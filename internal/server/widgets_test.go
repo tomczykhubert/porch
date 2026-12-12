@@ -14,6 +14,7 @@ import (
 
 	"github.com/tomczykhubert/porch/internal/api"
 	"github.com/tomczykhubert/porch/internal/config"
+	"github.com/tomczykhubert/porch/internal/widgets"
 )
 
 const immichKey = "s3cret-immich-key"
@@ -147,6 +148,9 @@ func TestWidgetWithoutItsSecretIsLeftOut(t *testing.T) {
 	if n := strings.Count(logs.String(), "widget left out"); n != 1 {
 		t.Errorf("logged %d times, want once:\n%s", n, logs.String())
 	}
+	if !strings.Contains(logs.String(), "tile=Photos") || strings.Count(logs.String(), "\n") != 1 {
+		t.Errorf("want one line naming the tile:\n%s", logs.String())
+	}
 	if hits.Load() != 0 {
 		t.Errorf("Immich was asked %d times without a key", hits.Load())
 	}
@@ -222,5 +226,39 @@ func TestFailedWidgetFetchIsLoggedOncePerStreak(t *testing.T) {
 	}
 	if !strings.Contains(logs.String(), "401") || strings.Contains(logs.String(), immichKey) {
 		t.Errorf("want the status in the log and never the key:\n%s", logs.String())
+	}
+}
+
+func TestWidgetFetchGivesUpWithinOneTimeoutInAll(t *testing.T) {
+	// Statistics answers late and storage never does: two requests, each within its own limit,
+	// must still not hold the widget longer than one Timeout.
+	hang := make(chan struct{})
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/server/statistics" {
+			time.Sleep(3 * time.Second)
+			_, _ = io.WriteString(w, `{"photos":1,"videos":1}`)
+			return
+		}
+		<-hang
+	}))
+	t.Cleanup(func() { close(hang); slow.Close() })
+	srv, w := widgetServer(t, widgetConfig(slow.URL, false), map[string]string{"IMMICH_KEY": immichKey}, &bytes.Buffer{})
+
+	start := time.Now()
+	askAs(t, srv, "/", "alice", "admins")
+	w.store.Settle()
+	if took := time.Since(start); took > widgets.Timeout+time.Second {
+		t.Errorf("the fetch took %v, want at most %v", took, widgets.Timeout+time.Second)
+	}
+}
+
+func TestWidgetKeyDependsOnSecretReferences(t *testing.T) {
+	tile := func(env string) config.Tile {
+		return config.Tile{Name: "Photos", Widget: &config.Widget{Type: "immich", Immich: &config.ImmichWidget{
+			Type: "immich", URL: "http://immich:2283", APIKey: config.Secret{Env: env}}}}
+	}
+	a, again, other := widgetKey("Home", "Media", tile("KEY_A")), widgetKey("Home", "Media", tile("KEY_A")), widgetKey("Home", "Media", tile("KEY_B"))
+	if a != again || a == other || len(a) != 12 {
+		t.Errorf("keys %q %q %q: want the same for the same tile, different for another secret, 12 hex", a, again, other)
 	}
 }

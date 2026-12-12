@@ -637,9 +637,19 @@ a.icon-link:hover {
 .widget-warn .widget-label::after {
   content: " ▲";
 }
+/* Not read aloud where the browser allows it: screen readers get the words instead. */
+@supports (content: "x" / "") {
+  .widget-warn .widget-label::after {
+    content: " ▲" / "";
+  }
+}
 .widget-unavailable {
   font-size: 0.875rem;
   color: var(--text-muted);
+}
+/* The grid above would otherwise win over the hidden attribute. */
+.widget-figures[hidden] {
+  display: none;
 }
 /*
  * Narrow tiles (four columns on a mid-size window). The list item is the container, so a tile can

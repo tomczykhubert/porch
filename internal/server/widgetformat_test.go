@@ -20,10 +20,12 @@ func TestFormatNumber(t *testing.T) {
 		{48213, widgets.Count, "48,2 tys.", "48.2K"},
 		{283660, widgets.Count, "283,7 tys.", "283.7K"},
 		{1234567, widgets.Count, "1,2 mln", "1.2M"},
+		{999_960, widgets.Count, "1,0 mln", "1.0M"}, // rounds up to a million, not "1000,0 tys."
+		{9_999.6, widgets.Count, "10,0 tys.", "10.0K"},
+		{9.96, widgets.Percent, "10", "10"}, // rounds up to 10, so no decimal
 		{2.4, widgets.Percent, "2,4", "2.4"},
 		{12.05, widgets.Percent, "12", "12"},
 		{96.1, widgets.Percent, "96", "96"},
-		{4.358, widgets.Ms, "4,4", "4.4"},
 	} {
 		if got := formatNumber(tc.value, tc.unit, "pl"); got != tc.pl {
 			t.Errorf("pl %v %s: %q, want %q", tc.value, tc.unit, got, tc.pl)
@@ -101,16 +103,5 @@ func TestLoneTiles(t *testing.T) {
 				break
 			}
 		}
-	}
-}
-
-func TestWidgetKeyDependsOnSecretReferences(t *testing.T) {
-	tile := func(env string) config.Tile {
-		return config.Tile{Name: "Photos", Widget: &config.Widget{Type: "immich", Immich: &config.ImmichWidget{
-			Type: "immich", URL: "http://immich:2283", APIKey: config.Secret{Env: env}}}}
-	}
-	a, again, other := widgetKey("Home", "Media", tile("KEY_A")), widgetKey("Home", "Media", tile("KEY_A")), widgetKey("Home", "Media", tile("KEY_B"))
-	if a != again || a == other || len(a) != 12 {
-		t.Errorf("keys %q %q %q: want the same for the same tile, different for another secret, 12 hex", a, again, other)
 	}
 }

@@ -5,7 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"errors"
+	"fmt"
 	"log/slog"
 	"maps"
 	"net/http"
@@ -53,6 +53,15 @@ func NewWidgets(src config.SecretSource, logger *slog.Logger) *Widgets {
 	}
 }
 
+// widgetsHandler serves GET /api/widgets: the viewer's widgets by key, for the client's refresh.
+func widgetsHandler(s *Widgets) scopedHandler {
+	return func(w http.ResponseWriter, r *http.Request, visible *config.Config) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Cache-Control", "private, no-cache")
+		_ = json.NewEncoder(w).Encode(s.forConfig(visible))
+	}
+}
+
 // forConfig returns the widgets of cfg (the part of the config the viewer may see) by key, and
 // starts the fetches that are due. A widget whose secrets cannot be read is left out: its tile
 // shows as a plain tile.
@@ -68,7 +77,7 @@ func (s *Widgets) forConfig(cfg *config.Config) map[string]api.Widget {
 					continue
 				}
 				key := widgetKey(tab.Name, g.Name, t)
-				if w, ok := s.widget(key, *t.Widget, cfg.Locale); ok {
+				if w, ok := s.widget(key, t.Name, *t.Widget, cfg.Locale); ok {
 					out[key] = w
 				}
 			}
@@ -78,9 +87,9 @@ func (s *Widgets) forConfig(cfg *config.Config) map[string]api.Widget {
 }
 
 // widget returns what one widget shows now, and starts its fetch when due.
-func (s *Widgets) widget(key string, cw config.Widget, locale string) (api.Widget, bool) {
+func (s *Widgets) widget(key, tile string, cw config.Widget, locale string) (api.Widget, bool) {
 	w, ok := widgets.New(cw)
-	if !ok || !s.usable(key, cw) {
+	if !ok || !s.usable(key, tile, cw) {
 		return api.Widget{}, false
 	}
 	entry := s.store.Get(key, func(ctx context.Context) ([]widgets.Field, error) {
@@ -88,7 +97,7 @@ func (s *Widgets) widget(key string, cw config.Widget, locale string) (api.Widge
 		// Once per streak of failures: the operator learns why (a missing permission, a wrong
 		// address) without a line every minute.
 		if err != nil && !s.store.Peek(key).Failed {
-			s.logger.Warn("widget not refreshed", "type", cw.Type, "err", err)
+			s.logger.Warn("widget not refreshed", "tile", tile, "type", cw.Type, "err", err)
 		}
 		return fields, err
 	})
@@ -108,7 +117,10 @@ func (s *Widgets) widget(key string, cw config.Widget, locale string) (api.Widge
 	return out, true
 }
 
+// fetch runs one widget's fetch within widgets.Timeout in all, however many requests it makes.
 func (s *Widgets) fetch(ctx context.Context, w widgets.Widget, cw config.Widget) ([]widgets.Field, error) {
+	ctx, cancel := context.WithTimeout(ctx, widgets.Timeout)
+	defer cancel()
 	secrets, err := s.resolve(cw)
 	if err != nil {
 		return nil, err
@@ -118,13 +130,13 @@ func (s *Widgets) fetch(ctx context.Context, w widgets.Widget, cw config.Widget)
 
 // usable reports whether the widget's secrets can be read; the first time they cannot, it logs
 // which one and why (never a value).
-func (s *Widgets) usable(key string, cw config.Widget) bool {
+func (s *Widgets) usable(key, tile string, cw config.Widget) bool {
 	_, err := s.resolve(cw)
 	if err == nil {
 		return true
 	}
 	if _, seen := s.reported.LoadOrStore(key, true); !seen {
-		s.logger.Warn("widget left out: its secret cannot be read", "type", cw.Type, "err", err)
+		s.logger.Warn("widget left out: its secret cannot be read", "tile", tile, "type", cw.Type, "err", err)
 	}
 	return false
 }
@@ -135,7 +147,7 @@ func (s *Widgets) resolve(cw config.Widget) (map[string]string, error) {
 	for name, secret := range cw.Secrets() {
 		v, err := secret.Resolve(s.secrets)
 		if err != nil {
-			return nil, errors.Join(errors.New(name), err)
+			return nil, fmt.Errorf("%s: %w", name, err)
 		}
 		out[name] = v.Value()
 	}
@@ -153,13 +165,4 @@ func widgetKey(tab, group string, t config.Tile) string {
 	}
 	sum := sha256.Sum256([]byte(strings.Join(parts, "\x00")))
 	return hex.EncodeToString(sum[:6])
-}
-
-// widgetsHandler serves GET /api/widgets: the viewer's widgets by key, for the client's refresh.
-func widgetsHandler(s *Widgets) scopedHandler {
-	return func(w http.ResponseWriter, r *http.Request, visible *config.Config) {
-		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Cache-Control", "private, no-cache")
-		_ = json.NewEncoder(w).Encode(s.forConfig(visible))
-	}
 }

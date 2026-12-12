@@ -21,7 +21,6 @@ type Unit string
 const (
 	Count   Unit = "count"
 	Percent Unit = "percent"
-	Ms      Unit = "ms"
 )
 
 // Field is one figure, before the server translates and formats it.

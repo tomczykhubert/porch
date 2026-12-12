@@ -43,21 +43,26 @@ func placeholderField(f widgets.Field, locale string) api.WidgetField {
 }
 
 // formatNumber writes a figure the way the page shows it: counts in full below 10 000 and compact
-// above ("48,2 tys.", "1.2M"); percentages and milliseconds with one decimal below 10 and none from
-// 10 up, since "12.05%" says no more than "12%" at a glance.
+// above ("48,2 tys.", "1.2M"); other units with one decimal below 10 and none from 10 up, since
+// "12.05%" says no more than "12%" at a glance.
 func formatNumber(v float64, unit widgets.Unit, locale string) string {
 	decimal := i18n.T(locale, "number.decimal")
-	switch {
-	case unit != widgets.Count && v < 10:
-		return oneDecimal(v, decimal)
-	case unit != widgets.Count:
+	// Each form is chosen by the value as it will be shown, after rounding: 9.96% shows as "10",
+	// not "10,0", and 999 960 as "1,0 mln", not "1000,0 tys.".
+	if unit != widgets.Count {
+		if tenths := math.Round(v*10) / 10; tenths < 10 {
+			return oneDecimal(tenths, decimal)
+		}
 		return strconv.Itoa(int(math.Round(v)))
-	case v >= 1_000_000:
-		return oneDecimal(v/1_000_000, decimal) + i18n.T(locale, "number.million")
-	case v >= 10_000:
-		return oneDecimal(v/1_000, decimal) + i18n.T(locale, "number.thousand")
+	}
+	n := math.Round(v)
+	switch thousands := math.Round(n/100) / 10; {
+	case thousands >= 1000:
+		return oneDecimal(math.Round(n/100_000)/10, decimal) + i18n.T(locale, "number.million")
+	case n >= 10_000:
+		return oneDecimal(thousands, decimal) + i18n.T(locale, "number.thousand")
 	default:
-		return strconv.Itoa(int(math.Round(v))) // no thousands separator below 10 000, in any locale
+		return strconv.Itoa(int(n)) // no thousands separator below 10 000, in any locale
 	}
 }
 
@@ -69,8 +74,6 @@ func unitText(u widgets.Unit) string {
 	switch u {
 	case widgets.Percent:
 		return "%"
-	case widgets.Ms:
-		return "ms"
 	}
 	return ""
 }
