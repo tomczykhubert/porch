@@ -560,6 +560,130 @@
                               "token_secret"
                             ],
                             "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "ca": {
+                                "description": "A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate.",
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "password": {
+                                "description": "That user's password.",
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "skip_tls_verify": {
+                                "default": false,
+                                "description": "Do not check who answers: still encrypted, but open to impersonation. Prefer ca.",
+                                "type": "boolean"
+                              },
+                              "type": {
+                                "const": "adguard",
+                                "description": "The widget."
+                              },
+                              "url": {
+                                "description": "AdGuard Home's address as the Porch server reaches it, e.g. http://adguard:3000.",
+                                "format": "uri",
+                                "pattern": "^https?://[^/]+",
+                                "type": "string"
+                              },
+                              "username": {
+                                "description": "An AdGuard Home user, if its login is on. AdGuard has no read-only users.",
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "url"
+                            ],
+                            "type": "object"
                           }
                         ]
                       }

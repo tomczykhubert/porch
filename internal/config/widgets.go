@@ -4,7 +4,7 @@ package config
 // the rest of the file, with positions. The fetching is in internal/widgets.
 
 // WidgetTypes lists the known widget types.
-var WidgetTypes = []string{"immich", "proxmox"}
+var WidgetTypes = []string{"immich", "proxmox", "adguard"}
 
 // ImmichWidget shows a photo library's size: photos, videos, and how full its disk is.
 type ImmichWidget struct {
@@ -31,6 +31,26 @@ func (w ProxmoxWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"token_id": w.TokenID, "token_secret": w.TokenSecret}
 }
 
+// AdGuardWidget shows an AdGuard Home's DNS statistics: queries, the share blocked, the average
+// time to answer. AdGuard Home has no read-only users, and one behind an SSO proxy with its own login
+// off needs no credentials, so they are optional.
+type AdGuardWidget struct {
+	Type          string  `yaml:"type" required:"true" doc:"adguard"`
+	URL           URL     `yaml:"url" required:"true" doc:"AdGuard Home's address as the Porch server reaches it, e.g. http://adguard:3000."`
+	Username      *Secret `yaml:"username" doc:"An AdGuard Home user, if its login is on. AdGuard has no read-only users."`
+	Password      *Secret `yaml:"password" doc:"That user's password."`
+	CA            *Secret `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate."`
+	SkipTLSVerify bool    `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca."`
+}
+
+// Secrets lists the credentials that are set: none, or both.
+func (w AdGuardWidget) Secrets() map[string]Secret {
+	if w.Username == nil || w.Password == nil {
+		return map[string]Secret{}
+	}
+	return map[string]Secret{"username": *w.Username, "password": *w.Password}
+}
+
 // WidgetTLS is how a widget checks the app's certificate: also trusting CA, or not checking at
 // all. Every widget type has the same two options.
 type WidgetTLS struct {
@@ -51,6 +71,8 @@ func (w Widget) Secrets() map[string]Secret {
 		return w.Immich.Secrets()
 	case w.Proxmox != nil:
 		return w.Proxmox.Secrets()
+	case w.AdGuard != nil:
+		return w.AdGuard.Secrets()
 	}
 	return nil
 }
@@ -62,6 +84,8 @@ func (w Widget) TLS() WidgetTLS {
 		return WidgetTLS{CA: w.Immich.CA, SkipVerify: w.Immich.SkipTLSVerify}
 	case w.Proxmox != nil:
 		return WidgetTLS{CA: w.Proxmox.CA, SkipVerify: w.Proxmox.SkipTLSVerify}
+	case w.AdGuard != nil:
+		return WidgetTLS{CA: w.AdGuard.CA, SkipVerify: w.AdGuard.SkipTLSVerify}
 	}
 	return WidgetTLS{}
 }
@@ -73,6 +97,8 @@ func (w Widget) Address() string {
 		return string(w.Immich.URL)
 	case w.Proxmox != nil:
 		return string(w.Proxmox.URL)
+	case w.AdGuard != nil:
+		return string(w.AdGuard.URL)
 	}
 	return ""
 }

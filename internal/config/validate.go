@@ -143,6 +143,9 @@ func (d *decoder) validateTile(path string, t Tile, audiences []string) {
 	d.checkAudiences(path+".audiences", t.Audiences, audiences)
 	if t.Widget != nil {
 		d.validateWidgetTLS(path+".widget", t.Widget.TLS())
+		if a := t.Widget.AdGuard; a != nil && (a.Username == nil) != (a.Password == nil) {
+			d.at(path+".widget", "username and password go together")
+		}
 	}
 }
 
