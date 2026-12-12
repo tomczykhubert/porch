@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -27,6 +28,9 @@ type State struct {
 	// forward auth does for a browser) or "401".
 	Denial  string `json:"denial"`
 	DelayMS int    `json:"delay_ms"`
+	// RefusedPaths are refused even while logged in, like a proxy rule that asks more of some
+	// paths than of the page (two factors for /api/, a WAF rule).
+	RefusedPaths []string `json:"refused_paths"`
 }
 
 // Request is one proxied or refused request, for the log.
@@ -88,7 +92,7 @@ func (s *Server) Proxy() http.Handler {
 		// Never trust what the client sends in the identity headers.
 		r.Header.Del(s.opts.UserHeader)
 		r.Header.Del(s.opts.GroupsHeader)
-		if !st.LoggedIn {
+		if !st.LoggedIn || slices.Contains(st.RefusedPaths, r.URL.Path) {
 			s.deny(w, r, st.Denial)
 			return
 		}
@@ -140,6 +144,7 @@ func (s *Server) snapshot() State {
 	defer s.mu.Unlock()
 	st := s.state
 	st.Groups = append([]string(nil), st.Groups...)
+	st.RefusedPaths = append([]string(nil), st.RefusedPaths...)
 	return st
 }
 

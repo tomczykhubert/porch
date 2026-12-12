@@ -49,6 +49,7 @@ func New(opts Options) http.Handler {
 	viewers := http.NewServeMux()
 	viewers.HandleFunc("GET /{$}", scoped(opts.Config, opts.Logger, pageHandler(opts.Version, assets, opts.Icons, opts.Weather, opts.Status, opts.Logger)))
 	viewers.HandleFunc("GET /api/status", scoped(opts.Config, opts.Logger, statusHandler(opts.Status)))
+	viewers.HandleFunc("GET /api/session", sessionHandler(opts.Config))
 	viewers.HandleFunc("GET /api/weather", scoped(opts.Config, opts.Logger, weatherHandler(opts.Weather, opts.Logger)))
 	viewers.HandleFunc("GET /sw.js", workerHandler(opts.Config, assets, opts.Logger))
 	viewers.Handle("GET /assets/", http.StripPrefix("/assets/", assets.handler()))
@@ -111,6 +112,7 @@ func pageHandler(version string, assets assetIndex, iconDir icons.Dir, svc *weat
 		view := newPageView(visible, version, iconURL, statesFor(statusSvc, visible))
 		view.Boot.Weather = cachedWeather(svc, visible)
 		view.CSSURL, view.JSURL = assets.URL("page.css"), assets.URL("main.js")
+		view.Boot.User = sessionID(viewer.User(r, visible))
 		var buf bytes.Buffer
 		if err := page.Execute(&buf, view); err != nil {
 			logger.Error("render page", "err", err)

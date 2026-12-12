@@ -37,8 +37,16 @@ self.addEventListener("fetch", (event) => {
   const route = routeOf(event.request, self.location.origin, PORCH_WORKER.precache);
   if (route === "page") {
     const refresh = refreshPage(event.request);
-    event.waitUntil(refresh.then(ignore, ignore)); // offline or logged out: the cached page stays
-    event.respondWith(cachedPage(pageKey(event.request.url)).then((page) => page ?? refresh));
+    const hit = cachedPage(pageKey(event.request.url));
+    event.respondWith(hit.then((page) => page ?? refresh));
+    // Offline or logged out, the cached page stays. A navigation the cache could not answer is the
+    // one after a purge (logged in again, or the other account): its page brings the files back.
+    // A refresh behind a cache hit never does: landing late, after a purge, it would undo it.
+    event.waitUntil(
+      Promise.all([hit, refresh]).then(([cachedCopy, page]) => {
+        if (!cachedCopy) return restoreAfterPurge(page);
+      }, ignore),
+    );
   } else if (route === "cached-file") {
     event.respondWith(cached(event.request).then((file) => file ?? fetchAndKeep(event.request)));
   }
@@ -52,7 +60,29 @@ self.addEventListener("fetch", (event) => {
  * next visit's background refresh.
  */
 async function precache(): Promise<void> {
+  // One handle for everything: a purge in between orphans the files, the page and the marker
+  // together, never a marker without its files.
   const cache = await caches.open(CACHE);
+  await storeFiles(cache);
+  await storePage(cache).catch(ignore);
+  await cache.put(COMPLETE, new Response());
+}
+
+/**
+ * After the page purged the caches (the session ended) the worker stays, and it installs only once.
+ * So when a navigation missed the cache and its page is of this version (logged in again, or
+ * another account), the worker stores the files again and marks the cache complete; the page is
+ * already stored.
+ */
+async function restoreAfterPurge(page: Response): Promise<void> {
+  if (!storablePage(page, PORCH_WORKER.version)) return;
+  const cache = await caches.open(CACHE);
+  if (await cache.match(COMPLETE)) return;
+  await storeFiles(cache);
+  await cache.put(COMPLETE, new Response());
+}
+
+async function storeFiles(cache: Cache): Promise<void> {
   await Promise.all(
     PORCH_WORKER.precache.map(async (url) => {
       const response = await fetch(url);
@@ -60,8 +90,13 @@ async function precache(): Promise<void> {
       await cache.put(url, response);
     }),
   );
-  await refreshPage(new Request("/")).catch(ignore);
-  await cache.put(COMPLETE, new Response());
+}
+
+/** Stores the page, if it is a plain success of this version (storablePage). */
+async function storePage(cache: Cache): Promise<void> {
+  const request = new Request("/");
+  const response = await fetch(request);
+  if (storablePage(response, PORCH_WORKER.version)) await cache.put(pageKey(request.url), response);
 }
 
 /** Drops the caches of other versions and controls the open pages. */

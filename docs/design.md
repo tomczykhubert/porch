@@ -302,8 +302,8 @@ hosts or apps.
    `fetch(<session endpoint>, { redirect: "manual" })`.
    - 200 → carry on; the response carries an opaque user identifier.
    - Opaque redirect, 401 or 403 → **purge** the page and data caches, then **one**
-     `location.replace` to the same URL. With nothing cached the navigation goes to the network,
-     and the proxy sends the browser to its login.
+     `location.replace` to the page's address. With nothing cached the navigation goes to the
+     network, and the proxy sends the browser to its login.
    - Network error → offline, not logged out: keep the page.
 3. **User switch.** The cached page carries its user's identifier; if the check returns another
    one, purge and replace at once.
@@ -312,7 +312,12 @@ hosts or apps.
 
 Why there can be no loop: a navigation happens only after a check said "gone", and only after the
 purge, so the navigation it triggers cannot be served the cached page again; the proxy's own
-redirects never reach the page's code.
+redirects never reach the page's code. That assumes the proxy answers the page and the check
+alike. One that lets the page through but refuses the check (a stricter rule for `/api/`, a WAF)
+would bring the same page back from the network, which would leave again, forever. So a tab that
+left less than 30 s ago and hears "gone" again stays: the proxy itself serves that page, so
+staying shows no more than it allows. A check that says the session holds clears the guard, so a
+later logout leaves at once.
 
 **How the cache is built** (choices left to the implementation, now made):
 
@@ -341,6 +346,33 @@ redirects never reach the page's code.
   refresh answered after a purge re-creates the cache with only the page in it; without the marker,
   that page is treated as missing and the navigation goes to the network (and the login). This
   keeps the "no loop" argument above true, and the page never bare, if a refresh races a purge.
+- **After a purge the worker restores itself.** The page deletes the caches, but the worker stays
+  installed, and installing is what stores the files. So when a navigation the cache could not
+  answer brings a page of the worker's version (logged in again, or the other account's page) to
+  a cache without the marker, the worker stores the files again and writes the marker; the next
+  tab is instant again. A refresh behind a cache hit never restores: landing late, after a purge,
+  it would undo the purge and serve the old account's page to the next tab.
+  Rejected: unregistering the worker when leaving, which a second open Porch tab defeats (Chromium
+  revives the unregistered worker on the next registration, without installing it again).
+
+**How the session check is built** (choices left to the implementation, now made):
+
+- **`GET /api/session`** answers `{"user": "<id>"}`, `no-store`, behind the proxy like every route.
+  The id is the first 16 hex characters of SHA-256 of `porch-user:<name>`, so the name is never in
+  a page that sits in the browser's cache; with `auth.mode: none` it is the same for everyone.
+  The page carries the id it was rendered for and compares. The digest has no secret, so whoever
+  can read the browser's cache can test guesses ("admin", first names) against it; that reader
+  sees the whole cached page of that user anyway. A server-held secret would close it at the cost
+  of one more thing to configure.
+- **A 200 that is not Porch's JSON means "gone"**: some proxies answer a request without a session
+  with their own login page and a 200. A 5xx is treated like being offline: keep the page.
+- **The 5 s window defers, never drops**: a check asked for within 5 s of the previous one's start
+  is scheduled once for the end of the window, so a return to the tab right after a check still
+  notices a logout in between. One check at a time, at most one pending.
+- **The replace drops the fragment** (`location.pathname + location.search`): replacing the URL
+  with itself including `#tab-…` would only scroll, loading nothing. The proxy's return address
+  never carries the fragment anyway, so after the login the first tab shows.
+
 - **The worker script is served by Porch** at `/sw.js`, its first line carrying the version, the
   precache list and the switch, so its bytes change exactly when the build or the switch does.
 - **A switch, `service_worker: false`**, removes the worker from browsers that have it (it clears

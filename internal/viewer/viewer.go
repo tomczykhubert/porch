@@ -47,6 +47,15 @@ func Audiences(r *http.Request, cfg *config.Config) ([]string, error) {
 	return result, nil
 }
 
+// User returns the name of the viewer, as the proxy reports it: "" with auth.mode none, where
+// every viewer is the same anonymous one. Call it only for a request Audiences accepted.
+func User(r *http.Request, cfg *config.Config) string {
+	if cfg.Auth.Mode != "forward" {
+		return ""
+	}
+	return strings.TrimSpace(r.Header.Get(cfg.Auth.Headers.User))
+}
+
 // trusted reports whether the request came straight from one of the trusted proxies.
 func trusted(remoteAddr string, proxies []config.CIDR) bool {
 	ap, err := netip.ParseAddrPort(remoteAddr)
