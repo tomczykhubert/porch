@@ -103,7 +103,7 @@
 body {
   margin: 0;
   min-height: 100vh;
-  padding: 32px clamp(16px, 4vw, 56px);
+  padding: 40px clamp(16px, 4vw, 56px);
   box-sizing: border-box;
   font-family: "Inter Variable", system-ui, sans-serif;
   color: var(--text);
@@ -216,18 +216,23 @@ a {
   color: var(--text-muted);
 }
 
-/* The bento grid: four columns, two on a phone; a card may span more (grid-column: span 2). */
+/*
+ * The bento grid, sized as in the mockups: four columns of 200 px rows, two columns of 120 px rows
+ * on a phone. A card may span more (grid-column / grid-row: span 2).
+ */
 .bento {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 200px;
   gap: 16px;
 }
 @media (max-width: 640px) {
   .bento {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 120px;
     gap: 12px;
   }
 }
@@ -243,7 +248,7 @@ a {
  */
 .card {
   box-sizing: border-box;
-  padding: 20px 22px;
+  padding: 22px 24px;
   border-radius: 24px;
   background:
     linear-gradient(
@@ -270,7 +275,6 @@ a {
   justify-content: space-between;
   gap: 16px;
   height: 100%;
-  min-height: 132px;
   text-decoration: none;
   transition:
     transform 160ms ease,
@@ -289,11 +293,6 @@ a {
     0 14px 30px -14px color-mix(in srgb, var(--tile-color) 70%, transparent);
 }
 
-@media (max-width: 640px) {
-  .tile {
-    min-height: 112px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .tile {
     transition: none;
@@ -315,14 +314,14 @@ a {
 
 .tile-name {
   display: block;
-  font-size: 1.0625rem;
+  font-size: 1.25rem;
   font-weight: 600;
 }
 
 .tile-description {
   display: -webkit-box;
   margin-top: 4px;
-  font-size: 0.8125rem;
+  font-size: 0.84375rem;
   color: var(--text-muted);
   overflow: hidden;
   -webkit-line-clamp: 2;
@@ -336,4 +335,20 @@ a {
 .links a:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+
+/* Phone, as in the mockup: smaller icon and name; the description stays in search. */
+@media (max-width: 640px) {
+  .tile-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    font-size: 1.0625rem;
+  }
+  .tile-name {
+    font-size: 0.9375rem;
+  }
+  .tile-description {
+    display: none;
+  }
 }
