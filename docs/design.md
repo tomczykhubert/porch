@@ -277,7 +277,8 @@ private until the repository is public.
 
 Examples, sample configs and test fixtures use invented, generic names (users `alice` in group
 `admins` and `bob` in group `users`, `*.example.com` hosts) — never one deployment's groups,
-hosts or apps.
+hosts or apps. Recorded answers of real apps (widget tests) are anonymised before they are
+committed, and parts the widget does not read are dropped when they name things.
 
 ## 5. Instant load and the session
 
@@ -468,16 +469,56 @@ every new tab, which gives up the speed goal.
 
 ## 7. Widgets
 
-- A widget is one Go file implementing a small interface: an ID, a config struct (part of the
-  schema; secrets as references), and `Fetch(ctx)` returning fields. Display is declarative
-  (label, value, unit, format, optional status), so most widgets need no client code.
-- Data is fetched by the server with read-only credentials and cached per widget; the browser never
-  sees a credential or talks to the upstream.
-- The page renders the last known values at once and refreshes within ~2 s.
-- An empty credential leaves the widget out; an upstream error shows a quiet error state.
-- Widgets are compiled in and arrive by PR. Rejected: runtime plugins (Go's `plugin` package is
-  fragile across versions and platforms) and client-side fetching (would expose credentials).
-  A generic JSON widget configured in YAML covers services without a dedicated one.
+- **What a widget is for.** A widget shows statistics about an app and what it uses (how many
+  photos, how busy, how full), not alerts. Whether the app answers is the tile status's job. The
+  one signal a widget gives is a figure past a fixed threshold (a filling disk).
+- **A widget is a config struct and one Go file.** The struct is in `internal/config/widgets.go`,
+  part of the schema, with secrets as references; the file in `internal/widgets` implements `Fetch`,
+  which returns up to three raw fields (label key, value, unit, bar, past the threshold). The server
+  formats them, so no widget needs client code. How to add one: [`widgets.md`](widgets.md).
+- **Fixed figures and thresholds.** Each widget shows three chosen figures; thresholds are fixed in
+  its file (Immich: disk ≥ 90%). Rejected: choosing figures and thresholds in the config, which adds
+  keys to validate, document and keep stable for a choice few need; it can come later.
+- **One store for fetched values.** Widgets, the weather and the tile status keep their values in
+  one shared store (`internal/live`): the last value is served at once, a stale one is refreshed
+  by one background fetch per key, and the last good value stays through a failure. Widgets
+  refresh after 30 s and wait 1 min after a failure. Fetching happens only while someone looks.
+  Rejected: a store for widgets and the weather while the status kept its own copy of the same
+  logic; a scheduler polling all the time (work when nobody looks).
+- **Data never reaches the browser unformatted, or with credentials.** The server fetches with the
+  app's credentials, formats every figure for the viewer's locale ("48,2 tys.", "48.2K"), and the
+  page carries the formatted figures; `/api/widgets` answers the same for the client's refresh (2 s
+  after load, then every minute while visible). A cached page therefore shows the right figures at
+  once, without reformatting after the first paint. Rejected: formatting in the browser, which
+  needs raw numbers in the page and changes the figures just after they appear.
+- **A widget is named by a key**, a digest of its tab, group, tile, type, address and where its
+  secrets come from (never their values). Two tiles that differ only in credentials (a token per
+  audience) never share figures. The key reveals neither the address nor the credentials.
+- **Failure is quiet.** A secret that cannot be read leaves the widget out: the tile shows as a
+  plain tile and the server logs it once. An app that fails keeps its last figures for 5 minutes;
+  after that, or when it never answered, the widget says it has no data. Age alone never does: after
+  a break the first tab shows the stored figures and refreshes them, rather than flashing "no data".
+- **Widgets are compiled in and arrive by PR.** Rejected: runtime plugins (Go's `plugin` package is
+  fragile across versions and platforms) and client-side fetching (would expose credentials). A
+  generic JSON widget configured in YAML (#44) covers services without a dedicated one.
+
+**How a widget tile looks** (mockups "F" and "P3"):
+
+- **Desktop:** the 3rem icon beside the name and description, then up to three big figures in the
+  display face with a short label under each, and a thin bar under a share of a whole. Rows are at
+  least 12.5rem, so a widget tile and a plain one share a row. Below a 12rem tile (four columns on a
+  mid-size window) the icon goes above the name and the figures wrap two to a row.
+- **Past a threshold:** the big figure and its bar turn amber (`#f5b754` dark, `#8f5200` light) and
+  the label gets a "▲"; screen readers get words ("almost full"). Colour is never the only sign,
+  and the bold figure and bar need 3:1, checked on every tile tint. Rejected: an all-amber figure
+  and label (`#704000` to pass 4.5:1 on tinted tiles), which reads as brown in the light theme, and
+  amber only on the bar, which is too quiet.
+- **Phone:** a widget tile takes the whole row, laid out as on a desktop; plain tiles stay two to a
+  row. A plain tile left without a partner (the last of an odd run between widget tiles, or at the
+  end of a group) takes the whole row too, low, with the icon beside the name, so no row has a hole
+  and the order stays the config's. This applies to every group, with or without widgets. Rejected:
+  letting the grid fill holes by moving later tiles up (`grid-auto-flow: dense`), which changes the
+  order and still leaves a hole at the end of a group.
 
 ## 8. Look
 
