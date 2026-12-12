@@ -21,11 +21,13 @@ type Unit string
 const (
 	Count   Unit = "count"
 	Percent Unit = "percent"
+	Ms      Unit = "ms"
 )
 
 // Field is one figure, before the server translates and formats it.
 type Field struct {
 	Label     string // i18n key, e.g. "widget.immich.photos"
+	LabelArg  string // put in place of {n} in the translated label ("queries, {n} h")
 	Value     float64
 	Total     float64 // shown after the value as "/Total" when not 0 (9 of 10 guests running)
 	Unit      Unit
@@ -48,6 +50,8 @@ func New(w config.Widget) (Widget, bool) {
 		return immich{url: string(w.Immich.URL)}, true
 	case w.Proxmox != nil:
 		return proxmox{url: string(w.Proxmox.URL)}, true
+	case w.AdGuard != nil:
+		return adguard{url: string(w.AdGuard.URL)}, true
 	}
 	return nil, false
 }
