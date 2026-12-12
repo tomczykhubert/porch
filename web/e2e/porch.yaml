@@ -49,3 +49,4 @@ tabs:
 
 sites:
   - { name: Shop, description: marketplace, url: "https://shop.example.com" }
+  - { name: Księgarnia, url: "https://books.example.com" }

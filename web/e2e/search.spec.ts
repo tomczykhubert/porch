@@ -130,3 +130,10 @@ test("long typed text gives way to the engine's label on a phone", async ({ page
   );
   expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
+
+test("typing without diacritics finds the name and marks its own letters", async ({ page }) => {
+  await page.keyboard.type("ksieg");
+  await expect(chosen(page)).toHaveText("Księgarnia");
+  await expect(chosen(page).locator("mark")).toHaveText("Księg");
+  await expect(input(page)).toHaveValue("ksieg"); // the typed text is never rewritten
+});

@@ -111,7 +111,8 @@ export interface Folded {
 }
 
 /**
- * Prepares text for matching: lower case. One character may become several (e.g. "İ"), so each
+ * Prepares text for matching (docs/design.md §6): lower case, without diacritics, so "tlumacz"
+ * finds "Tłumacz". A character may become several ("ß" → "ss") or none (a combining mark), so each
  * folded character remembers where in the original it came from, for the highlight.
  */
 export function fold(original: string): Folded {
@@ -119,9 +120,9 @@ export function fold(original: string): Folded {
   const from: number[] = []; // for each folded code unit, the index of its original character
   let i = 0;
   for (const ch of original) {
-    const lower = ch.toLowerCase();
-    text += lower;
-    for (let k = 0; k < lower.length; k++) from.push(i);
+    const folded = foldCharacter(ch);
+    text += folded;
+    for (let k = 0; k < folded.length; k++) from.push(i);
     i += ch.length;
   }
   return {
@@ -135,3 +136,40 @@ export function fold(original: string): Folded {
     },
   };
 }
+
+/**
+ * One character folded: lower-cased, decomposed (NFD) and stripped of its accents ("ą" → "a"),
+ * the combining marks that are diacritics (not vowel signs, see docs/design.md §6).
+ */
+function foldCharacter(ch: string): string {
+  // ASCII has no accents and nothing in the table; most text is ASCII and this runs per keystroke.
+  if (ch < "\x80") return ch.toLowerCase();
+  const bare = ch
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/(?=\p{Diacritic})\p{Mn}/gu, "");
+  let folded = "";
+  for (const c of bare) folded += letterFolds[c] ?? c;
+  return folded;
+}
+
+/**
+ * Letters that NFD does not decompose, as people type them without the diacritic. One table
+ * shared by all locales, not one per locale (docs/design.md §6). Lower case only: the text is
+ * lower-cased first.
+ */
+const letterFolds: Readonly<Record<string, string>> = {
+  æ: "ae",
+  ð: "d",
+  đ: "d",
+  ħ: "h",
+  ı: "i",
+  ł: "l",
+  ŀ: "l",
+  ø: "o",
+  œ: "oe",
+  ß: "ss",
+  ſ: "s",
+  þ: "th",
+  ŧ: "t",
+};
