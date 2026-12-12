@@ -64,6 +64,9 @@
   --text: #12141a;
   --text-muted: #434958;
   --pill: rgb(15 20 30 / 0.06);
+  --row-chosen: rgb(15 20 30 / 0.08);
+  --backdrop: rgb(238 240 244 / 0.55);
+  --palette-shadow: rgb(15 20 30 / 0.14);
   --pill-active: #12141a;
   --pill-active-text: #eef0f4;
   --tint: 18%;
@@ -88,6 +91,9 @@
     --text: #e6e9ef;
     --text-muted: #a9afbc;
     --pill: rgb(255 255 255 / 0.06);
+    --row-chosen: rgb(255 255 255 / 0.12);
+    --backdrop: rgb(5 6 9 / 0.45);
+    --palette-shadow: rgb(0 0 0 / 0.45);
     --pill-active: #e6e9ef;
     --pill-active-text: #0b0c10;
     --tint: 24%;
@@ -110,6 +116,9 @@
   --text: #e6e9ef;
   --text-muted: #a9afbc;
   --pill: rgb(255 255 255 / 0.06);
+  --row-chosen: rgb(255 255 255 / 0.12);
+  --backdrop: rgb(5 6 9 / 0.45);
+  --palette-shadow: rgb(0 0 0 / 0.45);
   --pill-active: #e6e9ef;
   --pill-active-text: #0b0c10;
   --tint: 24%;
@@ -154,7 +163,7 @@ a {
   color: inherit;
 }
 
-/* Top bar: tab switcher and shortcuts on the right (the search field will take the left). */
+/* Top bar: the search field on the left, the tab switcher and shortcuts on the right. */
 .top-bar {
   display: flex;
   flex-wrap: wrap;
@@ -162,6 +171,58 @@ a {
   justify-content: flex-end;
   gap: 0.75rem;
   margin-bottom: 1.5rem;
+}
+
+/*
+ * The search field (docs/design.md §6): it looks like a field but is a button that opens the
+ * palette, as typing anywhere does. Its placeholder says how to search: by typing, where there is
+ * a keyboard; by tapping, on a touch screen (the primary pointer is coarse), whatever the width.
+ */
+.search-field {
+  flex: 1 1 14rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 3rem;
+  padding: 0 1.25rem;
+  border-radius: 18px;
+  border: 1px solid var(--card-edge);
+  background: var(--pill);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 1rem;
+  text-align: left;
+  cursor: text;
+}
+.search-field:hover {
+  color: var(--text);
+}
+.search-icon {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.search-hint {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.search-hint-touch {
+  display: none;
+}
+@media (pointer: coarse) {
+  .search-hint-keyboard {
+    display: none;
+  }
+  .search-hint-touch {
+    display: inline;
+  }
 }
 
 .header-links,
@@ -457,6 +518,7 @@ a.icon-link:hover {
 
 /* Keyboard focus: the accent colour, on everything that can be focused. */
 .tile:focus-visible,
+.search-field:focus-visible,
 .theme-switch:focus-visible,
 .tab-links a:focus-visible,
 .header-links a:focus-visible,
@@ -694,5 +756,134 @@ a.icon-link:hover {
 @media (prefers-reduced-motion: reduce) {
   .status-checking circle {
     animation: none;
+  }
+}
+
+/* The palette: over the dimmed, blurred page, results grouped under the input (mockup D3). */
+.palette {
+  box-sizing: border-box;
+  width: min(40rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: calc(100% - 9rem);
+  margin: 6.875rem auto auto;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 24px;
+  border: 1px solid var(--card-edge);
+  color: var(--text);
+  background: var(--card);
+  backdrop-filter: blur(40px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 var(--card-highlight),
+    0 40px 100px var(--palette-shadow);
+}
+.palette::backdrop {
+  background: var(--backdrop);
+  backdrop-filter: blur(3px);
+}
+.palette-box {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+.palette-input {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 1.125rem 1.375rem;
+}
+.palette-input .search-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.palette-input input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.25rem;
+}
+.palette-results {
+  overflow-y: auto;
+  padding: 0.625rem;
+  border-top: 1px solid var(--card-edge);
+}
+.palette-group h2 {
+  margin: 0;
+  padding: 0.625rem 0.75rem 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.palette-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding: 0 0.75rem;
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.palette-row[aria-selected="true"] {
+  background: var(--row-chosen);
+}
+.palette-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 9px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #fff;
+  object-fit: contain;
+}
+.palette-name {
+  flex: none;
+  font-size: 1rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.palette-detail {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+}
+.palette-row mark {
+  border-radius: 4px;
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 20%, transparent);
+}
+
+/* Phone: the field waits at the bottom, under the thumb; the palette fills the top of the screen. */
+@media (max-width: 40em) {
+  body {
+    padding-bottom: 6rem;
+  }
+  .search-field {
+    position: fixed;
+    z-index: 1;
+    right: 1rem;
+    bottom: 1rem;
+    left: 1rem;
+    background: var(--card);
+    backdrop-filter: blur(24px);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
+  }
+  .palette {
+    width: calc(100% - 1rem);
+    max-height: calc(100% - 1rem);
+    margin: 0.5rem auto auto;
   }
 }

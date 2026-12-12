@@ -22,6 +22,7 @@ type pageView struct {
 	HasStatus   bool             // some tile has a status badge
 	HeaderLinks []linkView
 	Tabs        []tabView
+	Search      searchView
 }
 
 type tabView struct {
@@ -108,7 +109,27 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 		}
 		v.Tabs = append(v.Tabs, tab)
 	}
+	v.Boot.Search = newSearchItems(v, cfg.Sites, icon)
+	v.Search = newSearchView(cfg.Locale)
 	return v
+}
+
+// searchView holds the search field's and the palette's words in the page's locale.
+type searchView struct {
+	Label        string // the field's and the palette's name for screen readers
+	KeyboardHint string // placeholder where there is a keyboard: typing anywhere searches
+	TouchHint    string // placeholder on touch screens
+	Apps, Sites  string // headings of the result groups
+}
+
+func newSearchView(locale string) searchView {
+	return searchView{
+		Label:        i18n.T(locale, "search.label"),
+		KeyboardHint: i18n.T(locale, "search.hint_keyboard"),
+		TouchHint:    i18n.T(locale, "search.hint_touch"),
+		Apps:         i18n.T(locale, "search.group_apps"),
+		Sites:        i18n.T(locale, "search.group_sites"),
+	}
 }
 
 func newTileView(t config.Tile, color string, icon iconURL) tileView {

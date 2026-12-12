@@ -15,8 +15,14 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
 <script type="module" src="/assets/main.js"></script>
 </head>
 <body>
-{{- if or (gt (len .Tabs) 1) .HeaderLinks .ThemeSwitch}}
 <header class="top-bar">
+  {{- with .Search}}
+  <button class="search-field" type="button" aria-haspopup="dialog" aria-controls="search">
+    <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <span class="search-hint search-hint-keyboard">{{.KeyboardHint}}</span>
+    <span class="search-hint search-hint-touch">{{.TouchHint}}</span>
+  </button>
+  {{- end}}
 {{- if gt (len .Tabs) 1}}
   <nav class="tab-links">
   {{- range .Tabs}}
@@ -40,7 +46,7 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
   </button>
 {{- end}}
 </header>
-{{- end}}
+{{- template "palette" .Search}}
 {{- if .HasWeather}}{{template "weather-icons"}}{{end}}
 {{- if .HasStatus}}{{template "status-icons"}}{{end}}
 {{- template "clock" .}}
@@ -141,4 +147,25 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
   <symbol id="status-up" viewBox="0 0 24 24"><path d="M6 12.5l4 4L18 8"/></symbol>
   <symbol id="status-down" viewBox="0 0 24 24"><path d="M7.5 7.5l9 9M16.5 7.5l-9 9"/></symbol>
 </svg>
+{{- end}}
+{{- /* The search palette (docs/design.md §6). The client fills the groups as the viewer types. */}}
+{{- define "palette"}}
+<dialog class="palette" id="search" aria-label="{{.Label}}">
+  <div class="palette-box">
+    <label class="palette-input">
+      <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="text" role="combobox" aria-label="{{.Label}}" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+    </label>
+    <div class="palette-results" id="search-results" role="listbox" aria-label="{{.Label}}" hidden>
+      <div class="palette-group" role="group" aria-labelledby="search-group-app" data-kind="app" hidden>
+        <h2 id="search-group-app">{{.Apps}}</h2>
+        <div class="palette-rows"></div>
+      </div>
+      <div class="palette-group" role="group" aria-labelledby="search-group-site" data-kind="site" hidden>
+        <h2 id="search-group-site">{{.Sites}}</h2>
+        <div class="palette-rows"></div>
+      </div>
+    </div>
+  </div>
+</dialog>
 {{- end}}

@@ -44,6 +44,11 @@ test: web/node_modules ## Run Go and client tests
 	go test -race $(GO_PKGS)
 	cd web && npm test
 
+.PHONY: e2e
+e2e: build ## Run the end-to-end tests in Chromium and WebKit (first: cd web && npx playwright install chromium webkit)
+	go build -o bin/authproxy ./tools/authproxy
+	cd web && npx playwright test
+
 .PHONY: lint
 lint: web/node_modules ## Run Go and client linters and the type check
 	@out=$$(gofmt -l cmd internal tools); if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi

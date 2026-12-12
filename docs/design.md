@@ -352,14 +352,32 @@ every new tab, which gives up the speed goal.
 
 ## 6. Search behaviour
 
-- **Typing-first**: a keystroke anywhere opens the palette with that character; there is no
+- **A search field is always visible** (mockups D2, D4): in the top bar from 40em, at the bottom
+  under the thumb on a phone. It looks like a field but is a button that opens the palette. Its
+  placeholder says how to search where the viewer is: "Type to search" where there is a keyboard,
+  "Search or type a URL" on a touch screen. The choice follows the primary pointer
+  (`pointer: coarse`), not the width: a narrow window still has a keyboard, a wide tablet has
+  none. It is made in CSS, so the wrong text never flashes. Rejected: no field at all, only typing
+  (cleaner, but nobody who does not know finds the search), and a longer "Start typing to search"
+  (no clearer, and less room at narrow widths and in longer languages).
+- **Typing-first**: a click on the field, or a keystroke anywhere, opens the palette (mockup D3)
+  over the dimmed, blurred page; a typed character lands in the palette's input. There is no
   autofocused input (browsers give a new-tab page keyboard focus, and an autofocused field can take
-  it from the address bar or behave differently per browser). The browser's own address-bar
-  shortcut keeps working.
+  it from the address bar or behave differently per browser). Keys with Ctrl/⌘ stay with the
+  browser, the space bar scrolls, and Tab, Enter and Space on a focused tile keep their meaning.
+  Opened by a click with nothing typed, the palette shows only its input: everything is on the
+  page beneath. On a phone the palette fills the top of the screen, input first: results above
+  a field at the bottom would sit under the on-screen keyboard in mobile Safari.
 - **Matching** over tiles, sites and shortcuts by name, description and address; an address matches
-  with or without its scheme and `www.`.
-- **Folding**: query and index are folded with Unicode NFD, combining marks stripped, then a
-  per-locale table for letters NFD does not decompose (`ł → l`, `ß → ss`, `ø → o`…). The
+  with or without its scheme and `www.`. **Ranking**: name prefix, then a word of the name
+  starting with the query, then anywhere in the name, the description, the address; equal ranks
+  keep the page's order. Results are grouped Apps, Sites, Web. The list comes with the page
+  (`BootData.Search`, already limited to the viewer's audiences), so the palette answers from the
+  first key without a request.
+- **Folding**: query and index are folded with Unicode NFD, combining marks stripped, then **one
+  table shared by all locales** for letters NFD does not decompose (`ł → l`, `ß → ss`, `ø → o`…).
+  One table rather than one per locale: names are often mixed (a German app on a Polish page),
+  the replacements do not conflict between languages, and a new locale needs no table. The
   highlight maps the match back to the original characters. **The typed text is never rewritten**:
   the same text goes to the web search (an autocorrect that turned "polka" into "półka" was
   rejected for this reason).
@@ -368,8 +386,9 @@ every new tab, which gives up the speed goal.
   ↑ reaches "Visit URL". With no match, "Visit URL" is selected.
 - **Web search**: always the last row, the engine from config (presets or a `{query}` template),
   same tab by default, ⌘/Ctrl+Enter for a new tab.
-- **No visible helper text**, and nothing hidden that a user could match by accident (a visible
-  label listing folded words once matched almost everything).
+- **No helper text** in the palette, and nothing hidden that a user could match by accident (a
+  visible label listing folded words once matched almost everything). The field's placeholder is
+  the one hint: it says how to search and is never matched.
 
 ## 7. Widgets
 

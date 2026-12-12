@@ -28,6 +28,28 @@ export interface BootData {
    * Labels are the UI strings the client sets itself, in the page's locale, by i18n key.
    */
   labels: { [key: string]: string};
+  /**
+   * Search lists what the search palette can find, already limited to what the viewer may see.
+   */
+  search: SearchItem[];
+}
+/**
+ * SearchItem is an entry the search palette can find: a tile, a shortcut or a hidden site.
+ */
+export interface SearchItem {
+  /**
+   * Kind is "app" for tiles and shortcuts and "site" for hidden sites; the palette groups by it.
+   */
+  kind: string;
+  name: string;
+  description?: string;
+  url: string;
+  /**
+   * IconURL is the icon's address; without one, the row shows Initial on Color.
+   */
+  iconUrl?: string;
+  initial: string;
+  color: string;
 }
 /**
  * Statuses is the answer of /api/status: the state ("up", "down", "unknown") of each monitored

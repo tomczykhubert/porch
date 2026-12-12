@@ -8,10 +8,11 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome format --write .",
-    "test": "vitest run"
+    "test": "vitest run --dir src"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
+    "@playwright/test": "1.65.2",
     "esbuild": "0.28.2",
     "typescript": "7.0.2",
     "vitest": "5.1.2"

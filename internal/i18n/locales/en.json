@@ -24,5 +24,10 @@
   "theme.dark": "Theme: dark",
   "status.up": "Up",
   "status.down": "Down",
-  "status.unknown": "Checking"
+  "status.unknown": "Checking",
+  "search.label": "Search",
+  "search.hint_keyboard": "Type to search",
+  "search.hint_touch": "Search or type a URL",
+  "search.group_apps": "Apps",
+  "search.group_sites": "Sites"
 }

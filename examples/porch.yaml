@@ -1,11 +1,11 @@
 # yaml-language-server: $schema=../schema/porch.schema.json
 #
-# Sample configuration used by `make dev` and the end-to-end tests. It runs behind the
-# forward-auth stand-in (tools/authproxy), which sends Remote-User / Remote-Groups from
-# 127.0.0.1. Icons come from examples/icons/ (the icons directory next to this file).
-# Log in as "alice" (group admins) to see everything, or "bob" (group users) for the
-# Home tab only. The example apps do not exist, so their status checks are off (monitor: false),
-# except three that show each status (Up, Down, Checking).
+# Sample configuration used by `make dev` (the end-to-end tests have their own, web/e2e/porch.yaml,
+# that never reaches the internet). It runs behind the forward-auth stand-in (tools/authproxy),
+# which sends Remote-User / Remote-Groups from 127.0.0.1. Icons come from examples/icons/ (the
+# icons directory next to this file). Log in as "alice" (group admins) to see everything, or "bob"
+# (group users) for the Home tab only. The example apps do not exist, so their status checks are
+# off (monitor: false), except three that show each status (Up, Down, Checking).
 version: 1
 
 locale: en

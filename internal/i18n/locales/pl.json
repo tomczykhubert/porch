@@ -24,5 +24,10 @@
   "theme.dark": "Motyw: ciemny",
   "status.up": "Działa",
   "status.down": "Nie odpowiada",
-  "status.unknown": "Sprawdzanie"
+  "status.unknown": "Sprawdzanie",
+  "search.label": "Szukaj",
+  "search.hint_keyboard": "Pisz, aby wyszukać",
+  "search.hint_touch": "Szukaj albo wpisz adres",
+  "search.group_apps": "Aplikacje",
+  "search.group_sites": "Strony"
 }

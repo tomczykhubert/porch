@@ -1,0 +1,46 @@
+# Configuration for the end-to-end tests (web/e2e). Nothing here reaches the internet: no weather,
+# no status checks, and the tests answer every *.example.com address themselves.
+version: 1
+locale: en
+
+auth:
+  mode: forward
+  headers: { user: Remote-User, groups: Remote-Groups }
+  trusted_proxies: [127.0.0.1, "::1"]
+
+audiences:
+  admin:
+    groups: [admins]
+
+header:
+  links:
+    - { name: Code, url: "https://code.example.com", audiences: [admin] }
+
+tabs:
+  - name: Home
+    groups:
+      - name: Media
+        tiles:
+          - {
+              name: Films,
+              description: Films and series,
+              url: "https://films.example.com",
+              monitor: false,
+            }
+          - {
+              name: Photos,
+              description: Photos and films of the family,
+              url: "https://photos.example.com",
+              monitor: false,
+            }
+          - {
+              name: Music,
+              description: Music library,
+              url: "https://music.example.com",
+              monitor: false,
+            }
+        links:
+          - { name: Wiki, url: "https://wiki.example.com" }
+
+sites:
+  - { name: Shop, description: marketplace, url: "https://shop.example.com" }
