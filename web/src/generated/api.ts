@@ -32,6 +32,10 @@ export interface BootData {
    * Search lists what the search palette can find, already limited to what the viewer may see.
    */
   search: SearchItem[];
+  /**
+   * WebSearch is the palette's last row, which sends the typed text to the configured engine.
+   */
+  webSearch: WebSearch;
 }
 /**
  * SearchItem is an entry the search palette can find: a tile, a shortcut or a hidden site.
@@ -46,6 +50,25 @@ export interface SearchItem {
   url: string;
   /**
    * IconURL is the icon's address; without one, the row shows Initial on Color.
+   */
+  iconUrl?: string;
+  initial: string;
+  color: string;
+}
+/**
+ * WebSearch is the search palette's web search row.
+ */
+export interface WebSearch {
+  /**
+   * URL is the engine's search address with {query} where the typed text goes, encoded.
+   */
+  url: string;
+  /**
+   * Label names the row in the page's locale, e.g. "Search with DuckDuckGo".
+   */
+  label: string;
+  /**
+   * IconURL is the configured icon's address; without one, the row shows Initial on Color.
    */
   iconUrl?: string;
   initial: string;

@@ -29,5 +29,7 @@
   "search.hint_keyboard": "Pisz, aby wyszukać",
   "search.hint_touch": "Szukaj albo wpisz adres",
   "search.group_apps": "Aplikacje",
-  "search.group_sites": "Strony"
+  "search.group_sites": "Strony",
+  "search.group_web": "Internet",
+  "search.web": "Szukaj w {engine}"
 }

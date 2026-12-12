@@ -845,20 +845,27 @@ a.icon-link:hover {
   color: #fff;
   object-fit: contain;
 }
+/* A name stays whole while the detail beside it has room to give (a basis of 0 grows into what is
+   left); only a name too long for the row, such as long typed text, ends in an ellipsis. */
 .palette-name {
-  flex: none;
+  min-width: 0;
+  overflow: hidden;
   font-size: 1rem;
   font-weight: 500;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .palette-detail {
-  flex: 1;
+  flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
   font-size: 0.875rem;
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--text-muted);
+}
+.palette-row-web .palette-detail {
+  flex: none; /* "Search with …" stays readable; the typed text gives way */
 }
 .palette-row mark {
   border-radius: 4px;

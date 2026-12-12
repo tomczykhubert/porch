@@ -387,7 +387,11 @@ every new tab, which gives up the speed goal.
   matches, that item is selected by default (so a half-typed host never opens a wrong URL), and
   ↑ reaches "Visit URL". With no match, "Visit URL" is selected.
 - **Web search**: always the last row, the engine from config (presets or a `{query}` template),
-  same tab by default, ⌘/Ctrl+Enter for a new tab.
+  same tab by default, ⌘/Ctrl+Enter for a new tab. The row shows the typed text and "Search with
+  <engine>"; its name and icon follow the engine, and `search.name` and `search.icon` override them
+  for any engine. Without a configured icon the row shows the engine's initial, as a tile does:
+  Porch ships no engine logos, for the reasons a built-in icon set was rejected (§4.5a), and
+  fetching an engine's favicon would send every page view to that engine.
 - **No helper text** in the palette, and nothing hidden that a user could match by accident (a
   visible label listing folded words once matched almost everything). The field's placeholder is
   the one hint: it says how to search and is never matched.

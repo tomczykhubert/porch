@@ -8,6 +8,11 @@ auth:
   headers: { user: Remote-User, groups: Remote-Groups }
   trusted_proxies: [127.0.0.1, "::1"]
 
+search:
+  engine: custom
+  url: "https://search.example.com/?q={query}"
+  name: Example Search
+
 audiences:
   admin:
     groups: [admins]

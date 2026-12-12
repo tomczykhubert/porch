@@ -29,5 +29,7 @@
   "search.hint_keyboard": "Type to search",
   "search.hint_touch": "Search or type a URL",
   "search.group_apps": "Apps",
-  "search.group_sites": "Sites"
+  "search.group_sites": "Sites",
+  "search.group_web": "Web",
+  "search.web": "Search with {engine}"
 }

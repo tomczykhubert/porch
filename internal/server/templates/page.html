@@ -165,6 +165,10 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
         <h2 id="search-group-site">{{.Sites}}</h2>
         <div class="palette-rows"></div>
       </div>
+      <div class="palette-group" role="group" aria-labelledby="search-group-web" data-kind="web" hidden>
+        <h2 id="search-group-web">{{.Web}}</h2>
+        <div class="palette-rows"></div>
+      </div>
     </div>
   </div>
 </dialog>
