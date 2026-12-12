@@ -14,13 +14,17 @@ import (
 	"github.com/tomczykhubert/porch/internal/config"
 )
 
-func newTestServer(t *testing.T) *httptest.Server {
+// newTestServer serves cfg (nil: the default config) with a fake client build.
+func newTestServer(t *testing.T, cfg *config.Config) *httptest.Server {
 	t.Helper()
+	if cfg == nil {
+		cfg = config.Default()
+	}
 	assets := fstest.MapFS{
 		"main.js":  {Data: []byte("console.log('porch')")},
 		".gitkeep": {Data: nil},
 	}
-	srv := httptest.NewServer(New(Options{Version: "v1.2.3-test", Assets: assets}))
+	srv := httptest.NewServer(New(Options{Version: "v1.2.3-test", Config: config.NewStore(cfg), Assets: assets}))
 	t.Cleanup(srv.Close)
 	return srv
 }
@@ -40,14 +44,14 @@ func get(t *testing.T, srv *httptest.Server, path string) (*http.Response, strin
 }
 
 func TestHealthz(t *testing.T) {
-	res, body := get(t, newTestServer(t), "/healthz")
+	res, body := get(t, newTestServer(t, nil), "/healthz")
 	if res.StatusCode != http.StatusOK || body != "ok\n" {
 		t.Fatalf("got %d %q, want 200 \"ok\\n\"", res.StatusCode, body)
 	}
 }
 
 func TestPageEmbedsBootData(t *testing.T) {
-	res, body := get(t, newTestServer(t), "/")
+	res, body := get(t, newTestServer(t, nil), "/")
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("status %d", res.StatusCode)
 	}
@@ -74,7 +78,7 @@ func TestPageEmbedsBootData(t *testing.T) {
 }
 
 func TestAssets(t *testing.T) {
-	srv := newTestServer(t)
+	srv := newTestServer(t, nil)
 	res, body := get(t, srv, "/assets/main.js")
 	if res.StatusCode != http.StatusOK || body != "console.log('porch')" {
 		t.Fatalf("main.js: %d %q", res.StatusCode, body)
@@ -87,11 +91,7 @@ func TestAssets(t *testing.T) {
 }
 
 func TestPageUsesConfiguredLocale(t *testing.T) {
-	cfg := config.Default()
-	cfg.Locale = "pl"
-	srv := httptest.NewServer(New(Options{Version: "dev", Config: config.NewStore(cfg), Assets: fstest.MapFS{}}))
-	defer srv.Close()
-	_, body := get(t, srv, "/")
+	body := renderPage(t, "version: 1\nlocale: pl\n")
 	if !strings.Contains(body, `<html lang="pl">`) || !strings.Contains(body, `"locale":"pl"`) {
 		t.Errorf("locale not applied:\n%s", body)
 	}

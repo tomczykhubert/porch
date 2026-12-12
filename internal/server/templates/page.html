@@ -4,10 +4,43 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Porch</title>
+<link rel="stylesheet" href="/assets/page.css">
 <script type="application/json" id="porch-boot">{{.Boot}}</script>
 <script type="module" src="/assets/main.js"></script>
 </head>
 <body>
-<main id="app"></main>
+{{- if gt (len .Tabs) 1}}
+<nav class="tab-links">
+{{- range .Tabs}}
+  <a href="#{{.ID}}">{{.Name}}</a>
+{{- end}}
+</nav>
+{{- end}}
+<main class="tabs">
+{{- range .Tabs}}
+  <section class="tab" id="{{.ID}}" aria-label="{{.Name}}">
+  {{- range .Groups}}
+    <section class="group">
+      {{- if .Name}}
+      <h2>{{.Name}}</h2>
+      {{- end}}
+      <ul class="tiles">
+      {{- range .Tiles}}
+        <li>
+          <a class="tile" href="{{.URL}}"{{if .Color}} style="--tile-color: {{.Color}}"{{end}}>
+            <span class="tile-icon" aria-hidden="true">{{.Initial}}</span>
+            <span class="tile-name">{{.Name}}</span>
+            {{- if .Description}}
+            <span class="tile-description">{{.Description}}</span>
+            {{- end}}
+          </a>
+        </li>
+      {{- end}}
+      </ul>
+    </section>
+  {{- end}}
+  </section>
+{{- end}}
+</main>
 </body>
 </html>

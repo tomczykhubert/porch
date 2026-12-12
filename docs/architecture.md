@@ -25,10 +25,10 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | --- | --- |
 | `cmd/porch` | The binary: flags and the commands `serve` (default), `validate`, `schema`, `healthcheck` (`main.go`; the health check in `healthcheck.go`). Wiring only. |
 | `internal/config` | The config file: its types, reading and validation with positioned errors, defaults, the JSON Schema, secrets, and watching the file for changes. |
-| `internal/server` | HTTP routes: the page (`html/template`), the client assets, `/healthz`. Reads the current config on every request. |
+| `internal/server` | HTTP routes: the page (`page.go` builds what it shows from the config, `templates/page.html` renders it), the client assets, `/healthz`. Reads the current config on every request. |
 | `internal/api` | The data shapes the server sends to the client. TypeScript types are generated from them. |
 | `internal/assets` | Embeds the client build output (`dist/`, not committed). |
-| `web/` | The client: TypeScript + Preact, bundled by esbuild into `internal/assets/dist`. |
+| `web/` | The client: TypeScript and `page.css`, bundled by esbuild into `internal/assets/dist`. |
 | `tools/authproxy` | A forward-auth proxy stand-in for development and tests (`proxy.go`: the proxy; `login.go`: the login page and control API). Not shipped. |
 | `examples/` | Sample config used by `make dev` and the tests. |
 | `schema/` | The generated JSON Schema of the config file. |
@@ -43,9 +43,9 @@ porch.yaml ──Watcher.Load / file-system event──▶ Parse ──▶ *Conf
                                                   │                                 │
                                        errors with line:column             Current(), per request
                                                                                     ▼
-browser ◀── HTML page (html/template) with BootData as JSON ◀── server page handler
+browser ◀── HTML page: tabs, groups, tiles + BootData as JSON ◀── page handler ◀── newPageView(config)
    │
-   └─ web/src/boot.ts parses BootData ─▶ web/src/main.tsx renders
+   └─ web/src/main.ts reads BootData (the search palette will mount here)
 ```
 
 1. `main` parses the flags and `runCommand` runs the chosen command; it is the one place that
@@ -57,8 +57,9 @@ browser ◀── HTML page (html/template) with BootData as JSON ◀── serv
    `Store`, an invalid one is logged and ignored.
 3. Each request reads `Store.Current()` once and renders from it, so a reload applies to the next
    request and a request never sees half of one config and half of another.
-4. The page embeds `api.BootData` as JSON in `<script id="porch-boot">`; the client reads it
-   before rendering.
+4. `newPageView` turns the config into what the page shows (tabs, groups, tiles), and the
+   template renders it as plain HTML: the page works before and without any script. It also
+   embeds `api.BootData` as JSON in `<script id="porch-boot">` for the client.
 
 ## 3. The config package
 
@@ -93,6 +94,10 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
 - `internal/server.New(Options)` returns the handler for all routes. The page is rendered into a
   buffer first, so a template error becomes a clean 500, and is served `Cache-Control: private`.
   Assets come from the embedded `dist/`; dotfiles are hidden.
+- Tabs work without JavaScript: each tab is a `<section id="tab-<slug of its name>">`, the tab
+  links point at `#tab-…`, and `page.css` shows the panel named in the URL's fragment, else the
+  first one (`:target` and `:has`). Ids come from names, so links survive reordering; the config
+  rejects two tabs whose names give the same id.
 - Shapes shared with the client live in `internal/api`. `make generate` runs tygo to write
   `web/src/generated/api.ts`; CI fails if that file is stale (`make check-generated`).
 - The client (`web/`) is bundled by `web/build.mjs` (esbuild) into `internal/assets/dist`, which
