@@ -37,7 +37,9 @@ self.addEventListener("fetch", (event) => {
   const route = routeOf(event.request, self.location.origin, PORCH_WORKER.precache);
   if (route === "page") {
     const refresh = refreshPage(event.request);
-    event.waitUntil(refresh.then(ignore, ignore)); // offline or logged out: the cached page stays
+    // Offline or logged out, the cached page stays; logged in again after a purge, the files come
+    // back so the next tab is instant again.
+    event.waitUntil(refresh.then(restoreAfterPurge, ignore));
     event.respondWith(cachedPage(pageKey(event.request.url)).then((page) => page ?? refresh));
   } else if (route === "cached-file") {
     event.respondWith(cached(event.request).then((file) => file ?? fetchAndKeep(event.request)));
@@ -52,6 +54,23 @@ self.addEventListener("fetch", (event) => {
  * next visit's background refresh.
  */
 async function precache(): Promise<void> {
+  await storeFiles();
+  await refreshPage(new Request("/")).catch(ignore);
+  await (await caches.open(CACHE)).put(COMPLETE, new Response());
+}
+
+/**
+ * After the page purged the caches (the session ended) the worker stays, and it installs only once.
+ * So when a refreshed page of this version comes back (logged in again, or another account), the
+ * worker stores the files again and marks the cache complete; the page is already stored.
+ */
+async function restoreAfterPurge(page: Response): Promise<void> {
+  if (!storablePage(page, PORCH_WORKER.version) || (await cached(COMPLETE))) return;
+  await storeFiles();
+  await (await caches.open(CACHE)).put(COMPLETE, new Response());
+}
+
+async function storeFiles(): Promise<void> {
   const cache = await caches.open(CACHE);
   await Promise.all(
     PORCH_WORKER.precache.map(async (url) => {
@@ -60,8 +79,6 @@ async function precache(): Promise<void> {
       await cache.put(url, response);
     }),
   );
-  await refreshPage(new Request("/")).catch(ignore);
-  await cache.put(COMPLETE, new Response());
 }
 
 /** Drops the caches of other versions and controls the open pages. */

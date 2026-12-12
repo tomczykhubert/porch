@@ -7,8 +7,9 @@ import {
 } from "@playwright/test";
 
 // The Service Worker (docs/design.md §5.2): from the second visit a new tab is the worker's copy of
-// the page and its files, without waiting for the proxy; a login redirect never replaces that copy;
-// and without a worker the page works as before.
+// the page and its files, without waiting for the proxy; a cached page is never served without its
+// files; and without a worker the page works as before. What happens after a logout is in
+// session.spec.ts.
 
 // The stand-in's control API, on its login server (see web/playwright.config.ts).
 const CONTROL = "http://127.0.0.1:18001/_control";
@@ -36,31 +37,6 @@ test("from the second visit, a new tab is the worker's page and files, without w
   await expectWorking(page, 1500);
   expect(files).toEqual({ "page.css": true, "main.js": true });
   expect((await requests(request)).filter((r) => r.path.startsWith("/assets/"))).toEqual([]);
-});
-
-test("logged out, a new tab is still the styled, working page from the worker, also the next one", async ({
-  context,
-  request,
-  browserName,
-}) => {
-  const warmPage = await warm(context);
-  await request.post(`${CONTROL}/state`, { data: { logged_in: false } });
-  if (browserName === "chromium") {
-    // Nothing may come from the HTTP cache, which browsers evict (Safari overnight).
-    await (await context.newCDPSession(warmPage)).send("Network.clearBrowserCache");
-  }
-
-  const first = await context.newPage();
-  await first.goto("/");
-  await expectWorking(first);
-  // The worker refreshed the page in the background and got the login redirect; it must not keep it.
-  await expect
-    .poll(async () => (await requests(request)).some((r) => r.path === "/" && r.status === 302))
-    .toBe(true);
-
-  const second = await context.newPage();
-  await second.goto("/");
-  await expectWorking(second);
 });
 
 test("a page left in a cache that lost its files is not shown: logged out, the tab goes to the login", async ({
