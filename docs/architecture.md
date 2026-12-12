@@ -25,7 +25,7 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | --- | --- |
 | `cmd/porch` | The binary: flags and the commands `serve` (default), `validate`, `schema`, `healthcheck` (`main.go`; the health check in `healthcheck.go`). Wiring only. |
 | `internal/config` | The config file: its types, reading and validation with positioned errors, defaults, the JSON Schema, secrets, and watching the file for changes. |
-| `internal/server` | HTTP routes: the page (`page.go` builds what it shows from the config, `colors.go` gives tiles without a colour one from Porch's palette, `search.go` lists what the viewer's search finds, `websearch.go` builds the web search row from the engine presets or the config's template, `templates/page.html` renders it), the client assets (`assets.go`: versioned addresses and their cache headers), the Service Worker script (`worker.go`: `/sw.js` with its config line), `/healthz`. Reads the current config on every request. |
+| `internal/server` | HTTP routes: the page (`page.go` builds what it shows from the config, `colors.go` gives tiles without a colour one from Porch's palette, `search.go` lists what the viewer's search finds, `websearch.go` builds the web search row from the engine presets or the config's template, `templates/page.html` renders it), the client assets (`assets.go`: versioned addresses and their cache headers), the Service Worker script (`worker.go`: `/sw.js` with its config line), the session check (`session.go`: `/api/session` with the viewer's opaque id), `/healthz`. Reads the current config on every request. |
 | `internal/icons` | Serves the icon files from the icons directory next to the config file (`/icons/{name}`), with versioned URLs; read on every call, so files added or replaced while running are picked up. |
 | `internal/i18n` | The UI's strings: one JSON file per locale in `locales/`, English as the fallback (`T(locale, key)`). A test keeps every locale complete and the config's accepted locales equal to the files. |
 | `internal/weather` | Fetches the current weather from Open-Meteo for the clock card. A reading is served at once; a stale one (over 15 minutes) is refreshed by one background request, and after a failure it waits 2 minutes before trying again. Maps WMO codes to an icon and an i18n key. |
@@ -33,7 +33,7 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | `internal/viewer` | Who is looking: the viewer's audiences, from the groups in the forward-auth headers; in forward mode a request not from a trusted proxy, or without a user, is an error. |
 | `internal/api` | The data shapes the server sends to the client. TypeScript types are generated from them. |
 | `internal/assets` | Embeds the client build output (`dist/`, not committed). |
-| `web/` | The client: `page.css` (the Bento Glass look, colour tokens for both themes, self-hosted Inter and Space Grotesk), and TypeScript: `tabs.ts` marks the current tab link, `theme.ts` wires the theme switch, `clock.ts` keeps the time current, `weather.ts` shows and refreshes the weather, `status.ts` refreshes the tile status labels, `search.ts` folds diacritics, finds and ranks, `palette.ts` runs the search field and palette, `serviceworker.ts` registers the Service Worker, `sw.ts` is the worker itself (type-checked apart, by `tsconfig.sw.json`, as it has a worker's globals) and `worker-rules.ts` its decisions; end-to-end tests in `web/e2e`; the new-tab speed measurement in `web/perf`; bundled by esbuild into `internal/assets/dist`. |
+| `web/` | The client: `page.css` (the Bento Glass look, colour tokens for both themes, self-hosted Inter and Space Grotesk), and TypeScript: `tabs.ts` marks the current tab link, `theme.ts` wires the theme switch, `clock.ts` keeps the time current, `weather.ts` shows and refreshes the weather, `status.ts` refreshes the tile status labels, `search.ts` folds diacritics, finds and ranks, `palette.ts` runs the search field and palette, `serviceworker.ts` registers the Service Worker, `session.ts` decides when to check the session and what its answer means, `sessioncheck.ts` runs the check on the page, `sw.ts` is the worker itself (type-checked apart, by `tsconfig.sw.json`, as it has a worker's globals) and `worker-rules.ts` its decisions; end-to-end tests in `web/e2e`; the new-tab speed measurement in `web/perf`; bundled by esbuild into `internal/assets/dist`. |
 | `tools/authproxy` | A forward-auth proxy stand-in for development and tests (`proxy.go`: the proxy; `login.go`: the login page and control API). Not shipped. |
 | `examples/` | Sample config used by `make dev` and the tests, with a few generic icons in `examples/icons/`. |
 | `schema/` | The generated JSON Schema of the config file. |
@@ -141,10 +141,20 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
     the script itself;
   - it stores only a plain 200 (`storable` in `worker-rules.ts`), and a page only of its own version
     (header `Porch-Version`, `storablePage`);
-  - it serves a cached page only from a cache whose precache finished (a marker written last).
+  - it serves a cached page only from a cache whose precache finished (a marker written last), and
+    restores the files and the marker when a page of its version comes back after a purge.
 
   With `service_worker: false` the page does not register, and the script carries
   `enabled: false`: an installed worker deletes every `porch-*` cache and unregisters itself.
+- **Session check.** `sessioncheck.ts` asks `GET /api/session` on load, on `focus` and when the
+  page becomes visible, with `redirect: "manual"`. The answer is `{user}` (`session.go`; the id is
+  a digest of the name, also in `BootData.user`). `session.ts` decides:
+  - when to check: at most one check per 5 s from the previous one's start; an earlier request is
+    deferred to the end of the window, not dropped;
+  - what the answer means: leave on a redirect, 401, 403, another user, or a 200 that is not
+    Porch's JSON; stay on a network error or a 5xx.
+
+  Leaving deletes the `porch-*` caches, then calls `location.replace` once, without the fragment.
 - **Theme switch.** The server sets `<html data-theme>` from `theme:`; with `theme_switch: true`
   (the default) a small inline script in `<head>` applies the viewer's saved choice
   (`localStorage` key `porch-theme`) before the first paint, and `theme.ts` cycles system → light
