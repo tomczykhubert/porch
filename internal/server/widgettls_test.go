@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"encoding/pem"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync/atomic"
@@ -61,5 +62,24 @@ func TestWidgetKeyDependsOnTLSOptions(t *testing.T) {
 	plain, skip, ca := widgetKey("H", "M", tile(false, nil)), widgetKey("H", "M", tile(true, nil)), widgetKey("H", "M", tile(false, &config.Secret{File: "/ca.pem"}))
 	if plain == skip || plain == ca || skip == ca {
 		t.Errorf("keys %q %q %q: want a different key per TLS option", plain, skip, ca)
+	}
+}
+
+func TestWidgetWithTLSOptionsNeverFollowsARedirect(t *testing.T) {
+	var leaked atomic.Bool
+	elsewhere := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("x-api-key") != "" {
+			leaked.Store(true)
+		}
+	}))
+	t.Cleanup(elsewhere.Close)
+	app := httptest.NewTLSServer(http.RedirectHandler(elsewhere.URL+"/login", http.StatusFound))
+	t.Cleanup(app.Close)
+
+	srv, w := widgetServer(t, tlsConfig(app.URL, "\n              skip_tls_verify: true"), map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
+	askAs(t, srv, "/", "alice", "admins")
+	w.store.Settle()
+	if leaked.Load() {
+		t.Error("the API key reached the host the redirect pointed to")
 	}
 }
