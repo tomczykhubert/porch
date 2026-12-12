@@ -158,8 +158,12 @@ func TestErrors(t *testing.T) {
 			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", `missing required key "token_secret"`}}},
 		{"ca and skip_tls_verify together", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich\", api_key: { env: K }, ca: { file: ca.pem }, skip_tls_verify: true }\n",
 			[]Error{{8, 119, "tabs[0].groups[0].tiles[0].widget.skip_tls_verify", "ca and skip_tls_verify exclude each other"}}},
+		{"adguard with a username but no password", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: adguard, url: \"http://adguard\", username: { env: U } }\n",
+			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", "username and password go together"}}},
+		{"adguard with a password but no username", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: adguard, url: \"http://adguard\", password: { env: P } }\n",
+			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", "username and password go together"}}},
 		{"unknown widget type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: imich, url: \"http://immich:2283\" }\n",
-			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox`}}},
+			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard`}}},
 		{"duplicate tab names", "version: 1\ntabs:\n  - name: Home\n  - name: Server\n  - name: \"home!\"\n",
 			[]Error{{5, 11, "tabs[2].name", `"home!" is the same tab name as tabs[0] (names are compared ignoring case and punctuation)`}}},
 		{"tab name without letters", "version: 1\ntabs:\n  - name: \"!!\"\n",
@@ -278,6 +282,7 @@ func TestEveryWidgetTypeTakesTLSOptions(t *testing.T) {
 	keys := map[string]string{
 		"immich":  "api_key: { env: K }",
 		"proxmox": "token_id: { env: I }, token_secret: { env: S }",
+		"adguard": "",
 	}
 	for _, typ := range WidgetTypes {
 		required, ok := keys[typ]
@@ -286,8 +291,12 @@ func TestEveryWidgetTypeTakesTLSOptions(t *testing.T) {
 			continue
 		}
 		for _, option := range []string{"skip_tls_verify: true", "ca: { file: ca.pem }"} {
+			parts := []string{"type: " + typ, `url: "https://app.example"`, option}
+			if required != "" {
+				parts = append(parts, required)
+			}
 			src := "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n" +
-				"            widget: { type: " + typ + ", url: \"https://app.example\", " + required + ", " + option + " }\n"
+				"            widget: { " + strings.Join(parts, ", ") + " }\n"
 			c, err := Parse("test.yaml", []byte(src))
 			if err != nil {
 				t.Fatalf("%s %s: %v", typ, option, err)
@@ -297,5 +306,24 @@ func TestEveryWidgetTypeTakesTLSOptions(t *testing.T) {
 				t.Errorf("%s: %s decoded but not reported by Widget.TLS", typ, option)
 			}
 		}
+	}
+}
+
+func TestAdGuardCredentialsAreOptional(t *testing.T) {
+	widget := func(extra string) Widget {
+		t.Helper()
+		src := "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n" +
+			"            widget: { type: adguard, url: \"http://adguard:3000\"" + extra + " }\n"
+		c, err := Parse("test.yaml", []byte(src))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return *c.Tabs[0].Groups[0].Tiles[0].Widget
+	}
+	if w := widget(""); w.AdGuard == nil || len(w.Secrets()) != 0 {
+		t.Errorf("without credentials: %+v, secrets %v", w.AdGuard, w.Secrets())
+	}
+	if s := widget(", username: { env: U }, password: { file: /run/p }").Secrets(); s["username"].Env != "U" || s["password"].File != "/run/p" {
+		t.Errorf("with credentials: %v", s)
 	}
 }

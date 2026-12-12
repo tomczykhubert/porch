@@ -16,7 +16,7 @@ var immichFiles = map[string]map[string]string{
 // New answers like the apps, from the recorded answers under dir (internal/widgets/testdata).
 // Immich: /ok/... as recorded, /full/... with a disk past the widget's threshold, /down/... with
 // 500, and 401 to a request without key. Proxmox: /pve/... as recorded, for any token whose secret
-// is key.
+// is key. AdGuard Home: /adguard/... as recorded, with no credentials, as one behind an SSO proxy.
 func New(dir, key string) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /down/", func(w http.ResponseWriter, _ *http.Request) {
@@ -44,6 +44,12 @@ func New(dir, key string) http.Handler {
 			return
 		}
 		serveFile(w, filepath.Join(dir, "proxmox", "cluster-resources.json"))
+	})
+	mux.HandleFunc("GET /adguard/control/stats", func(w http.ResponseWriter, _ *http.Request) {
+		serveFile(w, filepath.Join(dir, "adguard", "stats.json"))
+	})
+	mux.HandleFunc("GET /adguard/control/stats/config", func(w http.ResponseWriter, _ *http.Request) {
+		serveFile(w, filepath.Join(dir, "adguard", "stats-config.json"))
 	})
 	return mux
 }

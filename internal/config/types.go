@@ -132,6 +132,7 @@ type Widget struct {
 	Type    string
 	Immich  *ImmichWidget
 	Proxmox *ProxmoxWidget
+	AdGuard *AdGuardWidget
 }
 
 func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
@@ -156,6 +157,9 @@ func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 	case "proxmox":
 		w.Proxmox = &ProxmoxWidget{}
 		d.decode(reflect.ValueOf(w.Proxmox).Elem(), n, path)
+	case "adguard":
+		w.AdGuard = &AdGuardWidget{}
+		d.decode(reflect.ValueOf(w.AdGuard).Elem(), n, path)
 	default:
 		d.errorf(t, join(path, "type"), "unknown widget type %q%s; one of: %s",
 			w.Type, didYouMean(w.Type, WidgetTypes), strings.Join(WidgetTypes, ", "))
@@ -176,6 +180,7 @@ func (Widget) jsonSchema() map[string]any {
 	return map[string]any{"oneOf": []any{
 		widgetSchema("immich", ImmichWidget{}),
 		widgetSchema("proxmox", ProxmoxWidget{}),
+		widgetSchema("adguard", AdGuardWidget{}),
 	}}
 }
 

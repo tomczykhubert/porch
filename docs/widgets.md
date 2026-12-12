@@ -72,6 +72,33 @@ widget:
   token_secret: { file: /run/secrets/proxmox_token }
 ```
 
+## AdGuard Home
+
+Shows the DNS queries over the period AdGuard keeps its statistics for, the share it blocked (with a
+bar), and the average time it took to answer. The label names the period: "queries, 24 h" for a
+day, "queries, 7 days" for whole days, and hours for a custom period that is not ("queries, 36 h").
+The period is set in AdGuard: *Settings → General settings → Statistics*.
+
+AdGuard Home has no read-only users: if its login is on, the widget needs an AdGuard user's name
+and password, which can change its settings. Behind an SSO proxy, AdGuard's own login is often off,
+and Porch, reaching it directly, needs no credentials:
+
+```yaml
+widget:
+  type: adguard
+  url: http://adguard:3000
+```
+
+With the login on, both are set (one without the other is an error):
+
+```yaml
+widget:
+  type: adguard
+  url: http://adguard:3000
+  username: { env: ADGUARD_USER }
+  password: { file: /run/secrets/adguard_password }
+```
+
 ## Certificates
 
 A widget checks the app's certificate like a browser does. An app with a certificate from a public
@@ -103,7 +130,9 @@ A widget is a config struct and one file, with tests against recorded answers.
    and the type's required keys to `TestEveryWidgetTypeTakesTLSOptions`.
 2. **Fetching.** In `internal/widgets/<type>.go`, implement `Widget`: `Fetch` returns up to three
    `Field`s (label key, value, unit, whether it shows a bar, whether it is past the threshold) and
-   `Placeholder` returns them without values. Decode into pointer fields, so a missing field is an
+   `Placeholder` returns them without values. Units are `Count`, `Percent` and `Ms`. A label may
+   hold `{n}`, which the server fills in with the field's `LabelArg` (AdGuard's period: "queries,
+   {n} h"). Decode into pointer fields, so a missing field is an
    error rather than a zero shown as true. Add the case to `New` (`widgets.go`).
 3. **Recorded answers.** Record real responses of the app (read-only), and anonymise them before
    committing: no deployment's names, hosts, users or clients ([design §4.8](design.md#48-neutral-examples)).
@@ -111,7 +140,9 @@ A widget is a config struct and one file, with tests against recorded answers.
    `internal/widgets/testdata/<type>/` and test `Fetch` against them with `httptest`, plus the
    errors: a wrong key, a missing permission, an answer without the fields, a timeout.
 4. **Words.** Add the labels (and the threshold's words for screen readers) to both locale files,
-   `internal/i18n/locales/en.json` and `pl.json`: short nouns, read as column headers.
+   `internal/i18n/locales/en.json` and `pl.json`: short nouns, read as column headers. In a label
+   with `{n}`, a no-break space (U+00A0) joins the number to its unit ("{n} h"), so they never
+   break apart onto two lines; every translation keeps it.
 5. **Docs.** A section here: what it shows, its threshold, and how to create its credentials with the
    least permissions.
 

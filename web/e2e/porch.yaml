@@ -78,6 +78,10 @@ tabs:
               url: "http://127.0.0.1:18090/pve"
               token_id: { env: E2E_PVE_TOKEN_ID }
               token_secret: { env: E2E_PVE_TOKEN_SECRET }
+          - name: AdGuard
+            url: "https://dns.example.com"
+            monitor: false
+            widget: { type: adguard, url: "http://127.0.0.1:18090/adguard" } # no credentials: behind SSO
 
 sites:
   - { name: Shop, description: marketplace, url: "https://shop.example.com" }

@@ -26,6 +26,7 @@ func TestFormatNumber(t *testing.T) {
 		{2.4, widgets.Percent, "2,4", "2.4"},
 		{12.05, widgets.Percent, "12", "12"},
 		{96.1, widgets.Percent, "96", "96"},
+		{4.358, widgets.Ms, "4,4", "4.4"},
 	} {
 		if got := formatNumber(tc.value, tc.unit, "pl"); got != tc.pl {
 			t.Errorf("pl %v %s: %q, want %q", tc.value, tc.unit, got, tc.pl)
@@ -118,5 +119,23 @@ func TestFormatFieldWithTotal(t *testing.T) {
 		if got.Value != "9" || got.Unit != tc.unit || got.Label != "maszyny" {
 			t.Errorf("%v of %v: %+v, want 9 %s maszyny", tc.value, tc.total, got, tc.unit)
 		}
+	}
+}
+
+// The period's number and unit never break apart: a no-break space joins them.
+func TestFormatFieldWithLabelArg(t *testing.T) {
+	for _, tc := range []struct{ key, arg, locale, label string }{
+		{"widget.adguard.queries_hours", "24", "pl", "zapytania, 24\u00a0h"},
+		{"widget.adguard.queries_hours", "24", "en", "queries, 24\u00a0h"},
+		{"widget.adguard.queries_days", "7", "pl", "zapytania, 7\u00a0dni"},
+		{"widget.adguard.queries_days", "30", "en", "queries, 30\u00a0days"},
+		{"widget.adguard.queries", "", "pl", "zapytania"}, // the placeholder, before the period is known
+	} {
+		if got := formatField(widgets.Field{Label: tc.key, LabelArg: tc.arg, Unit: widgets.Count}, tc.locale).Label; got != tc.label {
+			t.Errorf("%s %s %s: %q, want %q", tc.key, tc.arg, tc.locale, got, tc.label)
+		}
+	}
+	if got := formatField(widgets.Field{Label: "widget.adguard.time", Value: 4.358, Unit: widgets.Ms}, "en"); got.Value != "4.4" || got.Unit != "ms" {
+		t.Errorf("milliseconds: %+v", got)
 	}
 }
