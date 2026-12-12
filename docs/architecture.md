@@ -65,7 +65,8 @@ browser ◀── HTML page: tabs, groups, tiles + BootData as JSON ◀── pa
    the config they may see (items of other audiences removed, empty groups and tabs dropped), and
    gives the handler only that copy. No handler can reach the unfiltered config, so an item
    another audience may not see never reaches a response.
-5. `newPageView` turns the filtered config into what the page shows (tabs, groups, tiles), and the
+5. `newPageView` turns the filtered config into what the page shows (tabs, groups, tiles, and
+   shortcuts in groups and the top bar), and the
    template renders it as plain HTML: the page works before and without any script. It also
    embeds `api.BootData` as JSON in `<script id="porch-boot">` for the client.
 

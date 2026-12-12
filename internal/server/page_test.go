@@ -120,10 +120,38 @@ func TestPageRendersTabsGroupsAndTiles(t *testing.T) {
 	}
 }
 
+func TestPageRendersShortcuts(t *testing.T) {
+	body := renderPage(t, `version: 1
+header:
+  links:
+    - { name: Docs, url: "https://docs.example.com" }
+tabs:
+  - name: Home
+    groups:
+      - name: Tools
+        links:
+          - { name: Backups, url: "https://backups.example.com" }
+`)
+	for _, want := range []string{
+		`<ul class="header-links">`,
+		`<li><a href="https://docs.example.com">Docs</a></li>`,
+		`<ul class="links">`,
+		`<li><a href="https://backups.example.com">Backups</a></li>`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page lacks %s", want)
+		}
+	}
+	// A group with links only has no (empty) tile list.
+	if strings.Contains(body, `<ul class="tiles">`) {
+		t.Error("an empty tile list was rendered")
+	}
+}
+
 func TestPageWithOneTabHasNoTabLinks(t *testing.T) {
 	body := renderPage(t, oneTab)
-	if strings.Contains(body, `class="tab-links"`) {
-		t.Error("a single tab should not show tab links")
+	if strings.Contains(body, `class="tab-links"`) || strings.Contains(body, `<header`) {
+		t.Error("a single tab without header links should have no top bar")
 	}
 	if !strings.Contains(body, `<section class="tab" id="tab-home"`) {
 		t.Error("the tab is missing")
@@ -160,6 +188,10 @@ auth:
 audiences:
   admin:
     groups: [admins]
+header:
+  links:
+    - { name: Help, url: "https://help.example.com" }
+    - { name: Infra repo, url: "https://git.example.com/infra", audiences: [admin] }
 tabs:
   - name: Home
     groups:
@@ -167,6 +199,9 @@ tabs:
         tiles:
           - { name: Photos, url: "https://photos.example.com" }
           - { name: Secret console, url: "https://console.example.com", audiences: [admin] }
+        links:
+          - { name: Uploads, url: "https://uploads.example.com" }
+          - { name: Storage admin, url: "https://storage.example.com", audiences: [admin] }
   - name: Server
     audiences: [admin]
     groups:
@@ -177,7 +212,8 @@ tabs:
 
 // adminOnly is every word of the config only admins may see; none may appear in another
 // viewer's response.
-var adminOnly = []string{"Secret console", "console.example.com", "Server", "Infrastructure", "Hypervisor", "pve.example.com"}
+var adminOnly = []string{"Secret console", "console.example.com", "Server", "Infrastructure", "Hypervisor", "pve.example.com",
+	"Infra repo", "git.example.com", "Storage admin", "storage.example.com"}
 
 // requestAs fetches path from a server running cfgSrc, sending headers; it returns the status and
 // the body.
@@ -217,8 +253,10 @@ func TestAdminDataNeverReachesOtherViewers(t *testing.T) {
 		}
 	}
 	status, body := requestAs(t, audiencesConfig, "/", map[string]string{"Remote-User": "bob", "Remote-Groups": "users"})
-	if status != http.StatusOK || !strings.Contains(body, "Photos") {
-		t.Errorf("user: %d, the shared tile missing", status)
+	for _, shared := range []string{"Photos", "Help", "Uploads"} {
+		if status != http.StatusOK || !strings.Contains(body, shared) {
+			t.Errorf("user: %d, shared %q missing", status, shared)
+		}
 	}
 	assertNoAdminData(t, "user", body)
 }

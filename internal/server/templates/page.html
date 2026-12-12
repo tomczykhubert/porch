@@ -9,12 +9,23 @@
 <script type="module" src="/assets/main.js"></script>
 </head>
 <body>
+{{- if or (gt (len .Tabs) 1) .HeaderLinks}}
+<header class="top-bar">
 {{- if gt (len .Tabs) 1}}
-<nav class="tab-links">
-{{- range .Tabs}}
-  <a href="#{{.ID}}">{{.Name}}</a>
+  <nav class="tab-links">
+  {{- range .Tabs}}
+    <a href="#{{.ID}}">{{.Name}}</a>
+  {{- end}}
+  </nav>
 {{- end}}
-</nav>
+{{- if .HeaderLinks}}
+  <ul class="header-links">
+  {{- range .HeaderLinks}}
+    <li><a href="{{.URL}}">{{.Name}}</a></li>
+  {{- end}}
+  </ul>
+{{- end}}
+</header>
 {{- end}}
 <main class="tabs">
 {{- range .Tabs}}
@@ -24,6 +35,7 @@
       {{- if .Name}}
       <h2>{{.Name}}</h2>
       {{- end}}
+      {{- if .Tiles}}
       <ul class="tiles">
       {{- range .Tiles}}
         <li>
@@ -37,6 +49,14 @@
         </li>
       {{- end}}
       </ul>
+      {{- end}}
+      {{- if .Links}}
+      <ul class="links">
+      {{- range .Links}}
+        <li><a href="{{.URL}}">{{.Name}}</a></li>
+      {{- end}}
+      </ul>
+      {{- end}}
     </section>
   {{- end}}
   </section>
