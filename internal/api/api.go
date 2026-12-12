@@ -65,7 +65,7 @@ type Widget struct {
 type WidgetField struct {
 	Label string `json:"label"` // e.g. "zdjęcia"
 	Value string `json:"value"` // e.g. "48,2 tys." or "–" while pending
-	Unit  string `json:"unit"`  // "%", "ms" or ""
+	Unit  string `json:"unit"`  // "%" or ""
 	// Bar is the share of a whole (0–1) shown as a bar under the figure, for percentages.
 	Bar *float64 `json:"bar,omitempty"`
 	// Warn marks a figure past its widget's threshold; WarnText says so in words.

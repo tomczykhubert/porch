@@ -106,7 +106,7 @@ export interface Widget {
 export interface WidgetField {
   label: string; // e.g. "zdjęcia"
   value: string; // e.g. "48,2 tys." or "–" while pending
-  unit: string; // "%", "ms" or ""
+  unit: string; // "%" or ""
   /**
    * Bar is the share of a whole (0–1) shown as a bar under the figure, for percentages.
    */
