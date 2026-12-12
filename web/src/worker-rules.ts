@@ -53,6 +53,18 @@ export function storable(response: {
 }
 
 /**
+ * Whether a page may be kept: a plain success (see storable) of the worker's own version. The
+ * server stamps each page with the version of the build it links (header Porch-Version); a page
+ * of another build, or without a stamp (a proxy's own page), links files this cache does not have.
+ */
+export function storablePage(
+  response: Parameters<typeof storable>[0] & { headers: { get(name: string): string | null } },
+  version: string,
+): boolean {
+  return storable(response) && response.headers.get("Porch-Version") === version;
+}
+
+/**
  * The caches a newly active worker deletes: Porch's caches of other versions. A cached page goes
  * with its version's files, so no page is ever served with files the cache lacks.
  */

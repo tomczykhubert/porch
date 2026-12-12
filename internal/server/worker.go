@@ -43,14 +43,20 @@ func workerHandler(store *config.Store, assets assetIndex, logger *slog.Logger) 
 	}
 }
 
-// workerConfigLine is the script's first line, `const PORCH_WORKER = {...};`, with a version that
-// changes whenever anything else in it does.
+// workerConfigLine is the script's first line, `const PORCH_WORKER = {...};`.
 func workerConfigLine(precache []string, enabled bool) ([]byte, error) {
-	h := fnv.New64a()
-	fmt.Fprintf(h, "%v %q", enabled, precache)
-	data, err := json.Marshal(workerConfig{Version: fmt.Sprintf("%x", h.Sum64()), Precache: precache, Enabled: enabled})
+	data, err := json.Marshal(workerConfig{Version: workerVersion(precache, enabled), Precache: precache, Enabled: enabled})
 	if err != nil {
 		return nil, err
 	}
 	return fmt.Appendf(nil, "const PORCH_WORKER = %s;\n", data), nil
+}
+
+// workerVersion changes whenever anything in the worker's config does. The page carries it too
+// (header Porch-Version), so a worker keeps only a page of its own version: a newer build's page
+// links files that worker's cache does not have.
+func workerVersion(precache []string, enabled bool) string {
+	h := fnv.New64a()
+	fmt.Fprintf(h, "%v %q", enabled, precache)
+	return fmt.Sprintf("%x", h.Sum64())
 }

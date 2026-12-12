@@ -328,8 +328,17 @@ redirects never reach the page's code.
   caches, pages included, so a cached page is never served with files the cache lacks. The first
   new tab after an upgrade goes to the network once.
 - **Only a plain success is stored** (200, same origin, not redirected). A login redirect or a 401
-  answering the background refresh can never become what a new tab shows. This also guards the
-  "no loop" argument below if a refresh races a purge.
+  answering the background refresh can never become what a new tab shows.
+- **Only a page of the worker's own version is stored.** The server stamps each page with the
+  version of the build it links (header `Porch-Version`, the same version `/sw.js` carries). After
+  an upgrade, the old worker's background refresh gets the new page, and that page links files the
+  old cache does not have. If the new worker failed to install and the session then expired, the
+  page would be served bare. A page without the stamp (a proxy's own page answered with 200) is not
+  kept either.
+- **A cached page is served only from a complete cache.** Precaching writes a marker last. A
+  refresh answered after a purge re-creates the cache with only the page in it; without the marker,
+  that page is treated as missing and the navigation goes to the network (and the login). This
+  keeps the "no loop" argument above true, and the page never bare, if a refresh races a purge.
 - **The worker script is served by Porch** at `/sw.js`, its first line carrying the version, the
   precache list and the switch, so its bytes change exactly when the build or the switch does.
 - **A switch, `service_worker: false`**, removes the worker from browsers that have it (it clears

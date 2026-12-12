@@ -89,3 +89,14 @@ func TestPageTellsClientWhetherToRegister(t *testing.T) {
 		})
 	}
 }
+
+func TestPageCarriesTheWorkerVersion(t *testing.T) {
+	// The worker keeps only a page of its own version: a newer build's page links files its cache
+	// does not have.
+	srv := newTestServer(t, nil)
+	res, _ := get(t, srv, "/")
+	_, wc, _ := readWorkerScript(t, "version: 1\n", nil)
+	if got := res.Header.Get("Porch-Version"); got == "" || got != wc.Version {
+		t.Errorf("page Porch-Version %q, worker version %q", got, wc.Version)
+	}
+}

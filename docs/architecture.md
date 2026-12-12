@@ -139,7 +139,9 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   - it answers versioned files and precached fonts from the cache;
   - it leaves everything else to the network: `/api/*`, other origins, unversioned addresses,
     the script itself;
-  - it stores only a plain 200 (`storable` in `worker-rules.ts`).
+  - it stores only a plain 200 (`storable` in `worker-rules.ts`), and a page only of its own version
+    (header `Porch-Version`, `storablePage`);
+  - it serves a cached page only from a cache whose precache finished (a marker written last).
 
   With `service_worker: false` the page does not register, and the script carries
   `enabled: false`: an installed worker deletes every `porch-*` cache and unregisters itself.

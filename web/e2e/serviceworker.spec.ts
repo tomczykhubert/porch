@@ -61,6 +61,30 @@ test("logged out, a new tab is still the styled, working page from the worker, a
   await expectWorking(second);
 });
 
+test("a page left in a cache that lost its files is not shown: logged out, the tab goes to the login", async ({
+  context,
+  request,
+}) => {
+  const page = await warm(context);
+  // What a background refresh answered after a purge leaves behind: the cache re-created with
+  // only the page in it. Served from there, the page would be bare (its files miss, the network
+  // redirects them to the login, nothing runs).
+  await page.evaluate(async () => {
+    const name = (await caches.keys()).find((key) => key.startsWith("porch-"));
+    if (!name) throw new Error("no worker cache");
+    const key = new URL("/", location.href).href;
+    const copy = await (await caches.open(name)).match(key);
+    if (!copy) throw new Error("no cached page");
+    await caches.delete(name);
+    await (await caches.open(name)).put(key, copy);
+  });
+  await request.post(`${CONTROL}/state`, { data: { logged_in: false } });
+
+  const tab = await context.newPage();
+  await tab.goto("/");
+  await expect(tab).toHaveURL(/:18001\//);
+});
+
 test.describe("without a Service Worker", () => {
   test.use({ serviceWorkers: "block" });
 

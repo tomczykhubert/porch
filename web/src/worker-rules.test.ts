@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pageKey, type Route, routeOf, staleCaches, storable } from "./worker-rules";
+import { pageKey, type Route, routeOf, staleCaches, storable, storablePage } from "./worker-rules";
 
 const origin = "https://porch.example";
 const precache = ["/assets/main.js?v=1", "/assets/fonts/i-1.woff2"];
@@ -95,5 +95,27 @@ describe("storable", () => {
 describe("staleCaches", () => {
   it("names Porch's caches of other versions and never anyone else's", () => {
     expect(staleCaches(["porch-a", "porch-b", "other"], "porch-b")).toEqual(["porch-a"]);
+  });
+});
+
+describe("storablePage", () => {
+  const page = (status: number, version: string | null) => ({
+    status,
+    type: "basic" as ResponseType,
+    redirected: false,
+    headers: new Headers(version === null ? {} : { "Porch-Version": version }),
+  });
+
+  it.each([
+    { name: "a page of this version", response: page(200, "abc"), ok: true },
+    {
+      name: "a page of another build, which links files this cache lacks",
+      response: page(200, "new"),
+      ok: false,
+    },
+    { name: "a page without a version (a proxy's own page)", response: page(200, null), ok: false },
+    { name: "a login redirect, even of this version", response: page(302, "abc"), ok: false },
+  ])("$name: $ok", ({ response, ok }) => {
+    expect(storablePage(response, "abc")).toBe(ok);
   });
 });

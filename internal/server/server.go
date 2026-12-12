@@ -120,6 +120,7 @@ func pageHandler(version string, assets assetIndex, iconDir icons.Dir, svc *weat
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		// The page is per user; never store it in shared caches.
 		w.Header().Set("Cache-Control", "private, no-cache")
+		w.Header().Set("Porch-Version", workerVersion(assets.precache(), visible.ServiceWorker))
 		_, _ = w.Write(buf.Bytes())
 	}
 }
