@@ -86,3 +86,19 @@ func TestFakeAdGuard(t *testing.T) {
 		t.Errorf("status %d, queries %v, %v", res.StatusCode, body.NumDNSQueries, err)
 	}
 }
+
+func TestFakeAdGuardStatsConfig(t *testing.T) {
+	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
+	t.Cleanup(srv.Close)
+	res, err := http.Get(srv.URL + "/adguard/control/stats/config")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	var body struct {
+		Interval int64 `json:"interval"`
+	}
+	if err := json.NewDecoder(res.Body).Decode(&body); err != nil || res.StatusCode != 200 || body.Interval != 86400000 {
+		t.Errorf("status %d, interval %v, %v", res.StatusCode, body.Interval, err)
+	}
+}

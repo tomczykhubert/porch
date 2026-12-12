@@ -48,6 +48,9 @@ func New(dir, key string) http.Handler {
 	mux.HandleFunc("GET /adguard/control/stats", func(w http.ResponseWriter, _ *http.Request) {
 		serveFile(w, filepath.Join(dir, "adguard", "stats.json"))
 	})
+	mux.HandleFunc("GET /adguard/control/stats/config", func(w http.ResponseWriter, _ *http.Request) {
+		serveFile(w, filepath.Join(dir, "adguard", "stats-config.json"))
+	})
 	return mux
 }
 

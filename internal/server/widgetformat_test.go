@@ -129,6 +129,7 @@ func TestFormatFieldWithLabelArg(t *testing.T) {
 		{"widget.adguard.queries_hours", "24", "en", "queries, 24\u00a0h"},
 		{"widget.adguard.queries_days", "7", "pl", "zapytania, 7\u00a0dni"},
 		{"widget.adguard.queries_days", "30", "en", "queries, 30\u00a0days"},
+		{"widget.adguard.queries", "", "pl", "zapytania"}, // the placeholder, before the period is known
 	} {
 		if got := formatField(widgets.Field{Label: tc.key, LabelArg: tc.arg, Unit: widgets.Count}, tc.locale).Label; got != tc.label {
 			t.Errorf("%s %s %s: %q, want %q", tc.key, tc.arg, tc.locale, got, tc.label)

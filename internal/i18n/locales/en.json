@@ -48,5 +48,6 @@
   "widget.adguard.queries_hours": "queries, {n} h",
   "widget.adguard.queries_days": "queries, {n} days",
   "widget.adguard.blocked": "blocked",
-  "widget.adguard.time": "avg time"
+  "widget.adguard.time": "avg time",
+  "widget.adguard.queries": "queries"
 }

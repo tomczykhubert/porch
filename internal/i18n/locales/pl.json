@@ -48,5 +48,6 @@
   "widget.adguard.queries_hours": "zapytania, {n} h",
   "widget.adguard.queries_days": "zapytania, {n} dni",
   "widget.adguard.blocked": "zablokowane",
-  "widget.adguard.time": "średni czas"
+  "widget.adguard.time": "średni czas",
+  "widget.adguard.queries": "zapytania"
 }
