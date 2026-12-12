@@ -213,6 +213,8 @@ function servedFiles(page: Page): Record<string, boolean> {
 
 /** Styled (page.css applied) and running (main.js opens the palette on a key). */
 async function expectWorking(page: Page, timeout?: number): Promise<void> {
+  // main.js, a module script, has run by the load event; a key pressed before it would be lost.
+  await page.waitForLoadState("load", { timeout });
   await expect(page.locator(".tile-name").first()).toHaveCSS("font-family", /Inter Variable/, {
     timeout,
   });
