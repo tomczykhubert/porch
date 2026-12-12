@@ -41,6 +41,17 @@ export function verdict(answer: Answer, pageUser: string): "stay" | "leave" {
 }
 
 /**
+ * Says why an answer the verdict calls "leave" makes the page leave, for the one line the page
+ * logs when it does: whoever sets up a proxy sees which of its answers sent the browser away.
+ */
+export function leaveReason(answer: Answer): string {
+  if (answer.kind === "network-error") return "no answer"; // never a reason to leave; named for completeness of the type
+  if (answer.type === "opaqueredirect") return "a redirect";
+  if (answer.status !== 200) return String(answer.status);
+  return answer.user === undefined ? "a 200 that is not Porch's answer" : "another user";
+}
+
+/**
  * Whether the page may leave, given when this tab last left. Leaving once sends the browser to the
  * network: after a real logout that is the proxy's login, not the page. If the page comes back and
  * hears "gone" again, the proxy lets the page through but refuses /api/session (a stricter rule
