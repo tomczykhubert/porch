@@ -60,9 +60,12 @@ self.addEventListener("fetch", (event) => {
  * next visit's background refresh.
  */
 async function precache(): Promise<void> {
-  await storeFiles();
-  await refreshPage(new Request("/")).catch(ignore);
-  await (await caches.open(CACHE)).put(COMPLETE, new Response());
+  // One handle for everything: a purge in between orphans the files, the page and the marker
+  // together, never a marker without its files.
+  const cache = await caches.open(CACHE);
+  await storeFiles(cache);
+  await storePage(cache).catch(ignore);
+  await cache.put(COMPLETE, new Response());
 }
 
 /**
@@ -72,13 +75,14 @@ async function precache(): Promise<void> {
  * already stored.
  */
 async function restoreAfterPurge(page: Response): Promise<void> {
-  if (!storablePage(page, PORCH_WORKER.version) || (await cached(COMPLETE))) return;
-  await storeFiles();
-  await (await caches.open(CACHE)).put(COMPLETE, new Response());
+  if (!storablePage(page, PORCH_WORKER.version)) return;
+  const cache = await caches.open(CACHE);
+  if (await cache.match(COMPLETE)) return;
+  await storeFiles(cache);
+  await cache.put(COMPLETE, new Response());
 }
 
-async function storeFiles(): Promise<void> {
-  const cache = await caches.open(CACHE);
+async function storeFiles(cache: Cache): Promise<void> {
   await Promise.all(
     PORCH_WORKER.precache.map(async (url) => {
       const response = await fetch(url);
@@ -86,6 +90,13 @@ async function storeFiles(): Promise<void> {
       await cache.put(url, response);
     }),
   );
+}
+
+/** Stores the page, if it is a plain success of this version (storablePage). */
+async function storePage(cache: Cache): Promise<void> {
+  const request = new Request("/");
+  const response = await fetch(request);
+  if (storablePage(response, PORCH_WORKER.version)) await cache.put(pageKey(request.url), response);
 }
 
 /** Drops the caches of other versions and controls the open pages. */

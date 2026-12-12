@@ -18,6 +18,12 @@ describe("checkDelay", () => {
       lastStart: 10_000,
       delay: 5_000,
     },
+    {
+      name: "the clock went backwards: never longer than one interval",
+      now: 10_000,
+      lastStart: 3_600_000,
+      delay: 5_000,
+    },
   ])("$name", ({ now, lastStart, delay }) => {
     expect(checkDelay(now, lastStart)).toBe(delay);
   });

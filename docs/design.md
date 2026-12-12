@@ -360,7 +360,10 @@ later logout leaves at once.
 - **`GET /api/session`** answers `{"user": "<id>"}`, `no-store`, behind the proxy like every route.
   The id is the first 16 hex characters of SHA-256 of `porch-user:<name>`, so the name is never in
   a page that sits in the browser's cache; with `auth.mode: none` it is the same for everyone.
-  The page carries the id it was rendered for and compares.
+  The page carries the id it was rendered for and compares. The digest has no secret, so whoever
+  can read the browser's cache can test guesses ("admin", first names) against it; that reader
+  sees the whole cached page of that user anyway. A server-held secret would close it at the cost
+  of one more thing to configure.
 - **A 200 that is not Porch's JSON means "gone"**: some proxies answer a request without a session
   with their own login page and a 200. A 5xx is treated like being offline: keep the page.
 - **The 5 s window defers, never drops**: a check asked for within 5 s of the previous one's start

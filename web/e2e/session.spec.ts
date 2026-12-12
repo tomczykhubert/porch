@@ -61,9 +61,17 @@ test("a return to the tab right after the last check is not dropped: it checks a
   request,
 }) => {
   const page = await warm(context);
+  // Start the 5 s window now: a fresh load check, answered.
+  const answered = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/session");
+  await page.reload();
+  await answered;
   await setState(request, { logged_in: false });
 
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await page.waitForTimeout(1000);
+  await expect(page, "deferred to the end of the window, not checked at once").toHaveURL(
+    /:18000\/$/,
+  );
   await expect(page).toHaveURL(LOGIN, { timeout: 6000 });
 });
 
@@ -118,6 +126,14 @@ test("another account in the same browser gets its own page, with nothing of the
   await expectSettledOn(tab, /:18000\/$/, commits, 2);
   await expect(tab.locator(".tile-name").first()).toBeVisible();
   await expect(tab.getByRole("link", { name: "Code" })).toHaveCount(0);
+
+  // The next tab is the worker's copy (a proxy this slow would show), and it is bob's.
+  await expect.poll(() => hasCompleteCache(tab)).toBe(true);
+  await setState(request, { delay_ms: 3000 });
+  const next = await context.newPage();
+  await next.goto("/", { timeout: 1500 });
+  await expect(next.locator(".tile-name").first()).toBeVisible({ timeout: 1500 });
+  await expect(next.getByRole("link", { name: "Code" })).toHaveCount(0);
 });
 
 test("after logging in again the page works in the same tab, and the next tab is instant again", async ({
@@ -137,16 +153,7 @@ test("after logging in again the page works in the same tab, and the next tab is
   // The worker restores its files in the background; once its cache is complete the next tab is
   // its copy, not the server's: with a proxy this slow, a tab that waited for the server could not
   // be working in time.
-  await expect
-    .poll(() =>
-      tab.evaluate(async () => {
-        for (const name of await caches.keys()) {
-          if (await (await caches.open(name)).match("/porch-cache-complete")) return true;
-        }
-        return false;
-      }),
-    )
-    .toBe(true);
+  await expect.poll(() => hasCompleteCache(tab)).toBe(true);
   await setState(request, { delay_ms: 3000 });
   const next = await context.newPage();
   await next.goto("/", { timeout: 1500 });
@@ -184,13 +191,7 @@ test("a background refresh that lands after a purge does not make the cache whol
       if (name.startsWith("porch-")) await caches.delete(name);
   });
   await tab.waitForTimeout(3000);
-  const complete = await tab.evaluate(async () => {
-    for (const name of await caches.keys()) {
-      if (await (await caches.open(name)).match("/porch-cache-complete")) return true;
-    }
-    return false;
-  });
-  expect(complete, "a cache marked complete after the purge").toBe(false);
+  expect(await hasCompleteCache(tab), "a cache marked complete after the purge").toBe(false);
 });
 
 test("offline, the cached page stays", async ({ context }) => {
@@ -228,6 +229,16 @@ async function warm(context: BrowserContext): Promise<Page> {
   await page.goto("/");
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   return page;
+}
+
+/** Whether a worker cache holds the marker its precache writes last (all files stored). */
+async function hasCompleteCache(page: Page): Promise<boolean> {
+  return page.evaluate(async () => {
+    for (const name of await caches.keys()) {
+      if (await (await caches.open(name)).match("/porch-cache-complete")) return true;
+    }
+    return false;
+  });
 }
 
 /** Counts the page's main-frame navigations that commit from now on. */

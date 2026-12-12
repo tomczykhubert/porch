@@ -5,7 +5,7 @@
 // Baseline 2026-12-12, before the Service Worker: typing 470 ms, tiles 472 ms, 3 requests, 3.9 KB.
 // With the Service Worker (#28): typing 71 ms, tiles 82 ms, 2 requests (the page refreshed in the
 // background and the browser's check for a new worker), 4.0 KB.
-// With the session check (#29): one request more, /api/session.
+// With the session check (#29): typing 88 ms, tiles 84 ms, 3 requests (one more: /api/session), 4.5 KB.
 export const budget = {
   typingMs: 180,
   tilesMs: 190,

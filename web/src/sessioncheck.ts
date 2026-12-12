@@ -11,14 +11,13 @@ import { CACHE_PREFIX } from "./worker-rules";
 export function mountSessionCheck(pageUser: string): void {
   let lastStart: number | undefined;
   let busy = false; // a check in flight or scheduled: asking again changes nothing
-  let leaving = false; // the page is on its way out: never navigate twice
+  let leaving = false; // the page is on its way out: no check may start, never navigate twice
 
   const run = async () => {
     busy = true;
     lastStart = Date.now();
     const answer = await askSession();
     busy = false;
-    if (leaving) return;
     if (verdict(answer, pageUser) === "stay") {
       forgetLeaving(); // the session holds: a later logout may leave again at once
       return;
@@ -49,13 +48,26 @@ export function mountSessionCheck(pageUser: string): void {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") request();
   });
+  // Back to the page with the back button: a page restored from the browser's back-forward cache
+  // is not loaded again, and Safari may send neither focus nor visibilitychange.
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) request();
+  });
 }
 
-/** Deletes Porch's caches, so the navigation that follows cannot be served the old page. */
+/**
+ * Deletes Porch's caches, so the navigation that follows cannot be served the old page. It never
+ * fails: Cache Storage can refuse (a private window), and the page must leave anyway. If the old
+ * page is then served again, the guard against leaving twice in a row stops there.
+ */
 export async function purgeCaches(storage: CacheStorage | undefined): Promise<void> {
   if (!storage) return; // an insecure context has no Cache Storage, and so nothing cached
-  const names = await storage.keys();
-  await Promise.all(names.filter((n) => n.startsWith(CACHE_PREFIX)).map((n) => storage.delete(n)));
+  try {
+    const names = await storage.keys();
+    await Promise.all(
+      names.filter((n) => n.startsWith(CACHE_PREFIX)).map((n) => storage.delete(n)),
+    );
+  } catch {}
 }
 
 // When this tab last left, kept per tab across its navigations (sessionStorage). Storage can be
@@ -83,13 +95,25 @@ function forgetLeaving(): void {
   } catch {}
 }
 
+// After this long without an answer the check counts as offline. A connection left half-open by a
+// sleeping laptop can hang for minutes, and no later check may wait for it.
+const SESSION_TIMEOUT_MS = 10_000;
+
 /** Asks /api/session without following redirects: a redirect is the proxy saying "gone". */
-async function askSession(): Promise<Answer> {
+export async function askSession(): Promise<Answer> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SESSION_TIMEOUT_MS);
   let response: Response;
   try {
-    response = await fetch("/api/session", { redirect: "manual", cache: "no-store" });
+    response = await fetch("/api/session", {
+      redirect: "manual",
+      cache: "no-store",
+      signal: controller.signal,
+    });
   } catch {
     return { kind: "network-error" };
+  } finally {
+    clearTimeout(timer);
   }
   return {
     kind: "response",

@@ -2,23 +2,20 @@
 // the answer means. Kept apart from the page code (sessioncheck.ts) so they can be tested alone.
 
 /** At most one check per this interval, so switching tabs back and forth sends few requests. */
-export const CHECK_INTERVAL_MS = 5000;
+const CHECK_INTERVAL_MS = 5000;
 
 /** A tab that left less than this long ago and is told "gone" again does not leave again. */
-export const LEAVE_COOLDOWN_MS = 30_000;
+const LEAVE_COOLDOWN_MS = 30_000;
 
 /**
  * How long to wait before checking: 0 for now, or the time left in the current interval. A check
  * asked for too early is deferred, never dropped: a return to the tab right after the previous
  * check must still notice a logout that happened in between.
  */
-export function checkDelay(
-  now: number,
-  lastStart: number | undefined,
-  interval = CHECK_INTERVAL_MS,
-): number {
+export function checkDelay(now: number, lastStart: number | undefined): number {
   if (lastStart === undefined) return 0;
-  return Math.max(0, lastStart + interval - now);
+  // Clamped: a clock set backwards since the last check must not put the next one off for hours.
+  return Math.min(CHECK_INTERVAL_MS, Math.max(0, lastStart + CHECK_INTERVAL_MS - now));
 }
 
 /**
