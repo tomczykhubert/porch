@@ -129,8 +129,9 @@ func (Monitor) jsonSchema() map[string]any {
 // Widget is a tile's widget: its type, and the type's own keys decoded into that type's struct
 // (exactly one is set).
 type Widget struct {
-	Type   string
-	Immich *ImmichWidget
+	Type    string
+	Immich  *ImmichWidget
+	Proxmox *ProxmoxWidget
 }
 
 func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
@@ -152,6 +153,9 @@ func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 	case "immich":
 		w.Immich = &ImmichWidget{}
 		d.decode(reflect.ValueOf(w.Immich).Elem(), n, path)
+	case "proxmox":
+		w.Proxmox = &ProxmoxWidget{}
+		d.decode(reflect.ValueOf(w.Proxmox).Elem(), n, path)
 	default:
 		d.errorf(t, join(path, "type"), "unknown widget type %q%s; one of: %s",
 			w.Type, didYouMean(w.Type, WidgetTypes), strings.Join(WidgetTypes, ", "))
@@ -169,7 +173,15 @@ func widgetTypeNode(n *yaml.Node) *yaml.Node {
 }
 
 func (Widget) jsonSchema() map[string]any {
-	immich := schemaFor(reflect.TypeOf(ImmichWidget{}))
-	immich["properties"].(map[string]any)["type"] = map[string]any{"const": "immich", "description": "The widget."}
-	return map[string]any{"oneOf": []any{immich}}
+	return map[string]any{"oneOf": []any{
+		widgetSchema("immich", ImmichWidget{}),
+		widgetSchema("proxmox", ProxmoxWidget{}),
+	}}
+}
+
+// widgetSchema is one widget type's schema, told apart from the others by its type.
+func widgetSchema(name string, config any) map[string]any {
+	s := schemaFor(reflect.TypeOf(config))
+	s["properties"].(map[string]any)["type"] = map[string]any{"const": name, "description": "The widget."}
+	return s
 }
