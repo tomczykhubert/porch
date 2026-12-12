@@ -18,6 +18,7 @@ import (
 	"github.com/tomczykhubert/porch/internal/config"
 	"github.com/tomczykhubert/porch/internal/icons"
 	"github.com/tomczykhubert/porch/internal/server"
+	"github.com/tomczykhubert/porch/internal/weather"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
@@ -103,7 +104,14 @@ func serve(opts options) error {
 	go watcher.Run(ctx)
 
 	iconDir := icons.Dir(filepath.Join(filepath.Dir(opts.configPath), "icons"))
-	handler := server.New(server.Options{Version: version, Config: store, Icons: iconDir, Assets: assets.FS(), Logger: logger})
+	handler := server.New(server.Options{
+		Version: version,
+		Config:  store,
+		Icons:   iconDir,
+		Weather: weather.New(weather.DefaultURL, logger),
+		Assets:  assets.FS(),
+		Logger:  logger,
+	})
 	return listenAndServe(ctx, opts.listen, handler, logger)
 }
 

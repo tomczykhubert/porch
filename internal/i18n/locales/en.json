@@ -1,0 +1,22 @@
+{
+  "weather.clear": "Clear",
+  "weather.mostly_clear": "Mostly clear",
+  "weather.partly_cloudy": "Partly cloudy",
+  "weather.overcast": "Overcast",
+  "weather.fog": "Fog",
+  "weather.drizzle": "Drizzle",
+  "weather.freezing_drizzle": "Freezing drizzle",
+  "weather.rain_light": "Light rain",
+  "weather.rain": "Rain",
+  "weather.rain_heavy": "Heavy rain",
+  "weather.freezing_rain": "Freezing rain",
+  "weather.snow_light": "Light snow",
+  "weather.snow": "Snow",
+  "weather.snow_heavy": "Heavy snow",
+  "weather.snow_grains": "Snow grains",
+  "weather.showers": "Showers",
+  "weather.snow_showers": "Snow showers",
+  "weather.thunderstorm": "Thunderstorm",
+  "weather.thunderstorm_hail": "Thunderstorm with hail",
+  "weather.unknown": "Weather unknown"
+}

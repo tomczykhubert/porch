@@ -14,6 +14,7 @@ import (
 type pageView struct {
 	Boot        api.BootData
 	Theme       string // system, dark or light: the default theme from the config
+	HasWeather  bool   // the config has a place: the clock card shows the weather
 	HeaderLinks []linkView
 	Tabs        []tabView
 }
@@ -54,6 +55,7 @@ func newPageView(cfg *config.Config, version string, icon iconURL) pageView {
 	v := pageView{
 		Boot:        api.BootData{Version: version, Locale: cfg.Locale},
 		Theme:       cfg.Theme,
+		HasWeather:  cfg.Weather != nil,
 		HeaderLinks: newLinkViews(cfg.Header.Links, icon),
 	}
 	for _, t := range cfg.Tabs {

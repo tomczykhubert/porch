@@ -27,10 +27,12 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | `internal/config` | The config file: its types, reading and validation with positioned errors, defaults, the JSON Schema, secrets, and watching the file for changes. |
 | `internal/server` | HTTP routes: the page (`page.go` builds what it shows from the config, `colors.go` gives tiles without a colour one from Porch's palette, `templates/page.html` renders it), the client assets, `/healthz`. Reads the current config on every request. |
 | `internal/icons` | Serves the icon files from the icons directory next to the config file (`/icons/{name}`), with versioned URLs; read on every call, so files added or replaced while running are picked up. |
+| `internal/i18n` | The UI's strings: one JSON file per locale in `locales/`, English as the fallback (`T(locale, key)`). A test keeps every locale complete and the config's accepted locales equal to the files. |
+| `internal/weather` | Fetches the current weather from Open-Meteo for the clock card. A reading is served at once; a stale one (over 15 minutes) is refreshed by one background request, and after a failure it waits 2 minutes before trying again. Maps WMO codes to an icon and an i18n key. |
 | `internal/viewer` | Who is looking: the viewer's audiences, from the groups in the forward-auth headers; in forward mode a request not from a trusted proxy, or without a user, is an error. |
 | `internal/api` | The data shapes the server sends to the client. TypeScript types are generated from them. |
 | `internal/assets` | Embeds the client build output (`dist/`, not committed). |
-| `web/` | The client: `page.css` (the Bento Glass look, colour tokens for both themes, the self-hosted Inter font), and TypeScript (`tabs.ts` marks the current tab link), bundled by esbuild into `internal/assets/dist`. |
+| `web/` | The client: `page.css` (the Bento Glass look, colour tokens for both themes, self-hosted Inter and Space Grotesk), and TypeScript: `tabs.ts` marks the current tab link, `clock.ts` keeps the time current, `weather.ts` shows and refreshes the weather; bundled by esbuild into `internal/assets/dist`. |
 | `tools/authproxy` | A forward-auth proxy stand-in for development and tests (`proxy.go`: the proxy; `login.go`: the login page and control API). Not shipped. |
 | `examples/` | Sample config used by `make dev` and the tests, with a few generic icons in `examples/icons/`. |
 | `schema/` | The generated JSON Schema of the config file. |
@@ -66,8 +68,8 @@ browser ◀── HTML page: tabs, groups, tiles + BootData as JSON ◀── pa
    the config they may see (items of other audiences removed, empty groups and tabs dropped), and
    gives the handler only that copy. No handler can reach the unfiltered config, so an item
    another audience may not see never reaches a response.
-5. `newPageView` turns the filtered config into what the page shows (tabs, groups, tiles, and
-   shortcuts in groups and the top bar), and the
+5. `newPageView` turns the filtered config into what the page shows (the clock card above the
+   tabs, tabs, groups, tiles, and shortcuts in groups and the top bar), and the
    template renders it as plain HTML: the page works before and without any script. It also
    embeds `api.BootData` as JSON in `<script id="porch-boot">` for the client.
 
@@ -114,6 +116,14 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
 - The client (`web/`) is bundled by `web/build.mjs` (esbuild) into `internal/assets/dist`, which
   `internal/assets` embeds. Go builds work without a client build thanks to `dist/.gitkeep`; the
   page then has no script.
+
+- **Clock and weather.** The clock card's time is set by the browser (`clock.ts`), never by the
+  server, so a page served from a cache still shows the right time. The weather comes from
+  `GET /api/weather` (registered through `scoped`; 204 without a place, 503 before the first
+  reading): the server asks Open-Meteo at most once per 15 minutes per place, in the background
+  once it has a reading, and the page also
+  carries the last reading in `BootData.Weather` so it shows at once. Descriptions are translated
+  on the server (`internal/i18n`).
 
 ## 5. Development tools and CI
 

@@ -27,6 +27,7 @@ search:
 weather:
   latitude: 52.52
   longitude: 13.40
+  label: Berlin
 
 header:
   links:

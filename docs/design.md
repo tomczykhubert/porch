@@ -185,6 +185,24 @@ responses forbid scripts (an SVG can carry them).
 Rejected for v0.1 (tracked in #70): a built-in icon set (tens of MB, its licence, a release per
 new icon) and fetching icons by name on the server (needs internet and a third-party service).
 
+### 4.5b Clock, weather and translations
+
+- The **time** is formatted and kept current by the browser (`Intl`), not rendered by the server:
+  a page from a cache must not show a stale time. A 24-hour locale pads the hour (07:43); a
+  12-hour one does not (7:43 AM).
+- The **weather** comes from Open-Meteo (free, no key), fetched by the server so the browser never
+  contacts a third party. A reading is served at once; a stale one (over 15 minutes) is refreshed by
+  one background request, so many tabs opening together cause one request and nobody waits; after
+  a failure the last reading stays and the next attempt waits 2 minutes. The page carries the last
+  reading so it shows at once; the client refreshes it.
+- **Translations** live in JSON files per locale (`internal/i18n/locales`), English as the
+  fallback; a test fails if a locale misses a key. The weather descriptions are the first strings;
+  the server translates them, so the client needs no catalogue yet.
+
+Rejected: rendering the time on the server (wrong when cached), fetching the weather in the
+browser (a third-party request from every viewer), and creating the locale files before any
+string needed them.
+
 ### 4.6 Config reload
 
 A changed config file applies **without a restart**, as in Glance (Dashy, Homer and mostly

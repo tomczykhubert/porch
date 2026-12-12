@@ -19,4 +19,28 @@ export interface BootData {
    * Locale is the BCP 47 tag of the UI language, e.g. "en".
    */
   locale: string;
+  /**
+   * Weather is the last known weather, if the config has a place and a reading exists yet; the
+   * client shows it at once and refreshes it from /api/weather.
+   */
+  weather?: Weather;
+}
+/**
+ * Weather is the weather on the clock card, served by /api/weather.
+ */
+export interface Weather {
+  temperature: number /* float64 */;
+  /**
+   * Icon names the weather icon: clear-day, clear-night, partly-cloudy-day, partly-cloudy-night,
+   * cloudy, fog, drizzle, rain, snow, storm.
+   */
+  icon: string;
+  /**
+   * Description in the page's locale, e.g. "Light rain".
+   */
+  description: string;
+  /**
+   * Place is the configured label, e.g. "Berlin"; may be empty.
+   */
+  place: string;
 }
