@@ -105,6 +105,10 @@
                 "description": "Icon file name in the icons directory.",
                 "type": "string"
               },
+              "icon_only": {
+                "description": "Show only the icon; the name becomes the tooltip and the label for screen readers. Needs icon.",
+                "type": "boolean"
+              },
               "name": {
                 "description": "Name of the link, also matched by search.",
                 "type": "string"
@@ -249,6 +253,10 @@
                       "icon": {
                         "description": "Icon file name in the icons directory.",
                         "type": "string"
+                      },
+                      "icon_only": {
+                        "description": "Show only the icon; the name becomes the tooltip and the label for screen readers. Needs icon.",
+                        "type": "boolean"
                       },
                       "name": {
                         "description": "Name of the link, also matched by search.",

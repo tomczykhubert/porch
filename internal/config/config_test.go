@@ -142,6 +142,8 @@ func TestErrors(t *testing.T) {
 			[]Error{{5, 11, "tabs[2].name", `"home!" is the same tab name as tabs[0] (names are compared ignoring case and punctuation)`}}},
 		{"tab name without letters", "version: 1\ntabs:\n  - name: \"!!\"\n",
 			[]Error{{3, 11, "tabs[0].name", `"!!" needs at least one letter or digit`}}},
+		{"icon_only without an icon", "version: 1\nheader:\n  links:\n    - { name: Docs, url: \"https://docs.example.com\", icon_only: true }\n",
+			[]Error{{4, 65, "header.links[0].icon_only", "needs an icon to show"}}},
 		{"empty file", "", []Error{{0, 0, "", `the file is empty; it needs at least "version: 1"`}}},
 	}
 	for _, tc := range cases {

@@ -32,6 +32,8 @@ header:
   links:
     - name: Porch on GitHub
       url: https://github.com/tomczykhubert/porch
+      icon: github.svg
+      icon_only: true
       audiences: [admin]
 
 tabs:
@@ -48,11 +50,13 @@ tabs:
             description: Films and series
             url: https://films.example.com
             icon: films.svg
+            color: "#8b45a8"
             color: "#aa5cc3"
           - name: Music
             description: Music library
             url: https://music.example.com
             icon: music.svg
+            color: "#c2410c"
       - name: Documents
         tiles:
           - name: Papers
@@ -74,6 +78,7 @@ tabs:
             description: Virtual machines and containers
             url: https://pve.example.com:8006
             icon: hypervisor.svg
+            color: "#1f6f4a"
           - name: Backups
             description: Backup server
             url: https://backup.example.com

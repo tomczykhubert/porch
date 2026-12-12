@@ -9,6 +9,9 @@ const options = {
   entryPoints: ["src/main.ts", "src/page.css"],
   outdir: "../internal/assets/dist",
   bundle: true,
+  // Fonts imported by page.css are copied next to it, named by their content.
+  loader: { ".woff2": "file" },
+  assetNames: "fonts/[name]-[hash]",
   format: "esm",
   target: ["es2022", "safari16"],
   minify: !watch,

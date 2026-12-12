@@ -13,6 +13,7 @@ import (
 // ready to print. Building it is separate from rendering so it can be tested without HTML.
 type pageView struct {
 	Boot        api.BootData
+	Theme       string // system, dark or light: the default theme from the config
 	HeaderLinks []linkView
 	Tabs        []tabView
 }
@@ -35,14 +36,15 @@ type tileView struct {
 	URL         string
 	IconURL     string // "" when the tile has no icon or its file is missing
 	Initial     string // shown when there is no icon
-	Color       string // tint from the config, "" for the default
+	Color       string // from the config, else one of Porch's palette picked by the name
 }
 
 // linkView is a shortcut: a small link in a group or the top bar.
 type linkView struct {
-	Name    string
-	URL     string
-	IconURL string
+	Name     string
+	URL      string
+	IconURL  string
+	IconOnly bool // show just the icon; false when the icon file is missing, so the name shows
 }
 
 // iconURL returns the address of an icon file, or "" if there is none (icons.Dir.URL).
@@ -51,14 +53,16 @@ type iconURL func(name string) string
 func newPageView(cfg *config.Config, version string, icon iconURL) pageView {
 	v := pageView{
 		Boot:        api.BootData{Version: version, Locale: cfg.Locale},
+		Theme:       cfg.Theme,
 		HeaderLinks: newLinkViews(cfg.Header.Links, icon),
 	}
 	for _, t := range cfg.Tabs {
 		tab := tabView{ID: "tab-" + config.Slug(t.Name), Name: t.Name}
 		for _, g := range t.Groups {
 			group := groupView{Name: g.Name, Links: newLinkViews(g.Links, icon)}
-			for _, tile := range g.Tiles {
-				group.Tiles = append(group.Tiles, newTileView(tile, icon))
+			colors := groupColors(g.Tiles)
+			for i, tile := range g.Tiles {
+				group.Tiles = append(group.Tiles, newTileView(tile, colors[i], icon))
 			}
 			tab.Groups = append(tab.Groups, group)
 		}
@@ -67,21 +71,23 @@ func newPageView(cfg *config.Config, version string, icon iconURL) pageView {
 	return v
 }
 
-func newTileView(t config.Tile, icon iconURL) tileView {
+func newTileView(t config.Tile, color string, icon iconURL) tileView {
 	return tileView{
 		Name:        t.Name,
 		Description: t.Description,
 		URL:         string(t.URL),
 		IconURL:     iconFor(t.Icon, icon),
 		Initial:     initial(t.Name),
-		Color:       t.Color,
+		Color:       color,
 	}
 }
 
 func newLinkViews(links []config.Link, icon iconURL) []linkView {
 	var out []linkView
 	for _, l := range links {
-		out = append(out, linkView{Name: l.Name, URL: string(l.URL), IconURL: iconFor(l.Icon, icon)})
+		v := linkView{Name: l.Name, URL: string(l.URL), IconURL: iconFor(l.Icon, icon)}
+		v.IconOnly = l.IconOnly && v.IconURL != ""
+		out = append(out, v)
 	}
 	return out
 }
