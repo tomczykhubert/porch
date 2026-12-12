@@ -1,5 +1,6 @@
 # Configuration for the end-to-end tests (web/e2e). Nothing here reaches the internet: no weather,
-# no status checks, and the tests answer every *.example.com address themselves.
+# no status checks, and the tests answer every *.example.com address themselves. The speed measurement
+# (web/perf) uses it too: a change here can move its numbers.
 version: 1
 locale: en
 

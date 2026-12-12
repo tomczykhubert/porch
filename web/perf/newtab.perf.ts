@@ -172,7 +172,7 @@ async function readTimings(page: Page): Promise<{ tiles: number | undefined; loa
   });
 }
 
-/** The size the browser downloads for the given bytes, compressed as a server would. */
+/** The size of the given bytes gzipped, as a compressing proxy in front of Porch would send them. */
 async function gzipSize(bytes: Uint8Array): Promise<number> {
   // Copied: a Blob takes only a view of a plain ArrayBuffer, and Playwright's body may be shared.
   const compressed = new Blob([new Uint8Array(bytes)])

@@ -6,6 +6,6 @@ export function mountServiceWorker(enabled: boolean): void {
   // Rejected in an insecure context (plain HTTP away from localhost) or when blocked: the page
   // works without it, only not instantly.
   const register = () => navigator.serviceWorker.register("/sw.js").catch(() => undefined);
-  if (document.readyState === "complete") register();
-  else window.addEventListener("load", register, { once: true });
+  // main.js is a module script, so it always runs before the load event.
+  window.addEventListener("load", register, { once: true });
 }
