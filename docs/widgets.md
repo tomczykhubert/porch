@@ -72,6 +72,32 @@ widget:
   token_secret: { file: /run/secrets/proxmox_token }
 ```
 
+## AdGuard Home
+
+Shows the DNS queries over the period AdGuard keeps its statistics for, the share it blocked (with a
+bar), and the average time it took to answer. The label names the period, e.g. "queries, 24 h";
+the period is set in AdGuard: *Settings → General settings → Statistics*.
+
+AdGuard Home has no read-only users: if its login is on, the widget needs an AdGuard user's name
+and password, which can change its settings. Behind an SSO proxy, AdGuard's own login is often off,
+and Porch, reaching it directly, needs no credentials:
+
+```yaml
+widget:
+  type: adguard
+  url: http://adguard:3000
+```
+
+With the login on, both are set (one without the other is an error):
+
+```yaml
+widget:
+  type: adguard
+  url: http://adguard:3000
+  username: { env: ADGUARD_USER }
+  password: { file: /run/secrets/adguard_password }
+```
+
 ## Certificates
 
 A widget checks the app's certificate like a browser does. An app with a certificate from a public

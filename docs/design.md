@@ -508,6 +508,11 @@ every new tab, which gives up the speed goal.
 - **Proxmox in a cluster** shows the figures of all online nodes together; a node that is down
   shows only as its guests not running. Per-node figures are not shown: the widget has three
   figures, and they describe the cluster as a whole.
+- **AdGuard Home's credentials are optional**, both or neither: AdGuard has no read-only users, and
+  one behind an SSO proxy usually has its own login off. Its query count covers AdGuard's own stats
+  period (a day, or 7, 30 or 90 days), so the label names the period ("queries, 24 h"): a field's
+  label may hold `{n}`, filled in by the server. Rejected: a fixed label, which would read the same
+  for a day and for 90 days.
 - **Widgets are compiled in and arrive by PR.** Rejected: runtime plugins (Go's `plugin` package is
   fragile across versions and platforms) and client-side fetching (would expose credentials). A
   generic JSON widget configured in YAML (#44) covers services without a dedicated one.

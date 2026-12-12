@@ -54,6 +54,17 @@ test("Proxmox shows guests running of all, CPU and memory", async ({ page }) => 
   await expect(pve.locator(".widget-value").nth(2)).toHaveText("66%");
 });
 
+test("AdGuard shows queries over its period, the blocked share and the average time", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const dns = tile(page, "AdGuard");
+  await expect(dns.locator(".widget-value")).toHaveText(["283.7K", "2.4%", "4.4ms"], {
+    timeout: 5000,
+  });
+  await expect(dns.locator(".widget-label")).toHaveText(["queries, 24 h", "blocked", "avg time"]);
+});
+
 test("a widget of another audience is in neither the page nor /api/widgets", async ({
   page,
   request,
@@ -63,7 +74,7 @@ test("a widget of another audience is in neither the page nor /api/widgets", asy
   await page.goto("/");
   await expect(tile(page, "Archive")).toHaveCount(0);
   const bobs = Object.keys(await (await request.get("/api/widgets")).json()).length;
-  expect([adminCount, bobs]).toEqual([4, 3]);
+  expect([adminCount, bobs]).toEqual([5, 4]);
 });
 
 test("on a phone, widget tiles and a plain tile without a partner span the row, in config order", async ({

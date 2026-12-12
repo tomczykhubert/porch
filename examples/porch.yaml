@@ -125,6 +125,9 @@ tabs:
             description: Ad blocking and local DNS
             url: https://dns.example.com
             monitor: false
+            widget: # no credentials: AdGuard Home with its own login off, behind the SSO proxy
+              type: adguard
+              url: http://127.0.0.1:8090/adguard
         links:
           - name: Cloud backup
             url: https://backup-provider.example.com
