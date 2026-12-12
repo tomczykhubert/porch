@@ -34,7 +34,8 @@ func TestParseFullExample(t *testing.T) {
 	}
 	photos := c.Tabs[0].Groups[0].Tiles[0]
 	if photos.URL != "https://photos.example.com" || photos.Color != "#4250af" || photos.Monitor == nil ||
-		photos.Monitor.URL != "http://immich:2283/api/server/ping" || photos.Widget == nil || photos.Widget.Type != "immich" {
+		photos.Monitor.URL != "http://immich:2283/api/server/ping" || photos.Widget == nil || photos.Widget.Type != "immich" ||
+		photos.Widget.Immich == nil || photos.Widget.Immich.URL != "http://immich:2283" || photos.Widget.Immich.APIKey.Env != "IMMICH_API_KEY" {
 		t.Errorf("photos tile: %+v monitor=%+v widget=%+v", photos, photos.Monitor, photos.Widget)
 	}
 	if films := c.Tabs[0].Groups[0].Tiles[1]; films.Monitor == nil || !films.Monitor.Disabled {
@@ -142,6 +143,15 @@ func TestErrors(t *testing.T) {
 			[]Error{{8, 22, "tabs[0].groups[0].tiles[0].monitor", "expected false or { url: ... }, got a list"}}},
 		{"widget without type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { url: https://a.example }\n",
 			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", `missing required key "type"`}}},
+		{"immich widget without its key", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich:2283\" }\n",
+			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", `missing required key "api_key"`}}},
+		{"immich widget with a misspelt key", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich:2283\", apikey: { env: K } }\n",
+			[]Error{
+				{8, 21, "tabs[0].groups[0].tiles[0].widget", `missing required key "api_key"`},
+				{8, 64, "tabs[0].groups[0].tiles[0].widget", `unknown key "apikey" (did you mean "api_key"?)`},
+			}},
+		{"unknown widget type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: imich, url: \"http://immich:2283\" }\n",
+			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich`}}},
 		{"duplicate tab names", "version: 1\ntabs:\n  - name: Home\n  - name: Server\n  - name: \"home!\"\n",
 			[]Error{{5, 11, "tabs[2].name", `"home!" is the same tab name as tabs[0] (names are compared ignoring case and punctuation)`}}},
 		{"tab name without letters", "version: 1\ntabs:\n  - name: \"!!\"\n",

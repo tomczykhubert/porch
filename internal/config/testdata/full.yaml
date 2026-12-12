@@ -58,11 +58,6 @@ tabs:
           - name: Proxmox
             url: https://pve.example.com:8006
             icon: proxmox.svg
-            widget:
-              type: proxmox
-              url: https://pve.example.com:8006
-              token_id: { env: PROXMOX_TOKEN_ID }
-              token_secret: { file: /run/secrets/proxmox_token }
         links:
           - name: Backblaze
             url: https://secure.backblaze.com
