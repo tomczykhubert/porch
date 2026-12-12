@@ -141,7 +141,7 @@ func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 	w.Node = n
 	for i := 0; i+1 < len(n.Content); i += 2 {
 		if n.Content[i].Value == "type" {
-			t := resolve(n.Content[i+1])
+			t := resolveAlias(n.Content[i+1])
 			if t.Kind != yaml.ScalarNode || t.Value == "" {
 				d.errorf(t, join(path, "type"), "expected the widget's name, got %s", describe(t))
 				return

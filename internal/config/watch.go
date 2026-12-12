@@ -174,7 +174,6 @@ func (w *Watcher) logInvalid(err error) {
 		w.Logger.Error("config not reloaded; keeping the current config", "path", w.Path, "err", err)
 		return
 	}
-	_ = errs.Error() // sorts by position
 	w.Logger.Error("config not reloaded; keeping the current config", "path", w.Path, "problems", len(errs.List))
 	for _, e := range errs.List {
 		w.Logger.Error("config problem", "line", e.Line, "column", e.Column, "key", e.Path, "problem", e.Msg)

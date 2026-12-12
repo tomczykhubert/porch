@@ -12,6 +12,11 @@
 //	doc:"..."        description, published in the JSON Schema
 package config
 
+import (
+	"cmp"
+	"fmt"
+)
+
 // Version is the config format version this build reads.
 const Version = 1
 
@@ -129,10 +134,23 @@ var Presets = map[string]Preset{
 	"oauth2-proxy": {User: "X-Auth-Request-User", Groups: "X-Auth-Request-Groups", Separator: ","},
 }
 
-// Default returns the configuration used when no file exists: an empty page, no login.
+// applyPresets fills the forward-auth header names and separator from the chosen preset, where
+// the file does not set them.
+func applyPresets(a *Auth) {
+	if p, ok := Presets[a.Preset]; ok {
+		a.Headers.User = cmp.Or(a.Headers.User, p.User)
+		a.Headers.Groups = cmp.Or(a.Headers.Groups, p.Groups)
+		a.GroupsSeparator = cmp.Or(a.GroupsSeparator, p.Separator)
+	}
+	a.GroupsSeparator = cmp.Or(a.GroupsSeparator, ",")
+}
+
+// Default returns the configuration used when no file exists: an empty page, no login. It is
+// what the smallest valid file gives, so defaults have one source.
 func Default() *Config {
-	c := &Config{Version: Version}
-	applyDefaults(reflectValue(c))
-	newDecoder().validate(c) // derives values such as the groups separator
+	c, err := Parse("default", fmt.Appendf(nil, "version: %d\n", Version))
+	if err != nil {
+		panic(err) // the smallest file is valid by definition
+	}
 	return c
 }

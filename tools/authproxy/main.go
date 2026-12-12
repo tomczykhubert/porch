@@ -27,8 +27,26 @@ import (
 )
 
 func main() {
-	listen := flag.String("listen", "127.0.0.1:8000", "address of the proxy (the app's public address)")
-	loginListen := flag.String("login-listen", "127.0.0.1:8001", "address of the login server (another origin)")
+	opts, addrs, err := parseFlags()
+	if err != nil {
+		fail("%v", err)
+	}
+	s := New(opts)
+	errc := make(chan error, 2)
+	go func() { errc <- serve(addrs.proxy, s.Proxy()) }()
+	go func() { errc <- serve(addrs.login, s.Login()) }()
+	// Warn, so the addresses show even with -quiet.
+	opts.Logger.Warn("forward-auth stand-in", "app", "http://"+publicHost(addrs.proxy),
+		"login", "http://"+publicHost(addrs.login), "upstream", opts.Upstream.String(), "delay_ms", opts.State.DelayMS)
+	fail("%v", <-errc)
+}
+
+type addresses struct{ proxy, login string }
+
+func parseFlags() (Options, addresses, error) {
+	var a addresses
+	flag.StringVar(&a.proxy, "listen", "127.0.0.1:8000", "address of the proxy (the app's public address)")
+	flag.StringVar(&a.login, "login-listen", "127.0.0.1:8001", "address of the login server (another origin)")
 	upstream := flag.String("upstream", "http://127.0.0.1:8080", "the app")
 	userHeader := flag.String("user-header", "Remote-User", "header carrying the user name")
 	groupsHeader := flag.String("groups-header", "Remote-Groups", "header carrying the groups")
@@ -42,43 +60,36 @@ func main() {
 
 	up, err := url.Parse(*upstream)
 	if err != nil {
-		fail("upstream: %v", err)
+		return Options{}, a, fmt.Errorf("upstream: %w", err)
 	}
 	list, err := parseUsers(*users)
 	if err != nil {
-		fail("users: %v", err)
+		return Options{}, a, fmt.Errorf("users: %w", err)
 	}
-	if *denial != "redirect" && *denial != "401" {
-		fail("denial must be redirect or 401")
+	state := State{
+		LoggedIn: !*loggedOut,
+		User:     list[0].Name,
+		Groups:   list[0].Groups,
+		Denial:   *denial,
+		DelayMS:  int(delay.Milliseconds()),
+	}
+	if err := checkState(state); err != nil {
+		return Options{}, a, err
 	}
 	level := slog.LevelInfo
 	if *quiet {
 		level = slog.LevelWarn
 	}
-	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
-
-	s := New(Options{
+	return Options{
 		Upstream:     up,
-		LoginURL:     &url.URL{Scheme: "http", Host: publicHost(*loginListen)},
+		LoginURL:     &url.URL{Scheme: "http", Host: publicHost(a.login)},
 		UserHeader:   *userHeader,
 		GroupsHeader: *groupsHeader,
 		Separator:    *separator,
 		Users:        list,
-		State: State{
-			LoggedIn: !*loggedOut,
-			User:     list[0].Name,
-			Groups:   list[0].Groups,
-			Denial:   *denial,
-			DelayMS:  int(delay.Milliseconds()),
-		},
-		Logger: logger,
-	})
-
-	errc := make(chan error, 2)
-	go func() { errc <- serve(*listen, s.Proxy()) }()
-	go func() { errc <- serve(*loginListen, s.Login()) }()
-	logger.Warn("forward-auth stand-in", "app", "http://"+publicHost(*listen), "login", "http://"+publicHost(*loginListen), "upstream", up.String(), "delay", *delay)
-	fail("%v", <-errc)
+		State:        state,
+		Logger:       slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level})),
+	}, a, nil
 }
 
 func serve(addr string, h http.Handler) error {

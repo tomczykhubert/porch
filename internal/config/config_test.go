@@ -77,7 +77,6 @@ func parseErrors(t *testing.T, src string) []Error {
 	if !errors.As(err, &errs) {
 		t.Fatalf("want *Errors, got %v", err)
 	}
-	_ = errs.Error() // sorts
 	return errs.List
 }
 

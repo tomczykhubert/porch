@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"github.com/tomczykhubert/porch/internal/api"
 	"github.com/tomczykhubert/porch/internal/config"
@@ -37,10 +38,7 @@ func New(opts Options) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", pageHandler(opts))
 	mux.Handle("GET /assets/", http.StripPrefix("/assets/", assetHandler(opts.Assets)))
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		_, _ = w.Write([]byte("ok\n"))
-	})
+	mux.HandleFunc("GET /healthz", healthz)
 	return mux
 }
 
@@ -62,6 +60,12 @@ func pageHandler(opts Options) http.HandlerFunc {
 	}
 }
 
+// healthz answers the container health check; it needs no config and no auth headers.
+func healthz(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	_, _ = w.Write([]byte("ok\n"))
+}
+
 // assetHandler serves the client build output, hiding dotfiles (e.g. dist/.gitkeep).
 func assetHandler(assets fs.FS) http.Handler {
 	files := http.FileServerFS(assets)
@@ -75,11 +79,7 @@ func assetHandler(assets fs.FS) http.Handler {
 	})
 }
 
+// hasDotSegment reports whether any segment of the path starts with a dot.
 func hasDotSegment(path string) bool {
-	for i := 0; i < len(path); i++ {
-		if path[i] == '.' && (i == 0 || path[i-1] == '/') {
-			return true
-		}
-	}
-	return false
+	return strings.HasPrefix(path, ".") || strings.Contains(path, "/.")
 }
