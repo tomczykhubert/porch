@@ -26,6 +26,7 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | `cmd/porch` | The binary: flags and the commands `serve` (default), `validate`, `schema`, `healthcheck` (`main.go`; the health check in `healthcheck.go`). Wiring only. |
 | `internal/config` | The config file: its types, reading and validation with positioned errors, defaults, the JSON Schema, secrets, and watching the file for changes. |
 | `internal/server` | HTTP routes: the page (`page.go` builds what it shows from the config, `templates/page.html` renders it), the client assets, `/healthz`. Reads the current config on every request. |
+| `internal/viewer` | Who is looking: the viewer's audiences, from the groups in the forward-auth headers (believed only from a trusted proxy). |
 | `internal/api` | The data shapes the server sends to the client. TypeScript types are generated from them. |
 | `internal/assets` | Embeds the client build output (`dist/`, not committed). |
 | `web/` | The client: TypeScript and `page.css`, bundled by esbuild into `internal/assets/dist`. |
@@ -43,7 +44,7 @@ porch.yaml ──Watcher.Load / file-system event──▶ Parse ──▶ *Conf
                                                   │                                 │
                                        errors with line:column             Current(), per request
                                                                                     ▼
-browser ◀── HTML page: tabs, groups, tiles + BootData as JSON ◀── page handler ◀── newPageView(config)
+browser ◀── HTML page: tabs, groups, tiles + BootData as JSON ◀── page handler ◀── newPageView(visible config, via scoped)
    │
    └─ web/src/main.ts reads BootData (the search palette will mount here)
 ```
@@ -57,7 +58,12 @@ browser ◀── HTML page: tabs, groups, tiles + BootData as JSON ◀── pa
    `Store`, an invalid one is logged and ignored.
 3. Each request reads `Store.Current()` once and renders from it, so a reload applies to the next
    request and a request never sees half of one config and half of another.
-4. `newPageView` turns the config into what the page shows (tabs, groups, tiles), and the
+4. Every route that shows config items is registered through `scoped` (`internal/server`): it
+   calls `viewer.Audiences` for the viewer's audiences and `Config.ForAudiences` for the part of
+   the config they may see (items of other audiences removed, empty groups and tabs dropped), and
+   gives the handler only that copy. No handler can reach the unfiltered config, so an item
+   another audience may not see never reaches a response.
+5. `newPageView` turns the filtered config into what the page shows (tabs, groups, tiles), and the
    template renders it as plain HTML: the page works before and without any script. It also
    embeds `api.BootData` as JSON in `<script id="porch-boot">` for the client.
 
@@ -74,7 +80,8 @@ the description in the JSON Schema. Everything else is derived from these types:
 
 | File | Does |
 | --- | --- |
-| `config.go` | The types, the forward-auth presets and `applyPresets`, and `Default()` (what the smallest valid file, `version: 1`, gives). |
+| `config.go` | The types, the forward-auth presets and `applyPresets`, `Slug`, and `Default()` (what the smallest valid file, `version: 1`, gives). |
+| `audience.go` | `ForAudiences`: the config as a viewer in given audiences may see it; `Overlaps`. |
 | `fields.go` | Reads the struct tags (`fieldsOf`) and applies defaults (`applyDefaults`). |
 | `load.go` | `Load(path)` and `Parse(name, data)`: YAML → node tree → decode → presets → validate → `*Config` or `*Errors` (sorted by position). |
 | `decode.go` | Walks the YAML node tree alongside the Go types (reflection), collecting every error with its position: unknown keys, wrong types, missing required keys, enum values. One function per kind of value (struct, list, map, scalar). Records where each value and map key came from, so later checks can point at them. |

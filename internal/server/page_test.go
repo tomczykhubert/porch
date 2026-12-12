@@ -1,6 +1,8 @@
 package server
 
 import (
+	"io"
+	"net/http"
 	"reflect"
 	"strings"
 	"testing"
@@ -148,4 +150,86 @@ func TestInitial(t *testing.T) {
 			t.Errorf("initial(%q) = %q, want %q", in, got, want)
 		}
 	}
+}
+
+const audiencesConfig = `version: 1
+auth:
+  mode: forward
+  headers: { user: Remote-User, groups: Remote-Groups }
+  trusted_proxies: [127.0.0.1]
+audiences:
+  admin:
+    groups: [admins]
+tabs:
+  - name: Home
+    groups:
+      - name: Media
+        tiles:
+          - { name: Photos, url: "https://photos.example.com" }
+          - { name: Secret console, url: "https://console.example.com", audiences: [admin] }
+  - name: Server
+    audiences: [admin]
+    groups:
+      - name: Infrastructure
+        tiles:
+          - { name: Hypervisor, url: "https://pve.example.com" }
+`
+
+// adminOnly is every word of the config only admins may see; none may appear in another
+// viewer's response.
+var adminOnly = []string{"Secret console", "console.example.com", "Server", "Infrastructure", "Hypervisor", "pve.example.com"}
+
+func renderAs(t *testing.T, cfgSrc string, headers map[string]string) string {
+	t.Helper()
+	srv := newTestServer(t, mustConfig(t, cfgSrc))
+	req, err := http.NewRequest("GET", srv.URL+"/", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	b, _ := io.ReadAll(res.Body)
+	return string(b)
+}
+
+func assertNoAdminData(t *testing.T, who, body string) {
+	t.Helper()
+	for _, word := range adminOnly {
+		if strings.Contains(body, word) {
+			t.Errorf("%s: response contains admin-only %q", who, word)
+		}
+	}
+}
+
+func TestAdminDataNeverReachesOtherViewers(t *testing.T) {
+	admin := renderAs(t, audiencesConfig, map[string]string{"Remote-User": "alice", "Remote-Groups": "admins"})
+	for _, word := range adminOnly {
+		if !strings.Contains(admin, word) {
+			t.Errorf("admin's page lacks %q", word)
+		}
+	}
+	others := map[string]map[string]string{
+		"user":      {"Remote-User": "bob", "Remote-Groups": "users"},
+		"anonymous": {},
+	}
+	for who, headers := range others {
+		body := renderAs(t, audiencesConfig, headers)
+		if !strings.Contains(body, "Photos") {
+			t.Errorf("%s: the shared tile is missing", who)
+		}
+		assertNoAdminData(t, who, body)
+	}
+}
+
+func TestForgedHeadersFromUntrustedAddressGetNothingExtra(t *testing.T) {
+	// The test client connects from 127.0.0.1; trust only another address.
+	untrusted := strings.Replace(audiencesConfig, "trusted_proxies: [127.0.0.1]", "trusted_proxies: [10.0.0.1]", 1)
+	body := renderAs(t, untrusted, map[string]string{"Remote-User": "mallory", "Remote-Groups": "admins"})
+	assertNoAdminData(t, "forged headers", body)
 }

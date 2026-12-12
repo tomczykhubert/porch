@@ -1,0 +1,46 @@
+package config
+
+import "slices"
+
+// ForAudiences returns the part of the config a viewer in these audiences may see: tabs, groups,
+// tiles, links and sites whose audiences (at every level) include one of them. Groups and tabs
+// left empty are dropped. Responses are built from this copy, so an item another audience may
+// not see never reaches them. The shared config is not modified.
+func (c *Config) ForAudiences(audiences []string) *Config {
+	visible := func(of []string) bool { return len(of) == 0 || Overlaps(of, audiences) }
+	out := *c
+	// Slices are cloned before deleting from them: the originals belong to the shared config.
+	out.Header.Links = slices.DeleteFunc(slices.Clone(c.Header.Links), func(l Link) bool { return !visible(l.Audiences) })
+	out.Sites = slices.DeleteFunc(slices.Clone(c.Sites), func(s Site) bool { return !visible(s.Audiences) })
+	out.Tabs = nil
+	for _, tab := range c.Tabs {
+		if !visible(tab.Audiences) {
+			continue
+		}
+		tab.Groups = visibleGroups(tab.Groups, visible)
+		if len(tab.Groups) > 0 {
+			out.Tabs = append(out.Tabs, tab)
+		}
+	}
+	return &out
+}
+
+func visibleGroups(groups []Group, visible func([]string) bool) []Group {
+	var out []Group
+	for _, g := range groups {
+		if !visible(g.Audiences) {
+			continue
+		}
+		g.Tiles = slices.DeleteFunc(slices.Clone(g.Tiles), func(t Tile) bool { return !visible(t.Audiences) })
+		g.Links = slices.DeleteFunc(slices.Clone(g.Links), func(l Link) bool { return !visible(l.Audiences) })
+		if len(g.Tiles)+len(g.Links) > 0 {
+			out = append(out, g)
+		}
+	}
+	return out
+}
+
+// Overlaps reports whether a and b have an element in common.
+func Overlaps(a, b []string) bool {
+	return slices.ContainsFunc(a, func(x string) bool { return slices.Contains(b, x) })
+}

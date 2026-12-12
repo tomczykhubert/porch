@@ -152,7 +152,13 @@ Rejected: one audience per viewer (first match wins), which would force every sh
 list all audiences.
 
 Everything an audience receives is built on the server from that audience's items: the page, the
-search index and widget data. Hiding in the client is not separation.
+search index and widget data. Hiding in the client is not separation. The config is filtered
+once per request (`Config.ForAudiences`) and every response is built from the filtered copy,
+rather than each builder checking permissions item by item; routes get only that copy (they are
+registered through one wrapper), so a new endpoint cannot forget the filter.
+
+Trust is by source address, so `trusted_proxies` must name the proxy exactly: a whole container
+network or `127.0.0.1` also trusts every other container or local process there.
 
 Rejected as the main path: *two instances split by the proxy* (one per audience). It works and
 stays possible (`auth.mode: none` behind a proxy that routes by group), but doubles the

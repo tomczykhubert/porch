@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/tomczykhubert/porch/internal/config"
+	"github.com/tomczykhubert/porch/internal/viewer"
 )
 
 //go:embed templates/*.html
@@ -35,18 +36,31 @@ func New(opts Options) http.Handler {
 		opts.Config = config.NewStore(config.Default())
 	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", pageHandler(opts))
+	mux.HandleFunc("GET /{$}", scoped(opts.Config, pageHandler(opts.Version, opts.Logger)))
 	mux.Handle("GET /assets/", http.StripPrefix("/assets/", assetHandler(opts.Assets)))
 	mux.HandleFunc("GET /healthz", healthz)
 	return mux
 }
 
-func pageHandler(opts Options) http.HandlerFunc {
+// scopedHandler serves one viewer and is given only the part of the config they may see.
+type scopedHandler func(w http.ResponseWriter, r *http.Request, visible *config.Config)
+
+// scoped is how every route that shows config items is registered: it reads the current config
+// once, works out the viewer's audiences and passes the handler only what they may see, so no
+// handler can reach the unfiltered config by mistake.
+func scoped(store *config.Store, h scopedHandler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		view := newPageView(opts.Config.Current(), opts.Version)
+		cfg := store.Current()
+		h(w, r, cfg.ForAudiences(viewer.Audiences(r, cfg)))
+	}
+}
+
+func pageHandler(version string, logger *slog.Logger) scopedHandler {
+	return func(w http.ResponseWriter, r *http.Request, visible *config.Config) {
+		view := newPageView(visible, version)
 		var buf bytes.Buffer
 		if err := page.Execute(&buf, view); err != nil {
-			opts.Logger.Error("render page", "err", err)
+			logger.Error("render page", "err", err)
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
 		}
