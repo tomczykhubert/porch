@@ -5,7 +5,7 @@
 # 127.0.0.1. Icons come from examples/icons/ (the icons directory next to this file).
 # Log in as "alice" (group admins) to see everything, or "bob" (group users) for the
 # Home tab only. The example apps do not exist, so their status checks are off (monitor: false),
-# except two that show both dot colours.
+# except three that show each status (Up, Down, Checking).
 version: 1
 
 locale: en
@@ -46,13 +46,13 @@ tabs:
           - name: Photos
             description: Family photo library
             url: https://photos.example.com
-            monitor: { url: "http://127.0.0.1:8080/healthz" } # Porch itself: a green dot
+            monitor: { url: "http://127.0.0.1:8080/healthz" } # Porch itself: "Up"
             icon: photos.svg
             color: "#4250af"
           - name: Films
             description: Films and series
             url: https://films.example.com
-            monitor: { url: "http://127.0.0.1:9" } # nothing listens there: a red dot
+            monitor: { url: "http://127.0.0.1:9" } # nothing listens there: "Down"
             icon: films.svg
             color: "#8b45a8"
           - name: Music
