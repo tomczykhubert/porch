@@ -7,16 +7,15 @@ package weather
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"strconv"
-	"sync"
 	"time"
 
 	"github.com/tomczykhubert/porch/internal/config"
+	"github.com/tomczykhubert/porch/internal/live"
 )
 
 // DefaultURL is Open-Meteo's forecast API (free, no key).
@@ -29,7 +28,7 @@ const (
 
 // ErrNotYet means there is no reading for the place yet and none can be fetched right now (one
 // is already being fetched, or the last attempt failed less than retryAfter ago).
-var ErrNotYet = errors.New("no weather reading yet")
+var ErrNotYet = live.ErrNotYet
 
 // Reading is the weather at one moment.
 type Reading struct {
@@ -44,13 +43,7 @@ type Service struct {
 	url    string
 	client *http.Client
 	logger *slog.Logger
-	now    func() time.Time
-	bg     sync.WaitGroup // background refreshes, waited for by tests
-
-	mu       sync.Mutex
-	readings map[place]Reading
-	tried    map[place]time.Time // last attempt, for retryAfter
-	fetching map[place]bool
+	store  *live.Store[Reading]
 }
 
 type place struct {
@@ -58,26 +51,23 @@ type place struct {
 	units    string
 }
 
+func (p place) key() string { return fmt.Sprintf("%v,%v,%s", p.lat, p.lon, p.units) }
+
 // New returns a service asking baseURL (DefaultURL in production); failed background refreshes
 // are logged to logger.
 func New(baseURL string, logger *slog.Logger) *Service {
 	return &Service{
-		url:      baseURL,
-		client:   &http.Client{Timeout: 5 * time.Second},
-		logger:   logger,
-		now:      time.Now,
-		readings: map[place]Reading{},
-		tried:    map[place]time.Time{},
-		fetching: map[place]bool{},
+		url:    baseURL,
+		client: &http.Client{Timeout: 5 * time.Second},
+		logger: logger,
+		store:  live.New[Reading](ttl, retryAfter),
 	}
 }
 
 // Cached returns the last reading for w, however old, without asking Open-Meteo.
 func (s *Service) Cached(w config.Weather) (Reading, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	r, ok := s.readings[placeOf(w)]
-	return r, ok
+	e := s.store.Peek(placeOf(w).key())
+	return e.Value, e.Has
 }
 
 // Get returns the reading for w. A reading that exists is returned at once, and if it is stale one
@@ -85,45 +75,19 @@ func (s *Service) Cached(w config.Weather) (Reading, bool) {
 // ErrNotYet if a fetch is under way or recently failed).
 func (s *Service) Get(ctx context.Context, w config.Weather) (Reading, bool, error) {
 	p := placeOf(w)
-	s.mu.Lock()
-	r, ok := s.readings[p]
-	due := (!ok || s.now().Sub(r.At) >= ttl) && !s.fetching[p] && s.now().Sub(s.tried[p]) >= retryAfter
-	if due {
-		s.fetching[p], s.tried[p] = true, s.now()
+	hadReading := s.store.Peek(p.key()).Has
+	fetch := func(ctx context.Context) (Reading, error) {
+		r, err := s.fetch(ctx, p)
+		if err != nil && hadReading { // a first fetch's error goes back to the caller instead
+			s.logger.Warn("weather not refreshed; showing the last reading", "err", err)
+		}
+		return r, err
 	}
-	s.mu.Unlock()
-
-	switch {
-	case ok && due:
-		s.bg.Go(func() {
-			if _, err := s.refresh(context.Background(), p); err != nil {
-				s.logger.Warn("weather not refreshed; showing the last reading", "err", err)
-			}
-		})
-		return r, true, nil
-	case ok:
-		return r, true, nil
-	case due:
-		r, err := s.refresh(ctx, p)
-		return r, err == nil, err
-	default:
-		return Reading{}, false, ErrNotYet
-	}
+	e, err := s.store.Wait(ctx, p.key(), fetch)
+	return e.Value, e.Has, err
 }
 
 func placeOf(w config.Weather) place { return place{w.Latitude, w.Longitude, w.Units} }
-
-// refresh fetches a reading for p and keeps it if the fetch worked.
-func (s *Service) refresh(ctx context.Context, p place) (Reading, error) {
-	r, err := s.fetch(ctx, p)
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.fetching[p] = false
-	if err == nil {
-		s.readings[p] = r
-	}
-	return r, err
-}
 
 func (s *Service) fetch(ctx context.Context, p place) (Reading, error) {
 	q := url.Values{
@@ -161,7 +125,7 @@ func (s *Service) fetch(ctx context.Context, p place) (Reading, error) {
 	if c == nil || c.Temperature == nil || c.Code == nil {
 		return Reading{}, fmt.Errorf("open-meteo: no current weather in the answer")
 	}
-	return Reading{Temperature: *c.Temperature, Code: *c.Code, IsDay: c.IsDay == 1, At: s.now()}, nil
+	return Reading{Temperature: *c.Temperature, Code: *c.Code, IsDay: c.IsDay == 1, At: s.store.Now()}, nil
 }
 
 // Condition names a WMO weather code: the icon to draw and the i18n key of its description.

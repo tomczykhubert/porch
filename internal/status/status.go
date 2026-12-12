@@ -8,8 +8,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"net/http"
-	"sync"
 	"time"
+
+	"github.com/tomczykhubert/porch/internal/live"
 )
 
 const (
@@ -26,20 +27,10 @@ const (
 	Unknown State = "unknown"
 )
 
-type result struct {
-	state State
-	at    time.Time
-}
-
 // Service checks addresses and keeps their latest state. Use New.
 type Service struct {
 	client *http.Client
-	now    func() time.Time
-	bg     sync.WaitGroup // background checks, waited for by tests
-
-	mu       sync.Mutex
-	results  map[string]result
-	checking map[string]bool
+	store  *live.Store[State]
 }
 
 // New returns a service. Checks do not follow redirects: forward auth answers an app it protects
@@ -50,9 +41,8 @@ func New() *Service {
 			Timeout:       timeout,
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
-		now:      time.Now,
-		results:  map[string]result{},
-		checking: map[string]bool{},
+		// A check never fails (an address that does not answer is down), so there is no retry wait.
+		store: live.New[State](ttl, 0),
 	}
 }
 
@@ -60,38 +50,32 @@ func New() *Service {
 // that is missing or older than a minute (one at a time per address).
 func (s *Service) States(urls []string) map[string]State {
 	out := make(map[string]State, len(urls))
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	for _, u := range urls {
-		r, ok := s.results[u]
+		e := s.store.Get(u, func(ctx context.Context) (State, error) { return s.check(ctx, u), nil })
 		out[u] = Unknown
-		if ok {
-			out[u] = r.state
-		}
-		if (!ok || s.now().Sub(r.at) >= ttl) && !s.checking[u] {
-			s.checking[u] = true
-			s.bg.Go(func() { s.check(u) })
+		if e.Has {
+			out[u] = e.Value
 		}
 	}
 	return out
 }
 
-func (s *Service) check(url string) {
-	state := Down
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+func (s *Service) check(ctx context.Context, url string) State {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	if req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil); err == nil {
-		if res, err := s.client.Do(req); err == nil {
-			res.Body.Close()
-			if res.StatusCode < 500 {
-				state = Up
-			}
-		}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return Down
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.results[url] = result{state: state, at: s.now()}
-	s.checking[url] = false
+	res, err := s.client.Do(req)
+	if err != nil {
+		return Down
+	}
+	res.Body.Close()
+	if res.StatusCode < 500 {
+		return Up
+	}
+	return Down
 }
 
 // Key names an address in pages and responses without revealing it (a monitor URL may be an
