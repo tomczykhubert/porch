@@ -171,3 +171,22 @@ func TestThemeContrast(t *testing.T) {
 		}
 	}
 }
+
+// Text sizes are rem in steps of 0.125rem (whole pixels at the default 16 px), never px.
+func TestFontSizes(t *testing.T) {
+	css, err := os.ReadFile("../../web/src/page.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sizes := regexp.MustCompile(`font-size:\s*([^;]+);`).FindAllStringSubmatch(string(css), -1)
+	if len(sizes) == 0 {
+		t.Fatal("no font-size found in page.css")
+	}
+	for _, m := range sizes {
+		v, ok := strings.CutSuffix(m[1], "rem")
+		n, err := strconv.ParseFloat(v, 64)
+		if !ok || err != nil || math.Mod(n, 0.125) != 0 {
+			t.Errorf("font-size: %s; want rem in steps of 0.125rem", m[1])
+		}
+	}
+}

@@ -99,7 +99,13 @@
   --accent: #a99cff;
 }
 
-/* Page */
+/*
+ * Page. Text sizes are rem, in steps of 0.125rem (2 px at the default 16 px), so they stay whole
+ * pixels and still follow the reader's font-size setting. TestFontSizes checks the steps.
+ */
+html {
+  font-size: 1rem;
+}
 body {
   margin: 0;
   min-height: 100vh;
@@ -154,7 +160,7 @@ a {
   min-height: 48px;
   padding: 0 16px;
   border-radius: 999px;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   text-decoration: none;
   color: var(--text-muted);
   background: var(--pill);
@@ -250,7 +256,7 @@ a.icon-link:hover {
 
 .group h2 {
   margin: 0 0 12px 4px;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -362,7 +368,7 @@ a.icon-link:hover {
 .tile-description {
   display: -webkit-box;
   margin-top: 4px;
-  font-size: 0.84375rem;
+  font-size: 0.875rem;
   color: var(--text-muted);
   overflow: hidden;
   -webkit-line-clamp: 2;
@@ -384,10 +390,10 @@ a.icon-link:hover {
     width: 40px;
     height: 40px;
     border-radius: 13px;
-    font-size: 1.0625rem;
+    font-size: 1.125rem;
   }
   .tile-name {
-    font-size: 0.9375rem;
+    font-size: 1rem;
   }
   .tile-description {
     display: none;
