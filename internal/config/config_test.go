@@ -138,6 +138,10 @@ func TestErrors(t *testing.T) {
 			[]Error{{8, 22, "tabs[0].groups[0].tiles[0].monitor", "expected false or { url: ... }, got a list"}}},
 		{"widget without type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { url: https://a.example }\n",
 			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", `missing required key "type"`}}},
+		{"duplicate tab names", "version: 1\ntabs:\n  - name: Home\n  - name: Server\n  - name: \"home!\"\n",
+			[]Error{{5, 11, "tabs[2].name", `"home!" is the same tab name as tabs[0] (names are compared ignoring case and punctuation)`}}},
+		{"tab name without letters", "version: 1\ntabs:\n  - name: \"!!\"\n",
+			[]Error{{3, 11, "tabs[0].name", `"!!" needs at least one letter or digit`}}},
 		{"empty file", "", []Error{{0, 0, "", `the file is empty; it needs at least "version: 1"`}}},
 	}
 	for _, tc := range cases {
@@ -212,6 +216,14 @@ func TestLoadMissingFile(t *testing.T) {
 	_, err := Load("testdata/does-not-exist.yaml")
 	if !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("want os.ErrNotExist, got %v", err)
+	}
+}
+
+func TestSlug(t *testing.T) {
+	for in, want := range map[string]string{"Home": "home", "Home Lab": "home-lab", "  Media & TV ": "media-tv", "Zdjęcia": "zdjęcia", "2nd floor": "2nd-floor", "!!": ""} {
+		if got := Slug(in); got != want {
+			t.Errorf("Slug(%q) = %q, want %q", in, got, want)
+		}
 	}
 }
 

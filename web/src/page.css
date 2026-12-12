@@ -1,0 +1,83 @@
+/*
+ * Structure only: a readable layout for the server-rendered tabs, groups and tiles.
+ * The "Bento Glass" look (#19) replaces the visual parts.
+ */
+
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  padding: 24px 16px;
+}
+
+/* Layout */
+.tab {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+}
+
+/*
+ * Tab switching (behaviour: keep it when the look changes). Works without JavaScript: the panel
+ * named in the URL's #fragment is shown, else the first one.
+ */
+.tab {
+  display: none;
+}
+.tab:target,
+.tabs:not(:has(.tab:target)) > .tab:first-child {
+  display: grid;
+}
+
+.tab-links {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.group h2 {
+  font-size: 1rem;
+  margin: 0 0 8px;
+}
+
+.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.tile {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  column-gap: 12px;
+  align-items: center;
+  padding: 8px;
+  border-radius: 12px;
+  color: inherit;
+  text-decoration: none;
+}
+.tile:hover,
+.tile:focus-visible {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.tile-icon {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--tile-color, #5b6170);
+}
+
+.tile-description {
+  font-size: 0.875rem;
+  opacity: 0.75;
+}

@@ -15,6 +15,8 @@ package config
 import (
 	"cmp"
 	"fmt"
+	"strings"
+	"unicode"
 )
 
 // Version is the config format version this build reads.
@@ -132,6 +134,25 @@ var Presets = map[string]Preset{
 	"authentik":    {User: "X-authentik-username", Groups: "X-authentik-groups", Separator: "|"},
 	"authelia":     {User: "Remote-User", Groups: "Remote-Groups", Separator: ","},
 	"oauth2-proxy": {User: "X-Auth-Request-User", Groups: "X-Auth-Request-Groups", Separator: ","},
+}
+
+// Slug turns a name into a form usable in ids and URLs: lower-case letters and digits, with
+// every other run of characters as one "-" ("Home Lab" -> "home-lab", "Zdjęcia" -> "zdjęcia").
+func Slug(name string) string {
+	var b strings.Builder
+	dash := false
+	for _, r := range strings.ToLower(name) {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			if dash && b.Len() > 0 {
+				b.WriteByte('-')
+			}
+			b.WriteRune(r)
+			dash = false
+		} else {
+			dash = true
+		}
+	}
+	return b.String()
 }
 
 // applyPresets fills the forward-auth header names and separator from the chosen preset, where

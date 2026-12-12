@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/tomczykhubert/porch/internal/api"
 	"github.com/tomczykhubert/porch/internal/config"
 )
 
@@ -44,11 +43,9 @@ func New(opts Options) http.Handler {
 
 func pageHandler(opts Options) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		data := struct{ Boot api.BootData }{
-			Boot: api.BootData{Version: opts.Version, Locale: opts.Config.Current().Locale},
-		}
+		view := newPageView(opts.Config.Current(), opts.Version)
 		var buf bytes.Buffer
-		if err := page.Execute(&buf, data); err != nil {
+		if err := page.Execute(&buf, view); err != nil {
 			opts.Logger.Error("render page", "err", err)
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return

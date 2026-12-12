@@ -6,13 +6,11 @@ const watch = process.argv.includes("--watch");
 
 /** @type {esbuild.BuildOptions} */
 const options = {
-  entryPoints: ["src/main.tsx"],
+  entryPoints: ["src/main.ts", "src/page.css"],
   outdir: "../internal/assets/dist",
   bundle: true,
   format: "esm",
   target: ["es2022", "safari16"],
-  jsx: "automatic",
-  jsxImportSource: "preact",
   minify: !watch,
   sourcemap: watch ? "inline" : false,
   metafile: true,

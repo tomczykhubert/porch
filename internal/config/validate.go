@@ -98,8 +98,10 @@ func (d *decoder) validateWeather(w *Weather) {
 // audiences they name exist.
 func (d *decoder) validateItems(c *Config, audiences []string) {
 	d.validateLinks("header.links", c.Header.Links, audiences)
+	tabs := map[string]string{} // slug -> path of the tab that has it
 	for ti, tab := range c.Tabs {
 		tp := fmt.Sprintf("tabs[%d]", ti)
+		d.checkTabName(tp, tab.Name, tabs)
 		d.checkAudiences(tp+".audiences", tab.Audiences, audiences)
 		for gi, g := range tab.Groups {
 			gp := fmt.Sprintf("%s.groups[%d]", tp, gi)
@@ -114,6 +116,22 @@ func (d *decoder) validateItems(c *Config, audiences []string) {
 		p := fmt.Sprintf("sites[%d]", i)
 		d.checkIcon(p, s.Icon)
 		d.checkAudiences(p+".audiences", s.Audiences, audiences)
+	}
+}
+
+// checkTabName makes sure each tab has its own id: the page and links address tabs by name.
+func (d *decoder) checkTabName(path, name string, seen map[string]string) {
+	if name == "" {
+		return // reported as a missing required key
+	}
+	slug := Slug(name)
+	switch other, dup := seen[slug]; {
+	case slug == "":
+		d.at(path+".name", "%q needs at least one letter or digit", name)
+	case dup:
+		d.at(path+".name", "%q is the same tab name as %s (names are compared ignoring case and punctuation)", name, other)
+	default:
+		seen[slug] = path
 	}
 }
 
