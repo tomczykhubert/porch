@@ -9,7 +9,7 @@ import (
 	"github.com/tomczykhubert/porch/internal/status"
 )
 
-// monitorURL is the address checked for a tile's status dot: monitor.url, else the tile's own
+// monitorURL is the address checked for a tile's status: monitor.url, else the tile's own
 // address; "" when monitor is false.
 func monitorURL(t config.Tile) string {
 	switch {

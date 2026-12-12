@@ -1,4 +1,4 @@
-// Package status checks whether the apps behind the tiles answer, for the status dots. A check is
+// Package status checks whether the apps behind the tiles answer, for the tile status labels. A check is
 // made only when someone looks at the page: a known state is returned at once, and a stale or
 // missing one is refreshed by one background request per address.
 package status

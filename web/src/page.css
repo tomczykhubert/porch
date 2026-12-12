@@ -69,8 +69,8 @@
   --tint: 18%;
   --tint-hover: 32%;
   --status-up: #15803d;
+  --status-unknown: #4b5563;
   --status-down: #b91c1c;
-  --status-unknown: #6b7280;
   --card-edge-hover: rgb(15 20 30 / 0.18);
   --accent: #5b4bd6;
 }
@@ -93,8 +93,8 @@
     --tint: 24%;
     --tint-hover: 40%;
     --status-up: #34d399;
+    --status-unknown: #9ca3af;
     --status-down: #f87171;
-    --status-unknown: #6b7280;
     --card-edge-hover: rgb(255 255 255 / 0.24);
     --accent: #a99cff;
   }
@@ -115,8 +115,8 @@
   --tint: 24%;
   --tint-hover: 40%;
   --status-up: #34d399;
+  --status-unknown: #9ca3af;
   --status-down: #f87171;
-  --status-unknown: #6b7280;
   --card-edge-hover: rgb(255 255 255 / 0.24);
   --accent: #a99cff;
 }
@@ -604,29 +604,66 @@ a.icon-link:hover {
   }
 }
 
-/* A tile's status dot, top right: green when the app answers, red when not, grey before the first
- * check. Its words are for screen readers (and the tooltip). */
+/*
+ * A monitored tile's status, top right: "Up" with a check, "Checking" with dots (until the first
+ * check, at most a few seconds), "Down" with a cross. Glyph and words tell the state
+ * without relying on colour; unmonitored tiles have none.
+ */
 .tile-status {
+  --status-color: var(--status-unknown);
   position: absolute;
   top: 1.5rem;
   right: 1.5rem;
-  width: 0.625rem;
-  height: 0.625rem;
-  border-radius: 50%;
-  background: var(--status-unknown);
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.375rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1rem;
+  color: var(--status-color);
+  background: color-mix(in srgb, var(--status-color) 14%, transparent);
 }
 .tile-status[data-status="up"] {
-  background: var(--status-up);
+  --status-color: var(--status-up);
 }
 .tile-status[data-status="down"] {
-  background: var(--status-down);
+  --status-color: var(--status-down);
 }
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.tile-status svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* "Checking": the three dots light up one after another, unless the viewer asks for less motion. */
+.status-checking circle {
+  fill: currentColor;
+  stroke: none;
+  animation: status-checking 1.2s ease-in-out infinite;
+}
+.status-checking circle:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.status-checking circle:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes status-checking {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .status-checking circle {
+    animation: none;
+  }
 }

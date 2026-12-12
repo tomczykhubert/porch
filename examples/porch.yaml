@@ -59,7 +59,9 @@ tabs:
           - name: Music
             description: Music library
             url: https://music.example.com
-            monitor: false
+            # A documentation address (RFC 5737) where nothing answers: "Checking" until the
+            # check times out after 5 seconds, then "Down".
+            monitor: { url: "http://192.0.2.1" }
             icon: music.svg
             color: "#c2410c"
       - name: Documents

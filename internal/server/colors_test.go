@@ -159,8 +159,8 @@ func TestThemeContrast(t *testing.T) {
 		check("muted text on a pill", color("text-muted"), over(color("pill"), bg), 4.5)
 		check("active tab", color("pill-active-text"), color("pill-active"), 4.5)
 		check("focus ring (accent) on the page", color("accent"), bg, 3)
-		for _, dot := range []string{"status-up", "status-down", "status-unknown"} {
-			check(dot+" dot on a card", color(dot), card, 3)
+		for _, label := range []string{"status-up", "status-unknown", "status-down"} {
+			check(label+" label on a card", color(label), card, 4.5)
 		}
 		// Worst case: the card fully tinted (the gradient's start) by each palette colour, with the
 		// stronger tint a tile gets on hover.

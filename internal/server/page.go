@@ -19,6 +19,7 @@ type pageView struct {
 	Theme       string           // system, dark or light: the default theme from the config
 	ThemeSwitch *themeSwitchView // nil when the config hides the switch
 	HasWeather  bool             // the config has a place: the clock card shows the weather
+	HasStatus   bool             // some tile has a status badge
 	HeaderLinks []linkView
 	Tabs        []tabView
 }
@@ -40,7 +41,7 @@ type tileView struct {
 	Description string
 	URL         string
 	IconURL     string // "" when the tile has no icon or its file is missing
-	StatusKey   string // names the tile's dot for the client; "" when not monitored
+	StatusKey   string // names the tile's status for the client; "" when not monitored
 	Status      string // up, down or unknown
 	StatusLabel string // the status in words, for the tooltip and screen readers
 	Initial     string // shown when there is no icon
@@ -99,6 +100,7 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 				if u := monitorURL(tile); u != "" && states != nil {
 					st := cmp.Or(states[u], status.Unknown)
 					tv.StatusKey, tv.Status, tv.StatusLabel = status.Key(u), string(st), i18n.T(cfg.Locale, "status."+string(st))
+					v.HasStatus = true
 				}
 				group.Tiles = append(group.Tiles, tv)
 			}

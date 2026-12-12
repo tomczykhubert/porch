@@ -23,6 +23,6 @@
   "theme.light": "Theme: light",
   "theme.dark": "Theme: dark",
   "status.up": "Up",
-  "status.down": "Not answering",
-  "status.unknown": "Not checked yet"
+  "status.down": "Down",
+  "status.unknown": "Checking"
 }

@@ -1,25 +1,42 @@
 import type { Statuses } from "./generated/api";
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+
 const REFRESH_MS = 60_000;
 /** The first refresh waits for the checks the page request started on the server. */
 const FIRST_REFRESH_MS = 2_000;
 
-/** Shows each state on the dot with the same key, with its label for the tooltip and readers. */
+/** Sets each state, with its glyph and words, on the tile status with the same key. */
 export function showStatuses(statuses: Statuses, labels: Record<string, string>): void {
   for (const dot of document.querySelectorAll<HTMLElement>("[data-status-key]")) {
     const state = statuses[dot.dataset.statusKey ?? ""];
     if (!state) continue;
     const label = labels[`status.${state}`] ?? state;
     dot.dataset.status = state;
-    dot.title = label;
-    const text = dot.querySelector(".visually-hidden");
+    showGlyph(dot, state);
+    const text = dot.querySelector(".tile-status-text");
     if (text) text.textContent = label;
   }
 }
 
 /**
- * Keeps the status dots current: shortly after load, every minute while the tab is visible, and
- * when it is shown again. Does nothing on a page without dots.
+ * Draws the glyph of a checked state from the page's sprite. Once checked, a tile is never
+ * "unknown" again (the server keeps the last result), so the "checking" dots are only ever
+ * replaced, never drawn here.
+ */
+function showGlyph(dot: HTMLElement, state: string): void {
+  const svg = dot.querySelector("svg");
+  if (!svg || state === "unknown") return;
+  const use = document.createElementNS(SVG_NS, "use");
+  use.setAttribute("href", `#status-${state}`);
+  svg.removeAttribute("viewBox");
+  svg.classList.remove("status-checking");
+  svg.replaceChildren(use);
+}
+
+/**
+ * Keeps the tile statuses current: shortly after load, every minute while the tab is visible, and
+ * when it is shown again. Does nothing on a page without them.
  */
 export function mountStatus(labels: Record<string, string>): void {
   if (!document.querySelector("[data-status-key]")) return;

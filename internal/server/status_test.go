@@ -70,7 +70,7 @@ func requestStatus(t *testing.T, srv *httptest.Server, path, user, groups string
 	return string(body)
 }
 
-func TestStatusDotsAndEndpoint(t *testing.T) {
+func TestTileStatusAndEndpoint(t *testing.T) {
 	up, down := apps(t)
 	srv := httptest.NewServer(New(Options{
 		Config: config.NewStore(mustConfig(t, statusConfig(up, down))),
@@ -79,13 +79,13 @@ func TestStatusDotsAndEndpoint(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	// First page: dots for monitored tiles, unknown until the first check; none for monitor: false.
+	// First page: a status for each monitored tile, unknown until the first check; none for monitor: false.
 	page := requestStatus(t, srv, "/", "alice", "admins")
 	if n := strings.Count(page, `data-status="unknown"`); n != 2 {
-		t.Errorf("%d unknown dots on the first page, want 2 (Photos, Console)", n)
+		t.Errorf("%d unknown statuses on the first page, want 2 (Photos, Console)", n)
 	}
-	if !strings.Contains(page, `title="Jeszcze nie sprawdzono"`) {
-		t.Error("the unknown dot lacks its Polish label")
+	if !strings.Contains(page, `class="status-checking"`) || !strings.Contains(page, `Sprawdzanie</span>`) {
+		t.Error("the unknown status lacks its Polish label")
 	}
 	if strings.Contains(page, up) || strings.Contains(page, down) {
 		t.Error("the page reveals a monitor address")
@@ -111,7 +111,7 @@ func TestStatusDotsAndEndpoint(t *testing.T) {
 
 	// The next page shows the states.
 	page = requestStatus(t, srv, "/", "alice", "admins")
-	if !strings.Contains(page, `data-status="up" title="Działa"`) || !strings.Contains(page, `data-status="down" title="Nie odpowiada"`) {
+	if !strings.Contains(page, `data-status="up"`) || !strings.Contains(page, `Nie odpowiada</span>`) {
 		t.Error("the page does not show the checked states")
 	}
 
