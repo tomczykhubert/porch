@@ -90,7 +90,7 @@ func TestPageHasOneClockCard(t *testing.T) {
 
 	// Without a place: the clock alone, no weather part, no icons.
 	_, page = get(t, newWeatherServer(t, oneTab), "/")
-	if !strings.Contains(page, `<div class="card clock">`) || strings.Contains(page, "data-weather") || strings.Contains(page, "<symbol") {
+	if !strings.Contains(page, `<div class="card clock">`) || strings.Contains(page, "data-weather") || strings.Contains(page, `<symbol id="weather-`) {
 		t.Error("a config without weather should give a clock card without weather")
 	}
 }

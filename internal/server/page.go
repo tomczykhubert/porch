@@ -85,6 +85,7 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 			"status.up":      i18n.T(cfg.Locale, "status.up"),
 			"status.down":    i18n.T(cfg.Locale, "status.down"),
 			"status.unknown": i18n.T(cfg.Locale, "status.unknown"),
+			"search.visit":   i18n.T(cfg.Locale, "search.visit"),
 		}},
 		Theme:       cfg.Theme,
 		ThemeSwitch: newThemeSwitchView(cfg),
@@ -122,6 +123,7 @@ type searchView struct {
 	TouchHint    string // placeholder on touch screens
 	Apps, Sites  string // headings of the result groups
 	Web          string // heading of the web search row
+	Visit        string // names the group of the row that visits a typed address
 }
 
 func newSearchView(locale string) searchView {
@@ -132,6 +134,7 @@ func newSearchView(locale string) searchView {
 		Apps:         i18n.T(locale, "search.group_apps"),
 		Sites:        i18n.T(locale, "search.group_sites"),
 		Web:          i18n.T(locale, "search.group_web"),
+		Visit:        i18n.T(locale, "search.visit"),
 	}
 }
 

@@ -864,8 +864,19 @@ a.icon-link:hover {
   text-overflow: ellipsis;
   color: var(--text-muted);
 }
-.palette-row-web .palette-detail {
-  flex: none; /* "Search with …" stays readable; the typed text gives way */
+/* A row that shows the typed text (an address, a web search): its label ("Visit URL",
+   "Search with …") stays readable and the typed text gives way. */
+.palette-row-typed .palette-detail {
+  flex: none;
+}
+.palette-icon-url {
+  box-sizing: border-box; /* keeps the 1.75rem size with the padding */
+  padding: 0.25rem;
+  fill: none;
+  stroke: var(--pill-active-text);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  background: var(--pill-active);
 }
 .palette-row mark {
   border-radius: 4px;

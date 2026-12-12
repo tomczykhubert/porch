@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
-// The search field, the palette, what it finds and the web search, as a viewer uses them.
+// The search field, the palette, what it finds, a typed address and the web search, as a viewer
+// uses them.
 
 test.beforeEach(async ({ context, page }) => {
   // The apps in e2e/porch.yaml do not exist; answer for them so opening one stays offline.
@@ -136,4 +137,31 @@ test("typing without diacritics finds the name and marks its own letters", async
   await expect(chosen(page)).toHaveText("Księgarnia");
   await expect(chosen(page).locator("mark")).toHaveText("Księg");
   await expect(input(page)).toHaveValue("ksieg"); // the typed text is never rewritten
+});
+
+test("a half-typed host that matches an app opens the app, not the host", async ({ page }) => {
+  await page.keyboard.type("photos.exa");
+  const rows = palette(page).locator(".palette-row");
+  await expect(rows.first()).toContainText("https://photos.exa");
+  await expect(chosen(page)).toHaveText("Photos");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("https://photos.example.com/");
+});
+
+test("↑ from the chosen match reaches Visit URL", async ({ page }) => {
+  await page.route("https://photos.exa/", (route) => route.fulfill({ body: "visited" }));
+  await page.keyboard.type("photos.exa");
+  await expect(chosen(page)).toHaveText("Photos");
+  await page.keyboard.press("ArrowUp");
+  await expect(chosen(page)).toHaveText("https://photos.exa");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("https://photos.exa/");
+});
+
+test("an address that matches nothing is chosen, and Enter visits it", async ({ page }) => {
+  await page.keyboard.type("news.example.com/today");
+  await expect(chosen(page)).toHaveText("https://news.example.com/today");
+  await expect(palette(page).locator(".palette-row").last()).toContainText("Search with");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("https://news.example.com/today");
 });

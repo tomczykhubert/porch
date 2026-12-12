@@ -385,7 +385,12 @@ every new tab, which gives up the speed goal.
   reason).
 - **Visit URL**: when the query looks like an address it is the first row; if an item also
   matches, that item is selected by default (so a half-typed host never opens a wrong URL), and
-  ↑ reaches "Visit URL". With no match, "Visit URL" is selected.
+  ↑ reaches "Visit URL". With no match, "Visit URL" is selected. The query looks like an address
+  when it has no spaces and starts with `http://` or `https://`, or with a host: a name with a dot
+  ending in letters (`app.exa`, so a half-typed host counts), an IP, `localhost`, or any host with
+  a port (`nas:5000`); `https://` is added when the scheme is missing. A list of real top-level
+  domains was rejected: it is large, changes, and would not know a home network's own names; the
+  cost is that a word like `readme.md` also offers "Visit URL", with the web search still below.
 - **Web search**: always the last row, the engine from config (presets or a `{query}` template),
   same tab by default, ⌘/Ctrl+Enter for a new tab. The row shows the typed text and "Search with
   <engine>"; its name and icon follow the engine, and `search.name` and `search.icon` override them

@@ -55,6 +55,41 @@ export function webSearchURL(template: string, query: string): string {
   return template.replaceAll("{query}", encodeURIComponent(query));
 }
 
+/**
+ * The address to visit when the typed text looks like one (the rules: docs/design.md §6), with
+ * https:// added when it has no scheme; undefined otherwise.
+ */
+export function typedAddress(query: string): string | undefined {
+  const text = query.trim();
+  if (/\s/.test(text)) return undefined;
+  if (/^https?:\/\/[^/?#]/i.test(text)) return text;
+  const hostAndPort = text.split(/[/?#]/, 1)[0] ?? "";
+  return looksLikeHost(hostAndPort) ? `https://${text}` : undefined;
+}
+
+function looksLikeHost(hostAndPort: string): boolean {
+  const parts = /^(\[[0-9a-f:.]+\]|[\p{L}\p{N}.-]+)(:\d{1,5})?$/iu.exec(hostAndPort);
+  if (!parts) return false;
+  const [, host = "", port] = parts;
+  return (
+    port !== undefined ||
+    host.startsWith("[") || // an IPv6 address
+    host.toLowerCase() === "localhost" ||
+    isIPv4(host) ||
+    hasTopLevelDomain(host)
+  );
+}
+
+function isIPv4(host: string): boolean {
+  const octets = host.split(".");
+  return octets.length === 4 && octets.every((o) => /^\d{1,3}$/.test(o) && Number(o) <= 255);
+}
+
+/** Whether the name has a dot and ends in letters only, two or more ("example.com", not "1.2.3"). */
+function hasTopLevelDomain(host: string): boolean {
+  return /^(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}$/u.test(host);
+}
+
 function matchItem(item: SearchItem, q: string): Match | undefined {
   const name = fold(item.name);
   const at = name.text.indexOf(q);

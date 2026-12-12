@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SearchItem } from "./generated/api";
-import { fold, Rank, search, shownAddress, webSearchURL } from "./search";
+import { fold, Rank, search, shownAddress, typedAddress, webSearchURL } from "./search";
 
 const item = (name: string, url: string, description = "", kind = "app"): SearchItem => ({
   kind,
@@ -157,4 +157,36 @@ describe("webSearchURL", () => {
   ])("%s with %j → %s", (template, query, want) => {
     expect(webSearchURL(template, query)).toBe(want);
   });
+});
+
+describe("typedAddress", () => {
+  it.each([
+    ["example.com", "https://example.com"],
+    ["  example.com/wiki?page=1  ", "https://example.com/wiki?page=1"],
+    ["https://example.com/path", "https://example.com/path"],
+    ["HTTP://Example.COM", "HTTP://Example.COM"],
+    ["app.exa", "https://app.exa"], // half-typed, still an address
+    ["192.168.1.1", "https://192.168.1.1"],
+    ["192.168.1.1:8080/admin", "https://192.168.1.1:8080/admin"],
+    ["[::1]:8080", "https://[::1]:8080"],
+    ["nas:5000", "https://nas:5000"],
+    ["localhost", "https://localhost"],
+    ["localhost:3000", "https://localhost:3000"],
+    ["zdjęcia.pl", "https://zdjęcia.pl"],
+  ])("%j → %s", (query, want) => expect(typedAddress(query)).toBe(want));
+
+  it.each([
+    "",
+    "photos",
+    "polka & co",
+    "foo bar.com",
+    "1.2.3", // a version, not an address
+    "300.1.1.1",
+    "e.g",
+    "user@example.com",
+    "nas:",
+    "javascript:alert(1)",
+    "ftp://example.com",
+    "https://",
+  ])("%j is not an address", (query) => expect(typedAddress(query)).toBeUndefined());
 });
