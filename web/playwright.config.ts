@@ -1,0 +1,25 @@
+import { defineConfig, devices } from "@playwright/test";
+
+// End-to-end tests (docs/design.md §9): Porch behind the forward-auth stand-in, on ports apart from
+// `make dev`, in Chromium and WebKit. `make e2e` builds the binaries first.
+export default defineConfig({
+  testDir: "e2e",
+  forbidOnly: !!process.env.CI,
+  reporter: process.env.CI ? "github" : "list",
+  use: { baseURL: "http://127.0.0.1:18000" },
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+  ],
+  webServer: [
+    {
+      command: "../bin/porch -listen 127.0.0.1:18080 -config e2e/porch.yaml",
+      url: "http://127.0.0.1:18080/healthz",
+    },
+    {
+      command:
+        "../bin/authproxy -listen 127.0.0.1:18000 -login-listen 127.0.0.1:18001 -upstream http://127.0.0.1:18080 -quiet",
+      url: "http://127.0.0.1:18000/healthz",
+    },
+  ],
+});

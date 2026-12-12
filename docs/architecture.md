@@ -25,7 +25,7 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | --- | --- |
 | `cmd/porch` | The binary: flags and the commands `serve` (default), `validate`, `schema`, `healthcheck` (`main.go`; the health check in `healthcheck.go`). Wiring only. |
 | `internal/config` | The config file: its types, reading and validation with positioned errors, defaults, the JSON Schema, secrets, and watching the file for changes. |
-| `internal/server` | HTTP routes: the page (`page.go` builds what it shows from the config, `colors.go` gives tiles without a colour one from Porch's palette, `templates/page.html` renders it), the client assets, `/healthz`. Reads the current config on every request. |
+| `internal/server` | HTTP routes: the page (`page.go` builds what it shows from the config, `colors.go` gives tiles without a colour one from Porch's palette, `search.go` lists what the viewer's search finds, `templates/page.html` renders it), the client assets, `/healthz`. Reads the current config on every request. |
 | `internal/icons` | Serves the icon files from the icons directory next to the config file (`/icons/{name}`), with versioned URLs; read on every call, so files added or replaced while running are picked up. |
 | `internal/i18n` | The UI's strings: one JSON file per locale in `locales/`, English as the fallback (`T(locale, key)`). A test keeps every locale complete and the config's accepted locales equal to the files. |
 | `internal/weather` | Fetches the current weather from Open-Meteo for the clock card. A reading is served at once; a stale one (over 15 minutes) is refreshed by one background request, and after a failure it waits 2 minutes before trying again. Maps WMO codes to an icon and an i18n key. |
@@ -33,7 +33,7 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | `internal/viewer` | Who is looking: the viewer's audiences, from the groups in the forward-auth headers; in forward mode a request not from a trusted proxy, or without a user, is an error. |
 | `internal/api` | The data shapes the server sends to the client. TypeScript types are generated from them. |
 | `internal/assets` | Embeds the client build output (`dist/`, not committed). |
-| `web/` | The client: `page.css` (the Bento Glass look, colour tokens for both themes, self-hosted Inter and Space Grotesk), and TypeScript: `tabs.ts` marks the current tab link, `theme.ts` wires the theme switch, `clock.ts` keeps the time current, `weather.ts` shows and refreshes the weather, `status.ts` refreshes the tile status labels; bundled by esbuild into `internal/assets/dist`. |
+| `web/` | The client: `page.css` (the Bento Glass look, colour tokens for both themes, self-hosted Inter and Space Grotesk), and TypeScript: `tabs.ts` marks the current tab link, `theme.ts` wires the theme switch, `clock.ts` keeps the time current, `weather.ts` shows and refreshes the weather, `status.ts` refreshes the tile status labels, `search.ts` finds and ranks, `palette.ts` runs the search field and palette; end-to-end tests in `web/e2e`; bundled by esbuild into `internal/assets/dist`. |
 | `tools/authproxy` | A forward-auth proxy stand-in for development and tests (`proxy.go`: the proxy; `login.go`: the login page and control API). Not shipped. |
 | `examples/` | Sample config used by `make dev` and the tests, with a few generic icons in `examples/icons/`. |
 | `schema/` | The generated JSON Schema of the config file. |
@@ -50,7 +50,7 @@ porch.yaml ──Watcher.Load / file-system event──▶ Parse ──▶ *Conf
                                                                                     ▼
 browser ◀── HTML page: tabs, groups, tiles + BootData as JSON ◀── page handler ◀── newPageView(visible config, via scoped)
    │
-   └─ web/src/main.ts reads BootData (the search palette will mount here)
+   └─ web/src/main.ts reads BootData and mounts the clock, weather, statuses and search palette
 ```
 
 1. `main` parses the flags and `runCommand` runs the chosen command; it is the one place that
@@ -118,6 +118,12 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   `internal/assets` embeds. Go builds work without a client build thanks to `dist/.gitkeep`; the
   page then has no script.
 
+- **Search.** The page carries everything the viewer's search can find in `BootData.Search`
+  (`search.go`: tiles, shortcuts and hidden sites, built from the config already limited to the
+  viewer's audiences), so the palette needs no request and answers from the first key. The server
+  renders the field and the palette (`<dialog>`) with their words; `search.ts` finds and ranks
+  (pure functions), `palette.ts` opens the palette on a click or the first typed character, draws
+  the rows and handles the keys.
 - **Theme switch.** The server sets `<html data-theme>` from `theme:`; with `theme_switch: true`
   (the default) a small inline script in `<head>` applies the viewer's saved choice
   (`localStorage` key `porch-theme`) before the first paint, and `theme.ts` cycles system → light
@@ -143,8 +149,13 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   `Remote-User`/`Remote-Groups`, and when logged out redirects to its login page on
   `localhost:8001` (or answers 401). Its `/_control/` API lets tests switch user, log out and read
   the request log (see the README).
-- `.github/workflows/ci.yml`: one job running `make lint`, `make check-generated`, `make test`,
-  `make build` on every PR and push to `main`; required to merge.
+- `make e2e` runs the end-to-end tests (`web/e2e`, Playwright, Chromium and WebKit) against
+  `bin/porch` with `web/e2e/porch.yaml` behind the stand-in, on ports 18080/18000 so they do not
+  clash with `make dev`. That config reaches nothing outside: no weather, no status checks, and
+  the tests answer every `*.example.com` address themselves.
+- `.github/workflows/ci.yml`: the job "lint, test, build" (`make lint`, `make check-generated`,
+  `make test`, `make build`), required to merge, and the job "end to end" (`make e2e`), on every
+  PR and push to `main`.
 - `.github/workflows/image.yml`: builds and smoke-tests the container image and publishes it to
   GHCR (when, see [design §4.7](design.md#47-container-image-builds)).
 - `Dockerfile`: Node builds the client, Go cross-compiles the binary, the final image is
@@ -165,6 +176,9 @@ generated TypeScript type in `web/src`.
 
 **Add a command.** Write a function for it that returns an error, call it from a new case in
 `runCommand` (`cmd/porch/main.go`), and describe it in the `usage` text.
+
+**Add an end-to-end test.** Add a `*.spec.ts` to `web/e2e` (entries it needs go into
+`web/e2e/porch.yaml`) and run `make e2e`.
 
 **Test behaviour behind forward auth.** Run the app behind `tools/authproxy` (as `make dev`
 does) and drive it through `/_control/state`.

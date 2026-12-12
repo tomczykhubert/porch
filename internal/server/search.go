@@ -1,0 +1,42 @@
+package server
+
+import (
+	"github.com/tomczykhubert/porch/internal/api"
+	"github.com/tomczykhubert/porch/internal/config"
+)
+
+// newSearchItems lists what the viewer's search finds, in page order: each group's tiles and
+// shortcuts, the top bar's shortcuts, then the hidden sites. v and sites come from a config
+// already limited to the viewer's audiences, so the list never holds another audience's entries.
+func newSearchItems(v pageView, sites []config.Site, icon iconURL) []api.SearchItem {
+	items := []api.SearchItem{} // [] in JSON, not null, when there is nothing to find
+	for _, tab := range v.Tabs {
+		for _, g := range tab.Groups {
+			for _, t := range g.Tiles {
+				items = append(items, api.SearchItem{
+					Kind: "app", Name: t.Name, Description: t.Description, URL: t.URL,
+					IconURL: t.IconURL, Initial: t.Initial, Color: t.Color,
+				})
+			}
+			items = appendLinkItems(items, g.Links)
+		}
+	}
+	items = appendLinkItems(items, v.HeaderLinks)
+	for _, s := range sites {
+		items = append(items, api.SearchItem{
+			Kind: "site", Name: s.Name, Description: s.Description, URL: string(s.URL),
+			IconURL: iconFor(s.Icon, icon), Initial: initial(s.Name), Color: paletteColor(s.Name, nil),
+		})
+	}
+	return items
+}
+
+func appendLinkItems(items []api.SearchItem, links []linkView) []api.SearchItem {
+	for _, l := range links {
+		items = append(items, api.SearchItem{
+			Kind: "app", Name: l.Name, URL: l.URL,
+			IconURL: l.IconURL, Initial: initial(l.Name), Color: paletteColor(l.Name, nil),
+		})
+	}
+	return items
+}

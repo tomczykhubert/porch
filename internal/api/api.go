@@ -13,6 +13,21 @@ type BootData struct {
 	Weather *Weather `json:"weather,omitempty"`
 	// Labels are the UI strings the client sets itself, in the page's locale, by i18n key.
 	Labels map[string]string `json:"labels"`
+	// Search lists what the search palette can find, already limited to what the viewer may see.
+	Search []SearchItem `json:"search"`
+}
+
+// SearchItem is an entry the search palette can find: a tile, a shortcut or a hidden site.
+type SearchItem struct {
+	// Kind is "app" for tiles and shortcuts and "site" for hidden sites; the palette groups by it.
+	Kind        string `json:"kind"`
+	Name        string `json:"name"`
+	Description string `json:"description,omitempty"`
+	URL         string `json:"url"`
+	// IconURL is the icon's address; without one, the row shows Initial on Color.
+	IconURL string `json:"iconUrl,omitempty"`
+	Initial string `json:"initial"`
+	Color   string `json:"color"`
 }
 
 // Statuses is the answer of /api/status: the state ("up", "down", "unknown") of each monitored

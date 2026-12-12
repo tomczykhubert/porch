@@ -186,8 +186,11 @@ func TestThemeSwitch(t *testing.T) {
 
 func TestPageWithOneTabHasNoTabLinks(t *testing.T) {
 	body := renderPage(t, oneTab+"theme_switch: false\n")
-	if strings.Contains(body, `class="tab-links"`) || strings.Contains(body, `<header`) {
-		t.Error("a single tab without header links or theme switch should have no top bar")
+	if strings.Contains(body, `class="tab-links"`) {
+		t.Error("a single tab should have no tab links")
+	}
+	if !strings.Contains(body, `<button class="search-field"`) {
+		t.Error("the top bar lacks the search field, which is always there")
 	}
 	if !strings.Contains(body, `<section class="tab" id="tab-home"`) {
 		t.Error("the tab is missing")
