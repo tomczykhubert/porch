@@ -141,6 +141,17 @@ func (d *decoder) validateTile(path string, t Tile, audiences []string) {
 		d.at(path+".color", "%q is not a colour; use '#rgb' or '#rrggbb' in quotes", t.Color)
 	}
 	d.checkAudiences(path+".audiences", t.Audiences, audiences)
+	if t.Widget != nil {
+		d.validateWidgetTLS(path+".widget", t.Widget.TLS())
+	}
+}
+
+// validateWidgetTLS rejects both TLS options at once: trusting a CA means checking the
+// certificate, which skip_tls_verify turns off.
+func (d *decoder) validateWidgetTLS(path string, tls WidgetTLS) {
+	if tls.CA != nil && tls.SkipVerify {
+		d.at(path+".skip_tls_verify", "ca and skip_tls_verify exclude each other")
+	}
 }
 
 func (d *decoder) validateLinks(path string, links []Link, audiences []string) {

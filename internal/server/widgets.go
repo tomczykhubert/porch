@@ -10,6 +10,7 @@ import (
 	"maps"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -35,19 +36,15 @@ type Widgets struct {
 	secrets  config.SecretSource
 	logger   *slog.Logger
 	reported sync.Map // keys of widgets already logged as left out
+	insecure sync.Map // keys of widgets already logged as not checking certificates
 }
 
 // NewWidgets returns the widgets service; secrets are read from src at every fetch, so a replaced
 // secret file applies without a restart.
 func NewWidgets(src config.SecretSource, logger *slog.Logger) *Widgets {
 	return &Widgets{
-		store: live.New[[]widgets.Field](widgetTTL, widgetRetry),
-		client: &http.Client{
-			Timeout: widgets.Timeout,
-			// Never follow a redirect: Go would carry custom headers such as Immich's x-api-key to
-			// the new host, and an address behind the forward-auth proxy redirects to its login.
-			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-		},
+		store:   live.New[[]widgets.Field](widgetTTL, widgetRetry),
+		client:  &http.Client{Timeout: widgets.Timeout, CheckRedirect: noRedirect},
 		secrets: src,
 		logger:  logger,
 	}
@@ -125,20 +122,32 @@ func (s *Widgets) fetch(ctx context.Context, w widgets.Widget, cw config.Widget)
 	if err != nil {
 		return nil, err
 	}
-	return w.Fetch(ctx, s.client, secrets)
+	client, done, err := s.clientFor(cw)
+	if err != nil {
+		return nil, err
+	}
+	defer done()
+	return w.Fetch(ctx, client, secrets)
 }
 
-// usable reports whether the widget's secrets can be read; the first time they cannot, it logs
-// which one and why (never a value).
+// usable reports whether the widget's secrets and CA can be read; the first time they cannot, it
+// logs which one and why (never a value). It also says, once, when the widget checks no
+// certificate.
 func (s *Widgets) usable(key, tile string, cw config.Widget) bool {
 	_, err := s.resolve(cw)
-	if err == nil {
-		return true
+	if ca := cw.TLS().CA; err == nil && ca != nil {
+		_, err = s.caPool(*ca)
 	}
-	if _, seen := s.reported.LoadOrStore(key, true); !seen {
-		s.logger.Warn("widget left out: its secret cannot be read", "tile", tile, "type", cw.Type, "err", err)
+	if err != nil {
+		if _, seen := s.reported.LoadOrStore(key, true); !seen {
+			s.logger.Warn("widget left out: its secret or CA cannot be read", "tile", tile, "type", cw.Type, "err", err)
+		}
+		return false
 	}
-	return false
+	if _, seen := s.insecure.LoadOrStore(key, true); !seen && cw.TLS().SkipVerify {
+		s.logger.Warn("TLS verification is off for this widget: anyone in between can read its credentials", "tile", tile, "type", cw.Type)
+	}
+	return true
 }
 
 // resolve reads every secret of the widget by name.
@@ -162,6 +171,13 @@ func widgetKey(tab, group string, t config.Tile) string {
 	secrets := t.Widget.Secrets()
 	for _, name := range slices.Sorted(maps.Keys(secrets)) {
 		parts = append(parts, name+"=env:"+secrets[name].Env+",file:"+secrets[name].File)
+	}
+	if tls := t.Widget.TLS(); tls.CA != nil || tls.SkipVerify {
+		ca := ""
+		if tls.CA != nil {
+			ca = "env:" + tls.CA.Env + ",file:" + tls.CA.File
+		}
+		parts = append(parts, "ca="+ca, "skip="+strconv.FormatBool(tls.SkipVerify))
 	}
 	sum := sha256.Sum256([]byte(strings.Join(parts, "\x00")))
 	return hex.EncodeToString(sum[:6])

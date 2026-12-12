@@ -42,3 +42,31 @@ func TestFakeImmich(t *testing.T) {
 		})
 	}
 }
+
+func TestFakeProxmox(t *testing.T) {
+	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
+	t.Cleanup(srv.Close)
+	for _, tc := range []struct {
+		name, auth string
+		status     int
+	}{
+		{"the recorded cluster", "PVEAPIToken=porch@pve!dev=test-key", 200},
+		{"a wrong token secret", "PVEAPIToken=porch@pve!dev=wrong", 401},
+		{"no token", "", 401},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req, _ := http.NewRequest("GET", srv.URL+"/pve/api2/json/cluster/resources", nil)
+			req.Header.Set("Authorization", tc.auth)
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer res.Body.Close()
+			var body struct{ Data []map[string]any }
+			_ = json.NewDecoder(res.Body).Decode(&body)
+			if res.StatusCode != tc.status || (tc.status == 200 && len(body.Data) == 0) {
+				t.Errorf("status %d with %d resources, want %d", res.StatusCode, len(body.Data), tc.status)
+			}
+		})
+	}
+}

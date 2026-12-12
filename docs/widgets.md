@@ -43,14 +43,64 @@ three permissions: `server.statistics`, `server.storage` and `server.about`. In 
 settings → API keys → New API key*, choose those three permissions, and give the key to Porch as a
 secret.
 
+## Proxmox VE
+
+Shows how many guests are running out of all of them (virtual machines and containers together;
+templates are not counted),
+CPU and memory in use; memory turns amber at 90%. CPU has no threshold, since it peaks briefly all
+the time. In a cluster the figures cover all online nodes together.
+
+The widget needs an API token that may read the cluster's resources: the `PVEAuditor` role on `/`
+is enough. On the Proxmox host, a user for Porch and a token with privilege separation, so the token
+holds only the role given to it:
+
+```sh
+pveum user add porch@pve
+pveum acl modify / --users porch@pve --roles PVEAuditor
+pveum user token add porch@pve dash --privsep 1
+pveum acl modify / --tokens 'porch@pve!dash' --roles PVEAuditor
+```
+
+`token add` prints the token's secret once. The token ID is `porch@pve!dash`. A token's rights are
+those both it and its user hold, so the user needs the role too.
+
+```yaml
+widget:
+  type: proxmox
+  url: https://pve.example.com:8006
+  token_id: { env: PROXMOX_TOKEN_ID }
+  token_secret: { file: /run/secrets/proxmox_token }
+```
+
+## Certificates
+
+A widget checks the app's certificate like a browser does. An app with a certificate from a public
+authority (Let's Encrypt, for example), reached by the name on its certificate, needs nothing more.
+For an app with a self-signed certificate, which is how Proxmox installs, each widget takes one of
+two options:
+
+- `ca: { file: … }` (or `{ env: … }`): a CA certificate in PEM to trust besides the system's. The
+  certificate is still checked, against that CA, so the widget's `url` must use a name or address
+  the certificate names. For Proxmox, copy `/etc/pve/pve-root-ca.pem` from the host and mount it
+  into the container; the node's certificate names its host name and its addresses, not other
+  DNS names that point at it.
+- `skip_tls_verify: true`: the connection stays encrypted, but nothing checks who answers, so
+  anyone between Porch and the app can pose as the app and read its credentials. The server logs a
+  warning for each such widget.
+
+Setting both is a config error. A `ca` that cannot be read, or holds no PEM certificate, leaves the
+widget out, with a log line.
+
 ## Adding a widget
 
 A widget is a config struct and one file, with tests against recorded answers.
 
-1. **Config.** In `internal/config/widgets.go`, add a struct with a `type` field and the app's keys,
-   secrets as `Secret`. Add its name to `WidgetTypes`, its case to `Widget.unmarshalNode`
-   (`types.go`), `Widget.Secrets`, `Widget.Address` and the schema (`Widget.jsonSchema`). Run
-   `make generate`. Add error cases with positions to `config_test.go`.
+1. **Config.** In `internal/config/widgets.go`, add a struct with a `type` field, the app's keys
+   (secrets as `Secret`) and the two TLS fields every widget has, `CA` and `SkipTLSVerify`, tagged
+   as in the other structs. Add its name to `WidgetTypes`, its case to `Widget.unmarshalNode`
+   (`types.go`), `Widget.Secrets`, `Widget.Address`, `Widget.TLS` and the schema
+   (`Widget.jsonSchema`). Run `make generate`. Add error cases with positions to `config_test.go`,
+   and the type's required keys to `TestEveryWidgetTypeTakesTLSOptions`.
 2. **Fetching.** In `internal/widgets/<type>.go`, implement `Widget`: `Fetch` returns up to three
    `Field`s (label key, value, unit, whether it shows a bar, whether it is past the threshold) and
    `Placeholder` returns them without values. Decode into pointer fields, so a missing field is an

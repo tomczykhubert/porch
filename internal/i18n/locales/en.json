@@ -40,5 +40,9 @@
   "widget.unavailable": "No data",
   "number.decimal": ".",
   "number.thousand": "K",
-  "number.million": "M"
+  "number.million": "M",
+  "widget.proxmox.guests": "guests",
+  "widget.proxmox.cpu": "CPU",
+  "widget.proxmox.memory": "memory",
+  "widget.proxmox.memory_warn": "almost full"
 }

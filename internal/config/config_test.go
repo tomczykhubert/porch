@@ -38,6 +38,10 @@ func TestParseFullExample(t *testing.T) {
 		photos.Widget.Immich == nil || photos.Widget.Immich.URL != "http://immich:2283" || photos.Widget.Immich.APIKey.Env != "IMMICH_API_KEY" {
 		t.Errorf("photos tile: %+v monitor=%+v widget=%+v", photos, photos.Monitor, photos.Widget)
 	}
+	if pve := c.Tabs[1].Groups[0].Tiles[0].Widget; pve == nil || pve.Proxmox == nil || pve.Proxmox.TokenID.Env != "PROXMOX_TOKEN_ID" ||
+		pve.Proxmox.TokenSecret.File != "/run/secrets/proxmox_token" || pve.TLS().CA == nil || pve.TLS().CA.File != "/run/secrets/pve-root-ca.pem" {
+		t.Errorf("proxmox widget: %+v", pve)
+	}
 	if films := c.Tabs[0].Groups[0].Tiles[1]; films.Monitor == nil || !films.Monitor.Disabled {
 		t.Errorf("films monitor: %+v", films.Monitor)
 	}
@@ -150,8 +154,12 @@ func TestErrors(t *testing.T) {
 				{8, 21, "tabs[0].groups[0].tiles[0].widget", `missing required key "api_key"`},
 				{8, 64, "tabs[0].groups[0].tiles[0].widget", `unknown key "apikey" (did you mean "api_key"?)`},
 			}},
+		{"proxmox widget without its token secret", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: proxmox, url: \"https://pve.example:8006\", token_id: { env: T } }\n",
+			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", `missing required key "token_secret"`}}},
+		{"ca and skip_tls_verify together", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich\", api_key: { env: K }, ca: { file: ca.pem }, skip_tls_verify: true }\n",
+			[]Error{{8, 119, "tabs[0].groups[0].tiles[0].widget.skip_tls_verify", "ca and skip_tls_verify exclude each other"}}},
 		{"unknown widget type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: imich, url: \"http://immich:2283\" }\n",
-			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich`}}},
+			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox`}}},
 		{"duplicate tab names", "version: 1\ntabs:\n  - name: Home\n  - name: Server\n  - name: \"home!\"\n",
 			[]Error{{5, 11, "tabs[2].name", `"home!" is the same tab name as tabs[0] (names are compared ignoring case and punctuation)`}}},
 		{"tab name without letters", "version: 1\ntabs:\n  - name: \"!!\"\n",
@@ -260,6 +268,34 @@ func TestExamplesAreValid(t *testing.T) {
 	for _, f := range files {
 		if _, err := Load(f); err != nil {
 			t.Errorf("%v", err)
+		}
+	}
+}
+
+// Every widget type takes the TLS options, and Widget.TLS reports them: a type whose options were
+// decoded but not reported would ignore them silently.
+func TestEveryWidgetTypeTakesTLSOptions(t *testing.T) {
+	keys := map[string]string{
+		"immich":  "api_key: { env: K }",
+		"proxmox": "token_id: { env: I }, token_secret: { env: S }",
+	}
+	for _, typ := range WidgetTypes {
+		required, ok := keys[typ]
+		if !ok {
+			t.Errorf("%s: add its required keys to this test", typ)
+			continue
+		}
+		for _, option := range []string{"skip_tls_verify: true", "ca: { file: ca.pem }"} {
+			src := "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n" +
+				"            widget: { type: " + typ + ", url: \"https://app.example\", " + required + ", " + option + " }\n"
+			c, err := Parse("test.yaml", []byte(src))
+			if err != nil {
+				t.Fatalf("%s %s: %v", typ, option, err)
+			}
+			tls := c.Tabs[0].Groups[0].Tiles[0].Widget.TLS()
+			if got := tls.SkipVerify || tls.CA != nil; !got {
+				t.Errorf("%s: %s decoded but not reported by Widget.TLS", typ, option)
+			}
 		}
 	}
 }
