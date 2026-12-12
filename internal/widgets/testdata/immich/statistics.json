@@ -1,0 +1,29 @@
+{
+  "photos": 3527,
+  "videos": 193,
+  "usage": 56853088694,
+  "usagePhotos": 22730996925,
+  "usageVideos": 34122091769,
+  "usageByUser": [
+    {
+      "userId": "24de80b4-18c1-5d74-9edb-f8dd7c5b206e",
+      "userName": "user-1",
+      "photos": 3527,
+      "videos": 193,
+      "usage": 56853088694,
+      "usagePhotos": 22730996925,
+      "usageVideos": 34122091769,
+      "quotaSizeInBytes": null
+    },
+    {
+      "userId": "9b21b1de-c426-5bc0-9835-54b2e3c6e283",
+      "userName": "user-2",
+      "photos": 0,
+      "videos": 0,
+      "usage": 0,
+      "usagePhotos": 0,
+      "usageVideos": 0,
+      "quotaSizeInBytes": null
+    }
+  ]
+}
