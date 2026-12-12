@@ -11,5 +11,7 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["src", "e2e", "perf"]
+  "include": ["src", "e2e", "perf"],
+  // The worker has other globals than a page (lib webworker): tsconfig.sw.json checks it.
+  "exclude": ["src/sw.ts"]
 }
