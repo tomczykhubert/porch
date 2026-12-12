@@ -271,3 +271,31 @@ func TestExamplesAreValid(t *testing.T) {
 		}
 	}
 }
+
+// Every widget type takes the TLS options, and Widget.TLS reports them: a type whose options were
+// decoded but not reported would ignore them silently.
+func TestEveryWidgetTypeTakesTLSOptions(t *testing.T) {
+	keys := map[string]string{
+		"immich":  "api_key: { env: K }",
+		"proxmox": "token_id: { env: I }, token_secret: { env: S }",
+	}
+	for _, typ := range WidgetTypes {
+		required, ok := keys[typ]
+		if !ok {
+			t.Errorf("%s: add its required keys to this test", typ)
+			continue
+		}
+		for _, option := range []string{"skip_tls_verify: true", "ca: { file: ca.pem }"} {
+			src := "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n" +
+				"            widget: { type: " + typ + ", url: \"https://app.example\", " + required + ", " + option + " }\n"
+			c, err := Parse("test.yaml", []byte(src))
+			if err != nil {
+				t.Fatalf("%s %s: %v", typ, option, err)
+			}
+			tls := c.Tabs[0].Groups[0].Tiles[0].Widget.TLS()
+			if got := tls.SkipVerify || tls.CA != nil; !got {
+				t.Errorf("%s: %s decoded but not reported by Widget.TLS", typ, option)
+			}
+		}
+	}
+}

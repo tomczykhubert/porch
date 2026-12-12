@@ -121,6 +121,10 @@ func TestProxmoxFetchErrors(t *testing.T) {
 			if strings.Contains(err.Error(), "s3cret") {
 				t.Errorf("error %q contains the token", err)
 			}
+			// Proxmox hides what a token may not read rather than refusing it: point at the role.
+			if tc.name == "no resources at all" && !strings.Contains(err.Error(), "PVEAuditor") {
+				t.Errorf("error %q does not point at the token's role", err)
+			}
 		})
 	}
 	if leaked.Load() {

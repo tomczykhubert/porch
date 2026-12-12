@@ -11,11 +11,6 @@ import (
 	"github.com/tomczykhubert/porch/internal/widgets"
 )
 
-// noRedirect keeps a widget's request where it was sent: Go would carry custom headers such as
-// Immich's x-api-key to a new host, and an address behind the forward-auth proxy redirects to its
-// login.
-func noRedirect(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-
 // clientFor returns the HTTP client a widget's fetch uses, by its TLS options (docs/design.md §7):
 // the shared client when it has none, else one of its own that also trusts its CA, or checks no
 // certificate. done releases a client of its own after the fetch.
@@ -53,3 +48,8 @@ func (s *Widgets) caPool(ca config.Secret) (*x509.CertPool, error) {
 	}
 	return pool, nil
 }
+
+// noRedirect keeps a widget's request where it was sent: Go would carry custom headers such as
+// Immich's x-api-key to a new host, and an address behind the forward-auth proxy redirects to its
+// login.
+func noRedirect(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }

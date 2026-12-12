@@ -135,8 +135,8 @@ func (s *Widgets) fetch(ctx context.Context, w widgets.Widget, cw config.Widget)
 // certificate.
 func (s *Widgets) usable(key, tile string, cw config.Widget) bool {
 	_, err := s.resolve(cw)
-	if err == nil {
-		_, _, err = s.clientFor(cw)
+	if ca := cw.TLS().CA; err == nil && ca != nil {
+		_, err = s.caPool(*ca)
 	}
 	if err != nil {
 		if _, seen := s.reported.LoadOrStore(key, true); !seen {

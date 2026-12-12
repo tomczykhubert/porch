@@ -104,13 +104,14 @@ func proxmoxUse(resources []proxmoxResource) (cpu, memory float64, err error) {
 			continue
 		}
 		if r.CPU == nil || r.MaxCPU == nil || r.Mem == nil || r.MaxMem == nil {
-			return 0, 0, errors.New("proxmox: a node lacks its CPU or memory figures")
+			return 0, 0, errors.New("proxmox: a node lacks its CPU or memory figures (does the token have the PVEAuditor role on /?)")
 		}
 		cpuUsed, cpuAll = cpuUsed+*r.CPU**r.MaxCPU, cpuAll+*r.MaxCPU
 		memUsed, memAll = memUsed+*r.Mem, memAll+*r.MaxMem
 	}
 	if cpuAll == 0 || memAll == 0 {
-		return 0, 0, errors.New("proxmox: no online node")
+		// Proxmox leaves out what a token may not read instead of refusing it.
+		return 0, 0, errors.New("proxmox: no online node (does the token have the PVEAuditor role on /?)")
 	}
 	return cpuUsed / cpuAll * 100, memUsed / memAll * 100, nil
 }

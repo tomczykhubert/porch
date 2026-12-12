@@ -1,5 +1,6 @@
 // Command fakeapps answers like the apps Porch's widgets read (Immich, Proxmox), from the recorded
-// answers in internal/widgets/testdata, for the end-to-end tests. It is not part of the product.
+// answers in internal/widgets/testdata, for `make dev` and the end-to-end tests. It is not part of
+// the product.
 package main
 
 import (

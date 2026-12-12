@@ -48,6 +48,7 @@ func New(dir, key string) http.Handler {
 	return mux
 }
 
+// serveFile answers with a recorded answer as JSON.
 func serveFile(w http.ResponseWriter, path string) {
 	body, err := os.ReadFile(path)
 	if err != nil {
