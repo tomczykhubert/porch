@@ -16,6 +16,8 @@ import { formatTable, type Metric, median, overBudget } from "./report";
 const TABS = 10;
 const PROBE_EVERY_MS = 10;
 const PROBE_GIVE_UP_MS = 5000;
+// Longer than the stand-in's 200 ms delay: no answer can still be on its way after this much quiet.
+const QUIET_MS = 400;
 // The stand-in's control API, on the login server: not proxied, so not in the request log.
 const CONTROL = "http://127.0.0.1:19001/_control";
 
@@ -70,13 +72,14 @@ async function warmUp(context: BrowserContext): Promise<void> {
   }
 }
 
-/** Opens one new tab and measures it. The previous tab has settled, so the log is this tab's. */
+/** Opens one new tab and measures it. The log is reset once the previous tab's requests are over. */
 async function measureTab(
   context: BrowserContext,
   request: APIRequestContext,
   paletteOpenedAt: Map<Page, number>,
   n: number,
 ): Promise<Tab> {
+  await quietRequestTotal(request);
   await request.post(`${CONTROL}/requests/reset`);
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
@@ -86,15 +89,34 @@ async function measureTab(
   await page.waitForLoadState("networkidle");
   const { tiles, load } = await readTimings(page);
   expect(tiles, `tab ${n} painted`).toBeDefined();
-  const log: { total: number } = await (await request.get(`${CONTROL}/requests`)).json();
+  const requests = await quietRequestTotal(request);
   await page.close();
-  return { typing, tiles: tiles as number, load, requests: log.total };
+  return { typing, tiles: tiles as number, load, requests };
+}
+
+/**
+ * The stand-in's request count once it has stopped changing. Playwright's "networkidle" sees only
+ * the page's own requests, not those the Service Worker makes (the page refreshed in the
+ * background), and the stand-in logs a request only once it has answered (after its 200 ms delay),
+ * so the count must hold still for longer than that.
+ */
+async function quietRequestTotal(request: APIRequestContext): Promise<number> {
+  const read = async () =>
+    ((await (await request.get(`${CONTROL}/requests`)).json()) as { total: number }).total;
+  let total = await read();
+  let stillSince = Date.now();
+  while (Date.now() - stillSince < QUIET_MS) {
+    await sleep(100);
+    const now = await read();
+    if (now !== total) [total, stillSince] = [now, Date.now()];
+  }
+  return total;
 }
 
 /**
  * Presses a key every 10 ms until the palette opens, as someone typing at once would, and returns
  * when it opened. Keys pressed before the page can take them are lost, as they would be for a
- * person.
+ * person. Key i is due at start + i × 10 ms, so the time a press takes does not stretch the interval.
  */
 async function probeTyping(
   cdp: CDPSession,
@@ -102,13 +124,17 @@ async function probeTyping(
   n: number,
 ): Promise<number> {
   const start = Date.now();
-  while (Date.now() - start < PROBE_GIVE_UP_MS) {
+  for (let due = start; due - start < PROBE_GIVE_UP_MS; due += PROBE_EVERY_MS) {
+    await sleep(due - Date.now());
     await pressKey(cdp, "p");
     const t = openedAt();
     if (t !== undefined) return t;
-    await new Promise((resolve) => setTimeout(resolve, PROBE_EVERY_MS));
   }
-  throw new Error(`palette did not open within 5 s in tab ${n}`);
+  throw new Error(`palette did not open within ${PROBE_GIVE_UP_MS / 1000} s in tab ${n}`);
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
 }
 
 /** A real key press through the browser's input pipeline, not a synthetic DOM event. */
