@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Answer, checkDelay, mayLeave, verdict } from "./session";
+import { type Answer, checkDelay, leaveReason, mayLeave, verdict } from "./session";
 
 describe("checkDelay", () => {
   it.each([
@@ -69,5 +69,24 @@ describe("mayLeave", () => {
     { name: "the clock went backwards since", lastLeft: 200_000, now: 100_000, ok: true },
   ])("$name: $ok", ({ lastLeft, now, ok }) => {
     expect(mayLeave(lastLeft, now)).toBe(ok);
+  });
+});
+
+describe("leaveReason", () => {
+  const response = (status: number, user?: string, type: ResponseType = "basic"): Answer => ({
+    kind: "response",
+    type,
+    status,
+    user,
+  });
+
+  it.each<{ answer: Answer; reason: string }>([
+    { answer: response(0, undefined, "opaqueredirect"), reason: "a redirect" },
+    { answer: response(401), reason: "401" },
+    { answer: response(403), reason: "403" },
+    { answer: response(200, "bbbb"), reason: "another user" },
+    { answer: response(200), reason: "a 200 that is not Porch's answer" },
+  ])("names why the page leaves: $reason", ({ answer, reason }) => {
+    expect(leaveReason(answer)).toBe(reason);
   });
 });

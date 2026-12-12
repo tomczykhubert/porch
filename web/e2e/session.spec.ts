@@ -25,8 +25,12 @@ test("logged out, a new tab ends on the login after one navigation, also from a 
 
   const tab = await context.newPage();
   const commits = countCommits(tab);
+  const logged: string[] = [];
+  tab.on("console", (message) => logged.push(message.text()));
   await tab.goto("/#tab-home", { waitUntil: "commit" });
   await expectSettledOn(tab, LOGIN, commits, 2);
+  // The page says why it left, for whoever sets up the proxy (and for traces of failed tests).
+  expect(logged).toContain("porch: the session check answered a redirect; leaving");
 });
 
 test("logged out, a reload ends on the login after one navigation", async ({

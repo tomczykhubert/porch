@@ -206,7 +206,8 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   [design §9](design.md#9-testing-and-measurement)); a change that makes things faster lowers them
   in the same PR.
 - `.github/workflows/ci.yml`: the job "lint, test, build" (`make lint`, `make check-generated`,
-  `make test`, `make build`), required to merge, the job "end to end" (`make e2e`) and the job
+  `make test`, `make build`), required to merge, the job "end to end" (`make e2e`; a failed test's Playwright trace is uploaded as the artifact
+  `e2e-traces`, opened with `npx playwright show-trace`) and the job
   "speed" (`make perf`, which prints the table in its log), on every PR and push to `main`.
 - `.github/workflows/image.yml`: builds and smoke-tests the container image and publishes it to
   GHCR (when, see [design §4.7](design.md#47-container-image-builds)).

@@ -8,7 +8,8 @@ export default defineConfig({
   workers: 1,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? "github" : "list",
-  use: { baseURL: "http://127.0.0.1:18000" },
+  // A failed test keeps a trace (requests, navigations, console), which CI uploads (#92).
+  use: { baseURL: "http://127.0.0.1:18000", trace: "retain-on-failure" },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     { name: "webkit", use: { ...devices["Desktop Safari"] } },

@@ -1,4 +1,4 @@
-import { type Answer, checkDelay, mayLeave, verdict } from "./session";
+import { type Answer, checkDelay, leaveReason, mayLeave, verdict } from "./session";
 import { CACHE_PREFIX } from "./worker-rules";
 
 // The session check on the page (docs/design.md §5.2): the page may come from the Service Worker's
@@ -27,6 +27,7 @@ export function mountSessionCheck(pageUser: string): void {
       return;
     }
     leaving = true;
+    console.info(`porch: the session check answered ${leaveReason(answer)}; leaving`);
     rememberLeaving(Date.now());
     await purgeCaches(globalThis.caches);
     // Without the fragment: replacing the URL with itself including #tab-… would only scroll.
