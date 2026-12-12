@@ -1,6 +1,7 @@
 package viewer
 
 import (
+	"errors"
 	"net/http/httptest"
 	"reflect"
 	"testing"
@@ -45,25 +46,26 @@ func TestAudiences(t *testing.T) {
 		remote  string
 		headers map[string]string
 		want    []string
+		wantErr error
 	}{
 		{"no auth: anonymous, with the granted audiences", none, "10.0.0.1:5000",
-			map[string]string{"X-authentik-username": "alice"}, []string{"everyone", "kiosk"}},
+			map[string]string{"X-authentik-username": "alice"}, []string{"everyone", "kiosk"}, nil},
 		{"trusted proxy: audiences from the groups, sorted", fwd, "172.18.0.5:5000",
-			map[string]string{"X-authentik-username": "alice", "X-authentik-groups": "admins|family"}, []string{"everyone", "admin", "media"}},
+			map[string]string{"X-authentik-username": "alice", "X-authentik-groups": "admins|family"}, []string{"everyone", "admin", "media"}, nil},
 		{"groups trimmed, empty ones dropped", fwd, "172.18.0.5:5000",
-			map[string]string{"X-authentik-username": " bob ", "X-authentik-groups": " media || "}, []string{"everyone", "media"}},
+			map[string]string{"X-authentik-username": " bob ", "X-authentik-groups": " media || "}, []string{"everyone", "media"}, nil},
 		{"user without groups", fwd, "172.18.0.5:5000",
-			map[string]string{"X-authentik-username": "carol"}, []string{"everyone"}},
-		{"forged headers from an untrusted address are ignored", fwd, "10.0.0.9:5000",
-			map[string]string{"X-authentik-username": "mallory", "X-authentik-groups": "admins"}, []string{"everyone"}},
-		{"trusted proxy without a user: anonymous", fwd, "172.18.0.5:5000",
-			map[string]string{"X-authentik-groups": "admins"}, []string{"everyone"}},
+			map[string]string{"X-authentik-username": "carol"}, []string{"everyone"}, nil},
+		{"forged headers from an untrusted address: refused", fwd, "10.0.0.9:5000",
+			map[string]string{"X-authentik-username": "mallory", "X-authentik-groups": "admins"}, nil, ErrUntrustedSource},
+		{"trusted proxy without a user: refused", fwd, "172.18.0.5:5000",
+			map[string]string{"X-authentik-groups": "admins"}, nil, ErrNoUser},
 		{"IPv6 proxy", fwd, "[::1]:5000",
-			map[string]string{"X-authentik-username": "alice", "X-authentik-groups": "admins"}, []string{"everyone", "admin", "media"}},
+			map[string]string{"X-authentik-username": "alice", "X-authentik-groups": "admins"}, []string{"everyone", "admin", "media"}, nil},
 		{"IPv4-mapped IPv6 address of a trusted proxy", fwd, "[::ffff:172.18.0.5]:5000",
-			map[string]string{"X-authentik-username": "alice", "X-authentik-groups": "media"}, []string{"everyone", "media"}},
+			map[string]string{"X-authentik-username": "alice", "X-authentik-groups": "media"}, []string{"everyone", "media"}, nil},
 		{"unparsable remote address: untrusted", fwd, "garbage",
-			map[string]string{"X-authentik-username": "alice", "X-authentik-groups": "admins"}, []string{"everyone"}},
+			map[string]string{"X-authentik-username": "alice", "X-authentik-groups": "admins"}, nil, ErrUntrustedSource},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -72,8 +74,9 @@ func TestAudiences(t *testing.T) {
 			for k, v := range tc.headers {
 				r.Header.Set(k, v)
 			}
-			if got := Audiences(r, tc.cfg); !reflect.DeepEqual(got, tc.want) {
-				t.Errorf("got %v, want %v", got, tc.want)
+			got, err := Audiences(r, tc.cfg)
+			if !reflect.DeepEqual(got, tc.want) || !errors.Is(err, tc.wantErr) {
+				t.Errorf("got %v, %v; want %v, %v", got, err, tc.want, tc.wantErr)
 			}
 		})
 	}

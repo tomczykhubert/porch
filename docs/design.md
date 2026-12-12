@@ -140,8 +140,13 @@ environment variables only (unreadable for lists of tiles).
 
 **One instance reads the proxy's headers.** `auth.mode: forward | none`; header names for the user
 and groups and the groups separator are configurable (presets for common proxies);
-`trusted_proxies` (CIDRs) lists who may send them — headers from anywhere else are ignored, so
-nobody reaching the container directly can claim a group.
+`trusted_proxies` (CIDRs) lists who may send them. In `forward` mode **only the proxy may talk
+to Porch, for a logged-in user**: a request from any other address, or without a user, gets a
+403 and a log line naming its address, because it means Porch is reachable around the proxy or
+the proxy is misconfigured. The one exception is `/healthz`, which shows nothing and which the
+container's health check calls over loopback. Rejected: treating such requests as anonymous
+viewers (they would see every item meant for everyone, without logging in, whenever Porch's
+port is exposed by mistake). Anonymous viewers exist only in `auth.mode: none`.
 
 `audiences` map groups to named audiences. Every viewer is in the built-in audience `everyone`
 and in every audience whose groups match, so an admin also sees what everyone sees. Tabs,

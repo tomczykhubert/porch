@@ -26,7 +26,7 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | `cmd/porch` | The binary: flags and the commands `serve` (default), `validate`, `schema`, `healthcheck` (`main.go`; the health check in `healthcheck.go`). Wiring only. |
 | `internal/config` | The config file: its types, reading and validation with positioned errors, defaults, the JSON Schema, secrets, and watching the file for changes. |
 | `internal/server` | HTTP routes: the page (`page.go` builds what it shows from the config, `templates/page.html` renders it), the client assets, `/healthz`. Reads the current config on every request. |
-| `internal/viewer` | Who is looking: the viewer's audiences, from the groups in the forward-auth headers (believed only from a trusted proxy). |
+| `internal/viewer` | Who is looking: the viewer's audiences, from the groups in the forward-auth headers; in forward mode a request not from a trusted proxy, or without a user, is an error. |
 | `internal/api` | The data shapes the server sends to the client. TypeScript types are generated from them. |
 | `internal/assets` | Embeds the client build output (`dist/`, not committed). |
 | `web/` | The client: TypeScript and `page.css`, bundled by esbuild into `internal/assets/dist`. |
@@ -58,7 +58,9 @@ browser ◀── HTML page: tabs, groups, tiles + BootData as JSON ◀── pa
    `Store`, an invalid one is logged and ignored.
 3. Each request reads `Store.Current()` once and renders from it, so a reload applies to the next
    request and a request never sees half of one config and half of another.
-4. Every route that shows config items is registered through `scoped` (`internal/server`): it
+4. In forward mode, every route but `/healthz` is behind `throughProxy`: a request that did not
+   come from a trusted proxy for a logged-in user gets a 403 (`viewer.ErrUntrustedSource`,
+   `viewer.ErrNoUser`). Every route that shows config items is registered through `scoped`: it
    calls `viewer.Audiences` for the viewer's audiences and `Config.ForAudiences` for the part of
    the config they may see (items of other audiences removed, empty groups and tabs dropped), and
    gives the handler only that copy. No handler can reach the unfiltered config, so an item

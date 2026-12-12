@@ -35,11 +35,33 @@ func New(opts Options) http.Handler {
 	if opts.Config == nil {
 		opts.Config = config.NewStore(config.Default())
 	}
+	// Everything but the health check is for viewers who came through the proxy.
+	viewers := http.NewServeMux()
+	viewers.HandleFunc("GET /{$}", scoped(opts.Config, opts.Logger, pageHandler(opts.Version, opts.Logger)))
+	viewers.Handle("GET /assets/", http.StripPrefix("/assets/", assetHandler(opts.Assets)))
+
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /{$}", scoped(opts.Config, pageHandler(opts.Version, opts.Logger)))
-	mux.Handle("GET /assets/", http.StripPrefix("/assets/", assetHandler(opts.Assets)))
-	mux.HandleFunc("GET /healthz", healthz)
+	mux.HandleFunc("GET /healthz", healthz) // the container health check calls it over loopback
+	mux.Handle("/", throughProxy(opts.Config, opts.Logger, viewers))
 	return mux
+}
+
+// throughProxy refuses, in forward mode, requests that did not come from the proxy for a
+// logged-in user (see viewer.Audiences).
+func throughProxy(store *config.Store, logger *slog.Logger, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, err := viewer.Audiences(r, store.Current()); err != nil {
+			refuse(w, r, logger, err)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func refuse(w http.ResponseWriter, r *http.Request, logger *slog.Logger, err error) {
+	logger.Warn("refused: Porch must be reached through the forward-auth proxy",
+		"remote", r.RemoteAddr, "path", r.URL.Path, "reason", err)
+	http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
 }
 
 // scopedHandler serves one viewer and is given only the part of the config they may see.
@@ -48,10 +70,15 @@ type scopedHandler func(w http.ResponseWriter, r *http.Request, visible *config.
 // scoped is how every route that shows config items is registered: it reads the current config
 // once, works out the viewer's audiences and passes the handler only what they may see, so no
 // handler can reach the unfiltered config by mistake.
-func scoped(store *config.Store, h scopedHandler) http.HandlerFunc {
+func scoped(store *config.Store, logger *slog.Logger, h scopedHandler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		cfg := store.Current()
-		h(w, r, cfg.ForAudiences(viewer.Audiences(r, cfg)))
+		cfg := store.Current() // read once: a reload between the checks cannot mix two configs
+		audiences, err := viewer.Audiences(r, cfg)
+		if err != nil {
+			refuse(w, r, logger, err)
+			return
+		}
+		h(w, r, cfg.ForAudiences(audiences))
 	}
 }
 

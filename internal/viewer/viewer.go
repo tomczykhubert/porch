@@ -3,6 +3,7 @@
 package viewer
 
 import (
+	"errors"
 	"maps"
 	"net/http"
 	"net/netip"
@@ -12,20 +13,29 @@ import (
 	"github.com/tomczykhubert/porch/internal/config"
 )
 
+// In forward mode only the proxy may talk to Porch, for a logged-in user; anything else means
+// Porch is reachable around the proxy or the proxy is misconfigured.
+var (
+	ErrUntrustedSource = errors.New("the request did not come from a trusted proxy")
+	ErrNoUser          = errors.New("the proxy sent no user")
+)
+
 // Audiences returns the audiences of the viewer of r: always config.Everyone, then the others
 // sorted by name.
 //
 // With auth.mode none every viewer is anonymous and gets anonymous_audiences. With forward, the
-// user and groups headers are believed only from a trusted proxy: a request from anywhere else,
-// or without a user, is anonymous and gets only everyone, so nobody reaching the server directly
-// can claim a group.
-func Audiences(r *http.Request, cfg *config.Config) []string {
+// user and groups headers are believed only from a trusted proxy; a request from anywhere else,
+// or without a user, is an error (ErrUntrustedSource, ErrNoUser), never an anonymous viewer.
+func Audiences(r *http.Request, cfg *config.Config) ([]string, error) {
 	a := cfg.Auth
 	if a.Mode != "forward" {
-		return append([]string{config.Everyone}, a.AnonymousAudiences...)
+		return append([]string{config.Everyone}, a.AnonymousAudiences...), nil
 	}
-	if !trusted(r.RemoteAddr, a.TrustedProxies) || strings.TrimSpace(r.Header.Get(a.Headers.User)) == "" {
-		return []string{config.Everyone}
+	if !trusted(r.RemoteAddr, a.TrustedProxies) {
+		return nil, ErrUntrustedSource
+	}
+	if strings.TrimSpace(r.Header.Get(a.Headers.User)) == "" {
+		return nil, ErrNoUser
 	}
 	groups := splitGroups(r.Header.Get(a.Headers.Groups), a.GroupsSeparator)
 	result := []string{config.Everyone}
@@ -34,7 +44,7 @@ func Audiences(r *http.Request, cfg *config.Config) []string {
 			result = append(result, name)
 		}
 	}
-	return result
+	return result, nil
 }
 
 // trusted reports whether the request came straight from one of the trusted proxies.
