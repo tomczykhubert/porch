@@ -160,6 +160,8 @@ func TestErrors(t *testing.T) {
 			[]Error{{8, 119, "tabs[0].groups[0].tiles[0].widget.skip_tls_verify", "ca and skip_tls_verify exclude each other"}}},
 		{"adguard with a username but no password", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: adguard, url: \"http://adguard\", username: { env: U } }\n",
 			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", "username and password go together"}}},
+		{"adguard with a password but no username", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: adguard, url: \"http://adguard\", password: { env: P } }\n",
+			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", "username and password go together"}}},
 		{"unknown widget type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: imich, url: \"http://immich:2283\" }\n",
 			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard`}}},
 		{"duplicate tab names", "version: 1\ntabs:\n  - name: Home\n  - name: Server\n  - name: \"home!\"\n",
@@ -289,12 +291,12 @@ func TestEveryWidgetTypeTakesTLSOptions(t *testing.T) {
 			continue
 		}
 		for _, option := range []string{"skip_tls_verify: true", "ca: { file: ca.pem }"} {
-			keys := []string{"type: " + typ, `url: "https://app.example"`, option}
+			parts := []string{"type: " + typ, `url: "https://app.example"`, option}
 			if required != "" {
-				keys = append(keys, required)
+				parts = append(parts, required)
 			}
 			src := "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n" +
-				"            widget: { " + strings.Join(keys, ", ") + " }\n"
+				"            widget: { " + strings.Join(parts, ", ") + " }\n"
 			c, err := Parse("test.yaml", []byte(src))
 			if err != nil {
 				t.Fatalf("%s %s: %v", typ, option, err)

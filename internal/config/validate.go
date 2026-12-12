@@ -143,8 +143,8 @@ func (d *decoder) validateTile(path string, t Tile, audiences []string) {
 	d.checkAudiences(path+".audiences", t.Audiences, audiences)
 	if t.Widget != nil {
 		d.validateWidgetTLS(path+".widget", t.Widget.TLS())
-		if a := t.Widget.AdGuard; a != nil && (a.Username == nil) != (a.Password == nil) {
-			d.at(path+".widget", "username and password go together")
+		if t.Widget.AdGuard != nil {
+			d.validateAdGuard(path+".widget", *t.Widget.AdGuard)
 		}
 	}
 }
@@ -154,6 +154,14 @@ func (d *decoder) validateTile(path string, t Tile, audiences []string) {
 func (d *decoder) validateWidgetTLS(path string, tls WidgetTLS) {
 	if tls.CA != nil && tls.SkipVerify {
 		d.at(path+".skip_tls_verify", "ca and skip_tls_verify exclude each other")
+	}
+}
+
+// validateAdGuard checks that AdGuard's optional credentials come together: a name without its
+// password would only ever be refused.
+func (d *decoder) validateAdGuard(path string, a AdGuardWidget) {
+	if (a.Username == nil) != (a.Password == nil) {
+		d.at(path, "username and password go together")
 	}
 }
 

@@ -273,3 +273,38 @@ func TestWidgetKeyDependsOnSecretReferences(t *testing.T) {
 		t.Errorf("keys %q %q %q: want the same for the same tile, different for another secret, 12 hex", a, again, other)
 	}
 }
+
+// An AdGuard without credentials (its own login off, behind SSO) is a usable widget, not one left
+// out for want of a secret.
+func TestWidgetWithoutOptionalCredentialsIsShown(t *testing.T) {
+	adguard := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		switch r.URL.Path {
+		case "/control/stats":
+			_, _ = w.Write([]byte(`{"num_dns_queries":1000,"num_blocked_filtering":50,"avg_processing_time":0.002}`))
+		case "/control/stats/config":
+			_, _ = w.Write([]byte(`{"interval":86400000}`))
+		}
+	}))
+	t.Cleanup(adguard.Close)
+	cfg := strings.Replace(widgetConfig("", false), `              type: immich
+              url: ""
+              api_key: { env: IMMICH_KEY }`, `              type: adguard
+              url: "`+adguard.URL+`"`, 1)
+	var logs bytes.Buffer
+	srv, w := widgetServer(t, cfg, nil, nil, &logs)
+
+	if page := askAs(t, srv, "/", "alice", "admins"); !strings.Contains(page, "data-widget-key") {
+		t.Errorf("want the widget on the page")
+	}
+	w.store.Settle()
+	if got := askAs(t, srv, "/api/widgets", "alice", "admins"); !strings.Contains(got, "zapytania, 24") || !strings.Contains(got, `"5,0"`) {
+		t.Errorf("/api/widgets: %s", got)
+	}
+	if strings.Contains(logs.String(), "left out") {
+		t.Errorf("logged as left out:\n%s", logs.String())
+	}
+}
