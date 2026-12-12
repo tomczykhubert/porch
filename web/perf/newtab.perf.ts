@@ -1,0 +1,184 @@
+import {
+  type APIRequestContext,
+  type BrowserContext,
+  type CDPSession,
+  expect,
+  type Page,
+  test,
+} from "@playwright/test";
+import { budget } from "./budget";
+import { formatTable, type Metric, median, overBudget } from "./report";
+
+// How fast a new tab becomes usable on a warm browser behind a forward-auth proxy that costs
+// 200 ms per request (docs/design.md §9): two warm-up visits, then new tabs, each probed with a
+// key press every 10 ms from its first moment. Prints the medians; fails above the budgets.
+
+const TABS = 10;
+const PROBE_EVERY_MS = 10;
+const PROBE_GIVE_UP_MS = 5000;
+// The stand-in's control API, on the login server: not proxied, so not in the request log.
+const CONTROL = "http://127.0.0.1:19001/_control";
+
+/** What one new tab measured; times count from the start of its navigation. */
+type Tab = { typing: number; tiles: number; load: number; requests: number };
+
+test("a new tab behind a 200 ms proxy: typing, tiles, load, requests", async ({
+  context,
+  request,
+}) => {
+  const paletteOpenedAt = await watchPaletteOpening(context);
+  await warmUp(context);
+  const tabs: Tab[] = [];
+  for (let n = 1; n <= TABS; n++) {
+    tabs.push(await measureTab(context, request, paletteOpenedAt, n));
+  }
+  const mainJs = await (await request.get("/assets/main.js")).body();
+
+  const metrics = toMetrics(tabs, await gzipSize(mainJs));
+  console.log(`\n${formatTable(metrics)}\n`);
+  expect(overBudget(metrics), "over budget").toEqual([]);
+});
+
+/**
+ * Records, per page, when the search palette first opened, as the page's own clock saw it. The
+ * observer is installed before any of the page's scripts run, so it never misses the opening.
+ */
+async function watchPaletteOpening(context: BrowserContext): Promise<Map<Page, number>> {
+  const openedAt = new Map<Page, number>();
+  await context.exposeBinding("porchPerfPaletteOpened", ({ page }, t: number) => {
+    if (!openedAt.has(page)) openedAt.set(page, t);
+  });
+  await context.addInitScript(() => {
+    const report = (window as unknown as { porchPerfPaletteOpened: (t: number) => void })
+      .porchPerfPaletteOpened;
+    new MutationObserver((_, observer) => {
+      if (!document.querySelector("dialog.palette[open]")) return;
+      observer.disconnect();
+      report(performance.now());
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ["open"] });
+  });
+  return openedAt;
+}
+
+/** Two visits, so the browser is warm: what it caches between tabs is cached. */
+async function warmUp(context: BrowserContext): Promise<void> {
+  for (let i = 0; i < 2; i++) {
+    const page = await context.newPage();
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    await page.close();
+  }
+}
+
+/** Opens one new tab and measures it. The previous tab has settled, so the log is this tab's. */
+async function measureTab(
+  context: BrowserContext,
+  request: APIRequestContext,
+  paletteOpenedAt: Map<Page, number>,
+  n: number,
+): Promise<Tab> {
+  await request.post(`${CONTROL}/requests/reset`);
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  const navigation = page.goto("/");
+  const typing = await probeTyping(cdp, () => paletteOpenedAt.get(page), n);
+  await navigation;
+  await page.waitForLoadState("networkidle");
+  const { tiles, load } = await readTimings(page);
+  expect(tiles, `tab ${n} painted`).toBeDefined();
+  const log: { total: number } = await (await request.get(`${CONTROL}/requests`)).json();
+  await page.close();
+  return { typing, tiles: tiles as number, load, requests: log.total };
+}
+
+/**
+ * Presses a key every 10 ms until the palette opens, as someone typing at once would, and returns
+ * when it opened. Keys pressed before the page can take them are lost, as they would be for a
+ * person.
+ */
+async function probeTyping(
+  cdp: CDPSession,
+  openedAt: () => number | undefined,
+  n: number,
+): Promise<number> {
+  const start = Date.now();
+  while (Date.now() - start < PROBE_GIVE_UP_MS) {
+    await pressKey(cdp, "p");
+    const t = openedAt();
+    if (t !== undefined) return t;
+    await new Promise((resolve) => setTimeout(resolve, PROBE_EVERY_MS));
+  }
+  throw new Error(`palette did not open within 5 s in tab ${n}`);
+}
+
+/** A real key press through the browser's input pipeline, not a synthetic DOM event. */
+async function pressKey(cdp: CDPSession, key: string): Promise<void> {
+  const code = `Key${key.toUpperCase()}`;
+  const keyCode = key.toUpperCase().charCodeAt(0);
+  await cdp.send("Input.dispatchKeyEvent", {
+    type: "keyDown",
+    key,
+    code,
+    text: key,
+    windowsVirtualKeyCode: keyCode,
+  });
+  await cdp.send("Input.dispatchKeyEvent", {
+    type: "keyUp",
+    key,
+    code,
+    windowsVirtualKeyCode: keyCode,
+  });
+}
+
+/**
+ * The first contentful paint (the tiles are in the server-rendered HTML, so they paint with the
+ * page) and the load event, from the page's own clock.
+ */
+async function readTimings(page: Page): Promise<{ tiles: number | undefined; load: number }> {
+  return page.evaluate(() => {
+    const nav = performance.getEntriesByType("navigation")[0] as
+      | PerformanceNavigationTiming
+      | undefined;
+    return {
+      tiles: performance.getEntriesByName("first-contentful-paint")[0]?.startTime,
+      load: nav?.loadEventStart ?? Number.NaN,
+    };
+  });
+}
+
+/** The size the browser downloads for the given bytes, compressed as a server would. */
+async function gzipSize(bytes: Uint8Array): Promise<number> {
+  // Copied: a Blob takes only a view of a plain ArrayBuffer, and Playwright's body may be shared.
+  const compressed = new Blob([new Uint8Array(bytes)])
+    .stream()
+    .pipeThrough(new CompressionStream("gzip"));
+  return (await new Response(compressed).arrayBuffer()).byteLength;
+}
+
+function toMetrics(tabs: Tab[], mainJsGzip: number): Metric[] {
+  const medianOf = (pick: (t: Tab) => number) => median(tabs.map(pick));
+  return [
+    {
+      name: "typing opens the palette",
+      unit: "ms",
+      median: medianOf((t) => t.typing),
+      budget: budget.typingMs,
+      target: 50,
+    },
+    {
+      name: "tiles on screen",
+      unit: "ms",
+      median: medianOf((t) => t.tiles),
+      budget: budget.tilesMs,
+      target: 100,
+    },
+    { name: "load event", unit: "ms", median: medianOf((t) => t.load) },
+    {
+      name: "requests to the server",
+      unit: "requests",
+      median: medianOf((t) => t.requests),
+      budget: budget.requests,
+    },
+    { name: "main.js (gzip)", unit: "bytes", median: mainJsGzip, budget: budget.mainJsGzipBytes },
+  ];
+}
