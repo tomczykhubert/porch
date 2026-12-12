@@ -49,6 +49,13 @@ tabs:
             monitor: { url: "http://127.0.0.1:8080/healthz" } # Porch itself: "Up"
             icon: photos.svg
             color: "#4250af"
+            # Live figures (docs/widgets.md). In `make dev` the widget addresses point at the fake
+            # apps (tools/fakeapps on 127.0.0.1:8090), which answer from recorded responses; point
+            # them at your own Immich (as the Porch server reaches it) to see real figures.
+            widget:
+              type: immich
+              url: http://127.0.0.1:8090/ok
+              api_key: { env: IMMICH_API_KEY }
           - name: Films
             description: Films and series
             url: https://films.example.com
@@ -63,6 +70,22 @@ tabs:
             monitor: { url: "http://192.0.2.1" }
             icon: music.svg
             color: "#c2410c"
+          - name: Photo archive
+            description: Older photos
+            url: https://archive.example.com
+            monitor: false
+            widget: # its disk is past 90%: the figure turns amber
+              type: immich
+              url: http://127.0.0.1:8090/full
+              api_key: { env: IMMICH_API_KEY }
+          - name: Old library
+            description: Retired photo server
+            url: https://old-photos.example.com
+            monitor: false
+            widget: # the fake app fails here: the widget says it has no data
+              type: immich
+              url: http://127.0.0.1:8090/down
+              api_key: { env: IMMICH_API_KEY }
       - name: Documents
         tiles:
           - name: Papers

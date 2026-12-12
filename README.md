@@ -42,6 +42,9 @@ curl -s -d '{"user": "bob", "groups": ["users"]}' localhost:8001/_control/state
 curl -s localhost:8001/_control/requests                                  # request log
 ```
 
+`make dev` also runs [`tools/fakeapps`](tools/fakeapps/main.go) on `127.0.0.1:8090`, which answers
+like the apps the widgets read, from recorded responses; the example's widget tiles point at it.
+
 Layout:
 
 | Path | What |
