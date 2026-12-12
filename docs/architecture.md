@@ -26,12 +26,13 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | `cmd/porch` | The binary: flags and the commands `serve` (default), `validate`, `schema`, `healthcheck` (`main.go`; the health check in `healthcheck.go`). Wiring only. |
 | `internal/config` | The config file: its types, reading and validation with positioned errors, defaults, the JSON Schema, secrets, and watching the file for changes. |
 | `internal/server` | HTTP routes: the page (`page.go` builds what it shows from the config, `templates/page.html` renders it), the client assets, `/healthz`. Reads the current config on every request. |
+| `internal/icons` | Serves the icon files from the icons directory next to the config file (`/icons/{name}`), with versioned URLs; read on every call, so files added or replaced while running are picked up. |
 | `internal/viewer` | Who is looking: the viewer's audiences, from the groups in the forward-auth headers; in forward mode a request not from a trusted proxy, or without a user, is an error. |
 | `internal/api` | The data shapes the server sends to the client. TypeScript types are generated from them. |
 | `internal/assets` | Embeds the client build output (`dist/`, not committed). |
 | `web/` | The client: TypeScript and `page.css`, bundled by esbuild into `internal/assets/dist`. |
 | `tools/authproxy` | A forward-auth proxy stand-in for development and tests (`proxy.go`: the proxy; `login.go`: the login page and control API). Not shipped. |
-| `examples/` | Sample config used by `make dev` and the tests. |
+| `examples/` | Sample config used by `make dev` and the tests, with a few generic icons in `examples/icons/`. |
 | `schema/` | The generated JSON Schema of the config file. |
 
 Go commands name the packages explicitly (`./cmd/... ./internal/... ./tools/...`, see the

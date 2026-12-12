@@ -1,13 +1,20 @@
 package server
 
 import (
+	"bytes"
 	"io"
+	"log/slog"
 	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/tomczykhubert/porch/internal/config"
+	"github.com/tomczykhubert/porch/internal/icons"
 )
 
 const twoTabs = `version: 1
@@ -63,7 +70,7 @@ func mustConfig(t *testing.T, src string) *config.Config {
 }
 
 func TestNewPageView(t *testing.T) {
-	v := newPageView(mustConfig(t, twoTabs), "v1")
+	v := newPageView(mustConfig(t, twoTabs), "v1", func(string) string { return "" })
 	want := []tabView{
 		{ID: "tab-home", Name: "Home", Groups: []groupView{
 			{Name: "Media", Tiles: []tileView{
@@ -295,4 +302,44 @@ func TestNoAuthModeServesAnonymousViewers(t *testing.T) {
 		t.Errorf("anonymous: %d, shared tile missing", status)
 	}
 	assertNoAdminData(t, "anonymous", body)
+}
+
+func TestPageShowsIconsAndFallsBackToInitials(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "photos.svg"), []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var log bytes.Buffer
+	cfg := mustConfig(t, `version: 1
+header:
+  links:
+    - { name: Repo, url: "https://git.example.com", icon: photos.svg }
+tabs:
+  - name: Home
+    groups:
+      - tiles:
+          - { name: Photos, url: "https://photos.example.com", icon: photos.svg }
+          - { name: Films, url: "https://films.example.com", icon: films.svg }
+`)
+	srv := httptest.NewServer(New(Options{Config: config.NewStore(cfg), Icons: icons.Dir(dir), Logger: slog.New(slog.NewTextHandler(&log, nil))}))
+	defer srv.Close()
+
+	_, body := get(t, srv, "/")
+	get(t, srv, "/") // a second render must not log the missing icon again
+	img := regexp.MustCompile(`<img class="tile-icon" src="(/icons/photos\.svg\?v=[0-9a-f]+)" alt="" width="40" height="40">`).FindStringSubmatch(body)
+	if img == nil {
+		t.Fatalf("Photos has no icon:\n%s", body)
+	}
+	if !strings.Contains(body, `<span class="tile-icon" aria-hidden="true">F</span>`) {
+		t.Error("Films (icon file missing) should show its initial")
+	}
+	if !strings.Contains(body, `<img src="`+img[1]+`" alt="" width="16" height="16"> Repo`) {
+		t.Error("the header link has no icon")
+	}
+	if n := strings.Count(log.String(), "icon file not found"); n != 1 || !strings.Contains(log.String(), "icon=films.svg") {
+		t.Errorf("missing icon logged %d times:\n%s", n, log.String())
+	}
+	if res, _ := get(t, srv, img[1]); res.StatusCode != 200 || res.Header.Get("Content-Type") != "image/svg+xml" {
+		t.Errorf("icon URL: %d %s", res.StatusCode, res.Header.Get("Content-Type"))
+	}
 }

@@ -21,7 +21,7 @@
 {{- if .HeaderLinks}}
   <ul class="header-links">
   {{- range .HeaderLinks}}
-    <li><a href="{{.URL}}">{{.Name}}</a></li>
+    <li><a href="{{.URL}}">{{if .IconURL}}<img src="{{.IconURL}}" alt="" width="16" height="16"> {{end}}{{.Name}}</a></li>
   {{- end}}
   </ul>
 {{- end}}
@@ -40,7 +40,11 @@
       {{- range .Tiles}}
         <li>
           <a class="tile" href="{{.URL}}"{{if .Color}} style="--tile-color: {{.Color}}"{{end}}>
+            {{- if .IconURL}}
+            <img class="tile-icon" src="{{.IconURL}}" alt="" width="40" height="40">
+            {{- else}}
             <span class="tile-icon" aria-hidden="true">{{.Initial}}</span>
+            {{- end}}
             <span class="tile-name">{{.Name}}</span>
             {{- if .Description}}
             <span class="tile-description">{{.Description}}</span>
@@ -53,7 +57,7 @@
       {{- if .Links}}
       <ul class="links">
       {{- range .Links}}
-        <li><a href="{{.URL}}">{{.Name}}</a></li>
+        <li><a href="{{.URL}}">{{if .IconURL}}<img src="{{.IconURL}}" alt="" width="16" height="16"> {{end}}{{.Name}}</a></li>
       {{- end}}
       </ul>
       {{- end}}

@@ -10,11 +10,13 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
 	"github.com/tomczykhubert/porch/internal/assets"
 	"github.com/tomczykhubert/porch/internal/config"
+	"github.com/tomczykhubert/porch/internal/icons"
 	"github.com/tomczykhubert/porch/internal/server"
 )
 
@@ -100,7 +102,8 @@ func serve(opts options) error {
 	defer stop()
 	go watcher.Run(ctx)
 
-	handler := server.New(server.Options{Version: version, Config: store, Assets: assets.FS(), Logger: logger})
+	iconDir := icons.Dir(filepath.Join(filepath.Dir(opts.configPath), "icons"))
+	handler := server.New(server.Options{Version: version, Config: store, Icons: iconDir, Assets: assets.FS(), Logger: logger})
 	return listenAndServe(ctx, opts.listen, handler, logger)
 }
 

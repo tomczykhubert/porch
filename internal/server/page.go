@@ -33,27 +33,32 @@ type tileView struct {
 	Name        string
 	Description string
 	URL         string
-	Initial     string // shown in place of an icon until icons are served
+	IconURL     string // "" when the tile has no icon or its file is missing
+	Initial     string // shown when there is no icon
 	Color       string // tint from the config, "" for the default
 }
 
 // linkView is a shortcut: a small link in a group or the top bar.
 type linkView struct {
-	Name string
-	URL  string
+	Name    string
+	URL     string
+	IconURL string
 }
 
-func newPageView(cfg *config.Config, version string) pageView {
+// iconURL returns the address of an icon file, or "" if there is none (icons.Dir.URL).
+type iconURL func(name string) string
+
+func newPageView(cfg *config.Config, version string, icon iconURL) pageView {
 	v := pageView{
 		Boot:        api.BootData{Version: version, Locale: cfg.Locale},
-		HeaderLinks: newLinkViews(cfg.Header.Links),
+		HeaderLinks: newLinkViews(cfg.Header.Links, icon),
 	}
 	for _, t := range cfg.Tabs {
 		tab := tabView{ID: "tab-" + config.Slug(t.Name), Name: t.Name}
 		for _, g := range t.Groups {
-			group := groupView{Name: g.Name, Links: newLinkViews(g.Links)}
+			group := groupView{Name: g.Name, Links: newLinkViews(g.Links, icon)}
 			for _, tile := range g.Tiles {
-				group.Tiles = append(group.Tiles, newTileView(tile))
+				group.Tiles = append(group.Tiles, newTileView(tile, icon))
 			}
 			tab.Groups = append(tab.Groups, group)
 		}
@@ -62,22 +67,30 @@ func newPageView(cfg *config.Config, version string) pageView {
 	return v
 }
 
-func newTileView(t config.Tile) tileView {
+func newTileView(t config.Tile, icon iconURL) tileView {
 	return tileView{
 		Name:        t.Name,
 		Description: t.Description,
 		URL:         string(t.URL),
+		IconURL:     iconFor(t.Icon, icon),
 		Initial:     initial(t.Name),
 		Color:       t.Color,
 	}
 }
 
-func newLinkViews(links []config.Link) []linkView {
+func newLinkViews(links []config.Link, icon iconURL) []linkView {
 	var out []linkView
 	for _, l := range links {
-		out = append(out, linkView{Name: l.Name, URL: string(l.URL)})
+		out = append(out, linkView{Name: l.Name, URL: string(l.URL), IconURL: iconFor(l.Icon, icon)})
 	}
 	return out
+}
+
+func iconFor(name string, icon iconURL) string {
+	if name == "" {
+		return ""
+	}
+	return icon(name)
 }
 
 // initial is the first letter of a name, upper-cased ("immich" -> "I", "łódź" -> "Ł").

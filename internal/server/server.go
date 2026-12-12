@@ -9,8 +9,10 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 
 	"github.com/tomczykhubert/porch/internal/config"
+	"github.com/tomczykhubert/porch/internal/icons"
 	"github.com/tomczykhubert/porch/internal/viewer"
 )
 
@@ -23,6 +25,7 @@ var page = template.Must(template.ParseFS(templates, "templates/page.html"))
 type Options struct {
 	Version string
 	Config  *config.Store // read on every request, so a reload applies at once
+	Icons   icons.Dir
 	Assets  fs.FS
 	Logger  *slog.Logger
 }
@@ -37,8 +40,9 @@ func New(opts Options) http.Handler {
 	}
 	// Everything but the health check is for viewers who came through the proxy.
 	viewers := http.NewServeMux()
-	viewers.HandleFunc("GET /{$}", scoped(opts.Config, opts.Logger, pageHandler(opts.Version, opts.Logger)))
+	viewers.HandleFunc("GET /{$}", scoped(opts.Config, opts.Logger, pageHandler(opts.Version, opts.Icons, opts.Logger)))
 	viewers.Handle("GET /assets/", http.StripPrefix("/assets/", assetHandler(opts.Assets)))
+	viewers.Handle("GET /icons/{name}", opts.Icons.Handler())
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", healthz) // the container health check calls it over loopback
@@ -82,9 +86,19 @@ func scoped(store *config.Store, logger *slog.Logger, h scopedHandler) http.Hand
 	}
 }
 
-func pageHandler(version string, logger *slog.Logger) scopedHandler {
+func pageHandler(version string, iconDir icons.Dir, logger *slog.Logger) scopedHandler {
+	var missing sync.Map // icon names already reported missing
+	iconURL := func(name string) string {
+		url := iconDir.URL(name)
+		if url == "" {
+			if _, seen := missing.LoadOrStore(name, true); !seen {
+				logger.Warn("icon file not found; showing the initial instead", "icon", name, "dir", string(iconDir))
+			}
+		}
+		return url
+	}
 	return func(w http.ResponseWriter, r *http.Request, visible *config.Config) {
-		view := newPageView(visible, version)
+		view := newPageView(visible, version, iconURL)
 		var buf bytes.Buffer
 		if err := page.Execute(&buf, view); err != nil {
 			logger.Error("render page", "err", err)

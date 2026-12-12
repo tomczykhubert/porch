@@ -174,6 +174,17 @@ deployment and the config for every audience.
 A Service Worker serves the last page from its own cache at once and checks the session in the
 background. Details and the rejected alternatives are in [§5](#5-instant-load-and-the-session).
 
+### 4.5a Icons
+
+Icons are files the deployer puts in the `icons/` directory next to the config file
+(`icon: immich.svg`); a tile without one shows its initial on its colour. Porch serves them
+itself, so the browser never fetches an icon from a third party. URLs carry a version derived
+from the file (so browsers keep them for good and a replaced file shows at once), and icon
+responses forbid scripts (an SVG can carry them).
+
+Rejected for v0.1 (tracked in #70): a built-in icon set (tens of MB, its licence, a release per
+new icon) and fetching icons by name on the server (needs internet and a third-party service).
+
 ### 4.6 Config reload
 
 A changed config file applies **without a restart**, as in Glance (Dashy, Homer and mostly
