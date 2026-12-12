@@ -23,6 +23,8 @@ type pageView struct {
 	HeaderLinks []linkView
 	Tabs        []tabView
 	Search      searchView
+	CSSURL      string // the client files' versioned addresses (assetIndex.URL)
+	JSURL       string
 }
 
 type tabView struct {

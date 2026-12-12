@@ -106,7 +106,6 @@ func renderPage(t *testing.T, src string) string {
 func TestPageRendersTabsGroupsAndTiles(t *testing.T) {
 	body := renderPage(t, twoTabs)
 	for _, want := range []string{
-		`<link rel="stylesheet" href="/assets/page.css">`,
 		`<a href="#tab-home">Home</a>`,
 		`<a href="#tab-server">Server</a>`,
 		`<section class="tab" id="tab-home" aria-label="Home">`,
