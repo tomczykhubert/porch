@@ -17,6 +17,13 @@ export default defineConfig({
     {
       command: "../bin/porch -listen 127.0.0.1:18080 -config e2e/porch.yaml",
       url: "http://127.0.0.1:18080/healthz",
+      env: { ...process.env, E2E_IMMICH_KEY: "test-key" } as Record<string, string>,
+    },
+    {
+      // The apps the widgets read (tools/fakeapps); it answers 401 without a key, which is ready.
+      command:
+        "../bin/fakeapps -listen 127.0.0.1:18090 -dir ../internal/widgets/testdata -key test-key",
+      url: "http://127.0.0.1:18090/ok/api/server/statistics",
     },
     {
       command:

@@ -45,7 +45,7 @@ test: web/node_modules ## Run Go and client tests
 	cd web && npm test
 
 .PHONY: e2e
-e2e: build authproxy ## Run the end-to-end tests in Chromium and WebKit (first: cd web && npx playwright install chromium webkit)
+e2e: build authproxy fakeapps ## Run the end-to-end tests in Chromium and WebKit (first: cd web && npx playwright install chromium webkit)
 	cd web && npx playwright test
 
 .PHONY: perf
@@ -55,6 +55,10 @@ perf: build authproxy ## Measure new-tab speed behind the stand-in (Chromium; fi
 .PHONY: authproxy
 authproxy: ## Build bin/authproxy, the forward-auth stand-in used by e2e and perf
 	go build -o bin/authproxy ./tools/authproxy
+
+.PHONY: fakeapps
+fakeapps: ## Build bin/fakeapps, the apps the e2e widgets read
+	go build -o bin/fakeapps ./tools/fakeapps
 
 .PHONY: lint
 lint: web/node_modules ## Run Go and client linters and the type check
