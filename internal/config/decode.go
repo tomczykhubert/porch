@@ -3,145 +3,41 @@ package config
 import (
 	"fmt"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
-	"sync"
 
 	"go.yaml.in/yaml/v3"
 )
 
-// field is a struct field's config metadata, read from its tags.
-type field struct {
-	name     string
-	index    int
-	required bool
-	def      string
-	hasDef   bool
-	enum     []string
-	doc      string
-}
-
-var fieldCache sync.Map // reflect.Type -> []field
-
-func fieldsOf(t reflect.Type) []field {
-	if f, ok := fieldCache.Load(t); ok {
-		return f.([]field)
-	}
-	var fields []field
-	for i := 0; i < t.NumField(); i++ {
-		sf := t.Field(i)
-		name := sf.Tag.Get("yaml")
-		if name == "" || name == "-" || !sf.IsExported() {
-			continue
-		}
-		f := field{name: name, index: i, required: sf.Tag.Get("required") == "true", doc: sf.Tag.Get("doc")}
-		f.def, f.hasDef = sf.Tag.Lookup("default")
-		if e := sf.Tag.Get("enum"); e != "" {
-			f.enum = strings.Split(e, ",")
-		}
-		fields = append(fields, f)
-	}
-	fieldCache.Store(t, fields)
-	return fields
-}
-
-func fieldNames(fields []field) []string {
-	names := make([]string, len(fields))
-	for i, f := range fields {
-		names[i] = f.name
-	}
-	return names
-}
-
-func reflectValue(p any) reflect.Value { return reflect.ValueOf(p).Elem() }
-
-// applyDefaults sets fields with a default tag, recursing into nested structs (not pointers,
-// lists or maps: those are absent until written in the file).
-func applyDefaults(v reflect.Value) {
-	if v.Kind() != reflect.Struct {
-		return
-	}
-	for _, f := range fieldsOf(v.Type()) {
-		fv := v.Field(f.index)
-		if fv.Kind() == reflect.Struct {
-			applyDefaults(fv)
-			continue
-		}
-		if !f.hasDef {
-			continue
-		}
-		switch fv.Kind() {
-		case reflect.String:
-			fv.SetString(f.def)
-		case reflect.Int:
-			n, _ := strconv.Atoi(f.def)
-			fv.SetInt(int64(n))
-		case reflect.Bool:
-			fv.SetBool(f.def == "true")
-		}
-	}
-}
-
-// decoder turns a YAML node tree into the config types, collecting every error with its
-// position instead of stopping at the first.
+// decoder fills the config types from a YAML node tree. Unlike yaml.Unmarshal it does not stop
+// at the first problem: it collects every error with its line and column, and remembers where
+// each value came from so that validate can point at it too.
 type decoder struct {
 	errs  []Error
-	nodes map[string]*yaml.Node // path -> value node, so validation can point at it
+	nodes map[string]*yaml.Node // path ("tabs[0].name") -> the value's node
+	keys  map[string]*yaml.Node // path of a map entry ("audiences.admin") -> its key's node
 }
 
-func newDecoder() *decoder { return &decoder{nodes: map[string]*yaml.Node{}} }
-
-func (d *decoder) errorf(n *yaml.Node, path, format string, args ...any) {
-	e := Error{Path: path, Msg: fmt.Sprintf(format, args...)}
-	if n != nil {
-		e.Line, e.Column = n.Line, n.Column
-	}
-	d.errs = append(d.errs, e)
+func newDecoder() *decoder {
+	return &decoder{nodes: map[string]*yaml.Node{}, keys: map[string]*yaml.Node{}}
 }
 
-// nodeUnmarshaler is implemented by types that decode themselves (URL, Secret, Monitor…).
+// nodeUnmarshaler is implemented by types with their own syntax (URL, Secret, Monitor…).
 type nodeUnmarshaler interface {
 	unmarshalNode(d *decoder, n *yaml.Node, path string)
 }
 
-func resolve(n *yaml.Node) *yaml.Node {
-	for n != nil && n.Kind == yaml.AliasNode {
-		n = n.Alias
-	}
-	return n
-}
-
-func isNull(n *yaml.Node) bool { return n.Kind == yaml.ScalarNode && n.Tag == "!!null" }
-
-func describe(n *yaml.Node) string {
-	switch n.Kind {
-	case yaml.MappingNode:
-		return "a mapping (key: value)"
-	case yaml.SequenceNode:
-		return "a list"
-	default:
-		return strconv.Quote(n.Value)
-	}
-}
-
-func join(path, key string) string {
-	if path == "" {
-		return key
-	}
-	return path + "." + key
-}
-
+// decode fills v from n. path names the value in error messages.
 func (d *decoder) decode(v reflect.Value, n *yaml.Node, path string) {
-	n = resolve(n)
+	n = resolveAlias(n)
 	if n == nil || isNull(n) {
-		return
+		return // absent: keep the default; required keys are checked by the parent struct
 	}
 	d.nodes[path] = n
-	if v.CanAddr() {
-		if u, ok := v.Addr().Interface().(nodeUnmarshaler); ok {
-			u.unmarshalNode(d, n, path)
-			return
-		}
+	if u, ok := v.Addr().Interface().(nodeUnmarshaler); ok {
+		u.unmarshalNode(d, n, path)
+		return
 	}
 	switch v.Kind() {
 	case reflect.Pointer:
@@ -149,39 +45,100 @@ func (d *decoder) decode(v reflect.Value, n *yaml.Node, path string) {
 			v.Set(reflect.New(v.Type().Elem()))
 			applyDefaults(v.Elem())
 		}
-		delete(d.nodes, path) // re-recorded by the element
 		d.decode(v.Elem(), n, path)
 	case reflect.Struct:
 		d.decodeStruct(v, n, path)
 	case reflect.Slice:
-		if n.Kind != yaml.SequenceNode {
-			d.errorf(n, path, "expected a list, got %s", describe(n))
-			return
-		}
-		s := reflect.MakeSlice(v.Type(), len(n.Content), len(n.Content))
-		for i, item := range n.Content {
-			if v.Type().Elem().Kind() == reflect.Struct {
-				applyDefaults(s.Index(i))
-			}
-			d.decode(s.Index(i), item, fmt.Sprintf("%s[%d]", path, i))
-		}
-		v.Set(s)
+		d.decodeList(v, n, path)
 	case reflect.Map:
-		if n.Kind != yaml.MappingNode {
-			d.errorf(n, path, "expected a mapping (name: ...), got %s", describe(n))
-			return
+		d.decodeMap(v, n, path)
+	default:
+		d.decodeScalar(v, n, path)
+	}
+}
+
+// decodeStruct decodes a mapping into a struct: unknown keys, enum values and missing
+// required keys are errors.
+func (d *decoder) decodeStruct(v reflect.Value, n *yaml.Node, path string) {
+	if n.Kind != yaml.MappingNode {
+		d.errorf(n, path, "expected a mapping (key: value), got %s", describe(n))
+		return
+	}
+	fields := fieldsOf(v.Type())
+	present := map[string]*yaml.Node{} // key -> value node
+	failed := map[string]bool{}        // keys whose value already got an error
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		key, val := n.Content[i], resolveAlias(n.Content[i+1])
+		idx := slices.IndexFunc(fields, func(f field) bool { return f.name == key.Value })
+		if idx < 0 {
+			d.errorf(key, path, "unknown key %q%s", key.Value, didYouMean(key.Value, fieldNames(fields)))
+			continue
 		}
-		m := reflect.MakeMapWithSize(v.Type(), len(n.Content)/2)
-		for i := 0; i+1 < len(n.Content); i += 2 {
-			k, val := n.Content[i], n.Content[i+1]
-			elem := reflect.New(v.Type().Elem()).Elem()
-			applyDefaults(elem)
-			p := join(path, k.Value)
-			d.nodes[p+"#key"] = k
-			d.decode(elem, val, p)
-			m.SetMapIndex(reflect.ValueOf(k.Value), elem)
+		f := fields[idx]
+		p := join(path, f.name)
+		before := len(d.errs)
+		d.decode(v.Field(f.index), val, p)
+		d.checkEnum(f, v.Field(f.index), val, p)
+		present[f.name] = val
+		failed[f.name] = len(d.errs) > before
+	}
+	for _, f := range fields {
+		if !f.required {
+			continue
 		}
-		v.Set(m)
+		val, ok := present[f.name]
+		switch {
+		case !ok || isNull(val):
+			d.errorf(n, path, "missing required key %q", f.name)
+		case isEmpty(v.Field(f.index)) && !failed[f.name]:
+			d.errorf(val, join(path, f.name), "must not be empty")
+		}
+	}
+}
+
+func (d *decoder) checkEnum(f field, v reflect.Value, n *yaml.Node, path string) {
+	if len(f.enum) == 0 || v.Kind() != reflect.String {
+		return
+	}
+	if s := v.String(); s != "" && !slices.Contains(f.enum, s) {
+		d.errorf(n, path, "unknown value %q%s; one of: %s", s, didYouMean(s, f.enum), strings.Join(f.enum, ", "))
+	}
+}
+
+func (d *decoder) decodeList(v reflect.Value, n *yaml.Node, path string) {
+	if n.Kind != yaml.SequenceNode {
+		d.errorf(n, path, "expected a list, got %s", describe(n))
+		return
+	}
+	list := reflect.MakeSlice(v.Type(), len(n.Content), len(n.Content))
+	for i, item := range n.Content {
+		applyDefaults(list.Index(i))
+		d.decode(list.Index(i), item, fmt.Sprintf("%s[%d]", path, i))
+	}
+	v.Set(list)
+}
+
+// decodeMap decodes a mapping with names chosen by the user (e.g. audiences).
+func (d *decoder) decodeMap(v reflect.Value, n *yaml.Node, path string) {
+	if n.Kind != yaml.MappingNode {
+		d.errorf(n, path, "expected a mapping (name: ...), got %s", describe(n))
+		return
+	}
+	m := reflect.MakeMapWithSize(v.Type(), len(n.Content)/2)
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		key, val := n.Content[i], n.Content[i+1]
+		p := join(path, key.Value)
+		d.keys[p] = key
+		elem := reflect.New(v.Type().Elem()).Elem()
+		applyDefaults(elem)
+		d.decode(elem, val, p)
+		m.SetMapIndex(reflect.ValueOf(key.Value), elem)
+	}
+	v.Set(m)
+}
+
+func (d *decoder) decodeScalar(v reflect.Value, n *yaml.Node, path string) {
+	switch v.Kind() {
 	case reflect.String:
 		if n.Kind != yaml.ScalarNode {
 			d.errorf(n, path, "expected text, got %s", describe(n))
@@ -213,51 +170,22 @@ func (d *decoder) decode(v reflect.Value, n *yaml.Node, path string) {
 	}
 }
 
-func (d *decoder) decodeStruct(v reflect.Value, n *yaml.Node, path string) {
-	if n.Kind != yaml.MappingNode {
-		d.errorf(n, path, "expected a mapping (key: value), got %s", describe(n))
-		return
+func (d *decoder) errorf(n *yaml.Node, path, format string, args ...any) {
+	e := Error{Path: path, Msg: fmt.Sprintf(format, args...)}
+	if n != nil {
+		e.Line, e.Column = n.Line, n.Column
 	}
-	fields := fieldsOf(v.Type())
-	byName := make(map[string]field, len(fields))
-	for _, f := range fields {
-		byName[f.name] = f
-	}
-	present := map[string]*yaml.Node{}
-	failed := map[string]bool{} // keys whose value already got an error
-	for i := 0; i+1 < len(n.Content); i += 2 {
-		k, val := n.Content[i], n.Content[i+1]
-		f, ok := byName[k.Value]
-		if !ok {
-			d.errorf(k, path, "unknown key %q%s", k.Value, didYouMean(k.Value, fieldNames(fields)))
-			continue
-		}
-		present[k.Value] = resolve(val)
-		p := join(path, f.name)
-		before := len(d.errs)
-		d.decode(v.Field(f.index), val, p)
-		failed[f.name] = len(d.errs) > before
-		if len(f.enum) > 0 && v.Field(f.index).Kind() == reflect.String {
-			s := v.Field(f.index).String()
-			if s != "" && !contains(f.enum, s) {
-				d.errorf(resolve(val), p, "unknown value %q%s; one of: %s",
-					s, didYouMean(s, f.enum), strings.Join(f.enum, ", "))
-			}
-		}
-	}
-	for _, f := range fields {
-		if !f.required {
-			continue
-		}
-		val, ok := present[f.name]
-		switch {
-		case !ok || isNull(val):
-			d.errorf(n, path, "missing required key %q", f.name)
-		case isEmpty(v.Field(f.index)) && !failed[f.name]:
-			d.errorf(val, join(path, f.name), "must not be empty")
-		}
-	}
+	d.errs = append(d.errs, e)
 }
+
+func resolveAlias(n *yaml.Node) *yaml.Node {
+	for n != nil && n.Kind == yaml.AliasNode {
+		n = n.Alias
+	}
+	return n
+}
+
+func isNull(n *yaml.Node) bool { return n.Kind == yaml.ScalarNode && n.Tag == "!!null" }
 
 func isEmpty(v reflect.Value) bool {
 	switch v.Kind() {
@@ -267,11 +195,21 @@ func isEmpty(v reflect.Value) bool {
 	return false
 }
 
-func contains(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
+// describe names a node for an error message: what was found instead of what was expected.
+func describe(n *yaml.Node) string {
+	switch n.Kind {
+	case yaml.MappingNode:
+		return "a mapping (key: value)"
+	case yaml.SequenceNode:
+		return "a list"
+	default:
+		return strconv.Quote(n.Value)
 	}
-	return false
+}
+
+func join(path, key string) string {
+	if path == "" {
+		return key
+	}
+	return path + "." + key
 }

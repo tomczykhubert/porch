@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"os"
+	"reflect"
 	"regexp"
 	"strconv"
 
@@ -23,10 +24,10 @@ func Load(path string) (*Config, error) {
 func Parse(name string, data []byte) (*Config, error) {
 	var root yaml.Node
 	if err := yaml.Unmarshal(data, &root); err != nil {
-		return nil, &Errors{File: name, List: []Error{syntaxError(err)}}
+		return nil, newErrors(name, []Error{syntaxError(err)})
 	}
 	c := &Config{}
-	applyDefaults(reflectValue(c))
+	applyDefaults(reflect.ValueOf(c).Elem())
 	d := newDecoder()
 	doc := &root
 	if doc.Kind == yaml.DocumentNode && len(doc.Content) > 0 {
@@ -35,11 +36,12 @@ func Parse(name string, data []byte) (*Config, error) {
 	if doc.Kind == 0 { // empty file
 		d.errorf(nil, "", "the file is empty; it needs at least \"version: %d\"", Version)
 	} else {
-		d.decode(reflectValue(c), doc, "")
+		d.decode(reflect.ValueOf(c).Elem(), doc, "")
+		applyPresets(&c.Auth)
 		d.validate(c)
 	}
 	if len(d.errs) > 0 {
-		return nil, &Errors{File: name, List: d.errs}
+		return nil, newErrors(name, d.errs)
 	}
 	return c, nil
 }

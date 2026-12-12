@@ -23,13 +23,13 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 
 | Path | Owns |
 | --- | --- |
-| `cmd/porch` | The binary: flags and the commands `serve` (default), `validate`, `schema`, `healthcheck`. Wiring only. |
+| `cmd/porch` | The binary: flags and the commands `serve` (default), `validate`, `schema`, `healthcheck` (`main.go`; the health check in `healthcheck.go`). Wiring only. |
 | `internal/config` | The config file: its types, reading and validation with positioned errors, defaults, the JSON Schema, secrets, and watching the file for changes. |
 | `internal/server` | HTTP routes: the page (`html/template`), the client assets, `/healthz`. Reads the current config on every request. |
 | `internal/api` | The data shapes the server sends to the client. TypeScript types are generated from them. |
 | `internal/assets` | Embeds the client build output (`dist/`, not committed). |
 | `web/` | The client: TypeScript + Preact, bundled by esbuild into `internal/assets/dist`. |
-| `tools/authproxy` | A forward-auth proxy stand-in for development and tests. Not shipped. |
+| `tools/authproxy` | A forward-auth proxy stand-in for development and tests (`proxy.go`: the proxy; `login.go`: the login page and control API). Not shipped. |
 | `examples/` | Sample config used by `make dev` and the tests. |
 | `schema/` | The generated JSON Schema of the config file. |
 
@@ -48,8 +48,10 @@ browser ◀── HTML page (html/template) with BootData as JSON ◀── serv
    └─ web/src/boot.ts parses BootData ─▶ web/src/main.tsx renders
 ```
 
-1. `cmd/porch` creates a `config.Store` and a `config.Watcher`, and calls `Watcher.Load`: a
-   missing file gives `config.Default()`, an invalid one stops the start.
+1. `main` parses the flags and `runCommand` runs the chosen command; it is the one place that
+   turns a command's error into a message and an exit code. `serve` creates a `config.Store`
+   and a `config.Watcher`, and calls `Watcher.Load`: a missing file gives `config.Default()`,
+   an invalid one stops the start.
 2. `serve` starts the HTTP server and `Watcher.Run`, which waits for file-system events on the
    config file's directory and calls `Watcher.Check`; a valid new file replaces the config in the
    `Store`, an invalid one is logged and ignored.
@@ -71,11 +73,12 @@ the description in the JSON Schema. Everything else is derived from these types:
 
 | File | Does |
 | --- | --- |
-| `config.go` | The types, the forward-auth presets, `Default()`. |
-| `load.go` | `Load(path)` and `Parse(name, data)`: YAML → node tree → decode → validate → `*Config` or `*Errors`. |
-| `decode.go` | Walks the YAML node tree alongside the Go types (reflection), collecting every error with its position: unknown keys, wrong types, missing required keys, enum values. Applies defaults. Records each value's node so later checks can point at it. |
+| `config.go` | The types, the forward-auth presets and `applyPresets`, and `Default()` (what the smallest valid file, `version: 1`, gives). |
+| `fields.go` | Reads the struct tags (`fieldsOf`) and applies defaults (`applyDefaults`). |
+| `load.go` | `Load(path)` and `Parse(name, data)`: YAML → node tree → decode → presets → validate → `*Config` or `*Errors` (sorted by position). |
+| `decode.go` | Walks the YAML node tree alongside the Go types (reflection), collecting every error with its position: unknown keys, wrong types, missing required keys, enum values. One function per kind of value (struct, list, map, scalar). Records where each value and map key came from, so later checks can point at them. |
 | `types.go` | Types that decode themselves: `URL`, `CIDR`, `Secret`, `Monitor` (`false` or `{url}`), `Widget` (keeps its YAML for the widget to validate). Each also gives its JSON Schema. |
-| `validate.go` | Checks that depend on more than one value: forward auth needs header names and trusted proxies, audience references exist, search engine settings, ranges, icon names, colours. Fills values from presets. |
+| `validate.go` | Only checks, one function per section: forward auth needs header names and trusted proxies, audience names and references, search engine settings, weather ranges, icon names, colours. |
 | `schema.go` | Builds the JSON Schema from the types (`porch schema`, `make generate`). |
 | `errors.go`, `suggest.go` | The error list and its formatting; "did you mean" suggestions. |
 | `secret.go` | Resolving `{ env }` / `{ file }` references; `Redacted`, which never prints its value. |
@@ -123,8 +126,8 @@ validity depends on other values, add the check to `validate.go`. Add error case
 **Send new data to the client.** Add it to a type in `internal/api`, run `make generate`, use the
 generated TypeScript type in `web/src`.
 
-**Add a command.** Add a case to the dispatch in `cmd/porch/main.go` that calls a new function,
-and describe it in the usage text.
+**Add a command.** Write a function for it that returns an error, call it from a new case in
+`runCommand` (`cmd/porch/main.go`), and describe it in the `usage` text.
 
 **Test behaviour behind forward auth.** Run the app behind `tools/authproxy` (as `make dev`
 does) and drive it through `/_control/state`.
