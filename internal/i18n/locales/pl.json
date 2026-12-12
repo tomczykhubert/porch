@@ -1,0 +1,22 @@
+{
+  "weather.clear": "Bezchmurnie",
+  "weather.mostly_clear": "Przeważnie bezchmurnie",
+  "weather.partly_cloudy": "Częściowe zachmurzenie",
+  "weather.overcast": "Pochmurno",
+  "weather.fog": "Mgła",
+  "weather.drizzle": "Mżawka",
+  "weather.freezing_drizzle": "Marznąca mżawka",
+  "weather.rain_light": "Lekki deszcz",
+  "weather.rain": "Deszcz",
+  "weather.rain_heavy": "Ulewa",
+  "weather.freezing_rain": "Marznący deszcz",
+  "weather.snow_light": "Lekki śnieg",
+  "weather.snow": "Śnieg",
+  "weather.snow_heavy": "Intensywny śnieg",
+  "weather.snow_grains": "Śnieg ziarnisty",
+  "weather.showers": "Przelotne opady",
+  "weather.snow_showers": "Przelotny śnieg",
+  "weather.thunderstorm": "Burza",
+  "weather.thunderstorm_hail": "Burza z gradem",
+  "weather.unknown": "Pogoda nieznana"
+}

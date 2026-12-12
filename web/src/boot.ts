@@ -17,5 +17,9 @@ export function parseBootData(text: string | null | undefined): BootData {
 function isBootData(value: unknown): value is BootData {
   if (typeof value !== "object" || value === null) return false;
   const v = value as Record<string, unknown>;
-  return typeof v.version === "string" && typeof v.locale === "string";
+  return (
+    typeof v.version === "string" &&
+    typeof v.locale === "string" &&
+    (v.weather === undefined || (typeof v.weather === "object" && v.weather !== null))
+  );
 }

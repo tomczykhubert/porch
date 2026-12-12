@@ -394,8 +394,12 @@
     },
     "weather": {
       "additionalProperties": false,
-      "description": "Weather in the top bar. Omit to hide it.",
+      "description": "Weather on the clock card. Omit to show the clock alone.",
       "properties": {
+        "label": {
+          "description": "Name of the place shown with the weather, e.g. Berlin.",
+          "type": "string"
+        },
         "latitude": {
           "description": "Latitude of the place, -90 to 90.",
           "type": "number"
@@ -406,7 +410,7 @@
         },
         "units": {
           "default": "metric",
-          "description": "Units of temperature and wind.",
+          "description": "Units of temperature: metric (°C) or imperial (°F).",
           "enum": [
             "metric",
             "imperial"

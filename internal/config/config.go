@@ -33,7 +33,7 @@ type Config struct {
 	Auth      Auth                `yaml:"auth" doc:"How viewers are identified."`
 	Audiences map[string]Audience `yaml:"audiences" doc:"Named groups of viewers, mapped from the groups the proxy reports. Every viewer is also in the built-in audience 'everyone'."`
 	Search    Search              `yaml:"search" doc:"The web search offered as the last search result."`
-	Weather   *Weather            `yaml:"weather" doc:"Weather in the top bar. Omit to hide it."`
+	Weather   *Weather            `yaml:"weather" doc:"Weather on the clock card. Omit to show the clock alone."`
 	Header    Header              `yaml:"header" doc:"The top bar."`
 	Tabs      []Tab               `yaml:"tabs" doc:"Tabs of the page, each with groups of tiles."`
 	Sites     []Site              `yaml:"sites" doc:"Entries never shown on the page, only found by search."`
@@ -68,11 +68,12 @@ type Search struct {
 	Icon   string `yaml:"icon" doc:"Icon file of the search row (custom engines), from the icons directory."`
 }
 
-// Weather configures the weather in the top bar.
+// Weather configures the weather on the clock card.
 type Weather struct {
 	Latitude  float64 `yaml:"latitude" required:"true" doc:"Latitude of the place, -90 to 90."`
 	Longitude float64 `yaml:"longitude" required:"true" doc:"Longitude of the place, -180 to 180."`
-	Units     string  `yaml:"units" default:"metric" enum:"metric,imperial" doc:"Units of temperature and wind."`
+	Units     string  `yaml:"units" default:"metric" enum:"metric,imperial" doc:"Units of temperature: metric (°C) or imperial (°F)."`
+	Label     string  `yaml:"label" doc:"Name of the place shown with the weather, e.g. Berlin."`
 }
 
 // Header is the top bar.
