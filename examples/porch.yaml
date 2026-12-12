@@ -1,0 +1,103 @@
+# yaml-language-server: $schema=../schema/porch.schema.json
+#
+# Sample configuration used by `make dev` and the end-to-end tests. It runs behind the
+# forward-auth stand-in (tools/authproxy), which sends Remote-User / Remote-Groups from
+# 127.0.0.1. Log in as "alice" (group admins) to see everything, or "bob" (group users) for the
+# Home tab only.
+version: 1
+
+locale: en
+theme: system
+
+auth:
+  mode: forward
+  headers:
+    user: Remote-User
+    groups: Remote-Groups
+  trusted_proxies: [127.0.0.1, "::1"]
+
+audiences:
+  admin:
+    groups: [admins]
+
+search:
+  engine: duckduckgo
+
+weather:
+  latitude: 52.52
+  longitude: 13.40
+
+header:
+  links:
+    - name: Porch on GitHub
+      url: https://github.com/tomczykhubert/porch
+      audiences: [admin]
+
+tabs:
+  - name: Home
+    groups:
+      - name: Media
+        tiles:
+          - name: Photos
+            description: Family photo library
+            url: https://photos.example.com
+            color: "#4250af"
+          - name: Films
+            description: Films and series
+            url: https://films.example.com
+            color: "#aa5cc3"
+          - name: Music
+            description: Music library
+            url: https://music.example.com
+      - name: Documents
+        tiles:
+          - name: Papers
+            description: Scanned documents and receipts
+            url: https://papers.example.com
+          - name: Recipes
+            description: Family cookbook
+            url: https://recipes.example.com
+          - name: Bookmarks
+            description: Saved links
+            url: https://links.example.com
+
+  - name: Server
+    audiences: [admin]
+    groups:
+      - name: Infrastructure
+        tiles:
+          - name: Hypervisor
+            description: Virtual machines and containers
+            url: https://pve.example.com:8006
+          - name: Backups
+            description: Backup server
+            url: https://backup.example.com
+          - name: DNS
+            description: Ad blocking and local DNS
+            url: https://dns.example.com
+        links:
+          - name: Cloud backup
+            url: https://backup-provider.example.com
+          - name: Uptime checks
+            url: https://uptime.example.com
+
+sites:
+  - name: Marketplace
+    url: https://shop.example.com
+    description: shop online store
+  - name: Bank
+    url: https://bank.example.com
+    description: money account
+  - name: Tax office
+    url: https://tax.example.gov
+    description: gov taxes office
+  - name: Maps
+    url: https://maps.example.com
+    description: directions navigation
+  - name: Translator
+    url: https://translate.example.com
+    description: translate language
+  - name: Router
+    url: http://192.168.1.1
+    description: network admin
+    audiences: [admin]
