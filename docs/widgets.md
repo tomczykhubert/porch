@@ -1,0 +1,69 @@
+# Widgets
+
+A widget puts live figures on a tile: what an app holds and what it uses (for Immich: photos,
+videos, how full its disk is). The Porch server fetches them, with credentials that never leave
+it, keeps the last good figures, and the page shows them at once and refreshes them. Whether the
+app answers at all is the tile status's job, not the widget's.
+
+Why it works this way, and what was rejected, is in [`design.md` §7](design.md#7-widgets).
+
+## Using a widget
+
+Add `widget:` to a tile in the config. Secrets come from an environment variable or a file, never
+from the config file itself:
+
+```yaml
+tabs:
+  - name: Home
+    groups:
+      - name: Media
+        tiles:
+          - name: Photos
+            url: https://photos.example.com
+            widget:
+              type: immich
+              url: http://immich:2283          # as the Porch server reaches it
+              api_key: { env: IMMICH_API_KEY }  # or { file: /run/secrets/immich_api_key }
+```
+
+- The figures and any threshold are fixed per widget; the config holds only where the app is and
+  its credentials.
+- If a secret cannot be read (unset variable, missing file), the tile shows as a plain tile and the
+  server logs it once.
+- If the app fails, the last figures stay for 5 minutes; after that, and when there were never any,
+  the tile says it has no data.
+- Figures are fetched only while someone looks, at most every 30 seconds per widget.
+
+## Immich
+
+Shows photos, videos and how full the library's disk is; the disk turns amber at 90%.
+
+The key must belong to an **admin** account (Immich serves the statistics to admins only) and hold
+three permissions: `server.statistics`, `server.storage` and `server.about`. In Immich: *Account
+settings → API keys → New API key*, choose those three permissions, and give the key to Porch as a
+secret.
+
+## Adding a widget
+
+A widget is a config struct and one file, with tests against recorded answers.
+
+1. **Config.** In `internal/config/widgets.go`, add a struct with a `type` field and the app's keys,
+   secrets as `Secret`. Add its name to `WidgetTypes`, its case to `Widget.unmarshalNode`
+   (`types.go`), `Widget.Secrets`, `Widget.Address` and the schema (`Widget.jsonSchema`). Run
+   `make generate`. Add error cases with positions to `config_test.go`.
+2. **Fetching.** In `internal/widgets/<type>.go`, implement `Widget`: `Fetch` returns up to three
+   `Field`s (label key, value, unit, whether it shows a bar, whether it is past the threshold) and
+   `Placeholder` returns them without values. Decode into pointer fields, so a missing field is an
+   error rather than a zero shown as true. Add the case to `New` (`widgets.go`).
+3. **Recorded answers.** Record real responses of the app (read-only), and anonymise them before
+   committing: no deployment's names, hosts, users or clients ([design §4.8](design.md#48-neutral-examples)).
+   Keep only what the widget reads if the rest names things. Put them in
+   `internal/widgets/testdata/<type>/` and test `Fetch` against them with `httptest`, plus the
+   errors: a wrong key, a missing permission, an answer without the fields, a timeout.
+4. **Words.** Add the labels (and the threshold's words for screen readers) to both locale files,
+   `internal/i18n/locales/en.json` and `pl.json`: short nouns, read as column headers.
+5. **Docs.** A section here: what it shows, its threshold, and how to create its credentials with the
+   least permissions.
+
+The server formats the numbers for the viewer's locale and the page renders them; a new widget
+needs no client code.

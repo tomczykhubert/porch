@@ -8,6 +8,8 @@ proxy or none.
 Porch opens instantly from the second visit on by serving itself from the browser's own cache (a
 Service Worker); browsers allow that only over HTTPS or on `localhost`.
 
+Tiles can show live figures from their apps (widgets); see [`docs/widgets.md`](docs/widgets.md).
+
 ## Development
 
 Requirements: Go 1.27+, Node.js 26 (`.node-version`), make.

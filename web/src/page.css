@@ -71,6 +71,10 @@
   --pill-active-text: #eef0f4;
   --tint: 18%;
   --tint-hover: 32%;
+  /* Widgets: a figure past its threshold (bold figures and bars need 3:1), and the bars' track. */
+  --warn: #8f5200;
+  --bar-track: rgb(15 20 30 / 0.08);
+  --bar-mix: black;
   --status-up: #15803d;
   --status-unknown: #4b5563;
   --status-down: #b91c1c;
@@ -98,6 +102,9 @@
     --pill-active-text: #0b0c10;
     --tint: 24%;
     --tint-hover: 40%;
+    --warn: #f5b754;
+    --bar-track: rgb(255 255 255 / 0.09);
+    --bar-mix: white;
     --status-up: #34d399;
     --status-unknown: #9ca3af;
     --status-down: #f87171;
@@ -123,6 +130,9 @@
   --pill-active-text: #0b0c10;
   --tint: 24%;
   --tint-hover: 40%;
+  --warn: #f5b754;
+  --bar-track: rgb(255 255 255 / 0.09);
+  --bar-mix: white;
   --status-up: #34d399;
   --status-unknown: #9ca3af;
   --status-down: #f87171;
@@ -403,8 +413,8 @@ a.icon-link:hover {
 }
 
 /*
- * The bento grid, sized as in the mockups: four columns of 12.5rem (200 px) rows, two columns of
- * 7.5rem (120 px) rows on a phone (below 40em: earlier when the reader's text is larger). A card may span more (grid-column / grid-row: span 2).
+ * The bento grid, sized as in the mockups: four columns of rows at least 12.5rem (200 px) tall, two
+ * columns of rows at least 7.5rem (120 px) tall on a phone (below 40em: earlier when the reader's text is larger). A card may span more (grid-column / grid-row: span 2).
  */
 .bento {
   list-style: none;
@@ -412,13 +422,16 @@ a.icon-link:hover {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: 12.5rem;
+  grid-auto-rows: minmax(
+    12.5rem,
+    auto
+  ); /* at least as in the mockups; taller only if a tile needs it */
   gap: 1rem;
 }
 @media (max-width: 40em) {
   .bento {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: 7.5rem;
+    grid-auto-rows: minmax(7.5rem, auto); /* a row with a widget grows to fit its figures */
     gap: 0.75rem;
   }
 }
@@ -540,6 +553,168 @@ a.icon-link:hover {
   }
   .tile-description {
     display: none;
+  }
+}
+
+/*
+ * A tile with a widget (docs/design.md §7, mockup "F"): the icon beside the name and description,
+ * up to three big figures below, a thin bar under a share of a whole. A figure past its threshold
+ * turns amber with a ▲ by its label; the words are there for screen readers too, so colour is never
+ * the only sign.
+ */
+.tile-widget {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: space-between;
+  align-items: center;
+  column-gap: 0.875rem;
+  row-gap: 1rem;
+}
+.tile-widget:has(.tile-status) .tile-text {
+  padding-right: 4.5rem; /* room for the status label, top right */
+}
+.tile-widget .tile-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tile-widget .tile-description {
+  margin-top: 0.125rem;
+  -webkit-line-clamp: 1;
+}
+.widget {
+  grid-column: 1 / -1;
+}
+.widget-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.widget-figure {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.widget-value {
+  font-family: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.125;
+  white-space: nowrap;
+}
+.widget-unit {
+  margin-left: 0.125rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.widget-bar {
+  display: block;
+  height: 5px;
+  margin-top: 0.375rem;
+  border-radius: 99px;
+  background: var(--bar-track);
+  overflow: hidden;
+}
+.widget-bar i {
+  display: block;
+  width: var(--bar);
+  height: 100%;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--tile-color) 70%, var(--bar-mix));
+}
+.widget-label {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.widget-warn .widget-value {
+  color: var(--warn);
+}
+.widget-warn .widget-bar i {
+  background: var(--warn);
+}
+.widget-warn .widget-label::after {
+  content: " ▲";
+}
+/* Not read aloud where the browser allows it: screen readers get the words instead. */
+@supports (content: "x" / "") {
+  .widget-warn .widget-label::after {
+    content: " ▲" / "";
+  }
+}
+.widget-unavailable {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+/* The grid above would otherwise win over the hidden attribute. */
+.widget-figures[hidden] {
+  display: none;
+}
+/*
+ * Narrow tiles (four columns on a mid-size window). The list item is the container, so a tile can
+ * change its own layout: below 16rem the figures get smaller; below 12rem the icon goes above the
+ * name again, as on a plain tile, and the figures wrap two to a row.
+ */
+.bento > li {
+  container-type: inline-size;
+}
+@container (max-width: 16rem) {
+  .widget-value {
+    font-size: 1.25rem;
+  }
+}
+@container (max-width: 12rem) {
+  .tile-widget {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tile-widget:has(.tile-status) .tile-text {
+    padding-right: 0;
+  }
+  .widget-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .widget-value {
+    font-size: 1.125rem;
+  }
+}
+
+/* Words for screen readers only. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * Phone (mockup "P3"): a tile with a widget takes the whole row, laid out as on a desktop. A plain
+ * tile left without a partner in its row (the server marks it) takes the whole row too, low, with
+ * the icon beside the name, so no row has a hole and the order stays the config's.
+ */
+@media (max-width: 40em) {
+  .bento > .phone-wide {
+    grid-column: 1 / -1;
+  }
+  .tile-lone {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.875rem;
+  }
+  .tile-widget .tile-icon,
+  .tile-lone .tile-icon {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 0.875rem;
+    font-size: 1.25rem;
+  }
+  .tile-widget .tile-description,
+  .tile-lone .tile-description {
+    display: -webkit-box;
   }
 }
 

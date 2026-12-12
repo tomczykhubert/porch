@@ -50,7 +50,7 @@ func TestStates(t *testing.T) {
 			t.Errorf("%s: %s before any check, want unknown", u, st)
 		}
 	}
-	s.bg.Wait()
+	s.store.Settle()
 	want := map[string]State{ok.URL: Up, login.URL: Up, notFound.URL: Up, broken.URL: Down, gone: Down}
 	for u, st := range s.States(urls) {
 		if st != want[u] {
@@ -63,18 +63,18 @@ func TestChecksAreRepeatedOnlyAfterAMinuteAndOneAtATime(t *testing.T) {
 	srv, n := server(t, http.StatusOK)
 	s := New()
 	now := time.Date(2026, 12, 12, 8, 0, 0, 0, time.UTC)
-	s.now = func() time.Time { return now }
+	s.store.Now = func() time.Time { return now }
 
 	for range 5 { // several tabs at once, before the first result
 		s.States([]string{srv.URL})
 	}
-	s.bg.Wait()
+	s.store.Settle()
 	if got := n.Load(); got != 1 {
 		t.Fatalf("checked %d times, want 1", got)
 	}
 	now = now.Add(30 * time.Second)
 	s.States([]string{srv.URL})
-	s.bg.Wait()
+	s.store.Settle()
 	if got := n.Load(); got != 1 {
 		t.Errorf("checked again within a minute: %d", got)
 	}
@@ -82,7 +82,7 @@ func TestChecksAreRepeatedOnlyAfterAMinuteAndOneAtATime(t *testing.T) {
 	if st := s.States([]string{srv.URL})[srv.URL]; st != Up {
 		t.Errorf("stale state not served at once: %s", st)
 	}
-	s.bg.Wait()
+	s.store.Settle()
 	if got := n.Load(); got != 2 {
 		t.Errorf("checked %d times, want 2 after a minute", got)
 	}

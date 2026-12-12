@@ -341,18 +341,63 @@
                         "type": "string"
                       },
                       "widget": {
-                        "additionalProperties": true,
                         "description": "Live numbers from the app. 'type' selects the widget; the other keys depend on it.",
-                        "properties": {
-                          "type": {
-                            "description": "The widget, e.g. immich.",
-                            "type": "string"
+                        "oneOf": [
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "api_key": {
+                                "description": "An API key of an admin account with the permissions server.statistics, server.storage and server.about.",
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "type": {
+                                "const": "immich",
+                                "description": "The widget."
+                              },
+                              "url": {
+                                "description": "Immich's address as the Porch server reaches it, e.g. http://immich:2283.",
+                                "format": "uri",
+                                "pattern": "^https?://[^/]+",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "url",
+                              "api_key"
+                            ],
+                            "type": "object"
                           }
-                        },
-                        "required": [
-                          "type"
-                        ],
-                        "type": "object"
+                        ]
                       }
                     },
                     "required": [

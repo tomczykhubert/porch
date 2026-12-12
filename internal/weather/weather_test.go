@@ -52,14 +52,14 @@ var berlin = config.Weather{Latitude: 52.52, Longitude: 13.4, Units: "metric"}
 func newService(f *fakeOpenMeteo) (*Service, *time.Time) {
 	s := New(f.URL, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	now := time.Date(2026, 12, 11, 7, 45, 0, 0, time.UTC)
-	s.now = func() time.Time { return now }
+	s.store.Now = func() time.Time { return now }
 	return s, &now
 }
 
 func get(t *testing.T, s *Service) (Reading, bool, error) {
 	t.Helper()
 	r, ok, err := s.Get(context.Background(), berlin)
-	s.bg.Wait()
+	s.store.Settle()
 	return r, ok, err
 }
 
@@ -100,7 +100,7 @@ func TestStaleReadingIsServedAtOnceAndRefreshedOnceInTheBackground(t *testing.T)
 			t.Fatalf("stale reading not served at once: %+v %v %v", r, ok, err)
 		}
 	}
-	s.bg.Wait()
+	s.store.Settle()
 	if n := f.requests.Load(); n != 2 {
 		t.Errorf("asked %d times, want 2 (one background refresh for all tabs)", n)
 	}

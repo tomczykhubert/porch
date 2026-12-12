@@ -126,11 +126,11 @@ func (Monitor) jsonSchema() map[string]any {
 	}
 }
 
-// Widget is a tile's widget. Its keys other than type depend on the widget and are validated
-// by it; until then they are kept as YAML.
+// Widget is a tile's widget: its type, and the type's own keys decoded into that type's struct
+// (exactly one is set).
 type Widget struct {
-	Type string
-	Node *yaml.Node
+	Type   string
+	Immich *ImmichWidget
 }
 
 func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
@@ -138,27 +138,38 @@ func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 		d.errorf(n, path, "expected a mapping with a type, got %s", describe(n))
 		return
 	}
-	w.Node = n
+	t := widgetTypeNode(n)
+	if t == nil {
+		d.errorf(n, path, "missing required key %q", "type")
+		return
+	}
+	if t.Kind != yaml.ScalarNode || t.Value == "" {
+		d.errorf(t, join(path, "type"), "expected the widget's name, got %s", describe(t))
+		return
+	}
+	w.Type = t.Value
+	switch w.Type {
+	case "immich":
+		w.Immich = &ImmichWidget{}
+		d.decode(reflect.ValueOf(w.Immich).Elem(), n, path)
+	default:
+		d.errorf(t, join(path, "type"), "unknown widget type %q%s; one of: %s",
+			w.Type, didYouMean(w.Type, WidgetTypes), strings.Join(WidgetTypes, ", "))
+	}
+}
+
+// widgetTypeNode returns the value of the mapping's "type" key, or nil.
+func widgetTypeNode(n *yaml.Node) *yaml.Node {
 	for i := 0; i+1 < len(n.Content); i += 2 {
 		if n.Content[i].Value == "type" {
-			t := resolveAlias(n.Content[i+1])
-			if t.Kind != yaml.ScalarNode || t.Value == "" {
-				d.errorf(t, join(path, "type"), "expected the widget's name, got %s", describe(t))
-				return
-			}
-			w.Type = t.Value
-			d.nodes[join(path, "type")] = t
-			return
+			return resolveAlias(n.Content[i+1])
 		}
 	}
-	d.errorf(n, path, "missing required key %q", "type")
+	return nil
 }
 
 func (Widget) jsonSchema() map[string]any {
-	return map[string]any{
-		"type":                 "object",
-		"properties":           map[string]any{"type": map[string]any{"type": "string", "description": "The widget, e.g. immich."}},
-		"required":             []string{"type"},
-		"additionalProperties": true,
-	}
+	immich := schemaFor(reflect.TypeOf(ImmichWidget{}))
+	immich["properties"].(map[string]any)["type"] = map[string]any{"const": "immich", "description": "The widget."}
+	return map[string]any{"oneOf": []any{immich}}
 }

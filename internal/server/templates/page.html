@@ -61,8 +61,8 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
       {{- if .Tiles}}
       <ul class="bento">
       {{- range .Tiles}}
-        <li>
-          <a class="tile card" href="{{.URL}}" style="--tile-color: {{.Color}}">
+        <li{{if or .Widget .Lone}} class="phone-wide"{{end}}>
+          <a class="tile card{{if .Widget}} tile-widget{{else if .Lone}} tile-lone{{end}}" href="{{.URL}}" style="--tile-color: {{.Color}}">
             {{- if .StatusKey}}
             <span class="tile-status" data-status-key="{{.StatusKey}}" data-status="{{.Status}}" title="{{.StatusLabel}}">{{if eq .Status "unknown"}}<svg class="status-checking" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.25"/><circle cx="12" cy="12" r="2.25"/><circle cx="19" cy="12" r="2.25"/></svg>{{else}}<svg aria-hidden="true"><use href="#status-{{.Status}}"></use></svg>{{end}}<span class="tile-status-text">{{.StatusLabel}}</span></span>
             {{- end}}
@@ -77,6 +77,16 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
               <span class="tile-description">{{.Description}}</span>
               {{- end}}
             </span>
+            {{- with .Widget}}
+            <span class="widget" data-widget-key="{{.Key}}" data-widget-state="{{.State}}">
+              <span class="widget-figures"{{if eq .State "unavailable"}} hidden{{end}}>
+              {{- range .Fields}}
+                <span class="widget-figure{{if .Warn}} widget-warn{{end}}"><span class="widget-value">{{.Value}}<span class="widget-unit">{{.Unit}}</span></span>{{with .Bar}}<span class="widget-bar" aria-hidden="true"><i style="--bar: {{barWidth .}}"></i></span>{{end}}<span class="widget-label">{{.Label}}</span>{{if .Warn}}<span class="visually-hidden">{{.WarnText}}</span>{{end}}</span>
+              {{- end}}
+              </span>
+              <span class="widget-unavailable"{{if ne .State "unavailable"}} hidden{{end}}>{{.Unavailable}}</span>
+            </span>
+            {{- end}}
           </a>
         </li>
       {{- end}}

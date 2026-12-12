@@ -85,6 +85,39 @@ export interface WebSearch {
   color: string;
 }
 /**
+ * Widget is one tile's widget as the viewer sees it: its figures, ready to show. /api/widgets
+ * answers a map of these by widget key.
+ */
+export interface Widget {
+  /**
+   * State is "ok", "pending" (no figures yet; the first fetch runs) or "unavailable" (the app
+   * did not answer and the last figures are too old to show).
+   */
+  state: string;
+  fields: WidgetField[];
+  /**
+   * Unavailable is the line shown in place of the figures when State is "unavailable".
+   */
+  unavailable?: string;
+}
+/**
+ * WidgetField is one figure, formatted for the viewer's locale on the server.
+ */
+export interface WidgetField {
+  label: string; // e.g. "zdjęcia"
+  value: string; // e.g. "48,2 tys." or "–" while pending
+  unit: string; // "%" or ""
+  /**
+   * Bar is the share of a whole (0–1) shown as a bar under the figure, for percentages.
+   */
+  bar?: number /* float64 */;
+  /**
+   * Warn marks a figure past its widget's threshold; WarnText says so in words.
+   */
+  warn?: boolean;
+  warnText?: string;
+}
+/**
  * Session is the answer of /api/session: who the proxy says is looking, as an opaque id (never
  * the user name). The page compares it with the one it was rendered for.
  */

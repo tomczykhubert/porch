@@ -1,0 +1,50 @@
+// Package widgets fetches the figures a tile's widget shows, one file per kind of app. A widget
+// returns raw fields; the server keeps them (internal/live), translates the labels and formats the
+// numbers for the viewer, so a widget knows nothing about the page. See docs/widgets.md.
+package widgets
+
+import (
+	"context"
+	"net/http"
+	"time"
+
+	"github.com/tomczykhubert/porch/internal/config"
+)
+
+// Timeout bounds one fetch: an app that does not answer shows as unavailable, never as a page
+// that waits.
+const Timeout = 5 * time.Second
+
+// Unit says how a figure is formatted.
+type Unit string
+
+const (
+	Count   Unit = "count"
+	Percent Unit = "percent"
+)
+
+// Field is one figure, before the server translates and formats it.
+type Field struct {
+	Label     string // i18n key, e.g. "widget.immich.photos"
+	Value     float64
+	Unit      Unit
+	Bar       bool   // show Value/100 as a bar (percentages of a whole)
+	Warn      bool   // past the widget's fixed threshold
+	WarnWords string // i18n key of the words read to screen readers when Warn
+}
+
+// Widget fetches its fields. secrets holds the config's secrets by name, already resolved.
+type Widget interface {
+	Fetch(ctx context.Context, client *http.Client, secrets map[string]string) ([]Field, error)
+	// Placeholder is the fields without values, shown until the first fetch has answered.
+	Placeholder() []Field
+}
+
+// New returns the widget for a config entry; ok is false for a type this build does not know.
+func New(w config.Widget) (Widget, bool) {
+	switch {
+	case w.Immich != nil:
+		return immich{url: string(w.Immich.URL)}, true
+	}
+	return nil, false
+}

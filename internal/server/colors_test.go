@@ -162,6 +162,8 @@ func TestThemeContrast(t *testing.T) {
 		for _, label := range []string{"status-up", "status-unknown", "status-down"} {
 			check(label+" label on a card", color(label), card, 4.5)
 		}
+		// A widget figure past its threshold: big bold text and a bar, which need 3:1.
+		check("widget warning on a card", color("warn"), card, 3)
 		// Worst case: the card fully tinted (the gradient's start) by each palette colour, with the
 		// stronger tint a tile gets on hover.
 		tint, _ := strconv.ParseFloat(strings.TrimSuffix(tk["tint-hover"], "%"), 64)
@@ -171,6 +173,7 @@ func TestThemeContrast(t *testing.T) {
 			back := over(tinted, card)
 			check("text on a card tinted "+c, color("text"), back, 4.5)
 			check("muted text on a card tinted "+c, color("text-muted"), back, 4.5)
+			check("widget warning on a card tinted "+c, color("warn"), back, 3)
 		}
 	}
 }

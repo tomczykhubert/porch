@@ -1,0 +1,264 @@
+package server
+
+import (
+	"bytes"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/tomczykhubert/porch/internal/api"
+	"github.com/tomczykhubert/porch/internal/config"
+	"github.com/tomczykhubert/porch/internal/widgets"
+)
+
+const immichKey = "s3cret-immich-key"
+
+// fakeImmich answers like a small Immich library; with refuse it answers 401 with a body that
+// echoes the key it was sent. hits counts the requests that reached it.
+func fakeImmich(t *testing.T, refuse bool) (*httptest.Server, *atomic.Int32) {
+	t.Helper()
+	var hits atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		if refuse || r.Header.Get("x-api-key") != immichKey {
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = io.WriteString(w, `{"message":"Invalid API key `+r.Header.Get("x-api-key")+`"}`)
+			return
+		}
+		switch r.URL.Path {
+		case "/api/server/statistics":
+			_, _ = io.WriteString(w, `{"photos":3527,"videos":193}`)
+		case "/api/server/storage":
+			_, _ = io.WriteString(w, `{"diskUsagePercentage":12.05}`)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	return srv, &hits
+}
+
+// widgetConfig is a config with one Immich widget on a tile; admin only restricts the tile to
+// the admin audience.
+func widgetConfig(immichURL string, adminOnly bool) string {
+	audiences := ""
+	if adminOnly {
+		audiences = "\n            audiences: [admin]"
+	}
+	return `version: 1
+locale: pl
+auth:
+  mode: forward
+  headers: { user: Remote-User, groups: Remote-Groups }
+  trusted_proxies: [127.0.0.1]
+audiences:
+  admin:
+    groups: [admins]
+tabs:
+  - name: Home
+    groups:
+      - name: Media
+        tiles:
+          - name: Photos
+            url: https://photos.example.com
+            monitor: false` + audiences + `
+            widget:
+              type: immich
+              url: "` + immichURL + `"
+              api_key: { env: IMMICH_KEY }
+`
+}
+
+// widgetServer serves cfgSrc with widgets whose secrets come from env; the log goes to logs.
+func widgetServer(t *testing.T, cfgSrc string, env map[string]string, logs *bytes.Buffer) (*httptest.Server, *Widgets) {
+	t.Helper()
+	logger := slog.New(slog.NewTextHandler(logs, nil))
+	src := config.SecretSource{
+		LookupEnv: func(k string) (string, bool) { v, ok := env[k]; return v, ok },
+		ReadFile:  func(string) ([]byte, error) { return nil, io.EOF },
+	}
+	w := NewWidgets(src, logger)
+	srv := httptest.NewServer(New(Options{Config: config.NewStore(mustConfig(t, cfgSrc)), Assets: fakeBuild(), Widgets: w, Logger: logger}))
+	t.Cleanup(srv.Close)
+	return srv, w
+}
+
+func askAs(t *testing.T, srv *httptest.Server, path, user, groups string) string {
+	t.Helper()
+	req, _ := http.NewRequest("GET", srv.URL+path, nil)
+	req.Header.Set("Remote-User", user)
+	req.Header.Set("Remote-Groups", groups)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	b, _ := io.ReadAll(res.Body)
+	return string(b)
+}
+
+func TestPageRendersLastWidgetValues(t *testing.T) {
+	immich, _ := fakeImmich(t, false)
+	srv, w := widgetServer(t, widgetConfig(immich.URL, false), map[string]string{"IMMICH_KEY": immichKey}, &bytes.Buffer{})
+
+	first := askAs(t, srv, "/", "alice", "admins")
+	if !strings.Contains(first, `data-widget-state="pending"`) {
+		t.Errorf("first page: want the widget pending while its first fetch runs")
+	}
+	w.store.Settle()
+	page := askAs(t, srv, "/", "alice", "admins")
+	for _, want := range []string{"3527", "193", ">12<", "zdjęcia", `data-widget-state="ok"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("page lacks %s", want)
+		}
+	}
+	// The figures are in the HTML; the boot data does not carry them a second time.
+	if strings.Contains(page[strings.Index(page, "porch-boot"):], `"widgets"`) {
+		t.Error("the boot data carries the widgets, which nothing reads")
+	}
+	var widgets map[string]api.Widget
+	if err := json.Unmarshal([]byte(askAs(t, srv, "/api/widgets", "alice", "admins")), &widgets); err != nil || len(widgets) != 1 {
+		t.Fatalf("/api/widgets: %v %v", widgets, err)
+	}
+	for _, widget := range widgets {
+		if widget.State != "ok" || len(widget.Fields) != 3 || widget.Fields[2].Value != "12" {
+			t.Errorf("widget: %+v", widget)
+		}
+	}
+}
+
+func TestWidgetWithoutItsSecretIsLeftOut(t *testing.T) {
+	immich, hits := fakeImmich(t, false)
+	var logs bytes.Buffer
+	srv, w := widgetServer(t, widgetConfig(immich.URL, false), nil, &logs)
+
+	page := askAs(t, srv, "/", "alice", "admins")
+	askAs(t, srv, "/", "alice", "admins")
+	w.store.Settle()
+	if strings.Contains(page, "data-widget-key") || !strings.Contains(page, "Photos") {
+		t.Errorf("want the tile shown as a plain tile")
+	}
+	if got := askAs(t, srv, "/api/widgets", "alice", "admins"); strings.TrimSpace(got) != "{}" {
+		t.Errorf("/api/widgets: %s, want {}", got)
+	}
+	if n := strings.Count(logs.String(), "widget left out"); n != 1 {
+		t.Errorf("logged %d times, want once:\n%s", n, logs.String())
+	}
+	if !strings.Contains(logs.String(), "tile=Photos") || strings.Count(logs.String(), "\n") != 1 {
+		t.Errorf("want one line naming the tile:\n%s", logs.String())
+	}
+	if hits.Load() != 0 {
+		t.Errorf("Immich was asked %d times without a key", hits.Load())
+	}
+}
+
+func TestWidgetResponsesCarryNoSecretOrAddress(t *testing.T) {
+	immich, _ := fakeImmich(t, true)
+	srv, w := widgetServer(t, widgetConfig(immich.URL, false), map[string]string{"IMMICH_KEY": immichKey}, &bytes.Buffer{})
+	askAs(t, srv, "/", "alice", "admins")
+	w.store.Settle()
+	for _, path := range []string{"/", "/api/widgets"} {
+		body := askAs(t, srv, path, "alice", "admins")
+		if strings.Contains(body, immichKey) || strings.Contains(body, immich.URL) {
+			t.Errorf("%s reveals the key or Immich's address", path)
+		}
+		if path == "/api/widgets" && !strings.Contains(body, `"unavailable"`) {
+			t.Errorf("/api/widgets: %s, want the widget unavailable after a refused fetch", body)
+		}
+	}
+}
+
+func TestWidgetsFollowAudiences(t *testing.T) {
+	immich, _ := fakeImmich(t, false)
+	srv, _ := widgetServer(t, widgetConfig(immich.URL, true), map[string]string{"IMMICH_KEY": immichKey}, &bytes.Buffer{})
+	if page := askAs(t, srv, "/", "bob", "users"); strings.Contains(page, "data-widget-key") {
+		t.Error("the page shows an admin-only widget to bob")
+	}
+	var got map[string]api.Widget
+	if err := json.Unmarshal([]byte(askAs(t, srv, "/api/widgets", "bob", "users")), &got); err != nil || len(got) != 0 {
+		t.Errorf("/api/widgets for bob: %v %v, want empty", got, err)
+	}
+}
+
+func TestWidgetKeyIsNeverSentWhereARedirectPoints(t *testing.T) {
+	var leaked atomic.Bool
+	elsewhere := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("x-api-key") != "" {
+			leaked.Store(true)
+		}
+		_, _ = io.WriteString(w, "<html>login</html>")
+	}))
+	t.Cleanup(elsewhere.Close)
+	// An address behind the forward-auth proxy answers with a redirect to its login.
+	behindProxy := httptest.NewServer(http.RedirectHandler(elsewhere.URL+"/login", http.StatusFound))
+	t.Cleanup(behindProxy.Close)
+
+	srv, w := widgetServer(t, widgetConfig(behindProxy.URL, false), map[string]string{"IMMICH_KEY": immichKey}, &bytes.Buffer{})
+	askAs(t, srv, "/", "alice", "admins")
+	w.store.Settle()
+	if leaked.Load() {
+		t.Error("the API key reached the host the redirect pointed to")
+	}
+	if body := askAs(t, srv, "/api/widgets", "alice", "admins"); !strings.Contains(body, `"unavailable"`) {
+		t.Errorf("/api/widgets: %s, want unavailable after a redirect", body)
+	}
+}
+
+func TestFailedWidgetFetchIsLoggedOncePerStreak(t *testing.T) {
+	immich, _ := fakeImmich(t, true)
+	var logs bytes.Buffer
+	srv, w := widgetServer(t, widgetConfig(immich.URL, false), map[string]string{"IMMICH_KEY": immichKey}, &logs)
+	now := time.Unix(1_000_000, 0)
+	w.store.Now = func() time.Time { return now }
+
+	askAs(t, srv, "/", "alice", "admins")
+	w.store.Settle()
+	now = now.Add(2 * widgetRetry) // past the wait: the next look fetches, and fails, again
+	askAs(t, srv, "/", "alice", "admins")
+	w.store.Settle()
+
+	if n := strings.Count(logs.String(), "widget not refreshed"); n != 1 {
+		t.Errorf("logged %d times, want once for the streak:\n%s", n, logs.String())
+	}
+	if !strings.Contains(logs.String(), "401") || strings.Contains(logs.String(), immichKey) {
+		t.Errorf("want the status in the log and never the key:\n%s", logs.String())
+	}
+}
+
+func TestWidgetFetchGivesUpWithinOneTimeoutInAll(t *testing.T) {
+	// Statistics answers late and storage never does: two requests, each within its own limit,
+	// must still not hold the widget longer than one Timeout.
+	hang := make(chan struct{})
+	slow := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/server/statistics" {
+			time.Sleep(3 * time.Second)
+			_, _ = io.WriteString(w, `{"photos":1,"videos":1}`)
+			return
+		}
+		<-hang
+	}))
+	t.Cleanup(func() { close(hang); slow.Close() })
+	srv, w := widgetServer(t, widgetConfig(slow.URL, false), map[string]string{"IMMICH_KEY": immichKey}, &bytes.Buffer{})
+
+	start := time.Now()
+	askAs(t, srv, "/", "alice", "admins")
+	w.store.Settle()
+	if took := time.Since(start); took > widgets.Timeout+time.Second {
+		t.Errorf("the fetch took %v, want at most %v", took, widgets.Timeout+time.Second)
+	}
+}
+
+func TestWidgetKeyDependsOnSecretReferences(t *testing.T) {
+	tile := func(env string) config.Tile {
+		return config.Tile{Name: "Photos", Widget: &config.Widget{Type: "immich", Immich: &config.ImmichWidget{
+			Type: "immich", URL: "http://immich:2283", APIKey: config.Secret{Env: env}}}}
+	}
+	a, again, other := widgetKey("Home", "Media", tile("KEY_A")), widgetKey("Home", "Media", tile("KEY_A")), widgetKey("Home", "Media", tile("KEY_B"))
+	if a != again || a == other || len(a) != 12 {
+		t.Errorf("keys %q %q %q: want the same for the same tile, different for another secret, 12 hex", a, again, other)
+	}
+}

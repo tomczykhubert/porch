@@ -47,6 +47,29 @@ tabs:
             }
         links:
           - { name: Wiki, url: "https://wiki.example.com" }
+      # Widgets, read from the fake apps (tools/fakeapps, started by the Playwright config). The
+      # plain tiles between them show how a tile without a partner fills its row on a phone.
+      - name: Apps
+        tiles:
+          - name: Library
+            url: "https://library.example.com"
+            monitor: false
+            widget:
+              { type: immich, url: "http://127.0.0.1:18090/ok", api_key: { env: E2E_IMMICH_KEY } }
+          - { name: Notes, url: "https://notes.example.com", monitor: false }
+          - name: Archive
+            url: "https://archive.example.com"
+            monitor: false
+            audiences: [admin]
+            widget:
+              { type: immich, url: "http://127.0.0.1:18090/full", api_key: { env: E2E_IMMICH_KEY } }
+          - name: Backup
+            url: "https://backup.example.com"
+            monitor: false
+            widget:
+              { type: immich, url: "http://127.0.0.1:18090/down", api_key: { env: E2E_IMMICH_KEY } }
+          - { name: Tasks, url: "https://tasks.example.com", monitor: false }
+          - { name: Mail, url: "https://mail.example.com", monitor: false }
 
 sites:
   - { name: Shop, description: marketplace, url: "https://shop.example.com" }

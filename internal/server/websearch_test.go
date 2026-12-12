@@ -79,5 +79,5 @@ func webSearchOf(t *testing.T, search, locale string) api.WebSearch {
 		src += "search: " + search + "\n"
 	}
 	icon := func(name string) string { return "/icons/" + name + "?v=1" }
-	return newPageView(mustConfig(t, src), "v1", icon, nil).Boot.WebSearch
+	return newPageView(mustConfig(t, src), "v1", icon, nil, nil).Boot.WebSearch
 }

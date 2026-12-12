@@ -2,6 +2,7 @@ package server
 
 import (
 	"cmp"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -43,12 +44,20 @@ type tileView struct {
 	Name        string
 	Description string
 	URL         string
-	IconURL     string // "" when the tile has no icon or its file is missing
-	StatusKey   string // names the tile's status for the client; "" when not monitored
-	Status      string // up, down or unknown
-	StatusLabel string // the status in words, for the tooltip and screen readers
-	Initial     string // shown when there is no icon
-	Color       string // from the config, else one of Porch's palette picked by the name
+	IconURL     string      // "" when the tile has no icon or its file is missing
+	StatusKey   string      // names the tile's status for the client; "" when not monitored
+	Status      string      // up, down or unknown
+	StatusLabel string      // the status in words, for the tooltip and screen readers
+	Initial     string      // shown when there is no icon
+	Color       string      // from the config, else one of Porch's palette picked by the name
+	Widget      *widgetView // nil when the tile has no widget (or its secrets cannot be read)
+	Lone        bool        // no partner in its row on a phone: spans both columns there
+}
+
+// widgetView is a tile's widget as the template renders it.
+type widgetView struct {
+	Key string
+	api.Widget
 }
 
 // themeSwitchView holds the switch's labels in the page's locale, one per theme, and the label of
@@ -81,7 +90,7 @@ type linkView struct {
 // iconURL returns the address of an icon file, or "" if there is none (icons.Dir.URL).
 type iconURL func(name string) string
 
-func newPageView(cfg *config.Config, version string, icon iconURL, states map[string]status.State) pageView {
+func newPageView(cfg *config.Config, version string, icon iconURL, states map[string]status.State, widgets map[string]api.Widget) pageView {
 	v := pageView{
 		Boot: api.BootData{Version: version, Locale: cfg.Locale, ServiceWorker: cfg.ServiceWorker, Labels: map[string]string{
 			"status.up":      i18n.T(cfg.Locale, "status.up"),
@@ -97,17 +106,8 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 	for _, t := range cfg.Tabs {
 		tab := tabView{ID: "tab-" + config.Slug(t.Name), Name: t.Name}
 		for _, g := range t.Groups {
-			group := groupView{Name: g.Name, Links: newLinkViews(g.Links, icon)}
-			colors := groupColors(g.Tiles)
-			for i, tile := range g.Tiles {
-				tv := newTileView(tile, colors[i], icon)
-				if u := monitorURL(tile); u != "" && states != nil {
-					st := cmp.Or(states[u], status.Unknown)
-					tv.StatusKey, tv.Status, tv.StatusLabel = status.Key(u), string(st), i18n.T(cfg.Locale, "status."+string(st))
-					v.HasStatus = true
-				}
-				group.Tiles = append(group.Tiles, tv)
-			}
+			group := newGroupView(t.Name, g, cfg.Locale, icon, states, widgets)
+			v.HasStatus = v.HasStatus || slices.ContainsFunc(group.Tiles, func(tv tileView) bool { return tv.StatusKey != "" })
 			tab.Groups = append(tab.Groups, group)
 		}
 		v.Tabs = append(v.Tabs, tab)
@@ -116,6 +116,54 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 	v.Boot.WebSearch = newWebSearch(cfg.Search, cfg.Locale, icon)
 	v.Search = newSearchView(cfg.Locale)
 	return v
+}
+
+// newGroupView builds a group's tiles with their statuses and widgets, and marks the tiles left
+// without a partner in their row on a phone.
+func newGroupView(tab string, g config.Group, locale string, icon iconURL, states map[string]status.State, widgets map[string]api.Widget) groupView {
+	group := groupView{Name: g.Name, Links: newLinkViews(g.Links, icon)}
+	colors := groupColors(g.Tiles)
+	shown := func(t config.Tile) (string, bool) {
+		if t.Widget == nil {
+			return "", false
+		}
+		key := widgetKey(tab, g.Name, t)
+		_, ok := widgets[key]
+		return key, ok
+	}
+	lone := loneTiles(g.Tiles, func(t config.Tile) bool { _, ok := shown(t); return ok })
+	for i, tile := range g.Tiles {
+		tv := newTileView(tile, colors[i], icon)
+		if u := monitorURL(tile); u != "" && states != nil {
+			st := cmp.Or(states[u], status.Unknown)
+			tv.StatusKey, tv.Status, tv.StatusLabel = status.Key(u), string(st), i18n.T(locale, "status."+string(st))
+		}
+		if key, ok := shown(tile); ok {
+			tv.Widget = &widgetView{Key: key, Widget: widgets[key]}
+		}
+		tv.Lone = lone[i]
+		group.Tiles = append(group.Tiles, tv)
+	}
+	return group
+}
+
+// loneTiles marks the plain tiles that would stand alone in a two-column row on a phone: a tile
+// with a widget takes the whole row there, so plain tiles pair up only within a run between widget
+// tiles, and the last tile of an odd run has no partner. Such a tile spans the row instead of
+// leaving a hole, and the order stays the config's.
+func loneTiles(tiles []config.Tile, hasWidget func(config.Tile) bool) []bool {
+	lone := make([]bool, len(tiles))
+	run := 0
+	for i, t := range tiles {
+		if hasWidget(t) {
+			run = 0
+			continue
+		}
+		run++
+		last := i == len(tiles)-1 || hasWidget(tiles[i+1])
+		lone[i] = last && run%2 == 1
+	}
+	return lone
 }
 
 // searchView holds the search field's and the palette's words in the page's locale.
