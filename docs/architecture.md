@@ -91,7 +91,7 @@ the description in the JSON Schema. Everything else is derived from these types:
 | `audience.go` | `ForAudiences`: the config as a viewer in given audiences may see it; `Overlaps`. |
 | `fields.go` | Reads the struct tags (`fieldsOf`) and applies defaults (`applyDefaults`). |
 | `load.go` | `Load(path)` and `Parse(name, data)`: YAML → node tree → decode → presets → validate → `*Config` or `*Errors` (sorted by position). |
-| `decode.go` | Walks the YAML node tree alongside the Go types (reflection), collecting every error with its position: unknown keys, wrong types, missing required keys, enum values. One function per kind of value (struct, list, map, scalar). Records where each value and map key came from, so later checks can point at them. |
+| `decode.go` | Walks the YAML node tree alongside the Go types (reflection), collecting every error with its position: unknown keys, keys given twice, wrong types, missing required keys, enum values. One function per kind of value (struct, list, map, scalar). Records where each value and map key came from, so later checks can point at them. |
 | `types.go` | Types that decode themselves: `URL`, `CIDR`, `Secret`, `Monitor` (`false` or `{url}`), `Widget` (keeps its YAML for the widget to validate). Each also gives its JSON Schema. |
 | `validate.go` | Only checks, one function per section: forward auth needs header names and trusted proxies, audience names and references, search engine settings, weather ranges, icon names, colours. |
 | `schema.go` | Builds the JSON Schema from the types (`porch schema`, `make generate`). |

@@ -57,13 +57,14 @@ func (d *decoder) decode(v reflect.Value, n *yaml.Node, path string) {
 	}
 }
 
-// decodeStruct decodes a mapping into a struct: unknown keys, enum values and missing
-// required keys are errors.
+// decodeStruct decodes a mapping into a struct: unknown or repeated keys, enum values and
+// missing required keys are errors.
 func (d *decoder) decodeStruct(v reflect.Value, n *yaml.Node, path string) {
 	if n.Kind != yaml.MappingNode {
 		d.errorf(n, path, "expected a mapping (key: value), got %s", describe(n))
 		return
 	}
+	d.checkDuplicateKeys(n, path)
 	fields := fieldsOf(v.Type())
 	present := map[string]*yaml.Node{} // key -> value node
 	failed := map[string]bool{}        // keys whose value already got an error
@@ -96,6 +97,20 @@ func (d *decoder) decodeStruct(v reflect.Value, n *yaml.Node, path string) {
 	}
 }
 
+// checkDuplicateKeys reports each key given a second time in mapping n: YAML would quietly keep the
+// last value, which is rarely what the writer meant (a copied block with one line left unedited).
+func (d *decoder) checkDuplicateKeys(n *yaml.Node, path string) {
+	first := map[string]*yaml.Node{}
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		key := n.Content[i]
+		if prev, ok := first[key.Value]; ok {
+			d.errorf(key, path, "duplicate key %q (first at line %d)", key.Value, prev.Line)
+			continue
+		}
+		first[key.Value] = key
+	}
+}
+
 func (d *decoder) checkEnum(f field, v reflect.Value, n *yaml.Node, path string) {
 	if len(f.enum) == 0 || v.Kind() != reflect.String {
 		return
@@ -124,6 +139,7 @@ func (d *decoder) decodeMap(v reflect.Value, n *yaml.Node, path string) {
 		d.errorf(n, path, "expected a mapping (name: ...), got %s", describe(n))
 		return
 	}
+	d.checkDuplicateKeys(n, path)
 	m := reflect.MakeMapWithSize(v.Type(), len(n.Content)/2)
 	for i := 0; i+1 < len(n.Content); i += 2 {
 		key, val := n.Content[i], n.Content[i+1]
