@@ -3,9 +3,11 @@
 // to 10 ms, requests at its median, the gzip size of main.js at 1.25× rounded up to 1 KB. A change
 // that makes things faster lowers them in the same PR.
 // Baseline 2026-12-12, before the Service Worker: typing 470 ms, tiles 472 ms, 3 requests, 3.9 KB.
+// With the Service Worker (#28): typing 71 ms, tiles 82 ms, 2 requests (the page refreshed in the
+// background and the browser's check for a new worker), 4.0 KB.
 export const budget = {
-  typingMs: 570,
-  tilesMs: 580,
-  requests: 3,
+  typingMs: 180,
+  tilesMs: 190,
+  requests: 2,
   mainJsGzipBytes: 5120,
 };
