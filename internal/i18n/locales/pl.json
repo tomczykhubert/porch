@@ -31,5 +31,6 @@
   "search.group_apps": "Aplikacje",
   "search.group_sites": "Strony",
   "search.group_web": "Internet",
-  "search.web": "Szukaj w {engine}"
+  "search.web": "Szukaj w {engine}",
+  "search.visit": "Otwórz adres"
 }

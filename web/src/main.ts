@@ -15,4 +15,4 @@ mountClock(boot.locale);
 if (boot.weather) showWeather(boot.weather, boot.locale);
 mountWeather(boot.locale);
 mountStatus(boot.labels ?? {});
-mountPalette(boot.search ?? [], boot.webSearch);
+mountPalette(boot.search ?? [], boot.webSearch, boot.labels ?? {});

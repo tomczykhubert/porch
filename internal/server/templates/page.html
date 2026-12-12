@@ -157,6 +157,9 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
       <input type="text" role="combobox" aria-label="{{.Label}}" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
     </label>
     <div class="palette-results" id="search-results" role="listbox" aria-label="{{.Label}}" hidden>
+      <div class="palette-group" role="group" aria-label="{{.Visit}}" data-kind="url" hidden>
+        <div class="palette-rows"></div>
+      </div>
       <div class="palette-group" role="group" aria-labelledby="search-group-app" data-kind="app" hidden>
         <h2 id="search-group-app">{{.Apps}}</h2>
         <div class="palette-rows"></div>
@@ -171,5 +174,8 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
       </div>
     </div>
   </div>
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="search-url" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.7 2.6 2.7 13.4 0 16M12 4c-2.7 2.6-2.7 13.4 0 16"/></symbol>
+  </svg>
 </dialog>
 {{- end}}

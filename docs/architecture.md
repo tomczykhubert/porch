@@ -123,9 +123,10 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   viewer's audiences), so the palette needs no request and answers from the first key; the web
   search row comes in `BootData.WebSearch` (`websearch.go`: the engine's address with `{query}`,
   the row's label and icon). The server renders the field and the palette (`<dialog>`) with their
-  words; `search.ts` finds and ranks and fills the web search address (pure functions),
-  `palette.ts` opens the palette on a click or the first typed character, draws the rows and
-  handles the keys.
+  words and icons (the "Visit URL" globe is a sprite symbol, its label in `BootData.Labels`);
+  `search.ts` finds and ranks, recognises a typed address and fills the web search address (pure
+  functions), `palette.ts` opens the palette on a click or the first typed character, draws the
+  rows and handles the keys.
 - **Theme switch.** The server sets `<html data-theme>` from `theme:`; with `theme_switch: true`
   (the default) a small inline script in `<head>` applies the viewer's saved choice
   (`localStorage` key `porch-theme`) before the first paint, and `theme.ts` cycles system → light

@@ -1,18 +1,25 @@
 import type { SearchItem, WebSearch } from "./generated/api";
-import { type Match, search, shownAddress, webSearchURL } from "./search";
+import { type Match, search, shownAddress, typedAddress, webSearchURL } from "./search";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
 
 /**
  * Wires the search field and the palette (docs/design.md §6): a click on the field, or typing
- * anywhere on the page, opens the palette; the results follow the input, the web search last; ↑ ↓
- * choose, Enter opens in this tab and ⌘/Ctrl+Enter in a new one, Esc or a click outside closes.
+ * anywhere on the page, opens the palette; the results follow the input, with a typed address
+ * first and the web search last; ↑ ↓ choose, Enter opens in this tab and ⌘/Ctrl+Enter in a new
+ * one, Esc or a click outside closes.
  */
-export function mountPalette(items: SearchItem[], web: WebSearch): void {
+export function mountPalette(
+  items: SearchItem[],
+  web: WebSearch,
+  labels: Record<string, string>,
+): void {
   const dialog = document.querySelector<HTMLDialogElement>("dialog.palette");
   const input = dialog?.querySelector<HTMLInputElement>("input");
   const results = dialog?.querySelector<HTMLElement>(".palette-results");
   const field = document.querySelector<HTMLButtonElement>(".search-field");
   if (!dialog || !input || !results || !field) return;
-  const list = new ResultList(results, input, web);
+  const list = new ResultList(results, input, web, labels["search.visit"] ?? "");
 
   // showModal focuses the input, the dialog's first focusable element.
   field.addEventListener("click", () => dialog.showModal());
@@ -52,28 +59,34 @@ function startsTyping(e: KeyboardEvent): boolean {
 /** The palette's results: the rows of each group, the chosen row, and opening it. */
 class ResultList {
   private rows: HTMLAnchorElement[] = [];
+  private firstMatch: number | undefined; // the index of the best match's row, if any
   private chosen = 0;
 
   constructor(
     private readonly results: HTMLElement,
     private readonly input: HTMLInputElement,
     private readonly web: WebSearch,
+    private readonly visitLabel: string,
   ) {}
 
   /**
-   * Shows the matches grouped by kind, in the order the page gives the groups, and the web search
-   * for the typed text in the last group. The first row is chosen: the best match, if any.
+   * Shows the rows in the order the page gives the groups: the typed text as an address if it
+   * looks like one, the matches by kind, and the web search for the typed text. The best match is
+   * chosen even below the address, so a half-typed host never opens a wrong address; with no
+   * match, the first row is.
    */
   show(matches: Match[], query: string): void {
+    const address = typedAddress(query);
     this.rows = [];
+    this.firstMatch = undefined;
     for (const group of this.results.querySelectorAll<HTMLElement>(".palette-group")) {
-      const rows = this.groupRows(group.dataset.kind, matches, query);
+      const rows = this.groupRows(group.dataset.kind, matches, query, address);
       group.hidden = rows.length === 0;
       group.querySelector(".palette-rows")?.replaceChildren(...rows);
     }
     this.results.hidden = this.rows.length === 0;
     this.input.setAttribute("aria-expanded", String(!this.results.hidden));
-    this.choose(0);
+    this.choose(this.firstMatch ?? 0);
   }
 
   onKey(e: KeyboardEvent): void {
@@ -104,18 +117,26 @@ class ResultList {
     row.scrollIntoView({ block: "nearest" });
   }
 
-  /** The rows of one group: the web search for the typed text, or the matches of that kind. */
+  /** The rows of one group: the typed address, the web search, or the matches of that kind. */
   private groupRows(
     kind: string | undefined,
     matches: Match[],
     query: string,
+    address: string | undefined,
   ): HTMLAnchorElement[] {
-    if (kind === "web") return query === "" ? [] : [this.webRow(query)];
-    return matches.filter((m) => m.item.kind === kind).map((m) => this.matchRow(m));
+    switch (kind) {
+      case "url":
+        return address === undefined ? [] : [this.urlRow(address)];
+      case "web":
+        return query === "" ? [] : [this.webRow(query)];
+      default:
+        return matches.filter((m) => m.item.kind === kind).map((m) => this.matchRow(m));
+    }
   }
 
   /** A found item's row: its icon, its name, and its description or address. */
   private matchRow(m: Match): HTMLAnchorElement {
+    this.firstMatch ??= this.rows.length;
     const name = text("palette-name", m.item.name, m.field === "name" ? m : undefined);
     const detail = m.field === "address" ? shownAddress(m.item.url) : (m.item.description ?? "");
     const content = [icon(m.item), name];
@@ -123,21 +144,25 @@ class ResultList {
     return this.row(m.item.url, ...content);
   }
 
+  /** The typed address's row: a globe, the address it opens, and "Visit URL". */
+  private urlRow(address: string): HTMLAnchorElement {
+    return this.typedRow(address, urlIcon(), address, this.visitLabel);
+  }
+
   /** The web search row: the engine's icon, the typed text, and "Search with <engine>". */
   private webRow(query: string): HTMLAnchorElement {
-    const url = webSearchURL(this.web.url, query);
-    const row = this.row(
-      url,
-      icon(this.web),
-      text("palette-name", query),
-      text("palette-detail", this.web.label),
-    );
-    row.classList.add("palette-row-web");
+    return this.typedRow(webSearchURL(this.web.url, query), icon(this.web), query, this.web.label);
+  }
+
+  /** A row that shows the typed text beside a fixed label; the text gives way to the label. */
+  private typedRow(url: string, rowIcon: Element, typed: string, label: string): HTMLAnchorElement {
+    const row = this.row(url, rowIcon, text("palette-name", typed), text("palette-detail", label));
+    row.classList.add("palette-row-typed");
     return row;
   }
 
   /** A row that opens url, chosen when the pointer moves over it. */
-  private row(url: string, ...content: HTMLElement[]): HTMLAnchorElement {
+  private row(url: string, ...content: Node[]): HTMLAnchorElement {
     const index = this.rows.length;
     const a = element("a", "palette-row");
     a.id = `search-result-${index}`;
@@ -151,6 +176,17 @@ class ResultList {
     this.rows.push(a);
     return a;
   }
+}
+
+/** The globe of the typed address's row, from the palette's sprite. */
+function urlIcon(): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.classList.add("palette-icon", "palette-icon-url");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(SVG_NS, "use");
+  use.setAttribute("href", "#search-url");
+  svg.append(use);
+  return svg;
 }
 
 /** The icon of a row, or the initial on its colour. */

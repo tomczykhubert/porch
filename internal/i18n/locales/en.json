@@ -31,5 +31,6 @@
   "search.group_apps": "Apps",
   "search.group_sites": "Sites",
   "search.group_web": "Web",
-  "search.web": "Search with {engine}"
+  "search.web": "Search with {engine}",
+  "search.visit": "Visit URL"
 }
