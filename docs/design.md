@@ -140,8 +140,13 @@ environment variables only (unreadable for lists of tiles).
 
 **One instance reads the proxy's headers.** `auth.mode: forward | none`; header names for the user
 and groups and the groups separator are configurable (presets for common proxies);
-`trusted_proxies` (CIDRs) lists who may send them — headers from anywhere else are ignored, so
-nobody reaching the container directly can claim a group.
+`trusted_proxies` (CIDRs) lists who may send them. In `forward` mode **only the proxy may talk
+to Porch, for a logged-in user**: a request from any other address, or without a user, gets a
+403 and a log line naming its address, because it means Porch is reachable around the proxy or
+the proxy is misconfigured. The one exception is `/healthz`, which shows nothing and which the
+container's health check calls over loopback. Rejected: treating such requests as anonymous
+viewers (they would see every item meant for everyone, without logging in, whenever Porch's
+port is exposed by mistake). Anonymous viewers exist only in `auth.mode: none`.
 
 `audiences` map groups to named audiences. Every viewer is in the built-in audience `everyone`
 and in every audience whose groups match, so an admin also sees what everyone sees. Tabs,
@@ -152,7 +157,13 @@ Rejected: one audience per viewer (first match wins), which would force every sh
 list all audiences.
 
 Everything an audience receives is built on the server from that audience's items: the page, the
-search index and widget data. Hiding in the client is not separation.
+search index and widget data. Hiding in the client is not separation. The config is filtered
+once per request (`Config.ForAudiences`) and every response is built from the filtered copy,
+rather than each builder checking permissions item by item; routes get only that copy (they are
+registered through one wrapper), so a new endpoint cannot forget the filter.
+
+Trust is by source address, so `trusted_proxies` must name the proxy exactly: a whole container
+network or `127.0.0.1` also trusts every other container or local process there.
 
 Rejected as the main path: *two instances split by the proxy* (one per audience). It works and
 stays possible (`auth.mode: none` behind a proxy that routes by group), but doubles the

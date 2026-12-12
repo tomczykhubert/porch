@@ -1,6 +1,8 @@
 package server
 
 import (
+	"io"
+	"net/http"
 	"reflect"
 	"strings"
 	"testing"
@@ -148,4 +150,111 @@ func TestInitial(t *testing.T) {
 			t.Errorf("initial(%q) = %q, want %q", in, got, want)
 		}
 	}
+}
+
+const audiencesConfig = `version: 1
+auth:
+  mode: forward
+  headers: { user: Remote-User, groups: Remote-Groups }
+  trusted_proxies: [127.0.0.1]
+audiences:
+  admin:
+    groups: [admins]
+tabs:
+  - name: Home
+    groups:
+      - name: Media
+        tiles:
+          - { name: Photos, url: "https://photos.example.com" }
+          - { name: Secret console, url: "https://console.example.com", audiences: [admin] }
+  - name: Server
+    audiences: [admin]
+    groups:
+      - name: Infrastructure
+        tiles:
+          - { name: Hypervisor, url: "https://pve.example.com" }
+`
+
+// adminOnly is every word of the config only admins may see; none may appear in another
+// viewer's response.
+var adminOnly = []string{"Secret console", "console.example.com", "Server", "Infrastructure", "Hypervisor", "pve.example.com"}
+
+// requestAs fetches path from a server running cfgSrc, sending headers; it returns the status and
+// the body.
+func requestAs(t *testing.T, cfgSrc, path string, headers map[string]string) (int, string) {
+	t.Helper()
+	srv := newTestServer(t, mustConfig(t, cfgSrc))
+	req, err := http.NewRequest("GET", srv.URL+path, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	b, _ := io.ReadAll(res.Body)
+	return res.StatusCode, string(b)
+}
+
+func assertNoAdminData(t *testing.T, who, body string) {
+	t.Helper()
+	for _, word := range adminOnly {
+		if strings.Contains(body, word) {
+			t.Errorf("%s: response contains admin-only %q", who, word)
+		}
+	}
+}
+
+func TestAdminDataNeverReachesOtherViewers(t *testing.T) {
+	_, admin := requestAs(t, audiencesConfig, "/", map[string]string{"Remote-User": "alice", "Remote-Groups": "admins"})
+	for _, word := range adminOnly {
+		if !strings.Contains(admin, word) {
+			t.Errorf("admin's page lacks %q", word)
+		}
+	}
+	status, body := requestAs(t, audiencesConfig, "/", map[string]string{"Remote-User": "bob", "Remote-Groups": "users"})
+	if status != http.StatusOK || !strings.Contains(body, "Photos") {
+		t.Errorf("user: %d, the shared tile missing", status)
+	}
+	assertNoAdminData(t, "user", body)
+}
+
+// In forward mode only the proxy may talk to Porch, for a logged-in user; the health check is
+// the one exception (the container calls it over loopback).
+func TestForwardModeRefusesRequestsAroundTheProxy(t *testing.T) {
+	// The test client connects from 127.0.0.1; trust only another address.
+	untrusted := strings.Replace(audiencesConfig, "trusted_proxies: [127.0.0.1]", "trusted_proxies: [10.0.0.1]", 1)
+	forged := map[string]string{"Remote-User": "mallory", "Remote-Groups": "admins"}
+	cases := []struct {
+		name, cfg, path string
+		headers         map[string]string
+		want            int
+	}{
+		{"forged headers from an untrusted address", untrusted, "/", forged, http.StatusForbidden},
+		{"an asset from an untrusted address", untrusted, "/assets/main.js", forged, http.StatusForbidden},
+		{"an unknown path from an untrusted address", untrusted, "/nope", forged, http.StatusForbidden},
+		{"the proxy without a user", audiencesConfig, "/", map[string]string{"Remote-Groups": "admins"}, http.StatusForbidden},
+		{"the health check from anywhere", untrusted, "/healthz", nil, http.StatusOK},
+		{"an asset through the proxy", audiencesConfig, "/assets/main.js", forged, http.StatusOK},
+	}
+	for _, tc := range cases {
+		status, body := requestAs(t, tc.cfg, tc.path, tc.headers)
+		if status != tc.want {
+			t.Errorf("%s: status %d, want %d", tc.name, status, tc.want)
+		}
+		assertNoAdminData(t, tc.name, body)
+	}
+}
+
+func TestNoAuthModeServesAnonymousViewers(t *testing.T) {
+	noAuth := strings.Replace(audiencesConfig, "mode: forward", "mode: none", 1)
+	status, body := requestAs(t, noAuth, "/", map[string]string{"Remote-User": "mallory", "Remote-Groups": "admins"})
+	if status != http.StatusOK || !strings.Contains(body, "Photos") {
+		t.Errorf("anonymous: %d, shared tile missing", status)
+	}
+	assertNoAdminData(t, "anonymous", body)
 }
