@@ -89,7 +89,7 @@ func TestAssets(t *testing.T) {
 func TestPageUsesConfiguredLocale(t *testing.T) {
 	cfg := config.Default()
 	cfg.Locale = "pl"
-	srv := httptest.NewServer(New(Options{Version: "dev", Config: cfg, Assets: fstest.MapFS{}}))
+	srv := httptest.NewServer(New(Options{Version: "dev", Config: config.NewStore(cfg), Assets: fstest.MapFS{}}))
 	defer srv.Close()
 	_, body := get(t, srv, "/")
 	if !strings.Contains(body, `<html lang="pl">`) || !strings.Contains(body, `"locale":"pl"`) {

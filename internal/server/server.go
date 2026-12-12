@@ -21,7 +21,7 @@ var page = template.Must(template.ParseFS(templates, "templates/page.html"))
 // Options configures the handler.
 type Options struct {
 	Version string
-	Config  *config.Config
+	Config  *config.Store // read on every request, so a reload applies at once
 	Assets  fs.FS
 	Logger  *slog.Logger
 }
@@ -32,7 +32,7 @@ func New(opts Options) http.Handler {
 		opts.Logger = slog.Default()
 	}
 	if opts.Config == nil {
-		opts.Config = config.Default()
+		opts.Config = config.NewStore(config.Default())
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", pageHandler(opts))
@@ -47,7 +47,7 @@ func New(opts Options) http.Handler {
 func pageHandler(opts Options) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		data := struct{ Boot api.BootData }{
-			Boot: api.BootData{Version: opts.Version, Locale: opts.Config.Locale},
+			Boot: api.BootData{Version: opts.Version, Locale: opts.Config.Current().Locale},
 		}
 		var buf bytes.Buffer
 		if err := page.Execute(&buf, data); err != nil {
