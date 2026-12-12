@@ -396,6 +396,7 @@ a.icon-link:hover {
 .tile {
   --tile-tint: var(--tint);
   position: relative;
+  container-type: inline-size; /* the status label fits itself to the tile's width */
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -612,18 +613,46 @@ a.icon-link:hover {
 .tile-status {
   --status-color: var(--status-unknown);
   position: absolute;
-  top: 1.5rem;
+  top: 2.125rem; /* level with the middle of the 3rem icon below the 1.375rem padding */
   right: 1.5rem;
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.25rem 0.5rem 0.25rem 0.375rem;
+  height: 1.5rem;
+  padding: 0 0.5rem 0 0.375rem;
+  box-sizing: border-box;
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1rem;
   color: var(--status-color);
   background: color-mix(in srgb, var(--status-color) 14%, transparent);
+}
+/*
+ * On a narrow tile only the glyph, in a circle; the words stay for screen readers and the tooltip.
+ * Measured: the longest label ("Nie odpowiada") is 120 px wide, so with the icon and a gap it needs
+ * about 11.5rem of the tile's content width.
+ */
+@media (max-width: 40em) {
+  .tile-status {
+    top: 1.5rem; /* level with the middle of the 2.5rem icon below the 1rem padding */
+    right: 1.125rem;
+  }
+}
+@container (max-width: 11.5rem) {
+  .tile-status {
+    justify-content: center;
+    width: 1.5rem;
+    padding: 0;
+  }
+  .tile-status-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 .tile-status[data-status="up"] {
   --status-color: var(--status-up);

@@ -58,7 +58,7 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
         <li>
           <a class="tile card" href="{{.URL}}" style="--tile-color: {{.Color}}">
             {{- if .StatusKey}}
-            <span class="tile-status" data-status-key="{{.StatusKey}}" data-status="{{.Status}}">{{if eq .Status "unknown"}}<svg class="status-checking" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.25"/><circle cx="12" cy="12" r="2.25"/><circle cx="19" cy="12" r="2.25"/></svg>{{else}}<svg aria-hidden="true"><use href="#status-{{.Status}}"></use></svg>{{end}}<span class="tile-status-text">{{.StatusLabel}}</span></span>
+            <span class="tile-status" data-status-key="{{.StatusKey}}" data-status="{{.Status}}" title="{{.StatusLabel}}">{{if eq .Status "unknown"}}<svg class="status-checking" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.25"/><circle cx="12" cy="12" r="2.25"/><circle cx="19" cy="12" r="2.25"/></svg>{{else}}<svg aria-hidden="true"><use href="#status-{{.Status}}"></use></svg>{{end}}<span class="tile-status-text">{{.StatusLabel}}</span></span>
             {{- end}}
             {{- if .IconURL}}
             <img class="tile-icon" src="{{.IconURL}}" alt="" width="48" height="48">

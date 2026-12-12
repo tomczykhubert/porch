@@ -13,6 +13,7 @@ export function showStatuses(statuses: Statuses, labels: Record<string, string>)
     if (!state) continue;
     const label = labels[`status.${state}`] ?? state;
     dot.dataset.status = state;
+    dot.title = label;
     showGlyph(dot, state);
     const text = dot.querySelector(".tile-status-text");
     if (text) text.textContent = label;

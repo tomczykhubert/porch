@@ -214,15 +214,26 @@ per tile, never the checked address, since a monitor URL may be an internal host
 Rejected: a scheduler probing all the time (work when nobody looks), and probing from the browser
 (it cannot reach internal hosts, and would leak them).
 
-**How it looks**: a small label, top right, with a glyph and words in the state's colour: "Up" with
-a check, "Down" with a cross, "Checking" with three dots lighting up in turn (still for viewers who
-ask for less motion) until the first result, at most the 5-second timeout. Unmonitored tiles have
-none, so the label also tells which tiles are watched. Each locale picks words that read naturally
-rather than translating word for word (Polish: "Działa" / "Nie odpowiada"). "Running" was
-rejected: Porch knows only that the address answered, not that the app runs. Rejected: a coloured dot alone
-(colour as the only signal fails WCAG 1.4.1 and readers with deuteranopia), a badge with a glyph
-but no words (too loud on every tile, still unreadable without hovering), and showing only
-problems (no way to tell a watched tile that is up from one not watched).
+**How it looks**: a small label, top right and level with the app icon, with a glyph and words in
+the state's colour: "Up" with a check, "Down" with a cross, "Checking" with three dots lighting up
+in turn (still for viewers who ask for less motion) until the first result, at most the 5-second
+timeout. Unmonitored tiles have none, so the label also tells which tiles are watched. On a tile
+too narrow for the longest label (a container query on the tile, measured: 11.5rem of content) only
+the glyph shows, in a circle; the words stay for screen readers and the browser's tooltip.
+
+Each locale picks words that read naturally rather than translating word for word (Polish:
+"Działa" / "Nie odpowiada"). "Running" was rejected: Porch knows only that the address answered,
+not that the app runs.
+
+Rejected:
+
+- a coloured dot alone: colour as the only signal fails WCAG 1.4.1 and readers with deuteranopia;
+- a solid badge with a glyph but no words: too loud on every tile;
+- the glyph alone on every tile: the wide tiles looked empty, and the words were only in a tooltip
+  that shows after a second of stillness;
+- the full label on every tile: it ran into the app icon on tiles narrower than about 225 px
+  (windows of 760–1000 px and phones);
+- showing only problems: no way to tell a watched tile that is up from one not watched.
 
 ### 4.6 Config reload
 
