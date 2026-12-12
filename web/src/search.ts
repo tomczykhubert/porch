@@ -146,8 +146,9 @@ function foldCharacter(ch: string): string {
 }
 
 /**
- * Letters that NFD does not decompose, as people type them without the diacritic: one table for
- * every locale (docs/design.md §6). Lower case only: the text is lower-cased first.
+ * Letters that NFD does not decompose, as people type them without the diacritic. One table
+ * shared by all locales, not one per locale (docs/design.md §6). Lower case only: the text is
+ * lower-cased first.
  */
 const letterFolds: Readonly<Record<string, string>> = {
   æ: "ae",
