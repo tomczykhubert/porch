@@ -5,8 +5,15 @@ Rules for anyone (people and coding agents) changing this repository.
 ## The project
 
 Porch is a fast, typing-first start page and new-tab page for self-hosted apps, behind any
-forward-auth proxy or none. Read [`docs/design.md`](docs/design.md) before changing behaviour:
-it records the decisions, the rejected alternatives and the failure modes the tests cover.
+forward-auth proxy or none.
+
+Read first:
+
+- [`docs/design.md`](docs/design.md): what Porch is for, every decision with the alternatives
+  rejected and why, and the failure modes the tests cover. Read it before changing behaviour.
+- [`docs/architecture.md`](docs/architecture.md): where the code is, how the parts connect, and
+  how to add a config key, a command or a test.
+- [`README.md`](README.md): how to build, run (`make dev`) and test.
 
 ## Product rules
 
@@ -25,6 +32,36 @@ it records the decisions, the rejected alternatives and the failure modes the te
 
 Code, comments, docs, issues, commit messages and PRs are in English.
 
+## Code style
+
+The aim is code a newcomer can read top to bottom. In practice:
+
+- **Readable over clever.** Write the obvious version first. Use reflection, generics, channels
+  or new abstractions only when the obvious version is clearly worse, and say why in a comment.
+- **One function, one job**, short enough to read without scrolling (about 40 lines as a guide).
+  `main` only parses flags and dispatches; each command is its own function.
+- **Files read top-down**: the file's main entry point first, helpers below in the order they
+  are used.
+- **Names say what a thing is in the product** (tile, audience, session), not how it is built.
+- **Comments explain why**, not what the code already says. Every package starts with a comment
+  saying what it is for.
+- **Code only with a caller.** No mechanism or option without a user in the same PR; ideas for
+  later go into an issue, not into the code.
+- **Don't repeat logic**, but don't merge two things only because they look alike today.
+- **Standard library first.** A new dependency needs a reason in the PR description.
+- **Errors carry context** (`fmt.Errorf("load config: %w", err)`) and are reported in one place,
+  at the top: `main` (exit code) or the HTTP handler (status and log line).
+- **Logging**: `log/slog` in the server; plain output to stdout/stderr only as the result of a
+  CLI command (`validate`, `schema`).
+- **Tests** check behaviour through the package's API; cases in tables; test names describe the
+  behaviour.
+- **Interfaces** are small and declared where they are used ("accept interfaces, return
+  structs").
+- **TypeScript**: the same rules; logic (search, folding, ranking) in pure functions, separate
+  from code that touches the page.
+- **Before opening a PR**, reread the whole diff as a reviewer would and run a simplification pass
+  (e.g. the `/simplify` command); fix what it finds before asking for review.
+
 ## Workflow
 
 1. Every change starts from an issue.
@@ -35,6 +72,9 @@ Code, comments, docs, issues, commit messages and PRs are in English.
 4. Open a PR that closes the issue and says **what was verified and how** (commands run, their
    output, screenshots for visual changes, measurements for speed changes).
 5. Never push to `main`; never merge your own PR. The maintainer reviews and merges.
+6. **Keep the docs current in the same PR**: a change of structure updates
+   `docs/architecture.md`; a decision (a choice between alternatives) is recorded in
+   `docs/design.md` with what was rejected and why.
 
 ## Verification
 

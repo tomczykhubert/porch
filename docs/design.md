@@ -65,7 +65,7 @@ its sections; change it in the same PR as a change of direction.
 
 ## 3. Architecture
 
-```
+```text
  Browser                          Reverse proxy                 Porch (one Go binary)
  ┌─────────────────────────┐      ┌───────────────────┐        ┌──────────────────────────┐
  │ page (TS, Preact)       │      │ forward auth      │        │ config (YAML, watched)   │
@@ -120,11 +120,16 @@ browser's own cache, where the server takes no part. Rejected:
 - **One YAML file** in a mounted **directory** (default `/config`, with `icons/` next to it). A
   single-file bind mount keeps the old inode when the file is replaced on the host, so the
   container would keep reading the old file; a directory mount does not have this problem.
+- **Shape**: nested like the page (tabs → groups → tiles and links), plus hidden `sites`, `header`
+  links, `search`, `weather`, `auth` and `audiences`. Keys are `snake_case`, as in Docker Compose.
+  A flat list of tiles with a `group:` field was rejected: easier to generate, harder to read,
+  and generators (Ansible) handle nesting fine.
 - Go structs are the source of truth; a **JSON Schema** is generated from them and published so
   editors can autocomplete and validate.
-- Errors name the path, the line and the problem (`tiles[3].url: not a valid URL (line 42)`);
-  unknown keys are errors. Invalid at start → refuse to start; invalid on reload → keep the last
-  good config and log the error.
+- Every problem is reported at once with line, column, path and a fix where possible
+  (`42:16  tabs[0].groups[0].tiles[0].url: "photos.example.com" is not a URL (add https://)`);
+  unknown keys and values get a "did you mean". Invalid at start → refuse to start; invalid on
+  reload → keep the current config and log the problems (see [§4.6](#46-config-reload)).
 - **Secrets only as references**: `{ env: NAME }` or `{ file: /run/secrets/name }`. A literal in
   a secret field is a validation error; an empty reference disables what uses it.
 
@@ -134,10 +139,17 @@ environment variables only (unreadable for lists of tiles).
 ### 4.4 Authentication and audiences
 
 **One instance reads the proxy's headers.** `auth.mode: forward | none`; header names for the user
-and groups and the groups separator are configurable; `trustedProxies` (CIDRs) lists who may send
-them — headers from anywhere else are ignored, so nobody reaching the container directly can claim
-a group. `audiences` map groups to named audiences, and every tile, site, shortcut and widget says
-which audiences see it.
+and groups and the groups separator are configurable (presets for common proxies);
+`trusted_proxies` (CIDRs) lists who may send them — headers from anywhere else are ignored, so
+nobody reaching the container directly can claim a group.
+
+`audiences` map groups to named audiences. Every viewer is in the built-in audience `everyone`
+and in every audience whose groups match, so an admin also sees what everyone sees. Tabs,
+groups, tiles, links and sites may list `audiences`; an item is shown only if every level lets
+the viewer through, and an item without `audiences` is for everyone. With `auth.mode: none`
+viewers are anonymous and see only `everyone`'s items, unless `anonymous_audiences` grants more.
+Rejected: one audience per viewer (first match wins), which would force every shared item to
+list all audiences.
 
 Everything an audience receives is built on the server from that audience's items: the page, the
 search index and widget data. Hiding in the client is not separation.
@@ -150,6 +162,48 @@ deployment and the config for every audience.
 
 A Service Worker serves the last page from its own cache at once and checks the session in the
 background. Details and the rejected alternatives are in [§5](#5-instant-load-and-the-session).
+
+### 4.6 Config reload
+
+A changed config file applies **without a restart**, as in Glance (Dashy, Homer and mostly
+Homepage also apply changes without one). The server watches the file's **directory** with
+file-system events, so it does nothing until something changes; watching the directory rather
+than the file also catches files replaced by rename (editors, Ansible), deleted and recreated
+files, and Kubernetes' symlink swaps. It reads the file 150 ms after the last event, so one save
+arriving as several events is read once, whole.
+
+A changed file that is **invalid is not applied**: the current config stays and every problem is
+logged (one log record per problem). The trade-off: the mistake can go unnoticed until the next
+restart, when the server refuses to start. The docs therefore recommend validating before
+deploying (`porch validate`, e.g. Ansible's `template` with `validate:`). Where events do not
+arrive (some network file systems), a restart applies changes.
+
+Rejected:
+- *Polling the file* every few seconds: cheap (measured ~15 µs per check), but it works all the
+  time for changes that happen rarely.
+- *Restart only*: simplest and predictable, but the norm for start pages is to apply edits
+  without one, and a broken edit would take the page down at the restart.
+- *Exit on an invalid change* (Gatus' default): the mistake shows at once, but a typo takes the
+  page down.
+- *Reload on a signal or from an admin panel*: needs a command to remember or an admin-only,
+  CSRF-protected action, and gives little over a restart. An admin-visible list of config
+  problems remains a possible later feature.
+
+### 4.7 Container image builds
+
+CI checks every pull request (lint, tests, build of the binary). The container image is built:
+on pull requests **only when the image definition changes** (`Dockerfile`, `.dockerignore`, the
+image workflow), since code changes are already built by CI; on every push to `main` that changes
+anything in the image, published as `edge` and `sha-<short>`; and for release tags (`X.Y.Z`,
+`X.Y`). This saves Actions minutes while the repository is private; once it is public, every
+pull request builds the image again (tracked in the public-release issue). The image stays
+private until the repository is public.
+
+### 4.8 Neutral examples
+
+Examples, sample configs and test fixtures use invented, generic names (users `alice` in group
+`admins` and `bob` in group `users`, `*.example.com` hosts) — never one deployment's groups,
+hosts or apps.
 
 ## 5. Instant load and the session
 
@@ -191,7 +245,7 @@ the proxy (~100–300 ms) before it goes to the login. Avoiding that means waiti
 every new tab, which gives up the speed goal.
 
 | Situation | Outcome |
-|---|---|
+| --- | --- |
 | New tab, logged in | Cached page at once; fresh data within a couple of seconds |
 | New tab, logged out or expired | Cached page briefly, then the login (one navigation) |
 | Reload after logout | The login, no loop |
