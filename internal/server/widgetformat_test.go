@@ -122,12 +122,13 @@ func TestFormatFieldWithTotal(t *testing.T) {
 	}
 }
 
+// The period's number and unit never break apart: a no-break space joins them.
 func TestFormatFieldWithLabelArg(t *testing.T) {
 	for _, tc := range []struct{ key, arg, locale, label string }{
-		{"widget.adguard.queries_hours", "24", "pl", "zapytania, 24 h"},
-		{"widget.adguard.queries_hours", "24", "en", "queries, 24 h"},
-		{"widget.adguard.queries_days", "7", "pl", "zapytania, 7 dni"},
-		{"widget.adguard.queries_days", "30", "en", "queries, 30 days"},
+		{"widget.adguard.queries_hours", "24", "pl", "zapytania, 24\u00a0h"},
+		{"widget.adguard.queries_hours", "24", "en", "queries, 24\u00a0h"},
+		{"widget.adguard.queries_days", "7", "pl", "zapytania, 7\u00a0dni"},
+		{"widget.adguard.queries_days", "30", "en", "queries, 30\u00a0days"},
 	} {
 		if got := formatField(widgets.Field{Label: tc.key, LabelArg: tc.arg, Unit: widgets.Count}, tc.locale).Label; got != tc.label {
 			t.Errorf("%s %s %s: %q, want %q", tc.key, tc.arg, tc.locale, got, tc.label)

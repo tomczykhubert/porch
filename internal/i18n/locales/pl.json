@@ -45,8 +45,8 @@
   "widget.proxmox.cpu": "CPU",
   "widget.proxmox.memory": "pamięć",
   "widget.proxmox.memory_warn": "prawie pełna",
-  "widget.adguard.queries_hours": "zapytania, {n} h",
-  "widget.adguard.queries_days": "zapytania, {n} dni",
+  "widget.adguard.queries_hours": "zapytania, {n} h",
+  "widget.adguard.queries_days": "zapytania, {n} dni",
   "widget.adguard.blocked": "zablokowane",
   "widget.adguard.time": "średni czas"
 }
