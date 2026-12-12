@@ -52,7 +52,6 @@ tabs:
             url: https://films.example.com
             icon: films.svg
             color: "#8b45a8"
-            color: "#aa5cc3"
           - name: Music
             description: Music library
             url: https://music.example.com

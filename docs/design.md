@@ -128,7 +128,9 @@ browser's own cache, where the server takes no part. Rejected:
   editors can autocomplete and validate.
 - Every problem is reported at once with line, column, path and a fix where possible
   (`42:16  tabs[0].groups[0].tiles[0].url: "photos.example.com" is not a URL (add https://)`);
-  unknown keys and values get a "did you mean". Invalid at start → refuse to start; invalid on
+  unknown keys and values get a "did you mean"; a key given twice in one mapping is an error
+  pointing at the first, not YAML's silent "last one wins" (a copied block with one line left
+  unedited would otherwise change a value unseen). Invalid at start → refuse to start; invalid on
   reload → keep the current config and log the problems (see [§4.6](#46-config-reload)).
 - **Secrets only as references**: `{ env: NAME }` or `{ file: /run/secrets/name }`. A literal in
   a secret field is a validation error; an empty reference disables what uses it.
