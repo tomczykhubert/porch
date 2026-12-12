@@ -23,7 +23,7 @@ const staleAfter = 5 * time.Minute
 // formatField translates a widget's field and formats its value for locale.
 func formatField(f widgets.Field, locale string) api.WidgetField {
 	out := api.WidgetField{
-		Label: i18n.T(locale, f.Label),
+		Label: fieldLabel(f, locale),
 		Value: formatNumber(f.Value, f.Unit, locale),
 		Unit:  unitText(f.Unit),
 	}
@@ -42,7 +42,12 @@ func formatField(f widgets.Field, locale string) api.WidgetField {
 
 // placeholderField is a field shown before the first value: its label, and a dash for the value.
 func placeholderField(f widgets.Field, locale string) api.WidgetField {
-	return api.WidgetField{Label: i18n.T(locale, f.Label), Value: "–", Unit: unitText(f.Unit)}
+	return api.WidgetField{Label: fieldLabel(f, locale), Value: "–", Unit: unitText(f.Unit)}
+}
+
+// fieldLabel translates a field's label and puts its argument in place of {n} ("queries, 24 h").
+func fieldLabel(f widgets.Field, locale string) string {
+	return strings.Replace(i18n.T(locale, f.Label), "{n}", f.LabelArg, 1)
 }
 
 // formatNumber writes a figure the way the page shows it: counts in full below 10 000 and compact
@@ -77,6 +82,8 @@ func unitText(u widgets.Unit) string {
 	switch u {
 	case widgets.Percent:
 		return "%"
+	case widgets.Ms:
+		return "ms"
 	}
 	return ""
 }
