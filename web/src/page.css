@@ -150,14 +150,27 @@ a {
   flex-wrap: wrap;
   gap: 8px;
 }
+/* The clickable area of a tab button: up to the switcher's border, and halfway into the gaps. */
+.tab-links a::after {
+  content: "";
+  position: absolute;
+  inset: -5px -2px;
+}
+.tab-links a:first-child::after {
+  left: -5px;
+}
+.tab-links a:last-child::after {
+  right: -5px;
+}
+
 .header-links a,
 .links a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   box-sizing: border-box;
-  min-width: 48px;
-  min-height: 48px;
+  min-width: 3rem;
+  min-height: 3rem;
   padding: 0 16px;
   border-radius: 999px;
   font-size: 0.875rem;
@@ -167,22 +180,28 @@ a {
   border: 1px solid var(--card-edge);
 }
 
+/*
+ * Every clickable area in the top bar and in link lists is at least 3rem × 3rem (AGENTS.md). The
+ * tab switcher is 3rem tall; the buttons inside look smaller (the inset pill of the mockups), and
+ * each one's clickable area reaches the switcher's edges.
+ */
 .tab-links {
   display: flex;
   gap: 4px;
+  box-sizing: border-box;
+  height: 3rem;
   padding: 4px;
   border-radius: 14px;
   background: var(--pill);
   border: 1px solid var(--card-edge);
 }
-/* Every target in the top bar and in link lists is at least 48 × 48 px (AGENTS.md). */
 .tab-links a {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-width: 48px;
-  min-height: 48px;
+  min-width: 3rem;
   padding: 0 18px;
   border-radius: 10px;
   font-weight: 500;
@@ -191,7 +210,7 @@ a {
   color: var(--text-muted);
 }
 
-/* A link set to icon_only: just the icon, 48 px, lifting and brightening on hover like a tile. */
+/* A link set to icon_only: just the icon, 3rem, lifting and brightening on hover like a tile. */
 a.icon-link {
   padding: 0;
   border: 0;
@@ -204,8 +223,8 @@ a.icon-link {
 }
 a.icon-link img {
   display: block;
-  width: 48px;
-  height: 48px;
+  width: 3rem;
+  height: 3rem;
   border-radius: 14px;
 }
 a.icon-link:hover {

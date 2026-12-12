@@ -345,7 +345,9 @@ every new tab, which gives up the speed goal.
   teal, cyan, sky) that all keep white initials readable. A tile without `color` gets one by its
   name; within a group, colours already used are skipped while any are left, so neighbours differ
   (a name alone would repeat colours: two of nine names share one more often than not).
-- Every interactive target (tabs, links, icon links) is at least 48 × 48 px.
+- Every clickable area (tabs, links, icon links) is at least 3rem × 3rem (48 px at the default
+  size); a shape may look smaller when its clickable area extends around it, as the tab buttons
+  inside the switcher do.
 - Tokens live in `web/src/page.css`; a test checks text contrast on cards in both themes,
   including cards tinted by every palette colour, and that the two dark-theme blocks agree.
 
