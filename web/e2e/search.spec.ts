@@ -165,3 +165,11 @@ test("an address that matches nothing is chosen, and Enter visits it", async ({ 
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL("https://news.example.com/today");
 });
+
+test("typing right after Esc keeps the new text", async ({ page }) => {
+  await page.keyboard.type("fil");
+  await page.keyboard.press("Escape");
+  await page.keyboard.type("music"); // no pause: the closing must not clear what comes next
+  await expect(input(page)).toHaveValue("music");
+  await expect(chosen(page)).toHaveText("Music");
+});

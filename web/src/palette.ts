@@ -21,12 +21,19 @@ export function mountPalette(
   if (!dialog || !input || !results || !field) return;
   const list = new ResultList(results, input, web, labels["search.visit"] ?? "");
 
-  // showModal focuses the input, the dialog's first focusable element.
-  field.addEventListener("click", () => dialog.showModal());
+  // The palette opens empty. It is cleared on opening, not on closing: Chromium sends "close"
+  // late when typing follows Esc at once, after the palette is open again, so clearing then would
+  // drop the new text. showModal focuses the input, the dialog's first focusable element.
+  const open = () => {
+    input.value = "";
+    list.show([], "");
+    dialog.showModal();
+  };
+  field.addEventListener("click", open);
   document.addEventListener("keydown", (e) => {
     // Opening during the keydown moves the focus to the input before the character is inserted,
     // so the browser types it there (the event is not cancelled).
-    if (!dialog.open && startsTyping(e)) dialog.showModal();
+    if (!dialog.open && startsTyping(e, input)) open();
   });
   input.addEventListener("input", () => {
     list.show(search(items, input.value), input.value.trim());
@@ -35,21 +42,19 @@ export function mountPalette(
   dialog.addEventListener("click", (e) => {
     if (e.target === dialog) dialog.close(); // the backdrop: the box inside fills the dialog
   });
-  dialog.addEventListener("close", () => {
-    input.value = "";
-    list.show([], "");
-  });
 }
 
 /**
  * Whether a key press is the start of typing a search: a printable character that no shortcut
  * uses (Ctrl/⌘ combinations stay with the browser; AltGr, which reports Ctrl+Alt, still types),
- * not a space (it scrolls), and not inside a field.
+ * not a space (it scrolls), and not inside a field other than the closed palette's own input
+ * (WebKit leaves the focus there right after Esc).
  */
-function startsTyping(e: KeyboardEvent): boolean {
+function startsTyping(e: KeyboardEvent, paletteInput: HTMLInputElement): boolean {
   if (e.defaultPrevented || e.isComposing || e.metaKey || (e.ctrlKey && !e.altKey)) return false;
   if ([...e.key].length !== 1 || e.key.trim() === "") return false;
   const t = e.target;
+  if (t === paletteInput) return true;
   return !(
     t instanceof HTMLElement &&
     (t.isContentEditable || t.closest("input, textarea, select"))
