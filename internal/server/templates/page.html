@@ -79,12 +79,12 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
             </span>
             {{- with .Widget}}
             <span class="widget" data-widget-key="{{.Key}}" data-widget-state="{{.State}}">
-              <span class="widget-figures"{{if eq .State "unavailable"}} hidden{{end}}>
+              <span class="widget-figures">
               {{- range .Fields}}
                 <span class="widget-figure{{if .Warn}} widget-warn{{end}}"><span class="widget-value">{{.Value}}<span class="widget-unit">{{.Unit}}</span></span>{{with .Bar}}<span class="widget-bar" aria-hidden="true"><i style="--bar: {{barWidth .}}"></i></span>{{end}}<span class="widget-label">{{.Label}}</span>{{if .Warn}}<span class="visually-hidden">{{.WarnText}}</span>{{end}}</span>
               {{- end}}
               </span>
-              <span class="widget-unavailable"{{if ne .State "unavailable"}} hidden{{end}}>{{.Unavailable}}</span>
+              <span class="widget-message" hidden></span>
             </span>
             {{- end}}
           </a>

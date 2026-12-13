@@ -97,6 +97,9 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 			"status.down":    i18n.T(cfg.Locale, "status.down"),
 			"status.unknown": i18n.T(cfg.Locale, "status.unknown"),
 			"search.visit":   i18n.T(cfg.Locale, "search.visit"),
+			// The widgets' words when they have no figures: the client decides which applies.
+			"widget.unavailable": i18n.T(cfg.Locale, "widget.unavailable"),
+			"widget.offline":     i18n.T(cfg.Locale, "widget.offline"),
 		}},
 		Theme:       cfg.Theme,
 		ThemeSwitch: newThemeSwitchView(cfg),

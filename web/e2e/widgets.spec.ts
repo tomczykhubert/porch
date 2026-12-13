@@ -41,8 +41,9 @@ test("a value past its threshold is marked, with words for screen readers", asyn
 test("a widget whose app fails says it has no data, quietly", async ({ page }) => {
   await page.goto("/");
   const backup = tile(page, "Backup");
-  await expect(backup.locator(".widget-unavailable")).toHaveText("No data", { timeout: 5000 });
-  await expect(backup.locator(".widget-figures")).toHaveCSS("display", "none");
+  await expect(backup.locator(".widget-message")).toHaveText("No data", { timeout: 5000 });
+  // Out of sight, not out of the layout: the tile keeps its height.
+  await expect(backup.locator(".widget-figures")).toHaveCSS("visibility", "hidden");
 });
 
 test("Proxmox shows guests running of all, CPU and memory", async ({ page }) => {

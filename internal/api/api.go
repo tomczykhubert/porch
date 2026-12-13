@@ -53,18 +53,17 @@ type WebSearch struct {
 // Widget is one tile's widget as the viewer sees it: its figures, ready to show. /api/widgets
 // answers a map of these by widget key.
 type Widget struct {
-	// State is "ok", "pending" (no figures yet; the first fetch runs) or "unavailable" (the app
-	// did not answer and the last figures are too old to show).
+	// State is "ok" (fresh figures), "pending" (none fresh: the server is fetching them, ask again
+	// shortly) or "unavailable" (the app failed and the last figures are over 5 minutes old, or
+	// there never were any).
 	State  string        `json:"state"`
-	Fields []WidgetField `json:"fields"`
-	// Unavailable is the line shown in place of the figures when State is "unavailable".
-	Unavailable string `json:"unavailable,omitempty"`
+	Fields []WidgetField `json:"fields,omitempty"`
 }
 
 // WidgetField is one figure, formatted for the viewer's locale on the server.
 type WidgetField struct {
 	Label string `json:"label"` // e.g. "zdjęcia"
-	Value string `json:"value"` // e.g. "48,2 tys." or "–" while pending
+	Value string `json:"value"` // e.g. "48,2 tys."; "–" in the page's placeholder
 	Unit  string `json:"unit"`  // "%" or ""
 	// Bar is the share of a whole (0–1) shown as a bar under the figure, for percentages.
 	Bar *float64 `json:"bar,omitempty"`

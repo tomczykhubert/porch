@@ -583,7 +583,11 @@ a.icon-link:hover {
   -webkit-line-clamp: 1;
 }
 .widget {
+  display: grid;
   grid-column: 1 / -1;
+}
+.widget > * {
+  grid-area: 1 / 1; /* the figures and the message share one cell */
 }
 .widget-figures {
   display: grid;
@@ -643,13 +647,18 @@ a.icon-link:hover {
     content: " ▲" / "";
   }
 }
-.widget-unavailable {
+/*
+ * "No data" and "Offline" stand in the figures' place, over them, and the figures stay in the
+ * layout, unseen: the tile keeps its height whatever the widget says.
+ */
+.widget-message {
+  align-self: center;
   font-size: 0.875rem;
   color: var(--text-muted);
 }
-/* The grid above would otherwise win over the hidden attribute. */
-.widget-figures[hidden] {
-  display: none;
+.widget[data-widget-state="unavailable"] .widget-figures,
+.widget[data-widget-state="offline"] .widget-figures {
+  visibility: hidden;
 }
 /*
  * Narrow tiles (four columns on a mid-size window). The list item is the container, so a tile can

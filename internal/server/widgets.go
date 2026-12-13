@@ -17,7 +17,6 @@ import (
 
 	"github.com/tomczykhubert/porch/internal/api"
 	"github.com/tomczykhubert/porch/internal/config"
-	"github.com/tomczykhubert/porch/internal/i18n"
 	"github.com/tomczykhubert/porch/internal/live"
 	"github.com/tomczykhubert/porch/internal/widgets"
 )
@@ -109,8 +108,6 @@ func (s *Widgets) widget(key, tile string, cw config.Widget, locale string) (api
 		for _, f := range w.Placeholder() {
 			out.Fields = append(out.Fields, placeholderField(f, locale))
 		}
-	case "unavailable":
-		out.Unavailable = i18n.T(locale, "widget.unavailable")
 	}
 	return out, true
 }

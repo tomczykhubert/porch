@@ -38,6 +38,7 @@
   "widget.immich.disk": "disk",
   "widget.immich.disk_warn": "almost full",
   "widget.unavailable": "No data",
+  "widget.offline": "Offline",
   "number.decimal": ".",
   "number.thousand": "K",
   "number.million": "M",
