@@ -298,7 +298,7 @@ set `--oidc-issuer-url` and `--client-id` in `compose.yaml`:
 ```sh
 mkdir secrets
 printf '%s' 'the client secret' > secrets/oauth2_client_secret
-openssl rand -hex 16 > secrets/oauth2_cookie_secret
+head -c 32 /dev/urandom > secrets/oauth2_cookie_secret
 ```
 
 The example works with any OpenID Connect provider behind oauth2-proxy, as long as the provider

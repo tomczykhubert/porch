@@ -64,7 +64,7 @@ secrets:
   oauth2_client_secret:
     file: ./secrets/oauth2_client_secret # the provider's client secret
   oauth2_cookie_secret:
-    file: ./secrets/oauth2_cookie_secret # openssl rand -hex 16
+    file: ./secrets/oauth2_cookie_secret # head -c 32 /dev/urandom (32 raw bytes)
 
 volumes:
   caddy-data: {}
