@@ -91,9 +91,9 @@ login service answers.
 | oauth2-proxy (with `--set-xauthrequest`) | `oauth2-proxy` | `X-Auth-Request-User` | `X-Auth-Request-Groups` | `,` |
 
 For anything else, name the headers and the separator yourself with `auth.headers` and
-`auth.groups_separator` ([`configuration.md`](configuration.md#auth)). Porch reads the groups
-from the first line of the groups header. The examples all send one line with the groups joined
-by the separator.
+`auth.groups_separator` ([`configuration.md`](configuration.md#auth)). Porch reads every line of
+the groups header, each holding one group or several joined by the separator. The user header must
+be a single line.
 
 ## Minimum versions
 
@@ -353,6 +353,8 @@ address the request came from) and `reason=`:
   `remote=` address. Compare it with the proxy's address on the shared network.
 - `the proxy sent no user`: the proxy did not copy the user header, or the preset names a
   different header than the login service sends.
+- `the proxy sent more than one user header line`: the user header arrived twice, for example
+  copied by two middlewares, or sent by the login service and added again by the proxy.
 
 If the page opens but everyone sees only the items for everyone, the groups do not arrive: the
 proxy does not copy the groups header, the separator is wrong, or the login service sends no groups
