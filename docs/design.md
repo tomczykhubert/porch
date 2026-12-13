@@ -173,10 +173,14 @@ container's health check calls over loopback. Rejected: treating such requests a
 viewers (they would see every item meant for everyone, without logging in, whenever Porch's
 port is exposed by mistake). Anonymous viewers exist only in `auth.mode: none`.
 
-A header may arrive as several lines (RFC 9110 §5.3). The groups header's lines are joined before
-splitting with the separator, so groups sent one per line (as Traefik passes repeated lines on)
-all count. A second user line gets the same 403: two users cannot both be the viewer, and picking
-one would trust whichever line came first.
+A header may arrive as several lines. The groups header's lines are joined with the configured
+separator, not with the comma HTTP itself uses (RFC 9110 §5.3), and then split, so groups sent one
+per line (as Traefik passes repeated lines on) all count. A second user line gets the same 403: two
+users cannot both be the viewer, and picking one would trust whichever line came first. Rejected:
+refusing several groups lines as well (it would break Traefik passing on an answer with one line
+per group, and a visitor's own line reaches Porch only through a proxy that already breaks
+[rule 4](reverse-proxy.md#rules-for-every-setup)); reading only the first line (it drops groups
+silently).
 
 `audiences` map groups to named audiences. Every viewer is in the built-in audience `everyone`
 and in every audience whose groups match, so an admin also sees what everyone sees. Tabs,
