@@ -1,0 +1,75 @@
+name: Bug report
+description: Something in Porch does not work as described.
+title: "fix: "
+labels: ["type:fix"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the page as a user in group ...
+        2. Type ...
+        3. See ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Porch version
+      description: The image tag, or `version=` from the line Porch logs when it starts.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: runs
+    attributes:
+      label: How Porch runs
+      options:
+        - Docker image
+        - Binary
+        - Other (say in the description)
+  - type: input
+    id: proxy
+    attributes:
+      label: Proxy and login
+      description: The reverse proxy (Caddy, Traefik, other, none) and the login service (authentik, Authelia, oauth2-proxy, none).
+      placeholder: Caddy with authentik
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and operating system
+      description: And the new-tab extension, if Porch opens as the new-tab page.
+      placeholder: Firefox on macOS, with New Tab Override
+  - type: textarea
+    id: config
+    attributes:
+      label: Config excerpt
+      description: The part of `porch.yaml` that matters. Replace your own hosts with `example.com`, and never paste secrets.
+      render: yaml
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: For example from `docker compose logs porch`.
+      render: text
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Optional. Drag images here.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched the existing issues.
+          required: true
+        - label: I removed secrets and my own hosts from what I pasted.
+          required: true

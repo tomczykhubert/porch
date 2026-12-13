@@ -1,0 +1,53 @@
+name: Widget request
+description: Live figures on the tile of an app Porch has no widget for yet.
+title: "feat(widgets): "
+labels: ["type:feat", "area:widgets"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A widget shows up to three fixed figures about an app; a figure turns amber only past a
+        threshold the viewer should act on; credentials stay on the server. See
+        docs/widgets.md and docs/design.md §7.
+  - type: input
+    id: app
+    attributes:
+      label: App
+      description: Its name and a link to it.
+      placeholder: Jellyfin, https://jellyfin.org
+    validations:
+      required: true
+  - type: input
+    id: api
+    attributes:
+      label: API docs
+      description: A link to the documentation of the app's API.
+    validations:
+      required: true
+  - type: textarea
+    id: figures
+    attributes:
+      label: The three figures
+      description: Which three figures you would want on the tile, and why a viewer cares about each.
+    validations:
+      required: true
+  - type: textarea
+    id: threshold
+    attributes:
+      label: Threshold
+      description: A value that means "act now" (for example a disk past 90%), if there is one.
+  - type: textarea
+    id: credentials
+    attributes:
+      label: Credentials
+      description: What the API needs (a key, a token, a login), and whether a read-only user or token exists.
+    validations:
+      required: true
+  - type: dropdown
+    id: record
+    attributes:
+      label: Can you record answers from your instance?
+      description: The widget is tested against real answers of the app, anonymised before they are committed.
+      options:
+        - "Yes"
+        - "No"
