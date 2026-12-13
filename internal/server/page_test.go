@@ -408,24 +408,23 @@ tabs:
 	defer srv.Close()
 	_, body := get(t, srv, "/")
 
+	// Each pattern captures the icon's whole <img> tag, whatever order its attributes are in.
 	tests := []struct {
 		name string
-		from string // the start of the markup around the icon's <img> tag
+		tag  *regexp.Regexp
 	}{
-		{"tile", `<img class="tile-icon tile-logo"`},
-		{"link with a name", `<a href="https://git.example.com"><img`},
-		{"icon-only link", `<a class="icon-link" href="https://docs.example.com" title="Docs" aria-label="Docs"><img`},
+		{"tile", regexp.MustCompile(`(<img[^>]*tile-logo[^>]*>)`)},
+		{"link with a name", regexp.MustCompile(`<a href="https://git\.example\.com">\s*(<img[^>]*>)`)},
+		{"icon-only link", regexp.MustCompile(`<a class="icon-link" href="https://docs\.example\.com"[^>]*>\s*(<img[^>]*>)`)},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			i := strings.Index(body, tc.from)
-			if i < 0 {
+			m := tc.tag.FindStringSubmatch(body)
+			if m == nil {
 				t.Fatalf("page has no %s icon:\n%s", tc.name, body)
 			}
-			tag := body[i+strings.Index(body[i:], "<img"):]
-			tag = tag[:strings.Index(tag, ">")]
-			if strings.Contains(tag, "loading=") {
-				t.Errorf("icon is loaded lazily: %s>", tag)
+			if strings.Contains(m[1], "loading=") {
+				t.Errorf("icon is loaded lazily: %s", m[1])
 			}
 		})
 	}
