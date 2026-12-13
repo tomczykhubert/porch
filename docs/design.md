@@ -787,6 +787,14 @@ session check leaves.
   teal, cyan, sky) that all keep white initials readable. A tile without `color` gets one by its
   name; within a group, colours already used are skipped while any are left, so neighbours differ
   (a name alone would repeat colours: two of nine names share one more often than not).
+- **Tile icons**: a logo is drawn whole (not cropped, no rounded clip) with a little padding,
+  directly on the tile's tint; only the initial, when there is no icon, sits on a square of the
+  tile colour. The palette rows and icon links draw logos the same way. Rejected: the logo on the
+  coloured square (the colour showed through transparent areas and the corners were clipped), a
+  neutral backing square for every logo (consistent, but smaller logos and one more shape), and no
+  tint on tiles with a logo (loses the colour cue between tiles). A logo that vanishes on one
+  theme gets a file per theme (#128), not a filter, which would recolour marks whose owners forbid
+  it.
 - Every clickable area (tabs, links, icon links) is at least 3rem × 3rem (48 px at the default
   size); a shape may look smaller when its clickable area extends around it, as the tab buttons
   inside the switcher do.

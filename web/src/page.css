@@ -276,6 +276,11 @@ a {
   background: var(--pill);
   border: 1px solid var(--card-edge);
 }
+/* A link's small icon: a logo that is not square keeps its shape. */
+.header-links a img,
+.links a img {
+  object-fit: contain;
+}
 
 /*
  * Every clickable area in the top bar and in link lists is at least 3rem × 3rem (AGENTS.md). The
@@ -318,11 +323,14 @@ a.icon-link {
     filter 160ms ease,
     box-shadow 160ms ease;
 }
+/* A logo, drawn as on a tile (docs/design.md §8); the link keeps the rounded hover ring. */
 a.icon-link img {
   display: block;
+  box-sizing: border-box;
   width: 3rem;
   height: 3rem;
-  border-radius: 14px;
+  padding: 0.125rem;
+  object-fit: contain;
 }
 a.icon-link:hover {
   transform: translateY(-2px);
@@ -500,17 +508,29 @@ a.icon-link:hover {
   }
 }
 
+/* The icon's box, the same for a logo and an initial, so nothing around it moves. */
 .tile-icon {
-  display: grid;
-  place-items: center;
+  box-sizing: border-box;
   width: 3rem;
   height: 3rem;
+}
+/* No icon file: the initial, white on a square of the app's colour. */
+.tile-initial {
+  display: grid;
+  place-items: center;
   border-radius: 0.875rem;
   font-size: 1.25rem;
   font-weight: 600;
   color: #fff;
   background: var(--tile-color);
-  object-fit: cover;
+}
+/*
+ * A logo (docs/design.md §8): on its own on the tinted tile, whole and with a little room. No
+ * rounded corners: an image is clipped to them even inside its padding.
+ */
+.tile-logo {
+  padding: 0.125rem;
+  object-fit: contain;
 }
 
 .tile-name {
@@ -545,6 +565,8 @@ a.icon-link:hover {
   .tile-icon {
     width: 2.5rem;
     height: 2.5rem;
+  }
+  .tile-initial {
     border-radius: 0.75rem;
     font-size: 1.125rem;
   }
@@ -781,6 +803,9 @@ a.icon-link:hover {
   .tile-lone .tile-icon {
     width: 3rem;
     height: 3rem;
+  }
+  .tile-widget .tile-initial,
+  .tile-lone .tile-initial {
     border-radius: 0.875rem;
     font-size: 1.25rem;
   }
@@ -1081,15 +1106,22 @@ a.icon-link:hover {
   background: var(--row-chosen);
 }
 .palette-icon {
-  display: grid;
-  place-items: center;
   flex: none;
   width: 1.75rem;
   height: 1.75rem;
+}
+/* The initial on the item's colour (set on the element), and a logo, as on a tile. */
+.palette-initial {
+  display: grid;
+  place-items: center;
   border-radius: 9px;
   font-size: 0.875rem;
   font-weight: 600;
   color: #fff;
+}
+.palette-logo {
+  box-sizing: border-box;
+  padding: 0.125rem;
   object-fit: contain;
 }
 /* A name stays whole while the detail beside it has room to give (a basis of 0 grows into what is

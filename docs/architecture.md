@@ -266,7 +266,7 @@ generated TypeScript type in `web/src`.
 `runCommand` (`cmd/porch/main.go`), and describe it in the `usage` text.
 
 **Add an end-to-end test.** Add a `*.spec.ts` to `web/e2e` (entries it needs go into
-`web/e2e/porch.yaml`) and run `make e2e`.
+`web/e2e/porch.yaml`, icons it needs into `web/e2e/icons/`) and run `make e2e`.
 
 **Test behaviour behind forward auth.** Run the app behind `tools/authproxy` (as `make dev`
 does) and drive it through `/_control/state`.

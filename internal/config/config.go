@@ -106,7 +106,7 @@ type Tile struct {
 	Name        string   `yaml:"name" required:"true" doc:"Name of the app." example:"Photos"`
 	Description string   `yaml:"description" doc:"Short description, also matched by search." example:"Photo library"`
 	URL         URL      `yaml:"url" required:"true" doc:"Address the tile opens." example:"https://photos.example.com"`
-	Icon        string   `yaml:"icon" doc:"Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico)." example:"photos.svg"`
+	Icon        string   `yaml:"icon" doc:"Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico). Drawn whole on the tile, without a background; a square image fits best." example:"photos.svg"`
 	Color       string   `yaml:"color" doc:"Tint of the tile, '#rgb' or '#rrggbb' (quote it: a bare # starts a YAML comment)." example:"\"#4250af\""`
 	Audiences   []string `yaml:"audiences" doc:"Only these audiences see the tile. Default: everyone." example:"[admin]"`
 	Monitor     *Monitor `yaml:"monitor" doc:"Status check. Default: probe 'url' (any answer below 500 is up). false turns it off; {url: ...} probes another address."`
