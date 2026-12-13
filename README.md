@@ -9,13 +9,62 @@
 A fast, typing-first start page and new-tab page for self-hosted apps, behind any forward-auth
 proxy or none.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-desktop-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/home-desktop-light.webp">
+  <img src="docs/screenshots/home-desktop-light.webp" width="100%"
+       alt="Porch's Home tab in a desktop browser: a clock with the weather in Berlin, then tiles for Immich, Jellyfin, Navidrome, Audiobookshelf, Paperless-ngx, Mealie and Karakeep. Two Immich tiles show photos, videos and disk use; one disk, at 96 %, is in amber.">
+</picture>
+
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/search-desktop-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/search-desktop-light.webp">
+  <img src="docs/screenshots/search-desktop-light.webp" width="76.04%"
+       alt="The search palette after typing “ro”: apps (Navidrome, Proxmox VE, Proxmox Backup Server and a Cloud backup link), a site (Router) and a DuckDuckGo search, in groups.">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-phone-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/home-phone-light.webp">
+  <img src="docs/screenshots/home-phone-light.webp" width="21.96%"
+       alt="Porch on a phone: the clock card and the tiles, widget tiles across the screen, with the search field at the bottom.">
+</picture>
+</p>
+
 > Early development. See [`docs/design.md`](docs/design.md) for what Porch is and how it works.
 
-Porch opens instantly from the second visit on by serving itself from the browser's own cache (a
-Service Worker); browsers allow that only over HTTPS or on `localhost`.
+## Features
 
-Tiles can show live figures from their apps (widgets); see [`docs/widgets.md`](docs/widgets.md).
-Every config key, secrets and reload: [`docs/configuration.md`](docs/configuration.md).
+- **Type the moment a tab opens.** A key pressed anywhere opens one search over your apps, their
+  links and other sites, by name, description or address, with or without diacritics. It also
+  opens a typed address, and its last row searches the web (DuckDuckGo, Google, Kagi, SearXNG and
+  others, or any URL with `{query}`). [Search](docs/design.md#6-search-behaviour)
+- **Opens at once, and logs out correctly.** From the second visit the page comes from the
+  browser's own cache (a Service Worker; browsers allow it only over HTTPS or on `localhost`), so
+  a new tab does not wait for the proxy. The targets: typing works within about 50 ms of opening a
+  new tab and the tiles are on screen within about 100 ms, behind a proxy that adds 200 ms to
+  every request ([how it is measured](docs/design.md#9-testing-and-measurement)). A cached page
+  never outlives the session: after a logout the next tab goes to the login, with no reload loop.
+  [How](docs/design.md#5-instant-load-and-the-session)
+- **Behind any forward-auth proxy, or none.** Presets for authentik, Authelia and oauth2-proxy,
+  or any header names; working setups for Caddy and Traefik. [Reverse proxy](docs/reverse-proxy.md)
+- **Each person sees only their own items.** Tabs, tiles and sites can be limited to audiences
+  made from the proxy's groups. The server builds each page, search list and widget answer for the
+  viewer, so other audiences' items never reach the browser. [Audiences](docs/configuration.md#audiences)
+- **Live status and figures.** Each tile can show whether its app is up, and widgets show up to
+  three figures from Immich, Proxmox VE and AdGuard Home; a figure turns amber when it needs
+  attention (a disk 90 % full). Credentials stay on the server. [Widgets](docs/widgets.md)
+- **No third-party requests from the page.** Icons, fonts and the weather (Open-Meteo, fetched by
+  the server) all come from Porch. Icons are your own files, one per theme if a logo needs it.
+  [Icons](docs/configuration.md#icons)
+- **One YAML file.** A JSON Schema for completion in editors; `porch validate` reports each
+  problem with its line and column; edits apply without a restart, and a broken edit keeps the
+  last valid config. Secrets come from environment variables or files.
+  [Configuration](docs/configuration.md)
+- **Light and dark, desktop and phone.** The system theme or a switch; on a phone the search sits
+  at the bottom. In English and Polish ([adding a language](CONTRIBUTING.md#adding-a-locale)).
+- **Small to run.** One image for amd64 and arm64 (distroless, non-root) that runs read-only with
+  no capabilities.
 
 ## Quick start
 
@@ -135,5 +184,6 @@ Setup, tests, adding a widget or a locale, and the workflow: [`CONTRIBUTING.md`]
 
 ## Licence
 
-[MIT](LICENSE), except `examples/icons/`: the sample's logos keep their own licences and
-owners, listed in [`examples/icons/NOTICE.md`](examples/icons/NOTICE.md).
+[MIT](LICENSE), except `examples/icons/` and the app logos in the screenshots in
+`docs/screenshots/`: they keep their own licences and owners, listed in
+[`examples/icons/NOTICE.md`](examples/icons/NOTICE.md).

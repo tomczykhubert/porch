@@ -1,11 +1,11 @@
-// The ports of everything the end-to-end tests and the speed measurement start, derived from one
-// base so several runs can go at once on one machine (docs/architecture.md §5). Without
-// PORCH_TEST_PORTS the base is 18000: `make e2e` uses 18000/18001/18080/18090, `make perf`
-// 19000/19001/19080/19190, and `make perf PERF_BASE=…`
-// 19500/19501/19580 as well.
+// The ports of everything the end-to-end tests, the speed measurement and the screenshots start,
+// derived from one base so several runs can go at once on one machine (docs/architecture.md §5).
+// Without PORCH_TEST_PORTS the base is 18000: `make e2e` uses 18000/18001/18080/18090, `make perf`
+// 19000/19001/19080/19190 (and 19500/19501/19580 with `PERF_BASE=…`) and `make screenshots`
+// 20000/20001/20080/20190. Two runs on one machine need bases at least 3000 apart.
 
 const DEFAULT_BASE = 18000;
-const LARGEST_OFFSET = 1580; // the highest port a run uses (the perf base side's Porch), above the base
+const LARGEST_OFFSET = 2190; // the highest port a run uses (the screenshots' fake apps), above the base
 
 function readBase(value: string | undefined): number {
   if (value === undefined || value === "") return DEFAULT_BASE;
@@ -45,18 +45,32 @@ export const PERF_BASE_SIDE = {
   porch: BASE + 1580,
 };
 
+// The README screenshots' own set (`make screenshots`), two thousand above, so they can be taken
+// beside the e2e tests and the speed measurement.
+export const SHOTS = {
+  standIn: BASE + 2000,
+  loginPage: BASE + 2001,
+  porch: BASE + 2080,
+  fakeApps: BASE + 2190,
+};
+
 // The port web/e2e/porch.yaml names for the fake apps; any other run gets a rewritten copy.
 export const CONFIG_FAKEAPPS_PORT = 18090;
 
-// A shell command that writes `dest` (a path under bin/) as `source`, the e2e config, with the fake
-// apps' address changed to `fakeApps`, and stops with a message if the source no longer names that
-// address: replacing nothing would leave widgets that read no fake apps. The icons next to the
-// source are linked beside the copy, where Porch looks for them.
-export function writeConfigWithFakeApps(source: string, dest: string, fakeApps: number): string {
-  const from = `127\\.0\\.0\\.1:${CONFIG_FAKEAPPS_PORT}`;
+// A shell command that writes `dest` (a path under bin/) as `source`, a config naming the fake apps
+// at port `sourceFakeApps`, with that address changed to `fakeApps`, and stops with a message if the
+// source no longer names that address: replacing nothing would leave widgets that read no fake apps.
+// The icons next to the source are linked beside the copy, where Porch looks for them.
+export function writeConfigWithFakeApps(
+  source: string,
+  sourceFakeApps: number,
+  dest: string,
+  fakeApps: number,
+): string {
+  const from = `127\\.0\\.0\\.1:${sourceFakeApps}`;
   const sourceDir = `$(cd "$(dirname ${source})" && pwd)`;
   return (
-    `grep -q '${from}' ${source} || { echo "web/e2e/porch.yaml names no 127.0.0.1:${CONFIG_FAKEAPPS_PORT}" >&2; exit 1; }; ` +
+    `grep -q '${from}' ${source} || { echo "${source} names no 127.0.0.1:${sourceFakeApps}" >&2; exit 1; }; ` +
     `mkdir -p "$(dirname ${dest})" && ` +
     `sed 's/${from}/127.0.0.1:${fakeApps}/g' ${source} > ${dest} && ` +
     `ln -sfn "${sourceDir}/icons" "$(dirname ${dest})/icons"`

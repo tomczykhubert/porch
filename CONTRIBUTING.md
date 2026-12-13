@@ -59,6 +59,7 @@ curl -s localhost:8001/_control/requests                                  # requ
 | `make test` | Go tests (with `-race`) and the client tests (Vitest) |
 | `make e2e` | End-to-end tests in Chromium and WebKit (Playwright, `web/e2e`) |
 | `make perf` | New-tab speed behind the stand-in: a table of medians (Chromium, `web/perf`); `make perf PERF_BASE=<commit>` measures that commit beside it |
+| `make screenshots` | Take the README's screenshots into `docs/screenshots/` (Chromium, `web/screenshots`; not run in CI) |
 | `make lint` | gofmt, go vet, staticcheck, Biome and the TypeScript type check |
 | `make fmt` | Format Go and client code |
 | `make generate` | Regenerate the TypeScript types, the config schema and `docs/configuration.md` |
@@ -72,11 +73,15 @@ curl -s localhost:8001/_control/requests                                  # requ
 
 ## Tests
 
-Before the first `make e2e` or `make perf`, download the browsers once:
+Before the first `make e2e`, `make perf` or `make screenshots`, download the browsers once:
 
 ```sh
 cd web && npx playwright install chromium webkit
 ```
+
+`make screenshots` needs the full Chromium this installs, not only its headless shell
+(`--only-shell`): the shell draws the glass of the phone's search field and of the palette without
+its blur.
 
 Each run has its own ports, so the tests and the speed measurement run beside `make dev`:
 
@@ -86,11 +91,14 @@ Each run has its own ports, so the tests and the speed measurement run beside `m
 | `make e2e` | 18000 | 18001 | 18080 | 18090 |
 | `make perf` | 19000 | 19001 | 19080 | 19190 |
 | `make perf PERF_BASE=…`, the base's side | 19500 | 19501 | 19580 | (shared) |
+| `make screenshots` | 20000 | 20001 | 20080 | 20190 |
 
 To run two at once (two clones or worktrees, or a run while another is going), give each its own
 base: `PORCH_TEST_PORTS=41000 make e2e` uses 41000, 41001, 41080 and 41090, and
 `PORCH_TEST_PORTS=41000 make perf` the base plus 1000: 42000, 42001, 42080 and, for its fake apps,
-42190 (with `PERF_BASE=`, also 42500, 42501 and 42580). The base is a whole number from 1024 up, and two runs need bases at least 2000 apart.
+42190 (with `PERF_BASE=`, also 42500, 42501 and 42580), and `make screenshots` the base plus 2000:
+43000, 43001, 43080 and 43190. The base is a whole number from 1024 up, and two runs need bases at
+least 3000 apart.
 Without the variable the base is 18000. A run on another base writes its copy of the e2e config
 under `bin/` and its traces to `web/test-results-<base>/`.
 
@@ -156,6 +164,8 @@ The full rules are in [`AGENTS.md`](AGENTS.md#workflow). In short:
 - The PR closes its issue and fills in the template: what changed, what was verified and how
   (commands and their output), and which docs were updated.
 - Visual changes include screenshots in both themes, at desktop and phone width.
+- A change to how the page looks may need new README screenshots: `make screenshots`, then look
+  at them in both themes before committing them.
 - Docs change in the same PR: a change of structure updates `docs/architecture.md`, a decision
   goes into `docs/design.md` with what was rejected and why.
 - A new dependency needs a reason in the PR description.
@@ -203,5 +213,6 @@ system font.
 ## Licence
 
 Porch is under the [MIT licence](LICENSE), and contributions are accepted under it. No CLA or
-sign-off is needed. The exception is `examples/icons/`: the sample's logos keep their own licences
-and owners, listed in [`examples/icons/NOTICE.md`](examples/icons/NOTICE.md).
+sign-off is needed. The exception is `examples/icons/` and the app logos in the screenshots in
+`docs/screenshots/`: they keep their own licences and owners, listed in
+[`examples/icons/NOTICE.md`](examples/icons/NOTICE.md).

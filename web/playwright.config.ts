@@ -10,7 +10,7 @@ const movedConfig = `../bin/e2e-${E2E.standIn}/porch.yaml`;
 const porchStart =
   E2E.fakeApps === CONFIG_FAKEAPPS_PORT
     ? `exec ../bin/porch -listen 127.0.0.1:${E2E.porch} -config ${config}`
-    : `${writeConfigWithFakeApps(config, movedConfig, E2E.fakeApps)} && ` +
+    : `${writeConfigWithFakeApps(config, CONFIG_FAKEAPPS_PORT, movedConfig, E2E.fakeApps)} && ` +
       `exec ../bin/porch -listen 127.0.0.1:${E2E.porch} -config ${movedConfig}`;
 export default defineConfig({
   testDir: "e2e",

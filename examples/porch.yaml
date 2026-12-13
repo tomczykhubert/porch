@@ -91,7 +91,8 @@ tabs:
             description: Scanned documents and receipts
             url: https://papers.example.com
             monitor: false
-            icon: paperless-ngx.svg
+            # The project's white leaf in the dark theme, where the green one is hard to see.
+            icon: { light: paperless-ngx.svg, dark: paperless-ngx-white.svg }
           - name: Mealie
             description: Family recipes
             url: https://recipes.example.com

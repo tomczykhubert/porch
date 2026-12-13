@@ -81,12 +81,16 @@ perf-base:
 	git archive '$(PERF_BASE)' | tar -x -C bin/perf-base
 	env -u MAKEFLAGS -u PERF_BASE -u PERF_BASE_NAME -u PERF_STRICT_BUDGETS $(MAKE) -C bin/perf-base build
 
+.PHONY: screenshots
+screenshots: build authproxy fakeapps ## Take the README's screenshots into docs/screenshots (Chromium; first: cd web && npx playwright install chromium)
+	cd web && npx playwright test --config screenshots/playwright.config.ts
+
 .PHONY: authproxy
-authproxy: ## Build bin/authproxy, the forward-auth stand-in used by e2e and perf
+authproxy: ## Build bin/authproxy, the forward-auth stand-in used by e2e, perf and the screenshots
 	go build -o bin/authproxy ./tools/authproxy
 
 .PHONY: fakeapps
-fakeapps: ## Build bin/fakeapps, the apps the widgets read in e2e and perf
+fakeapps: ## Build bin/fakeapps, the apps the widgets read in e2e, perf and the screenshots
 	go build -o bin/fakeapps ./tools/fakeapps
 
 .PHONY: lint
