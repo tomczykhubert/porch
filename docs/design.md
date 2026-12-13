@@ -698,7 +698,17 @@ session check leaves.
   display face with a short label under each, and a thin bar under a share of a whole. The number
   is big; what follows it ("%", "ms", "/10", a count's scale "tys." or "K") is small and muted. Rows
   are at least 12.5rem, so a widget tile and a plain one share a row. Below a 12rem tile (four
-  columns on a mid-size window) the icon goes above the name.
+  columns on a mid-size window) the icon goes above the name. The name keeps room for the status
+  label as wide as the label is drawn: 4.5rem for its words, 2rem for its glyph (below 11.5rem of
+  the tile's content). The icon's switch and the room's follow the tile's slot in the grid (the
+  list item), the glyph's room follows the tile, as the label's own glyph/words switch does (#133).
+  Rejected: the room for the words at every width (the first idea), which left the name 8 to 10 px
+  wide ("…") while the label was a glyph; the label as a third grid column, so the name gets what
+  the label leaves (prototyped: no overlap, but the name changes width when "Checking" becomes "Up",
+  and the long Polish words squeeze it to 0 px at 1070–1104 px: a change of look, filed as #137,
+  which also covers those words). A long name is cut with "…", never wrapped, so rows keep
+  their heights. A test checks at every band edge that the name's drawn text never runs under the
+  label ("Up" and "Down") and that the name stays at least 2.5rem wide.
 - **Figures never overlap** (#116). How many go to a row follows the tile's width alone: three,
   two or one, each column at least as wide as the longest figure at that size in the display face,
   Space Grotesk ("8888ms": 4.25rem at 1.125rem, 4.5rem at 1.25rem, 5rem at 1.5rem, where it has

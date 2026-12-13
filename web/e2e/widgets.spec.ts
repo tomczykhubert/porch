@@ -274,6 +274,36 @@ test.describe("with the figures given by the test", () => {
   }
 });
 
+// A widget tile's name never runs under its status label (#133), at every band edge, with each
+// word the label shows once the tile is checked. The words are written as status.ts writes them.
+// The longer words ("Checking", and the other locales') are #137.
+test.describe("with the status words given by the test", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("a widget tile's name never runs under its status label, at any width", async ({ page }) => {
+    await drawInDisplayFace(page);
+    await page.goto("/");
+    await page.reload();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const words = [LOCALES.en?.["status.up"] ?? "", LOCALES.en?.["status.down"] ?? ""];
+    const problems: string[] = [];
+    for (const width of await layoutBands(page)) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const word of words) {
+        await page.locator(".tile-widget .tile-status-text").evaluateAll(
+          (els, w) =>
+            els.forEach((el) => {
+              el.textContent = w;
+            }),
+          word,
+        );
+        problems.push(...(await labelProblems(page)).map((p) => `${width} px, "${word}": ${p}`));
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+});
+
 test("a value past its threshold is marked, with words for screen readers", async ({ page }) => {
   await page.goto("/");
   const disk = tile(page, "Archive").locator(".widget-figure").nth(2);
@@ -468,6 +498,9 @@ async function layoutAt(page: Page, width: number): Promise<string> {
           columns(widget.closest(".tile")),
           columns(widget.querySelector(".widget-figures")),
           getComputedStyle(widget.querySelector(".widget-value") as Element).fontSize,
+          // whether a status label shows its words or only its glyph
+          getComputedStyle(widget.closest(".tile")?.querySelector(".tile-status-text") ?? widget)
+            .position,
         ].join(" "),
       )
       .join(", ");
@@ -521,6 +554,36 @@ async function figureProblems(page: Page): Promise<string[]> {
           if (!apart) problems.push(`${what} overlaps figure ${j + 1}`);
         }
       });
+    }
+    return problems;
+  });
+}
+
+/**
+ * What is wrong around the status labels of widget tiles: a label over its tile's name (the name's
+ * drawn text, cut at its box), a name left under 2.5rem wide (only "..."), a label out of its tile.
+ */
+async function labelProblems(page: Page): Promise<string[]> {
+  return page.locator(".tile-widget .tile-status").evaluateAll((labels) => {
+    const problems: string[] = [];
+    const minName = 2.5 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    for (const label of labels) {
+      const tile = label.closest(".tile") as HTMLElement;
+      const name = tile.querySelector(".tile-name") as HTMLElement;
+      const l = label.getBoundingClientRect();
+      const n = name.getBoundingClientRect();
+      const text = document.createRange();
+      text.selectNodeContents(name);
+      const textRight = Math.min(text.getBoundingClientRect().right, n.right);
+      const apart =
+        textRight <= l.left || l.right <= n.left || n.bottom <= l.top || l.bottom <= n.top;
+      const what = `"${name.textContent}"`;
+      if (!apart)
+        problems.push(`${what} runs under its label by ${(textRight - l.left).toFixed(1)} px`);
+      if (n.width < minName) problems.push(`${what} has only ${n.width.toFixed(1)} px`);
+      const t = tile.getBoundingClientRect();
+      if (l.left < t.left || l.right > t.right)
+        problems.push(`the label of ${what} leaves its tile`);
     }
     return problems;
   });
