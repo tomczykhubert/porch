@@ -10,7 +10,12 @@
 // budget, which the rule then sets to 7 KB.
 // Figures never in the cached page (#99): 4 requests (one more: /api/widgets at load), 5.6 KB; the
 // measured page now has the e2e widgets with their figures, and "figures on screen" is printed.
-// Icons on the measured page (#131): 4 requests, unchanged.
+// Icons on the measured page (#131): 4 requests, unchanged. They move typing by about one frame
+// (~15 ms locally): the probe's own key presses (every 10 ms from the start) make Chromium draw a
+// frame before it handles the remaining loaded files, so main.js runs a frame later in about half
+// the tabs. Without key presses SVG and PNG icons are the same (script ready ~16-17 ms). On CI the
+// spread between runs (61-142 ms without icons) hides it; the budgets stay (#135, docs/design.md
+// §9; a steadier check is #145).
 export const budget = {
   typingMs: 180,
   tilesMs: 190,
