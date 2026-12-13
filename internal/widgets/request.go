@@ -30,8 +30,9 @@ func getJSON(ctx context.Context, client *http.Client, base, path string, header
 }
 
 // send does a widget's request and decodes the answer: no redirect followed, any status but 200
-// an error naming the status code and Go's text for it (never the body or the app's own reason phrase), at most maxAnswer bytes read. Its errors name the
-// method and path only, never the address.
+// an error naming the status code and Go's text for it (never the body or the app's own reason
+// phrase), at most maxAnswer bytes read. Its errors name the method and path only, never the
+// address.
 func send(client *http.Client, req *http.Request, path string, out any) error {
 	where := req.Method + " " + path
 	res, err := withoutRedirects(client).Do(req)
