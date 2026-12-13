@@ -290,8 +290,8 @@ a {
 
 /*
  * Every clickable area in the top bar and in link lists is at least 3rem × 3rem (AGENTS.md). The
- * tab switcher is 3rem tall; the buttons inside look smaller (an inset pill), and
- * each one's clickable area reaches the switcher's edges.
+ * tab switcher is 3rem tall; the buttons inside look smaller (an inset pill), and each one's
+ * clickable area reaches the switcher's edges.
  */
 .tab-links {
   display: flex;
