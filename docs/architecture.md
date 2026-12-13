@@ -25,19 +25,19 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | --- | --- |
 | `cmd/porch` | The binary: flags and the commands `serve` (default), `validate`, `schema`, `healthcheck` (`main.go`; the health check in `healthcheck.go`). Wiring only. |
 | `internal/config` | The config file: its types, reading and validation with positioned errors, defaults, the JSON Schema, secrets, and watching the file for changes. |
-| `internal/server` | HTTP routes: the page (`page.go` builds what it shows from the config, `colors.go` gives tiles without a colour one from Porch's palette, `search.go` lists what the viewer's search finds, `websearch.go` builds the web search row from the engine presets or the config's template, `templates/page.html` renders it), the client assets (`assets.go`: versioned addresses and their cache headers), the Service Worker script (`worker.go`: `/sw.js` with its config line), the session check (`session.go`: `/api/session` with the viewer's opaque id), the widgets (`widgets.go`: secrets, keys, `/api/widgets`; `widgetformat.go`: figures formatted per locale), `/healthz`. Reads the current config on every request. |
+| `internal/server` | HTTP routes: the page (`page.go` builds what it shows from the config, `colors.go` gives tiles without a colour one from Porch's palette, `search.go` lists what the viewer's search finds, `websearch.go` builds the web search row from the engine presets or the config's template, `templates/page.html` renders it), the client assets (`assets.go`: versioned addresses and their cache headers), the Service Worker script (`worker.go`: `/sw.js` with its config line), the session check (`session.go`: `/api/session` with the viewer's opaque id), the widgets (`widgets.go`: secrets, keys, `/api/widgets` and the page's placeholders; `widgetformat.go`: figures formatted per locale, and when they are fresh enough to show), `/healthz`. Reads the current config on every request. |
 | `internal/icons` | Serves the icon files from the icons directory next to the config file (`/icons/{name}`), with versioned URLs; read on every call, so files added or replaced while running are picked up. |
 | `internal/i18n` | The UI's strings: one JSON file per locale in `locales/`, English as the fallback (`T(locale, key)`). A test keeps every locale complete and the config's accepted locales equal to the files. |
-| `internal/live` | The shared store of fetched values (`Store[T]`): the last value at once, one background fetch per key when stale, a wait after a failure. Widgets, the weather and the tile status keep their values in it. |
+| `internal/live` | The shared store of fetched values (`Store[T]`): the last value at once, one background fetch per key when stale, a wait after a failure, and a bounded wait for the fetch running for a key (`Await`). Widgets, the weather and the tile status keep their values in it. |
 | `internal/widgets` | The widgets' fetching, one file per app (`immich.go`, `proxmox.go`, `adguard.go`); `widgets.go` holds the `Widget` interface and the raw `Field`; `request.go` (`getJSON`) is the one way a widget asks its app: a path fixed in code, credentials in headers, no redirect followed, errors that name the method and path, never the address or an answer's body, and a size cap. Tests run against recorded answers in `testdata/`. See [`widgets.md`](widgets.md). |
 | `internal/weather` | Fetches the current weather from Open-Meteo for the clock card, kept in `internal/live`: a reading is served at once; a stale one (over 15 minutes) is refreshed by one background request, and after a failure it waits 2 minutes before trying again. Maps WMO codes to an icon and an i18n key. |
 | `internal/status` | Checks the tiles' addresses for the tile status labels, only when someone looks, kept in `internal/live`: a known state is served at once, a missing or minute-old one is checked by one background request per address; any answer below 500 (a login redirect too) is up. `Key` names an address without revealing it. |
 | `internal/viewer` | Who is looking: the viewer's audiences, from the groups in the forward-auth headers; in forward mode a request not from a trusted proxy, or without a user, is an error. |
 | `internal/api` | The data shapes the server sends to the client. TypeScript types are generated from them. |
 | `internal/assets` | Embeds the client build output (`dist/`, not committed). |
-| `web/` | The client: `page.css` (the Bento Glass look, colour tokens for both themes, self-hosted Inter and Space Grotesk), and TypeScript: `tabs.ts` marks the current tab link, `theme.ts` wires the theme switch, `clock.ts` keeps the time current, `weather.ts` shows and refreshes the weather, `status.ts` refreshes the tile status labels, `search.ts` folds diacritics, finds and ranks, `palette.ts` runs the search field and palette, `serviceworker.ts` registers the Service Worker, `session.ts` decides when to check the session and what its answer means, `sessioncheck.ts` runs the check on the page, `widgets.ts` refreshes the widget figures, `sw.ts` is the worker itself (type-checked apart, by `tsconfig.sw.json`, as it has a worker's globals) and `worker-rules.ts` its decisions; end-to-end tests in `web/e2e`; the new-tab speed measurement in `web/perf`; bundled by esbuild into `internal/assets/dist`. |
+| `web/` | The client: `page.css` (the Bento Glass look, colour tokens for both themes, self-hosted Inter and Space Grotesk), and TypeScript: `tabs.ts` marks the current tab link, `theme.ts` wires the theme switch, `clock.ts` keeps the time current, `weather.ts` shows and refreshes the weather, `status.ts` refreshes the tile status labels, `search.ts` folds diacritics, finds and ranks, `palette.ts` runs the search field and palette, `serviceworker.ts` registers the Service Worker, `session.ts` decides when to check the session and what its answer means, `sessioncheck.ts` runs the check on the page, `widgetstate.ts` decides what each answer of `/api/widgets` means for a widget tile, `widgets.ts` asks for the widget figures and draws them, `sw.ts` is the worker itself (type-checked apart, by `tsconfig.sw.json`, as it has a worker's globals) and `worker-rules.ts` its decisions; end-to-end tests in `web/e2e`; the new-tab speed measurement in `web/perf`; bundled by esbuild into `internal/assets/dist`. |
 | `tools/authproxy` | A forward-auth proxy stand-in for development and tests (`proxy.go`: the proxy; `login.go`: the login page and control API). Not shipped. |
-| `tools/fakeapps` | Answers like the apps the widgets read, from the recorded answers, for `make dev` and the e2e tests: Immich at `/ok`, `/full` (past the threshold), `/down`; Proxmox at `/pve`; AdGuard Home at `/adguard` (stats and their config), without credentials. Not shipped. |
+| `tools/fakeapps` | Answers like the apps the widgets read, from the recorded answers, for `make dev`, the e2e tests and the speed measurement: Immich at `/ok`, `/full` (past the threshold), `/down`; Proxmox at `/pve`; AdGuard Home at `/adguard` (stats and their config), without credentials. Not shipped. |
 | `examples/` | Sample config used by `make dev` and the tests, with a few generic icons in `examples/icons/`. |
 | `schema/` | The generated JSON Schema of the config file. |
 
@@ -74,8 +74,9 @@ browser ◀── HTML page: tabs, groups, tiles + BootData as JSON ◀── pa
    another audience may not see never reaches a response.
 5. `newPageView` turns the filtered config into what the page shows (the clock card above the
    tabs, tabs, groups, tiles, and shortcuts in groups and the top bar), and the
-   template renders it as plain HTML: the page works before and without any script. It also
-   embeds `api.BootData` as JSON in `<script id="porch-boot">` for the client.
+   template renders it as plain HTML: the page works before and without any script, except
+   widget figures (without JavaScript a widget tile is a plain tile, by a `<noscript>` style). It
+   also embeds `api.BootData` as JSON in `<script id="porch-boot">` for the client.
 
 ## 3. The config package
 
@@ -169,10 +170,15 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   (`widgetKey`), keeps its fields in `internal/live` and leaves it out when a secret cannot be
   read; each widget asks its app through `widgets/request.go`, which never follows a redirect;
   `widgetformat.go` translates the labels and formats the figures for the locale and decides the
-  state (`ok`, `pending`, `unavailable`). The page renders the figures into the tile (layout "F");
-  `GET /api/widgets` (through `scoped`) answers them by key for `widgets.ts`, which puts the strings
-  in place. `loneTiles` (`page.go`) marks the plain tiles
-  that span the row on a phone.
+  state (`ok` while the figures are younger than the store's TTL, `pending` while a fetch runs,
+  `unavailable`). The page never carries figures: it renders placeholders with the last known
+  labels (`placeholders`, which starts no fetch), and the template marks them `aria-busy`.
+  `GET /api/widgets` (through `scoped`, `no-store`) starts the due fetches, waits up to a second
+  for them (`live.Store.Await`) and answers by key. `widgets.ts` asks for it right after load, again
+  every 2 s while an answer is `pending` (a round of at most 10 s), then every minute while
+  visible, without following redirects; `widgetstate.ts` decides, as pure functions, what each
+  answer means ("Offline", "No data", figures kept through a refresh), and `renderWidget` draws it
+  (layout "F"). `loneTiles` (`page.go`) marks the plain tiles that span the row on a phone.
 - **Tile status.** The page shows each monitored tile's last known state (the page request also
   starts the checks that are due), and `GET /api/status` (through `scoped`, so only the viewer's
   tiles) returns the states by key, never the checked addresses; the client refreshes them two
@@ -200,8 +206,10 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   the tests answer every `*.example.com` address themselves.
 - `make perf` measures how fast a new tab becomes usable (`web/perf`, Playwright, Chromium only:
   it presses keys over CDP), with the same config behind the stand-in at 200 ms per request, on
-  ports 19080/19000. `newtab.perf.ts` drives the browser, `report.ts` computes the medians and
-  prints the table (unit-tested with the client tests), `budget.ts` holds the limits CI enforces.
+  ports 19080/19000, its widgets reading its own `tools/fakeapps` on 19190 (the e2e config with
+  that address, written to a temporary file). `newtab.perf.ts` drives the browser, `report.ts`
+  computes the medians and prints the table (unit-tested with the client tests), `budget.ts` holds
+  the limits CI enforces.
   Budgets are set from the CI job's measured numbers, not a laptop's (the rule is in
   [design §9](design.md#9-testing-and-measurement)); a change that makes things faster lowers them
   in the same PR.

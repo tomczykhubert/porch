@@ -2,8 +2,8 @@
 
 A widget puts live figures on a tile: what an app holds and what it uses (for Immich: photos,
 videos, how full its disk is). The Porch server fetches them, with credentials that never leave
-it, keeps the last good figures, and the page shows them at once and refreshes them. Whether the
-app answers at all is the tile status's job, not the widget's.
+it, and the page asks for them as it opens and shows them a moment later, then refreshes them.
+Whether the app answers at all is the tile status's job, not the widget's.
 
 Why it works this way, and what was rejected, is in [`design.md` §7](design.md#7-widgets).
 
@@ -34,7 +34,13 @@ tabs:
   server logs it once.
 - If the app fails, the last figures stay for 5 minutes; after that, and when there were never any,
   the tile says it has no data.
-- Figures are fetched only while someone looks, at most every 30 seconds per widget.
+- Figures are fetched only while someone looks, at most every 30 seconds per widget. Figures
+  older than that are never shown as current: the page shows a placeholder until fresh ones come
+  (the 5-minute keep after a failure is the one exception). The page itself, which the browser
+  keeps for instant new tabs, never holds figures.
+- When the browser cannot reach Porch, the tile says it is offline; figures it showed less than 2
+  minutes before stay.
+- Widgets need JavaScript: without it, a widget tile shows as a plain tile.
 
 ## Immich
 
@@ -133,10 +139,14 @@ A widget is a config struct and one file, with tests against recorded answers.
    share (TLS options, and a `url` that is only an address).
 2. **Fetching.** In `internal/widgets/<type>.go`, implement `Widget`: `Fetch` returns up to three
    `Field`s (label key, value, unit, whether it shows a bar, whether it is past the threshold) and
-   `Placeholder` returns them without values. Units are `Count`, `Percent` and `Ms`. A label may
-   hold `{n}`, which the server fills in with the field's `LabelArg` (AdGuard's period: "queries,
-   {n} h"). Ask the app only through `getJSON` (`request.go`), with the path as a constant and the
-   credentials as a header, never in the path or the query. Decode into pointer fields, so a
+   `Placeholder` returns them without values: the page's placeholder before the first fetch.
+   Units are `Count`, `Percent` and `Ms`. A label may hold `{n}`, which the server fills in with
+   the field's `LabelArg` (AdGuard's period: "queries, {n} h"); the page's placeholder then shows
+   the last known label, so prefer labels that do not depend on the data. A figure that is an age
+   is computed when the answer is formatted, from the instant the app reports, never stored as a
+   duration at fetch time, and a negative age (clock skew) shows as 0. Ask the app only through
+   `getJSON` (`request.go`), with the path as a constant and the credentials as a header, never in
+   the path or the query. Decode into pointer fields, so a
    missing field is an error rather than a zero shown as true. Add the case to `New`
    (`widgets.go`).
 3. **Recorded answers.** Record real responses of the app (read-only), and anonymise them before
@@ -153,5 +163,5 @@ A widget is a config struct and one file, with tests against recorded answers.
 5. **Docs.** A section here: what it shows, its threshold, and how to create its credentials with the
    least permissions.
 
-The server formats the numbers for the viewer's locale and the page renders them; a new widget
-needs no client code.
+The server formats the numbers for the viewer's locale and the client puts them in place; a new
+widget needs no client code.

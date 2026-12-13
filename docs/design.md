@@ -397,15 +397,20 @@ later logout leaves at once.
 the proxy (~100–300 ms) before it goes to the login. Avoiding that means waiting for the network on
 every new tab, which gives up the speed goal.
 
+**The cached page holds no widget figures** ([§7](#7-widgets)): its widget tiles show placeholders
+until `/api/widgets` answers. That request uses `redirect: "manual"` too, and never decides about
+leaving: after a logout it is answered with a redirect, and the widgets say "No data" until the
+session check leaves.
+
 | Situation | Outcome |
 | --- | --- |
-| New tab, logged in | Cached page at once; fresh data within a couple of seconds |
+| New tab, logged in | Cached page at once, with widget placeholders; the widgets' figures one round trip later, other data within a couple of seconds |
 | New tab, logged out or expired | Cached page briefly, then the login (one navigation) |
 | Reload after logout | The login, no loop |
 | Tab left open, logout, back to the tab | Check on focus/visibility → the login |
 | Logout with the HTTP cache empty | The login; the page is never bare (assets come from the worker's cache) |
 | Another account logs in on the same browser | The other account's page, no trace of the first |
-| Offline | The cached page stays |
+| Offline | The cached page stays; its widgets say "Offline" |
 | `auth.mode: none` | The check always succeeds |
 
 ### 5.3 Rejected
@@ -500,22 +505,66 @@ every new tab, which gives up the speed goal.
 - **One store for fetched values.** Widgets, the weather and the tile status keep their values in
   one shared store (`internal/live`): the last value is served at once, a stale one is refreshed
   by one background fetch per key, and the last good value stays through a failure. Widgets
-  refresh after 30 s and wait 1 min after a failure. Fetching happens only while someone looks.
-  Rejected: a store for widgets and the weather while the status kept its own copy of the same
-  logic; a scheduler polling all the time (work when nobody looks).
+  refresh after 30 s and wait 1 min after a failure, and show only fresh values (below). Fetching
+  happens only while someone looks. Rejected: a store for widgets and the weather while the status
+  kept its own copy of the same logic; a scheduler polling all the time (work when nobody looks).
 - **Data never reaches the browser unformatted, or with credentials.** The server fetches with the
-  app's credentials, formats every figure for the viewer's locale ("48,2 tys.", "48.2K"), and the
-  page carries the formatted figures in its HTML; `/api/widgets` answers the same for the client's refresh (2 s
-  after load, then every minute while visible). A cached page therefore shows the right figures at
-  once, without reformatting after the first paint. Rejected: formatting in the browser, which
-  needs raw numbers in the page and changes the figures just after they appear.
+  app's credentials and formats every figure for the viewer's locale ("48,2 tys.", "48.2K");
+  `/api/widgets` answers the formatted figures by key, and the client only puts the strings in
+  place. Rejected: formatting in the browser, which needs raw numbers in the page and changes the
+  figures just after they appear.
+- **Figures are never in the page.** This replaces the earlier decision that a cached page shows
+  the right figures at once. The page, which the Service Worker keeps, renders each widget as a
+  placeholder: its labels, a dash for each value and an empty bar where a figure has one. The
+  client asks `/api/widgets` right after load. Why:
+  - speed means typing at once, not figures at once;
+  - a cached page's figures came from the previous visit, possibly days old, yet looked current;
+  - personal figures would stay in a page that the next person on a shared browser sees.
+
+  Costs, accepted: a placeholder on every open, for one round trip through the proxy (printed as
+  "figures on screen", §9); and widgets need JavaScript: without it, a widget tile is a plain tile
+  (a `<noscript>` style hides the placeholder); the rest of the page still works without any
+  script. Tile status labels and the weather keep their cached-page path. Rejected: figures in the
+  cached page; figures sent with a mark that they are old, which puts old figures back in the
+  browser's hands; starting the fetches from the page request, which a page served from the cache
+  does not make.
+- **Fresh means younger than the store's TTL (30 s).** `/api/widgets` sends a widget's figures only
+  while they are fresh. Otherwise it starts the fetch and gives it up to a second, one wait shared
+  by all widgets, so an app that answers quickly has its figures in the first answer and a
+  minute's refresh needs one request. If the fetch takes longer, the answer says "pending" and the
+  client asks again every 2 s; the app has at most 5 s, so a round needs at most 4 retries. The
+  answer is `Cache-Control: no-store`, so personal figures never stay in the browser's HTTP cache.
+  Rejected: a longer TTL, which changes what "fresh" means; a quicker first retry instead of the
+  server's wait, which costs every open tab more round trips through the proxy.
+- **What a tile says without figures.** A network error on the first load says "Offline" at once.
+  A round that gets no answer is aborted after 10 s and says "No data", so a placeholder never
+  lasts longer. An answer that is not Porch's (a redirect, another status, another body) says "No
+  data", is not retried and never navigates. Figures this page received less than 2 minutes ago
+  stay through a refresh that brings none (pending, offline, no answer): one missed refresh never
+  blanks them; older ones give way to the placeholder or to the words. "No data" and "Offline"
+  stand where the figures were, which stay in the layout unseen, so the tile keeps its height. The
+  words come with the page (`BootData.Labels`). Rejected: "Offline" over figures received seconds
+  before, which flashes on every lost connection; keeping figures as long as the server does (5
+  minutes), which shows them long after the page lost touch.
+- **Labels before figures.** The placeholder's labels are the last known ones, so a label that
+  depends on the data (AdGuard's period) does not change when the figures come. With none known
+  since the server started, the widget's placeholder labels are used. Rejected: guessing a default
+  period, which may be wrong.
+- **Loading, for everyone.** While its figures load, a widget is `aria-busy` and its dashes are
+  hidden from screen readers, which would read them in the tile link's name. It has no "loading"
+  words: they would be read in every widget tile's name on every open. Each value is a softly
+  pulsing block, which starts after half a second: figures that come sooner never flicker, and a
+  pulse from the first frame made a new tab take typing about 15 ms later. Under
+  `prefers-reduced-motion` it is a calm dash.
+- **Ages** (for a widget that shows one, such as a last backup's): an age is computed when the
+  answer is formatted, from the instant the app reports, never stored as a duration at fetch time,
+  and a negative age (clock skew) shows as 0.
 - **A widget is named by a key**, a digest of its tab, group, tile, type, address and where its
   secrets come from (never their values). Two tiles that differ only in credentials (a token per
   audience) never share figures. The key reveals neither the address nor the credentials.
 - **Failure is quiet.** A secret that cannot be read leaves the widget out: the tile shows as a
   plain tile and the server logs it once. An app that fails keeps its last figures for 5 minutes;
-  after that, or when it never answered, the widget says it has no data. Age alone never does: after
-  a break the first tab shows the stored figures and refreshes them, rather than flashing "no data".
+  after that, or when it never answered, the widget says it has no data.
 - **Certificates.** A widget checks the app's certificate. For a self-signed app it takes either
   `ca` (a CA to trust as well, so the certificate is still checked) or `skip_tls_verify` (no check,
   logged as a warning); not both. The docs present `ca` first and `skip_tls_verify` as the
@@ -542,10 +591,10 @@ every new tab, which gives up the speed goal.
   one behind an SSO proxy usually has its own login off. Its query count covers AdGuard's own stats
   period (a day, 7, 30 or 90 days, or a custom number of hours), so the label names the period
   ("queries, 24 h", "queries, 7 days", "queries, 36 h"): a field's label may hold `{n}`, filled in by
-  the server. The period comes from `/control/stats/config`, a second request in each fetch; before
-  the first fetch the label names no period. Rejected: a fixed label, which reads the same for a day
-  and for 90 days; and counting the points of the stats' series, which gives "1 days" for a custom
-  36 hours.
+  the server. The period comes from `/control/stats/config`, a second request in each fetch; the
+  page's placeholder uses the last known period, and with none since the server started it names
+  none. Rejected: a fixed label, which reads the same for a day and for 90 days; and counting the
+  points of the stats' series, which gives "1 days" for a custom 36 hours.
 - **Widgets are compiled in and arrive by PR.** Rejected: runtime plugins (Go's `plugin` package is
   fragile across versions and platforms) and client-side fetching (would expose credentials). A
   generic JSON widget configured in YAML (#44) covers services without a dedicated one.
@@ -603,8 +652,10 @@ field sits at the bottom. The palette is a command palette over the page, result
 - **End to end**: Playwright on Chromium and WebKit, against the app behind a **forward-auth
   stand-in** — a small proxy that adds a delay per request (default 200 ms), sets user/group
   headers, and in "logged out" mode answers every request with a 302 to a login on another origin
-  (or a 401). Every scenario in the table in [§5.2](#52-design) is a test. Playwright's WebKit is
-  not Safari: a manual Safari check is on the release checklist.
+  (or a 401). Every scenario in the table in [§5.2](#52-design) is a test. The widgets' tests
+  hold back or fail `/api/widgets` to check the placeholder, a cached page without figures,
+  "Offline", "No data" after 10 s, and that no tile moves when the figures or the words come.
+  Playwright's WebKit is not Safari: a manual Safari check is on the release checklist.
 - **Speed**: a headless browser over CDP behind the stand-in; two warm-up visits, then 10 new tabs;
   medians of "typing opens the palette" (a probe presses a key every 10 ms from the first moment),
   "tiles on screen", load event and requests to the server. CI prints the table on every run and
@@ -617,7 +668,11 @@ field sits at the bottom. The palette is a command palette over the page, result
   size at 1.25×. Rejected: times at 1.5× the baseline, which lets a whole extra round trip through
   at today's ~470 ms and leaves only CI noise as margin once the Service Worker brings it near
   50 ms. CI machines are slower and noisier than a laptop, so the targets (typing ≤ 50 ms, tiles
-  ≤ 100 ms) are printed beside the numbers rather than enforced.
+  ≤ 100 ms) are printed beside the numbers rather than enforced. The measured page has the e2e
+  widgets, read from the measurement's own fake apps, and "figures on screen" (every widget showing
+  figures or saying why not) is printed without a budget: the figures come after the page by
+  design (§7). Requests are counted when the page is quiet, before the figures, so the budget holds
+  the first answer of `/api/widgets`, not a retry for a slow app.
 - Bugs are reproduced by a failing test before they are fixed.
 
 ## 10. Left to the implementation
