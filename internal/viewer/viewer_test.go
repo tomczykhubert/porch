@@ -44,35 +44,47 @@ func TestAudiences(t *testing.T) {
 		name    string
 		cfg     *config.Config
 		remote  string
-		headers map[string]string
+		headers map[string][]string // a header with several values is sent as several lines
 		want    []string
 		wantErr error
 	}{
 		{"no auth: anonymous, with the granted audiences", none, "10.0.0.1:5000",
-			map[string]string{"X-authentik-username": "alice"}, []string{"everyone", "kiosk"}, nil},
+			map[string][]string{"X-authentik-username": {"alice"}}, []string{"everyone", "kiosk"}, nil},
 		{"trusted proxy: audiences from the groups, sorted", fwd, "172.18.0.5:5000",
-			map[string]string{"X-authentik-username": "alice", "X-authentik-groups": "admins|family"}, []string{"everyone", "admin", "media"}, nil},
+			map[string][]string{"X-authentik-username": {"alice"}, "X-authentik-groups": {"admins|family"}}, []string{"everyone", "admin", "media"}, nil},
 		{"groups trimmed, empty ones dropped", fwd, "172.18.0.5:5000",
-			map[string]string{"X-authentik-username": " bob ", "X-authentik-groups": " media || "}, []string{"everyone", "media"}, nil},
+			map[string][]string{"X-authentik-username": {" bob "}, "X-authentik-groups": {" media || "}}, []string{"everyone", "media"}, nil},
+		{"one group per line, as Traefik passes repeated lines on", fwd, "172.18.0.5:5000",
+			map[string][]string{"X-authentik-username": {"alice"}, "X-authentik-groups": {"family", "admins"}}, []string{"everyone", "admin", "media"}, nil},
+		{"several lines, each holding several groups", fwd, "172.18.0.5:5000",
+			map[string][]string{"X-authentik-username": {"alice"}, "X-authentik-groups": {"family|users", "kids|media"}}, []string{"everyone", "media"}, nil},
+		{"empty and blank groups lines dropped", fwd, "172.18.0.5:5000",
+			map[string][]string{"X-authentik-username": {"alice"}, "X-authentik-groups": {" ", "", " media | "}}, []string{"everyone", "media"}, nil},
 		{"user without groups", fwd, "172.18.0.5:5000",
-			map[string]string{"X-authentik-username": "carol"}, []string{"everyone"}, nil},
+			map[string][]string{"X-authentik-username": {"carol"}}, []string{"everyone"}, nil},
 		{"forged headers from an untrusted address: refused", fwd, "10.0.0.9:5000",
-			map[string]string{"X-authentik-username": "mallory", "X-authentik-groups": "admins"}, nil, ErrUntrustedSource},
+			map[string][]string{"X-authentik-username": {"mallory"}, "X-authentik-groups": {"admins"}}, nil, ErrUntrustedSource},
 		{"trusted proxy without a user: refused", fwd, "172.18.0.5:5000",
-			map[string]string{"X-authentik-groups": "admins"}, nil, ErrNoUser},
+			map[string][]string{"X-authentik-groups": {"admins"}}, nil, ErrNoUser},
+		{"two user lines: refused, not one of them picked", fwd, "172.18.0.5:5000",
+			map[string][]string{"X-authentik-username": {"alice", "mallory"}, "X-authentik-groups": {"admins"}}, nil, ErrSeveralUsers},
+		{"a second, empty user line: refused", fwd, "172.18.0.5:5000",
+			map[string][]string{"X-authentik-username": {"alice", ""}}, nil, ErrSeveralUsers},
 		{"IPv6 proxy", fwd, "[::1]:5000",
-			map[string]string{"X-authentik-username": "alice", "X-authentik-groups": "admins"}, []string{"everyone", "admin", "media"}, nil},
+			map[string][]string{"X-authentik-username": {"alice"}, "X-authentik-groups": {"admins"}}, []string{"everyone", "admin", "media"}, nil},
 		{"IPv4-mapped IPv6 address of a trusted proxy", fwd, "[::ffff:172.18.0.5]:5000",
-			map[string]string{"X-authentik-username": "alice", "X-authentik-groups": "media"}, []string{"everyone", "media"}, nil},
+			map[string][]string{"X-authentik-username": {"alice"}, "X-authentik-groups": {"media"}}, []string{"everyone", "media"}, nil},
 		{"unparsable remote address: untrusted", fwd, "garbage",
-			map[string]string{"X-authentik-username": "alice", "X-authentik-groups": "admins"}, nil, ErrUntrustedSource},
+			map[string][]string{"X-authentik-username": {"alice"}, "X-authentik-groups": {"admins"}}, nil, ErrUntrustedSource},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			r := httptest.NewRequest("GET", "/", nil)
 			r.RemoteAddr = tc.remote
-			for k, v := range tc.headers {
-				r.Header.Set(k, v)
+			for k, values := range tc.headers {
+				for _, v := range values {
+					r.Header.Add(k, v)
+				}
 			}
 			got, err := Audiences(r, tc.cfg)
 			if !reflect.DeepEqual(got, tc.want) || !errors.Is(err, tc.wantErr) {

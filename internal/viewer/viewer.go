@@ -18,6 +18,7 @@ import (
 var (
 	ErrUntrustedSource = errors.New("the request did not come from a trusted proxy")
 	ErrNoUser          = errors.New("the proxy sent no user")
+	ErrSeveralUsers    = errors.New("the proxy sent more than one user header line")
 )
 
 // Audiences returns the audiences of the viewer of r: always config.Everyone, then the others
