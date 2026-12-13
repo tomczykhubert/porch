@@ -271,6 +271,9 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   up to date and, once it is merged, creates the tag and the GitHub Release. Its settings are in
   `release-please-config.json`; the last released version is in `.release-please-manifest.json`
   (`0.0.0` until the first release, which `initial-version` makes 0.1.0).
+- In every workflow, the checkout sets `persist-credentials: false` (no job pushes or fetches with
+  git afterwards), and values from the event or an earlier step reach a `run:` script through
+  `env:`, never as `${{ … }}` inside the script. `uvx zizmor .github/workflows` checks both.
 - `Dockerfile`: Node builds the client, Go cross-compiles the binary, the final image is
   distroless with only `/porch`; its `HEALTHCHECK` runs `porch healthcheck`.
 
