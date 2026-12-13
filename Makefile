@@ -96,7 +96,8 @@ check-examples: ## Fail if a compose file in examples/ does not parse (needs Doc
 		echo "$$dir"; docker compose --project-directory "$$dir" -f "$$dir/compose.yaml" config -q || exit 1; \
 	done
 
-# The validators come from the images the examples use; keep these tags equal to theirs.
+# The validators come from the images the examples use (TestMakefileValidatorsUseTheExamplesImages
+# fails if these tags differ from theirs).
 CADDY_IMAGE := caddy:2.11
 AUTHELIA_IMAGE := authelia/authelia:4.39
 
