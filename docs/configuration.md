@@ -107,8 +107,10 @@ file's directory and reads the file 150 ms after the last change, so a file repl
 - With the Service Worker on, a browser that has the page cached shows a change one load late: the
   first load after the change still shows the cached page while the worker fetches the new one,
   and the next load shows it.
-- **Needs a restart**: `-listen` (`PORCH_LISTEN`), `-config` (`PORCH_CONFIG`) and the environment
-  variables that secrets refer to.
+- **Needs a restart**: `-listen` (`PORCH_LISTEN`, default `:7672`), `-config` (`PORCH_CONFIG`) and the environment
+  variables that secrets refer to. In a container, change the port with `PORCH_LISTEN`, not with
+  `-listen` in `command:`: the image's health check reads the same default and environment variable,
+  but not the command's flags, so it would keep probing the default port.
 - **May need a restart**: a file system that sends no change events. When the server cannot watch
   the directory (for example it does not exist), it logs `restart to apply changes`. On some
   network file systems the watch succeeds but no events arrive: the server logs nothing, and a

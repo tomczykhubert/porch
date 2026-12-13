@@ -47,7 +47,7 @@ func parseFlags() (Options, addresses, error) {
 	var a addresses
 	flag.StringVar(&a.proxy, "listen", "127.0.0.1:8000", "address of the proxy (the app's public address)")
 	flag.StringVar(&a.login, "login-listen", "127.0.0.1:8001", "address of the login server (another origin)")
-	upstream := flag.String("upstream", "http://127.0.0.1:8080", "the app")
+	upstream := flag.String("upstream", "http://127.0.0.1:7672", "the app")
 	userHeader := flag.String("user-header", "Remote-User", "header carrying the user name")
 	groupsHeader := flag.String("groups-header", "Remote-Groups", "header carrying the groups")
 	separator := flag.String("separator", ",", "separator between groups")

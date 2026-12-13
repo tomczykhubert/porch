@@ -48,7 +48,7 @@ tabs:
           - name: Photos
             description: Family photo library
             url: https://photos.example.com
-            monitor: { url: "http://127.0.0.1:8080/healthz" } # Porch itself: "Up"
+            monitor: { url: "http://127.0.0.1:7672/healthz" } # Porch itself: "Up"
             icon: photos.svg
             color: "#4250af"
             # Live figures (docs/widgets.md). In `make dev` the widget addresses point at the fake

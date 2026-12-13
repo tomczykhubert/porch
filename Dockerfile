@@ -25,6 +25,6 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 COPY --from=server /out/porch /porch
 USER nonroot:nonroot
-EXPOSE 8080
+EXPOSE 7672
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD ["/porch", "healthcheck"]
 ENTRYPOINT ["/porch"]

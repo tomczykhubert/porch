@@ -93,7 +93,7 @@ jobs:
 
       - name: Smoke test
         run: |
-          docker run -d --name porch -p 8080:8080 porch:smoke
+          docker run -d --name porch -p 7672:7672 porch:smoke
           for i in $(seq 1 30); do
             status=$(docker inspect -f '{{.State.Health.Status}}' porch)
             [ "$status" = healthy ] && break
@@ -101,9 +101,9 @@ jobs:
           done
           docker inspect -f 'user={{.Config.User}} health={{.State.Health.Status}}' porch
           test "$status" = healthy
-          curl -fsS http://127.0.0.1:8080/healthz
-          curl -fsS http://127.0.0.1:8080/ | grep -F '"version":"${{ steps.version.outputs.version }}"'
-          curl -fsS -o /dev/null http://127.0.0.1:8080/assets/main.js
+          curl -fsS http://127.0.0.1:7672/healthz
+          curl -fsS http://127.0.0.1:7672/ | grep -F '"version":"${{ steps.version.outputs.version }}"'
+          curl -fsS -o /dev/null http://127.0.0.1:7672/assets/main.js
           docker images porch:smoke --format 'size={{.Size}}'
           docker logs porch
 
@@ -113,13 +113,13 @@ jobs:
         # against the image just built. The image is tagged with the name compose.yaml uses, so
         # nothing is pulled (the package stays private until the release).
         run: |
-          docker rm -f porch # the smoke test's container holds port 8080
+          docker rm -f porch # the smoke test's container holds port 7672
           cp -R examples/quickstart "$RUNNER_TEMP/quickstart"
           cd "$RUNNER_TEMP/quickstart"
           docker tag porch:smoke "$(docker compose config --images)"
           docker compose up -d --pull never --wait --wait-timeout 60
-          curl -fsS http://127.0.0.1:8080/healthz
-          curl -fsS http://127.0.0.1:8080/ | grep -qF 'Photos' # the mounted config was read
+          curl -fsS http://127.0.0.1:7672/healthz
+          curl -fsS http://127.0.0.1:7672/ | grep -qF 'Photos' # the mounted config was read
           docker compose run --rm porch validate
 
       - name: Quick start logs

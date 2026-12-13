@@ -9,9 +9,9 @@ import (
 
 func TestHealthcheckURL(t *testing.T) {
 	cases := map[string]string{
-		":8080":          "http://127.0.0.1:8080/healthz",
-		"0.0.0.0:8080":   "http://127.0.0.1:8080/healthz",
-		"[::]:8080":      "http://127.0.0.1:8080/healthz",
+		":7672":          "http://127.0.0.1:7672/healthz",
+		"0.0.0.0:7672":   "http://127.0.0.1:7672/healthz",
+		"[::]:7672":      "http://127.0.0.1:7672/healthz",
 		"127.0.0.1:9000": "http://127.0.0.1:9000/healthz",
 		"[::1]:9000":     "http://[::1]:9000/healthz",
 		"porch.lan:80":   "http://porch.lan:80/healthz",
@@ -22,8 +22,8 @@ func TestHealthcheckURL(t *testing.T) {
 			t.Errorf("healthcheckURL(%q) = %q, %v; want %q", listen, got, err, want)
 		}
 	}
-	if _, err := healthcheckURL("8080"); err == nil {
-		t.Error("healthcheckURL(\"8080\") should fail without a colon")
+	if _, err := healthcheckURL("7672"); err == nil {
+		t.Error("healthcheckURL(\"7672\") should fail without a colon")
 	}
 }
 

@@ -34,7 +34,7 @@ func probe(listen string) error {
 }
 
 // healthcheckURL turns a listen address into the URL to probe: an empty or unspecified host
-// (":8080", "0.0.0.0:8080", "[::]:8080") is reached over loopback.
+// (":7672", "0.0.0.0:7672", "[::]:7672") is reached over loopback.
 func healthcheckURL(listen string) (string, error) {
 	host, port, err := net.SplitHostPort(listen)
 	if err != nil {
