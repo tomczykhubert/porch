@@ -10,4 +10,4 @@ Closes #
 
 ## Docs
 
-<!-- Updated: docs/architecture.md / docs/design.md / README / AGENTS.md — or: not needed because … -->
+<!-- Updated: <which docs> — or: not needed because … -->

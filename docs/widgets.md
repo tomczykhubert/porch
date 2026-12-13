@@ -153,14 +153,15 @@ A widget is a config struct and one file, with tests against recorded answers.
    missing field is an error rather than a zero shown as true. Add the case to `New`
    (`widgets.go`).
 3. **Recorded answers.** Record real responses of the app (read-only), and anonymise them before
-   committing: no deployment's names, hosts, users or clients ([design §4.11](design.md#411-neutral-examples)).
+   committing: no deployment's names, hosts, users or clients
+   ([design §4.11](design.md#411-neutral-examples)).
    Keep only what the widget reads if the rest names things. Put them in
    `internal/widgets/testdata/<type>/` and test `Fetch` against them with `httptest`, plus the
    app's own errors: a wrong key, a missing permission, an answer without the fields. What every
    request shares (a status other than 200, a redirect, an answer too large or not JSON, a
    timeout) is tested once, in `request_test.go`.
-4. **Words.** Add the labels (and the threshold's words for screen readers) to both locale files,
-   `internal/i18n/locales/en.json` and `pl.json`: short nouns, read as column headers. In a label
+4. **Words.** Add the labels (and the threshold's words for screen readers) to every locale file
+   in `internal/i18n/locales/`: short nouns, read as column headers. In a label
    with `{n}`, a no-break space (U+00A0) joins the number to its unit ("{n} h"), so they never
    break apart onto two lines; every translation keeps it.
 5. **Docs.** The type's key table is generated; a section here covers the rest: what it shows, its

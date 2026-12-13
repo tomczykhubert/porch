@@ -97,8 +97,8 @@ To run two at once (two clones or worktrees, or a run while another is going), g
 base: `PORCH_TEST_PORTS=41000 make e2e` uses 41000, 41001, 41080 and 41090, and
 `PORCH_TEST_PORTS=41000 make perf` the base plus 1000: 42000, 42001, 42080 and, for its fake apps,
 42190 (with `PERF_BASE=`, also 42500, 42501 and 42580), and `make screenshots` the base plus 2000:
-43000, 43001, 43080 and 43190. The base is a whole number from 1024 up, and two runs need bases at
-least 3000 apart.
+43000, 43001, 43080 and 43190. The base is a whole number from 1024 to 63345, and two runs need
+bases at least 3000 apart.
 Without the variable the base is 18000. A run on another base writes its copy of the e2e config
 under `bin/` and its traces to `web/test-results-<base>/`.
 
@@ -155,22 +155,14 @@ runner, tab by tab (30 pairs), and prints a table in its log and on the run's su
 
 ## Workflow
 
-The full rules are in [`AGENTS.md`](AGENTS.md#workflow). In short:
+The rules (issues, branches, commits, PRs, docs in the same PR, review) are in
+[`AGENTS.md`](AGENTS.md#workflow). Beyond them:
 
-- Branch from `main` as `<type>/<issue>-<short-description>`, e.g. `feat/23-diacritic-folding`;
-  without write access, work in a fork.
-- Commits follow [Conventional Commits](https://www.conventionalcommits.org/), with an optional
-  scope: `feat(search): fold diacritics with per-locale tables`.
-- The PR closes its issue and fills in the template: what changed, what was verified and how
-  (commands and their output), and which docs were updated.
-- Visual changes include screenshots in both themes, at desktop and phone width.
+- Without write access, work in a fork.
+- The PR fills in the template: what changed, what was verified and how (commands and their
+  output), and which docs were updated.
 - A change to how the page looks may need new README screenshots: `make screenshots`, then look
   at them in both themes before committing them.
-- Docs change in the same PR: a change of structure updates `docs/architecture.md`, a decision
-  goes into `docs/design.md` with what was rejected and why.
-- A new dependency needs a reason in the PR description.
-- Before asking for review, reread the whole diff as a reviewer would and simplify what you can.
-- Nobody pushes to `main`. The maintainer reviews and merges.
 
 ## Adding a widget
 
