@@ -167,9 +167,12 @@ auth:
 
 In authentik: create a Proxy Provider in "Forward auth (single application)" mode with the
 external host `https://porch.example.com`, an Application that uses it, and assign it to the
-embedded outpost. Create the groups `admins` and `users` and put your users in them. If the
-authentik network is not called `authentik_default`, change its `name` in `compose.yaml`; if its
-server service is not called `server`, change it in the `Caddyfile`.
+embedded outpost. In the embedded outpost's settings (Applications, Outposts, edit it, Advanced
+settings), set `authentik_host` to the address where browsers reach authentik, such as
+`https://authentik.example.com/`: the outpost sends a visitor who is not logged in there, and
+while it is empty, to `http://localhost`. Create the groups `admins` and `users` and put your
+users in them. If the authentik network is not called `authentik_default`, change its `name` in
+`compose.yaml`; if its server service is not called `server`, change it in the `Caddyfile`.
 
 ## Traefik and Authelia
 
@@ -227,9 +230,10 @@ cp authelia/users_database.yml.example authelia/users_database.yml
 docker run --rm authelia/authelia:4.39 authelia crypto hash generate argon2 --password 'a password'
 ```
 
-Put each hash in `authelia/users_database.yml` in place of the placeholder; the file has `alice`
-(group `admins`) and `bob` (group `users`) to start from. Create the file before the first
-`docker compose up`: if it is missing, Docker creates a directory of that name in its place.
+Put each hash (the text after `Digest: ` in the command's output) in
+`authelia/users_database.yml` in place of the placeholder; the file has `alice` (group `admins`)
+and `bob` (group `users`) to start from. Create the file before the first `docker compose up`: if
+it is missing, Docker creates a directory of that name in its place.
 
 ```yaml
 # Copy to users_database.yml and replace each password with a hash made by
@@ -273,10 +277,11 @@ porch.example.com {
 			# it copies, so a forged one never reaches Porch.
 			copy_headers X-Auth-Request-User X-Auth-Request-Groups
 
-			# Not logged in: go to the sign-in and come back here afterwards.
+			# Not logged in: go to the sign-in and come back here afterwards. The way back is a
+			# path: oauth2-proxy accepts a full address only for the domains in --whitelist-domain.
 			@error status 401
 			handle_response @error {
-				redir * /oauth2/sign_in?rd={scheme}://{host}{uri}
+				redir * /oauth2/sign_in?rd={uri}
 			}
 		}
 
@@ -315,6 +320,17 @@ meant for everyone. For example:
 - **Keycloak** needs a client scope named `groups` (the scope the example asks for), added to the
   client, with a "Group Membership" mapper whose token claim name is `groups` and with "Full group
   path" off; otherwise the groups arrive as paths such as `/admins`.
+- **authentik** sends the `groups` claim with the `profile` scope; the `groups` scope the example
+  asks for is ignored. Its default `email` scope mapping marks every address unverified, so add
+  the flag below, or give the provider an `email` scope mapping that returns
+  `"email_verified": True`.
+
+oauth2-proxy refuses a login whose token marks the email address unverified
+(`email_verified: false`), and logs `email in id_token (…) isn't verified`. If your provider
+cannot mark addresses verified, add `--insecure-oidc-allow-unverified-email=true` to the command:
+with `--email-domain=*` the provider alone decides who may log in, and Porch reads the user and
+the groups, never the address. The example also turns on PKCE (`--code-challenge-method=S256`);
+for a provider without it, remove that line.
 
 If oauth2-proxy is the reverse proxy itself instead, it sends `X-Forwarded-User` and
 `X-Forwarded-Groups`, and its address is the one to trust: set `headers:` to those names.
@@ -333,6 +349,19 @@ porch.example.com {
 
 `auth.mode: none` reads no headers, so there is no `trusted_proxies`. Everyone who can reach the
 proxy sees every item meant for everyone (and `anonymous_audiences` can add more).
+
+## Logging out
+
+Porch has no logout of its own: you log out at the login service, and Porch goes to the login the
+next time it checks (when a tab opens or comes back into view). A proxy's own sign-out address
+ends only the proxy's session; while the login service's session lasts, the next visit signs you
+straight back in without asking. To log out fully:
+
+- **Authelia**: `https://auth.example.com/logout`.
+- **authentik**: sign out of authentik itself, in its user interface. The outpost's
+  `/outpost.goauthentik.io/sign_out` ends only the outpost's session.
+- **oauth2-proxy**: sign out at your provider as well. `/oauth2/sign_out` ends only oauth2-proxy's
+  session.
 
 ## Other setups
 

@@ -12,10 +12,11 @@ porch.example.com {
 			# it copies, so a forged one never reaches Porch.
 			copy_headers X-Auth-Request-User X-Auth-Request-Groups
 
-			# Not logged in: go to the sign-in and come back here afterwards.
+			# Not logged in: go to the sign-in and come back here afterwards. The way back is a
+			# path: oauth2-proxy accepts a full address only for the domains in --whitelist-domain.
 			@error status 401
 			handle_response @error {
-				redir * /oauth2/sign_in?rd={scheme}://{host}{uri}
+				redir * /oauth2/sign_in?rd={uri}
 			}
 		}
 
