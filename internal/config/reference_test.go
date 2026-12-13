@@ -2,6 +2,7 @@ package config
 
 import (
 	"os"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -212,13 +213,40 @@ func TestReferenceShowsWhatEachKeyNeeds(t *testing.T) {
 	}
 }
 
+func TestReferenceNamesEveryPathOfASharedTable(t *testing.T) {
+	want := "The same keys at `header.links[]` and `tabs[].groups[].links[]`."
+	if !strings.Contains(Reference(), want) {
+		t.Errorf("the reference lacks %q", want)
+	}
+}
+
+func TestReferenceListsPresetsInTheOrderOfTheEnum(t *testing.T) {
+	var enum []string
+	for _, f := range fieldsOf(reflect.TypeOf(Auth{})) {
+		if f.name == "preset" {
+			enum = f.enum
+		}
+	}
+	var rows []string
+	for _, line := range strings.Split(Reference(), "\n") {
+		for _, name := range enum {
+			if strings.HasPrefix(line, "| `"+name+"` | `") {
+				rows = append(rows, name)
+			}
+		}
+	}
+	if !slices.Equal(rows, enum) {
+		t.Errorf("presets table lists %v, want the enum's order %v", rows, enum)
+	}
+}
+
 func TestSpliceReplacesOnlyTheGeneratedPart(t *testing.T) {
-	doc := "before\n" + referenceBegin + "\nold\n" + referenceEnd + "\nafter\n"
+	doc := "before\n" + ReferenceBegin + "\nold\n" + ReferenceEnd + "\nafter\n"
 	got, err := SpliceReference(doc, "new\n")
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "before\n" + referenceBegin + "\nnew\n" + referenceEnd + "\nafter\n"
+	want := "before\n" + ReferenceBegin + "\nnew\n" + ReferenceEnd + "\nafter\n"
 	if got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
@@ -227,10 +255,10 @@ func TestSpliceReplacesOnlyTheGeneratedPart(t *testing.T) {
 func TestSpliceRefusesAFileWithoutExactlyOneMarkerPair(t *testing.T) {
 	for name, doc := range map[string]string{
 		"no markers":     "text\n",
-		"only the begin": referenceBegin + "\n",
-		"only the end":   referenceEnd + "\n",
-		"end first":      referenceEnd + "\n" + referenceBegin + "\n",
-		"twice":          referenceBegin + "\n" + referenceEnd + "\n" + referenceBegin + "\n" + referenceEnd + "\n",
+		"only the begin": ReferenceBegin + "\n",
+		"only the end":   ReferenceEnd + "\n",
+		"end first":      ReferenceEnd + "\n" + ReferenceBegin + "\n",
+		"twice":          ReferenceBegin + "\n" + ReferenceEnd + "\n" + ReferenceBegin + "\n" + ReferenceEnd + "\n",
 	} {
 		if _, err := SpliceReference(doc, "x\n"); err == nil {
 			t.Errorf("%s: no error", name)

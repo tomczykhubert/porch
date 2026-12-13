@@ -3,27 +3,27 @@ package config
 import (
 	"fmt"
 	"reflect"
-	"sort"
 	"strings"
 )
 
 // The configuration reference: the keys of the file as Markdown tables, written from the same
 // types and tags as the schema, into the part of docs/configuration.md between two markers.
 
+// The markers around the generated part; exported for the tool's tests.
 const (
-	referenceBegin = "<!-- begin generated keys: `make generate` writes this part from internal/config; edit the doc and example tags there -->"
-	referenceEnd   = "<!-- end generated keys -->"
+	ReferenceBegin = "<!-- begin generated keys: `make generate` writes this part from internal/config; edit the doc and example tags there -->"
+	ReferenceEnd   = "<!-- end generated keys -->"
 )
 
 // SpliceReference returns doc with the part between its two markers replaced by generated. The
 // markers must each appear once, begin first: a file with a stray or missing one is refused
 // rather than guessed at.
 func SpliceReference(doc, generated string) (string, error) {
-	if strings.Count(doc, referenceBegin) != 1 || strings.Count(doc, referenceEnd) != 1 {
+	if strings.Count(doc, ReferenceBegin) != 1 || strings.Count(doc, ReferenceEnd) != 1 {
 		return "", fmt.Errorf("the page needs exactly one begin and one end marker for the generated keys")
 	}
-	begin := strings.Index(doc, referenceBegin) + len(referenceBegin)
-	end := strings.Index(doc, referenceEnd)
+	begin := strings.Index(doc, ReferenceBegin) + len(ReferenceBegin)
+	end := strings.Index(doc, ReferenceEnd)
 	if end < begin {
 		return "", fmt.Errorf("the end marker of the generated keys comes before the begin marker")
 	}
@@ -34,16 +34,36 @@ func SpliceReference(doc, generated string) (string, error) {
 // order of the file, each key with its type, default and description. An unknown type panics, as
 // the schema does, so a new type without a label fails the tests rather than the docs.
 func Reference() string {
-	r := &reference{sections: map[reflect.Type]string{}}
+	r := &reference{sections: map[reflect.Type]string{}, paths: map[reflect.Type][]string{}}
+	r.collectPaths("", reflect.TypeOf(Config{}))
 	r.section("", "", reflect.TypeOf(Config{}))
 	return r.out.String()
 }
 
 type reference struct {
 	out strings.Builder
+	// paths lists every path each object type is used at, in the order of the file.
+	paths map[reflect.Type][]string
 	// sections maps each struct type to the path of its table. A type used at two paths (Link)
 	// has one table, at the first; the second path's row links to it.
 	sections map[reflect.Type]string
+}
+
+// collectPaths fills r.paths for the objects below the object t at path. Widgets are left out:
+// their types share one place in the file.
+func (r *reference) collectPaths(path string, t reflect.Type) {
+	for _, f := range fieldsOf(t) {
+		ft := t.Field(f.index).Type
+		child := elem(ft)
+		if !isObject(child) || child == reflect.TypeOf(Widget{}) {
+			continue
+		}
+		p := childPath(path, f.name, ft)
+		r.paths[child] = append(r.paths[child], p)
+		if len(r.paths[child]) == 1 {
+			r.collectPaths(p, child)
+		}
+	}
 }
 
 // section writes the table of one object, then the tables of the objects below it.
@@ -54,7 +74,10 @@ func (r *reference) section(path, doc string, t reflect.Type) {
 	} else {
 		r.line("### `%s`\n", path)
 	}
-	if doc != "" {
+	if paths := r.paths[t]; len(paths) > 1 {
+		// The key's own description would suit one use only, so the intro says where the table applies.
+		r.line("The same keys at %s.\n", andList(paths))
+	} else if doc != "" {
 		r.line("%s\n", doc)
 	}
 	r.table(path, t)
@@ -106,16 +129,22 @@ func (r *reference) presets() {
 	r.line("The values `preset` fills in, where `headers` and `groups_separator` do not set them:\n")
 	r.line("| Preset | User header | Groups header | Groups separator |")
 	r.line("| --- | --- | --- | --- |")
-	names := make([]string, 0, len(Presets))
-	for name := range Presets {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	for _, name := range names {
+	for _, name := range presetNames() {
 		p := Presets[name]
 		r.line("| `%s` | `%s` | `%s` | %s |", name, p.User, p.Groups, cell("`"+p.Separator+"`"))
 	}
 	r.line("")
+}
+
+// presetNames lists the presets in the order of the `preset` key's values, so the two tables of
+// the page agree.
+func presetNames() []string {
+	for _, f := range fieldsOf(reflect.TypeOf(Auth{})) {
+		if f.name == "preset" {
+			return f.enum
+		}
+	}
+	panic("config: auth has no preset key")
 }
 
 // typeLabel says what a key holds, linking to what it leads to.
@@ -216,6 +245,16 @@ func childPath(parent, key string, t reflect.Type) string {
 		path += ".<name>"
 	}
 	return path
+}
+
+// andList writes paths as code, joined as "`a` and `b`" or "`a`, `b` and `c`".
+func andList(paths []string) string {
+	quoted := make([]string, len(paths))
+	for i, p := range paths {
+		quoted[i] = "`" + p + "`"
+	}
+	last := len(quoted) - 1
+	return strings.Join(quoted[:last], ", ") + " and " + quoted[last]
 }
 
 // anchor is the id GitHub gives a heading: lower case, spaces as hyphens, punctuation dropped.

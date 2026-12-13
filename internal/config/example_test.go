@@ -113,6 +113,16 @@ func compileOne(t *testing.T, schema map[string]any) *jsonschema.Schema {
 	return s
 }
 
+func TestSchemaPublishesTheMonitorURLExample(t *testing.T) {
+	tile := schemaFor(reflect.TypeOf(Tile{}))["properties"].(map[string]any)
+	branches := tile["monitor"].(map[string]any)["oneOf"].([]any)
+	url := branches[1].(map[string]any)["properties"].(map[string]any)["url"].(map[string]any)
+	want := []any{"http://immich:2283/api/server/ping"}
+	if got := url["examples"]; !reflect.DeepEqual(got, want) {
+		t.Errorf("examples of monitor.url = %#v, want %#v", got, want)
+	}
+}
+
 func TestSchemaPublishesExamples(t *testing.T) {
 	props := schemaFor(reflect.TypeOf(Auth{}))["properties"].(map[string]any)
 	got := props["trusted_proxies"].(map[string]any)["examples"]

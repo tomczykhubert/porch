@@ -25,7 +25,7 @@
         ],
         "type": "object"
       },
-      "description": "Named groups of viewers, mapped from the groups the proxy reports. Names use lowercase letters, digits, - and _. Every viewer is also in the built-in audience 'everyone'.",
+      "description": "Named groups of viewers, mapped from the groups the proxy reports. A name starts with a lowercase letter, then lowercase letters, digits, - and _. 'everyone' is reserved: every viewer is in that built-in audience.",
       "propertyNames": {
         "pattern": "^[a-z][a-z0-9_-]*$"
       },
@@ -56,7 +56,7 @@
         },
         "headers": {
           "additionalProperties": false,
-          "description": "Names of the headers carrying the user and their groups.",
+          "description": "Names of the headers carrying the user and their groups. In 'forward' mode 'user' is required, and 'groups' too when 'audiences' is set; 'preset' fills both.",
           "properties": {
             "groups": {
               "description": "Header with the user's groups.",
@@ -209,7 +209,7 @@
         "name": {
           "description": "Name of the engine in the search row. Default: the preset's name; for 'custom', the URL's host.",
           "examples": [
-            "Search"
+            "DuckDuckGo"
           ],
           "type": "string"
         },
@@ -428,6 +428,9 @@
                             "additionalProperties": false,
                             "properties": {
                               "url": {
+                                "examples": [
+                                  "http://immich:2283/api/server/ping"
+                                ],
                                 "format": "uri",
                                 "pattern": "^https?://[^/]+",
                                 "type": "string"
@@ -537,7 +540,7 @@
                               },
                               "skip_tls_verify": {
                                 "default": false,
-                                "description": "Do not check who answers: still encrypted, but open to impersonation. Prefer ca.",
+                                "description": "Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set.",
                                 "type": "boolean"
                               },
                               "type": {
@@ -607,7 +610,7 @@
                               },
                               "skip_tls_verify": {
                                 "default": false,
-                                "description": "Do not check who answers: still encrypted, but open to impersonation. Prefer ca.",
+                                "description": "Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set.",
                                 "type": "boolean"
                               },
                               "token_id": {
@@ -792,7 +795,7 @@
                               },
                               "skip_tls_verify": {
                                 "default": false,
-                                "description": "Do not check who answers: still encrypted, but open to impersonation. Prefer ca.",
+                                "description": "Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set.",
                                 "type": "boolean"
                               },
                               "type": {

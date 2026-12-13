@@ -129,9 +129,9 @@ A widget is a config struct and one file, with tests against recorded answers.
    as in the other structs, with `doc` and `example` tags that read well in the reference. Add it to
    `widgetConfigs` (which gives `WidgetTypes`, the schema and the reference), and its case to
    `Widget.unmarshalNode` (`types.go`), `Widget.Secrets`, `Widget.Address` and `Widget.TLS`. Run
-   `make generate`, which writes the schema and the reference. Add error cases with positions to `config_test.go`,
-   and the type's required keys to `widgetRequiredKeys`, which the tests covering every type
-   share (TLS options, and a `url` that is only an address).
+   `make generate`, which writes the schema and the reference. Add error cases with positions to
+   `config_test.go`, and the type's required keys to `widgetRequiredKeys`, which the tests
+   covering every type share (TLS options, and a `url` that is only an address).
 2. **Fetching.** In `internal/widgets/<type>.go`, implement `Widget`: `Fetch` returns up to three
    `Field`s (label key, value, unit, whether it shows a bar, whether it is past the threshold) and
    `Placeholder` returns them without values. Units are `Count`, `Percent` and `Ms`. A label may
@@ -151,8 +151,8 @@ A widget is a config struct and one file, with tests against recorded answers.
    `internal/i18n/locales/en.json` and `pl.json`: short nouns, read as column headers. In a label
    with `{n}`, a no-break space (U+00A0) joins the number to its unit ("{n} h"), so they never
    break apart onto two lines; every translation keeps it.
-5. **Docs.** The type's key table is generated; a section here covers the rest: what it shows, its threshold, and how to create its credentials with the
-   least permissions.
+5. **Docs.** The type's key table is generated; a section here covers the rest: what it shows, its
+   threshold, and how to create its credentials with the least permissions.
 
 The server formats the numbers for the viewer's locale and the page renders them; a new widget
 needs no client code.

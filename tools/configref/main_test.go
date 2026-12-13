@@ -11,7 +11,7 @@ import (
 
 func TestUpdateWritesTheReferenceAndKeepsTheRest(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "configuration.md")
-	page := "# Configuration\n\nhand-written\n\n<!-- begin generated keys: `make generate` writes this part from internal/config; edit the doc and example tags there -->\nstale\n<!-- end generated keys -->\n\nalso hand-written\n"
+	page := "# Configuration\n\nhand-written\n\n" + config.ReferenceBegin + "\nstale\n" + config.ReferenceEnd + "\n\nalso hand-written\n"
 	if err := os.WriteFile(path, []byte(page), 0o644); err != nil {
 		t.Fatal(err)
 	}

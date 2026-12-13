@@ -30,7 +30,7 @@ type ImmichWidget struct {
 	APIKey Secret `yaml:"api_key" required:"true" doc:"An API key of an admin account with the permissions server.statistics, server.storage and server.about." example:"{ env: IMMICH_API_KEY }"`
 	// TLS options, the same on every widget type (see WidgetTLS).
 	CA            *Secret `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
-	SkipTLSVerify bool    `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca."`
+	SkipTLSVerify bool    `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
 }
 
 // ProxmoxWidget shows a Proxmox VE server or cluster: guests running of all, CPU and memory use.
@@ -40,7 +40,7 @@ type ProxmoxWidget struct {
 	TokenID       Secret  `yaml:"token_id" required:"true" doc:"An API token's ID (user@realm!name) with the PVEAuditor role on /." example:"{ env: PROXMOX_TOKEN_ID }"`
 	TokenSecret   Secret  `yaml:"token_secret" required:"true" doc:"The API token's secret." example:"{ file: /run/secrets/proxmox_token }"`
 	CA            *Secret `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's: for a self-signed Proxmox, its /etc/pve/pve-root-ca.pem." example:"{ file: /run/secrets/pve-root-ca.pem }"`
-	SkipTLSVerify bool    `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca."`
+	SkipTLSVerify bool    `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
 }
 
 // Secrets lists the widget's secrets by name.
@@ -57,7 +57,7 @@ type AdGuardWidget struct {
 	Username      *Secret `yaml:"username" doc:"An AdGuard Home user, if its login is on. AdGuard has no read-only users. Set together with password." example:"{ env: ADGUARD_USER }"`
 	Password      *Secret `yaml:"password" doc:"That user's password. Set together with username." example:"{ file: /run/secrets/adguard_password }"`
 	CA            *Secret `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
-	SkipTLSVerify bool    `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca."`
+	SkipTLSVerify bool    `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
 }
 
 // Secrets lists the credentials that are set: none, or both.

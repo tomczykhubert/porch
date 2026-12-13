@@ -142,12 +142,15 @@ func (m *Monitor) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 }
 
 func (Monitor) jsonSchema() map[string]any {
+	// The branch is built by hand, so the url key's example is added here, as schemaFor does.
+	url := URL("").jsonSchema()
+	url["examples"] = []any{exampleValue(fieldsOf(reflect.TypeOf(Monitor{}))[0])}
 	return map[string]any{
 		"oneOf": []any{
 			map[string]any{"type": "boolean", "description": "false turns the status check off; true keeps the default."},
 			map[string]any{
 				"type":                 "object",
-				"properties":           map[string]any{"url": URL("").jsonSchema()},
+				"properties":           map[string]any{"url": url},
 				"additionalProperties": false,
 			},
 		},
