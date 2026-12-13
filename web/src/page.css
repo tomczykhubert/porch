@@ -593,7 +593,7 @@ a.icon-link:hover {
   row-gap: 1rem;
 }
 .tile-widget:has(.tile-status) .tile-text {
-  padding-right: 4.5rem; /* room for the status label, top right */
+  padding-right: 2rem; /* room for the status glyph, top right, and a 0.5rem gap */
 }
 .tile-widget .tile-name {
   overflow: hidden;
@@ -729,17 +729,10 @@ a.icon-link:hover {
  * Narrow tiles (four columns on a mid-size window): below 12rem the icon goes above the name
  * again, as on a plain tile, and the status label needs no room beside the name. Both switches
  * follow the list item around the tile (tile-slot; a tile cannot query its own width), so they
- * happen at the same window width. Between the slot's 12rem and the tile's 11.5rem of content the
- * label is only a glyph, so the name keeps room for the glyph there; that rule follows the tile
- * itself, as the label's own glyph/words switch does, and comes first so the slot's rule wins.
+ * happen at the same window width.
  */
 .bento > li {
   container: tile-slot / inline-size;
-}
-@container (max-width: 11.5rem) {
-  .tile-widget:has(.tile-status) .tile-text {
-    padding-right: 2rem; /* the 1.5rem glyph and a 0.5rem gap */
-  }
 }
 @container tile-slot (max-width: 12rem) {
   .tile-widget {
@@ -963,9 +956,13 @@ a.icon-link:hover {
   background: color-mix(in srgb, var(--status-color) 14%, transparent);
 }
 /*
- * On a narrow tile only the glyph, in a circle; the words stay for screen readers and the tooltip.
- * Measured: the longest label ("Nie odpowiada") is 120 px wide, so with the icon and a gap it needs
- * about 11.5rem of the tile's content width.
+ * Only the glyph, in a circle, where the words would cover something; the words stay for screen
+ * readers and the tooltip. On a narrow tile they would cover the icon: the longest label ("Nie
+ * odpowiada") is 120 px wide, so with the icon and a gap the words need about 11.5rem of the
+ * tile's content width. On a tile whose name sits beside the icon, a widget tile at every width and
+ * a lone tile on a phone (#137), they would cover the name: no room is enough for every word of
+ * every locale, and a widget tile is busy enough with its figures. A container query cannot be
+ * joined with a plain selector, so the glyph's rules are written once for each case.
  */
 @media (max-width: 40em) {
   .tile-status {
@@ -986,6 +983,37 @@ a.icon-link:hover {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+.tile-widget .tile-status {
+  justify-content: center;
+  width: 1.5rem;
+  padding: 0;
+}
+.tile-widget .tile-status-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 40em) {
+  .tile-lone .tile-status {
+    justify-content: center;
+    width: 1.5rem;
+    padding: 0;
+  }
+  .tile-lone .tile-status-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .tile-lone:has(.tile-status) .tile-text {
+    padding-right: 2rem; /* the 1.5rem glyph and a 0.5rem gap */
   }
 }
 .tile-status[data-status="up"] {

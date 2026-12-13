@@ -275,33 +275,47 @@ test.describe("with the figures given by the test", () => {
   }
 });
 
-// A widget tile's name never runs under its status label (#133), at every band edge, with each
-// word the label shows once the tile is checked. The words are written as status.ts writes them.
-// The longer words ("Checking", and the other locales') are #137.
+// Every word a status label shows, in every locale (#133, #137): "Checking" until the first check,
+// then "Up" or "Down". Read from the locale files, so a new locale's words are checked too.
+const STATUS_WORDS = Object.entries(LOCALES).flatMap(([locale, forms]) =>
+  ["unknown", "up", "down"].map((state) => ({
+    locale,
+    state,
+    word: forms[`status.${state}`] ?? "",
+  })),
+);
+
+// A tile's name never runs under its status label, at every band edge, with each word the label
+// shows in each locale. The words are written as status.ts writes them.
 test.describe("with the status words given by the test", () => {
   test.use({ serviceWorkers: "block" });
 
-  test("a widget tile's name never runs under its status label, at any width", async ({ page }) => {
+  test("no tile's name runs under its status label, at any width, in any locale", async ({
+    page,
+  }) => {
     await drawInDisplayFace(page);
     await page.goto("/");
     await page.reload();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    const words = [LOCALES.en?.["status.up"] ?? "", LOCALES.en?.["status.down"] ?? ""];
     const problems: string[] = [];
     for (const width of await layoutBands(page)) {
       await page.setViewportSize({ width, height: 900 });
-      for (const word of words) {
-        await page.locator(".tile-widget .tile-status-text").evaluateAll(
-          (els, w) =>
-            els.forEach((el) => {
-              el.textContent = w;
-            }),
-          word,
+      for (const { locale, state, word } of STATUS_WORDS) {
+        await showStatus(page, state, word);
+        problems.push(
+          ...(await labelProblems(page)).map((p) => `${width} px, ${locale} "${word}": ${p}`),
         );
-        problems.push(...(await labelProblems(page)).map((p) => `${width} px, "${word}": ${p}`));
       }
     }
     expect(problems).toEqual([]);
+  });
+});
+
+// The words are only out of sight, not gone: a screen reader still hears them first (#137).
+test("a status label's words stay in its link's accessible name", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /^Up Hypervisor cluster/ })).toBeVisible({
+    timeout: 10_000,
   });
 });
 
@@ -499,9 +513,6 @@ async function layoutAt(page: Page, width: number): Promise<string> {
           columns(widget.closest(".tile")),
           columns(widget.querySelector(".widget-figures")),
           getComputedStyle(widget.querySelector(".widget-value") as Element).fontSize,
-          // whether a status label shows its words or only its glyph
-          getComputedStyle(widget.closest(".tile")?.querySelector(".tile-status-text") ?? widget)
-            .position,
         ].join(" "),
       )
       .join(", ");
@@ -560,12 +571,27 @@ async function figureProblems(page: Page): Promise<string[]> {
   });
 }
 
+/** Writes a state and its word on every status label, as status.ts does. */
+async function showStatus(page: Page, state: string, word: string): Promise<void> {
+  await page.locator("[data-status-key]").evaluateAll(
+    (labels, [state, word]) => {
+      for (const label of labels as HTMLElement[]) {
+        label.dataset.status = state;
+        const text = label.querySelector(".tile-status-text");
+        if (text) text.textContent = word;
+      }
+    },
+    [state, word] as const,
+  );
+}
+
 /**
- * What is wrong around the status labels of widget tiles: a label over its tile's name (the name's
- * drawn text, cut at its box), a name left under 2.5rem wide (only "..."), a label out of its tile.
+ * What is wrong around the status labels of monitored tiles: a label over its tile's name (the
+ * name's drawn text, cut at its box), a name left under 2.5rem wide (only "..."), a label out of
+ * its tile. A tile with its icon above the name passes: the label is beside the icon.
  */
 async function labelProblems(page: Page): Promise<string[]> {
-  return page.locator(".tile-widget .tile-status").evaluateAll((labels) => {
+  return page.locator(".tile .tile-status").evaluateAll((labels) => {
     const problems: string[] = [];
     const minName = 2.5 * parseFloat(getComputedStyle(document.documentElement).fontSize);
     for (const label of labels) {

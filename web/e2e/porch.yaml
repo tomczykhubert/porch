@@ -59,7 +59,10 @@ tabs:
             monitor: false
             widget:
               { type: immich, url: "http://127.0.0.1:18090/ok", api_key: { env: E2E_IMMICH_KEY } }
-          - { name: Notes, url: "https://notes.example.com", monitor: false }
+          - name: Notes and journal # a long name, a description and a status label, alone in its row
+            description: Notes of the family
+            url: "https://notes.example.com"
+            monitor: { url: "http://127.0.0.1:18090/ok/" }
           - name: Archive
             url: "https://archive.example.com"
             monitor: false
