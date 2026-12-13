@@ -222,11 +222,11 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   `newtab.perf.ts` drives the browser, `report.ts` computes the medians and the paired
   differences and prints the table (unit-tested with the client tests), `budget.ts` holds the
   limits CI enforces ([CONTRIBUTING](../CONTRIBUTING.md#tests)). `make perf PERF_BASE=<commit>`
-  also builds that commit into `bin/perf-base` (`make perf-base`: a `git archive` copy, built with its own `make build`) and sets
-  `PERF_BASE_NAME`: `playwright.config.ts` then starts its `bin/porch`, with its own e2e config
-  (written to `bin/perf-base-porch-<port>/porch.yaml`, reading the same fake apps), behind a
-  second stand-in on 19580/19500, and the test measures both, tab by tab, each in its own browser
-  context.
+  also builds that commit into `bin/perf-base` (`make perf-base`: a `git archive` copy, built with
+  its own `make build`) and sets `PERF_BASE_NAME`: `playwright.config.ts` then starts its
+  `bin/porch`, with its own e2e config (written to `bin/perf-base-porch-<port>/porch.yaml`, reading
+  the same fake apps), behind a second stand-in on 19580/19500, and the test measures both, tab by
+  tab, each in its own browser context.
 - `make screenshots` takes the README's screenshots (`web/screenshots`, Playwright, the full
   Chromium in new headless mode: the headless shell draws `backdrop-filter` without its blur) into
   `docs/screenshots/`. It runs `examples/porch.yaml` (with its fake-apps address changed by

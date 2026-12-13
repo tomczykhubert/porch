@@ -307,8 +307,8 @@ Rejected:
 A changed config file applies **without a restart**, as other start pages do (Glance, Dashy,
 Homer). The server watches the file's **directory** with file-system events, so it does nothing
 until something changes; watching the directory rather than the file also catches files replaced
-by rename (editors, Ansible), deleted and recreated files, and Kubernetes' symlink swaps. It reads the file 150 ms after the last event, so one save
-arriving as several events is read once, whole.
+by rename (editors, Ansible), deleted and recreated files, and Kubernetes' symlink swaps. It reads
+the file 150 ms after the last event, so one save arriving as several events is read once, whole.
 
 A changed file that is **invalid is not applied**: the current config stays and every problem is
 logged (one log record per problem). The trade-off: the mistake can go unnoticed until the next
@@ -782,7 +782,7 @@ keeps everyone on `theme`); text contrast ≥ 4.5:1 in both, checked by a test.
   sans stays. It looks close, and nothing is sized for Inter's widths.
 - **Space Grotesk** (`font-display: block`), used for the clock and the widget figures, waits for
   its file (up to about 3 s), because the figures' columns ([§7](#7-widgets)) are sized for it.
-  Only those use it, so the tiles paint as before.
+  Only those use it, so the tiles' first paint does not wait for it.
 
 Rejected: preloading the files (Chromium then delays the first paint of every cached tab by about
 45 ms); `swap` for Space Grotesk (the clock changes face in view and moves); fallback faces adjusted
