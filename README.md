@@ -12,9 +12,24 @@ proxy or none.
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-desktop-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/home-desktop-light.webp">
-  <img src="docs/screenshots/home-desktop-light.webp" width="880" height="754"
+  <img src="docs/screenshots/home-desktop-light.webp" width="100%"
        alt="Porch's Home tab in a desktop browser: a clock with the weather in Berlin, then tiles for Immich, Jellyfin, Navidrome, Audiobookshelf, Paperless-ngx, Mealie and Karakeep. Two Immich tiles show photos, videos and disk use; one disk, at 96 %, is in amber.">
 </picture>
+
+<p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/search-desktop-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/search-desktop-light.webp">
+  <img src="docs/screenshots/search-desktop-light.webp" width="76.04%"
+       alt="The search palette after typing “ro”: apps (Navidrome, Proxmox VE, Proxmox Backup Server and a Cloud backup link), a site (Router) and a DuckDuckGo search, in groups.">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-phone-dark.webp">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/home-phone-light.webp">
+  <img src="docs/screenshots/home-phone-light.webp" width="21.96%"
+       alt="Porch on a phone: the clock card and the tiles, widget tiles across the screen, with the search field at the bottom.">
+</picture>
+</p>
 
 > Early development. See [`docs/design.md`](docs/design.md) for what Porch is and how it works.
 
@@ -50,21 +65,6 @@ proxy or none.
   at the bottom. In English and Polish ([adding a language](CONTRIBUTING.md#adding-a-locale)).
 - **Small to run.** One image for amd64 and arm64 (distroless, non-root) that runs read-only with
   no capabilities.
-
-<p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/search-desktop-dark.webp">
-  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/search-desktop-light.webp">
-  <img src="docs/screenshots/search-desktop-light.webp" width="600" height="375"
-       alt="The search palette after typing “ro”: apps (Navidrome, Proxmox VE, Proxmox Backup Server and a Cloud backup link), a site (Router) and a DuckDuckGo search, in groups.">
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-phone-dark.webp">
-  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/home-phone-light.webp">
-  <img src="docs/screenshots/home-phone-light.webp" width="173" height="375"
-       alt="Porch on a phone: the clock card and the tiles, widget tiles across the screen, with the search field at the bottom.">
-</picture>
-</p>
 
 ## Quick start
 
