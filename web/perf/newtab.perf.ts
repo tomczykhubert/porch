@@ -10,6 +10,7 @@ import {
   test,
 } from "@playwright/test";
 import { PERF, PERF_BASE_SIDE } from "../e2e/ports";
+import { ROUND_TIMEOUT_MS } from "../src/widgetstate";
 import { budget, slowerThanBase } from "./budget";
 import {
   formatComparison,
@@ -31,13 +32,11 @@ import {
 // allowed.
 
 const TABS = 10;
-// Fewer pairs leave too much noise: in a Linux container with one CPU, identical builds measured up
-// to 54 ms apart with 20 pairs and 18 ms with 30; on CI, with 30, up to 20 ms (docs/design.md §9).
+// Fewer pairs leave too much noise (docs/design.md §9).
 const PAIRS = 30;
 const PROBE_EVERY_MS = 10;
 const PROBE_GIVE_UP_MS = 5000;
-// Longer than a whole round of asking for the widgets' figures (10 s).
-const FIGURES_GIVE_UP_MS = 12_000;
+const FIGURES_GIVE_UP_MS = ROUND_TIMEOUT_MS + 2_000;
 // Longer than the stand-in's 200 ms delay: no answer can still be on its way after this much quiet.
 const QUIET_MS = 400;
 // What the table calls the base commit; set by the Makefile only when there is one.

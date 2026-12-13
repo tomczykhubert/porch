@@ -10,9 +10,8 @@ import {
 } from "./widgetstate";
 
 // The tiles' widget figures (docs/design.md §7). The page, also the Service Worker's copy, carries
-// only placeholders; the figures come from /api/widgets, formatted on the server: asked for right
-// after load, again every 2 s while the server is fetching them, then every minute while the tab is
-// visible and when it is shown again. What each answer means is decided in widgetstate.ts.
+// only placeholders; the figures come from /api/widgets, formatted on the server. widgetstate.ts
+// decides what each answer means.
 
 const REFRESH_MS = 60_000;
 

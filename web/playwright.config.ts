@@ -19,7 +19,7 @@ export default defineConfig({
   workers: 1,
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? "github" : "list",
-  // A failed test keeps a trace (requests, navigations, console), which CI uploads (#92).
+  // A failed test keeps a trace (requests, navigations, console), which CI uploads.
   use: { baseURL: `http://127.0.0.1:${E2E.standIn}`, trace: "retain-on-failure" },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },

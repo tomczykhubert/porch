@@ -1,6 +1,7 @@
-import type { APIRequestContext, BrowserContext, Page } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 import { E2E } from "./ports";
 import { expect, test } from "./test";
+import { cachedIcons, expectWorking, hasCompleteCache, servedFiles, warm } from "./worker";
 
 // The session scenarios (docs/design.md §5.2 and §5.4): a page from the Service Worker's cache
 // never outlives the session, leaves through exactly one navigation (no loop), is never bare, and
@@ -277,38 +278,6 @@ async function requestLog(
   };
 }
 
-/** One visit: it installs the worker, which stores the page and its files before it is ready. */
-async function warm(context: BrowserContext): Promise<Page> {
-  const page = await context.newPage();
-  await page.goto("/");
-  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
-  return page;
-}
-
-/** Whether a worker cache holds the marker its precache writes last (all files stored). */
-async function hasCompleteCache(page: Page): Promise<boolean> {
-  return page.evaluate(async () => {
-    for (const name of await caches.keys()) {
-      if (await (await caches.open(name)).match("/porch-cache-complete")) return true;
-    }
-    return false;
-  });
-}
-
-/** The icon paths the worker's caches hold, sorted. */
-async function cachedIcons(page: Page): Promise<string[]> {
-  return page.evaluate(async () => {
-    const paths: string[] = [];
-    for (const name of await caches.keys()) {
-      for (const entry of await (await caches.open(name)).keys()) {
-        const path = new URL(entry.url).pathname;
-        if (path.startsWith("/icons/")) paths.push(path);
-      }
-    }
-    return paths.sort();
-  });
-}
-
 /** Counts the page's main-frame navigations that commit from now on. */
 function countCommits(page: Page): () => number {
   let n = 0;
@@ -329,25 +298,4 @@ async function expectSettledOn(
   await expect.poll(commits).toBe(expected);
   await page.waitForTimeout(1500);
   expect(commits(), "no further navigation").toBe(expected);
-}
-
-/** Records, as the page loads, whether page.css and main.js came from the worker. */
-function servedFiles(page: Page): Record<string, boolean> {
-  const files: Record<string, boolean> = {};
-  page.on("response", (response) => {
-    const name = new URL(response.url()).pathname.replace("/assets/", "");
-    if (name === "page.css" || name === "main.js") files[name] = response.fromServiceWorker();
-  });
-  return files;
-}
-
-/** Styled (page.css applied) and running (main.js opens the palette on a key). */
-async function expectWorking(page: Page, timeout?: number): Promise<void> {
-  // main.js, a module script, has run by the load event; a key pressed before it would be lost.
-  await page.waitForLoadState("load", { timeout });
-  await expect(page.locator(".tile-name").first()).toHaveCSS("font-family", /Inter Variable/, {
-    timeout,
-  });
-  await page.keyboard.press("p");
-  await expect(page.locator("dialog.palette")).toBeVisible({ timeout });
 }

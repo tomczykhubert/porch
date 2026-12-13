@@ -2,7 +2,7 @@
 // Service Worker of every page the test opened, so no install outlives its test.
 //
 // A page installs its worker after its load event. WebKit finishes an install even after the test
-// closes the page, so the install's fetches (the page's icons, #136) would land in the next test's
+// closes the page, so the install's fetches (the page's icons) would land in the next test's
 // request log, after that test reset it. A fixture, not an `afterEach` in each spec: it applies to
 // every test of every spec without a line to remember, and it sees the pages a test opens with
 // `context.newPage()` as well as the `page` fixture.

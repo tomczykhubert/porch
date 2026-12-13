@@ -208,8 +208,8 @@ test("both files load on the first visit; later tabs and theme changes fetch non
   for (const file of ["for-light.svg", "for-dark.svg"]) {
     // The page asks for each file once, the hidden one too: neither is lazy.
     expect(fetched(file, "image"), `${file} from the page`).toBe(1);
-    // The worker's install asks for it again to store it with the page (#136), at most once: none
-    // when its fetch is answered from the browser's HTTP cache (Chromium), one when not (WebKit).
+    // The worker's install asks for it again to store it with the page, at most once: none when
+    // its fetch is answered from the browser's HTTP cache (Chromium), one when not (WebKit; #136).
     expect(fetched(file, "empty"), `${file} from the worker`).toBeLessThanOrEqual(1);
   }
   // Browsers evict their HTTP cache (design §5.1): Chromium's would answer what the worker lacks.

@@ -1,5 +1,5 @@
 # Configuration for the end-to-end tests (web/e2e). Nothing here reaches the internet: no weather,
-# one status check, of a fake app, and the tests answer every *.example.com address themselves.
+# status checks only of the fake apps, and the tests answer every *.example.com address themselves.
 # The speed measurement (web/perf) uses it too: a change here can move its numbers.
 # Its icons are in icons/, next to it.
 version: 1

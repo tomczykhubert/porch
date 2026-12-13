@@ -170,7 +170,8 @@ func (s *Widgets) fetch(ctx context.Context, w widgets.Widget, cw config.Widget)
 
 // usable reports whether the widget's secrets and CA can be read; the first time they cannot, it
 // logs which one and why (never a value). It also says, once, when the widget checks no
-// certificate.
+// certificate. Each is said once per widget while the server runs: the widgets service is not told
+// of a config reload.
 func (s *Widgets) usable(key, tile string, cw config.Widget) bool {
 	_, err := s.resolve(cw)
 	if ca := cw.TLS().CA; err == nil && ca != nil {

@@ -228,8 +228,9 @@ test.describe("with the answer held back", () => {
 test.describe("with the figures given by the test", () => {
   test.use({ serviceWorkers: "block" });
 
-  // Every figure in its column, at every width (#116). The answer holds the longest figures the
-  // server writes (docs/design.md §7) in each locale's forms; the scales come from the locale files.
+  // Regression test for #116: every figure in its column, at every width. The answer holds the
+  // longest figures the server writes (docs/design.md §7) in each locale's forms; the scales come
+  // from the locale files.
   for (const [name, forms] of Object.entries(LOCALES)) {
     test(`no figure runs into another or out of its tile, at any width, in ${name}`, async ({
       page,
@@ -274,8 +275,8 @@ test.describe("with the figures given by the test", () => {
   }
 });
 
-// Every word a status label shows, in every locale (#133, #137): "Checking" until the first check,
-// then "Up" or "Down". Read from the locale files, so a new locale's words are checked too.
+// Every word a status label holds, in every locale: "Checking" until the first check, then "Up" or
+// "Down". Read from the locale files, so a new locale's words are checked too.
 const STATUS_WORDS = Object.entries(LOCALES).flatMap(([locale, forms]) =>
   ["unknown", "up", "down"].map((state) => ({
     locale,
@@ -284,9 +285,10 @@ const STATUS_WORDS = Object.entries(LOCALES).flatMap(([locale, forms]) =>
   })),
 );
 
-// Every status label is only its glyph (#152), clear of its tile's name, at every band edge, with
-// each word the label holds in each locale, on every kind of monitored tile: a plain one, one alone
-// in its row on a phone, a widget tile. The words are written as status.ts writes them.
+// Regression test for #133 and #137: every status label is only its glyph, clear of its tile's
+// name, at every band edge, with each word the label holds in each locale, on every kind of
+// monitored tile: a plain one, one alone in its row on a phone, a widget tile. The words are
+// written as status.ts writes them.
 test.describe("with the status words given by the test", () => {
   test.use({ serviceWorkers: "block" });
 
@@ -313,7 +315,7 @@ test.describe("with the status words given by the test", () => {
 });
 
 // The words are only out of sight, not gone: a screen reader still hears them first, and the
-// label's tooltip shows them (#137, #152), on a plain tile, a lone tile and a widget tile.
+// label's tooltip shows them (docs/design.md §4.8), on a plain tile, a lone tile and a widget tile.
 test("a status label's words stay in its link's accessible name and its tooltip", async ({
   page,
 }) => {

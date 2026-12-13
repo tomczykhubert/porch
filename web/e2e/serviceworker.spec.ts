@@ -1,6 +1,7 @@
-import type { APIRequestContext, BrowserContext, Page } from "@playwright/test";
+import type { APIRequestContext } from "@playwright/test";
 import { E2E } from "./ports";
 import { expect, test } from "./test";
+import { cachedIcons, expectWorking, servedFiles, warm } from "./worker";
 
 // The Service Worker (docs/design.md §5.2): from the second visit a new tab is the worker's copy of
 // the page and its files, without waiting for the proxy; a cached page is never served without its
@@ -12,8 +13,7 @@ const CONTROL = `http://127.0.0.1:${E2E.loginPage}/_control`;
 
 type LoggedRequest = { path: string; status: number };
 
-// The stand-in's state is shared by every test (one browser session at a real identity provider),
-// which is why the e2e tests run one at a time.
+// The stand-in's state is shared by every test file: each test starts and ends logged in.
 test.beforeEach(async ({ request }) => logIn(request));
 test.afterEach(async ({ request }) => logIn(request));
 
@@ -139,52 +139,9 @@ async function logIn(request: APIRequestContext): Promise<void> {
   });
 }
 
-/** One visit: it installs the worker, which stores the page and its files before it is ready. */
-async function warm(context: BrowserContext): Promise<Page> {
-  const page = await context.newPage();
-  await page.goto("/");
-  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
-  return page;
-}
-
-/** Records, as the page loads, whether page.css and main.js came from the worker. */
-function servedFiles(page: Page): Record<string, boolean> {
-  const files: Record<string, boolean> = {};
-  page.on("response", (response) => {
-    const name = new URL(response.url()).pathname.replace("/assets/", "");
-    if (name === "page.css" || name === "main.js") files[name] = response.fromServiceWorker();
-  });
-  return files;
-}
-
-/** Styled (page.css applied) and running (main.js opens the palette on a key). */
-async function expectWorking(page: Page, timeout?: number): Promise<void> {
-  // main.js, a module script, has run by the load event; a key pressed before it would be lost.
-  await page.waitForLoadState("load", { timeout });
-  await expect(page.locator(".tile-name").first()).toHaveCSS("font-family", /Inter Variable/, {
-    timeout,
-  });
-  await page.keyboard.press("p");
-  await expect(page.locator("dialog.palette")).toBeVisible({ timeout });
-}
-
 async function requests(request: APIRequestContext): Promise<LoggedRequest[]> {
   const log: { requests: LoggedRequest[] | null } = await (
     await request.get(`${CONTROL}/requests`)
   ).json();
   return log.requests ?? [];
-}
-
-/** The icon paths the worker's caches hold, sorted. */
-async function cachedIcons(page: Page): Promise<string[]> {
-  return page.evaluate(async () => {
-    const paths: string[] = [];
-    for (const name of await caches.keys()) {
-      for (const entry of await (await caches.open(name)).keys()) {
-        const path = new URL(entry.url).pathname;
-        if (path.startsWith("/icons/")) paths.push(path);
-      }
-    }
-    return paths.sort();
-  });
 }
