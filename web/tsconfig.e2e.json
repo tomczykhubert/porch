@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "types": ["node"] },
-  "include": ["e2e", "perf/playwright.config.ts", "perf/newtab.perf.ts"],
+  "include": ["e2e", "perf/playwright.config.ts", "perf/newtab.perf.ts", "screenshots"],
   "exclude": []
 }

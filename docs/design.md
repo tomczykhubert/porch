@@ -400,6 +400,18 @@ credited). A tile whose owner's logo terms a start page cannot follow keeps its 
 answers of real apps (widget tests) are anonymised before they are committed, and parts the widget
 does not read are dropped when they name things.
 
+The README's screenshots (`docs/screenshots/`) are of this sample, taken by `make screenshots`: as
+alice, in English, with the fake apps' figures and a fixed clock and weather reading, so nothing
+reaches the internet and every run draws the same page. They are taken in Playwright's full
+Chromium in its new headless mode: its default headless shell draws the glass of the phone's search
+field and of the palette without the blur, which no browser shows. They are WebP, encoded by that
+Chromium, about a tenth of the PNG's size. The script is not run in CI: it writes the images, and
+pixels differ between Chromium versions. Rejected: screenshots of a real deployment (its hosts and
+data, and no way to take them again); PNG and JPEG (five to ten and three times larger, and JPEG
+leaves artefacts on the glass gradients); `cwebp` or `sharp` as the encoder (a tool or a dependency more for six
+files); taking them in CI and committing from there (binary churn and a bot committing to
+branches).
+
 Changed in #53: the rule used to forbid real apps too. Its aim was to keep one deployment's setup
 out of the repository, but invented app names made the sample and the screenshots unlike any real
 start page, and hid which app a widget reads. Rejected: invented product names; real logos without
