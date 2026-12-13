@@ -40,10 +40,11 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | `tools/authproxy` | A forward-auth proxy stand-in for development and tests (`proxy.go`: the proxy; `login.go`: the login page and control API). Not shipped. |
 | `tools/fakeapps` | Answers like the apps the widgets read, from the recorded answers, for `make dev`, the e2e tests and the speed measurement: Immich at `/ok`, `/full` (past the threshold), `/down`; Proxmox at `/pve`; AdGuard Home at `/adguard` (stats and their config), without credentials. Not shipped. |
 | `tools/configref` | Writes the configuration reference: the part of `docs/configuration.md` between its two markers, from `config.Reference()`. Run by `make generate`. Not shipped. |
-| `examples/` | Sample config used by `make dev` and the tests, with a few generic icons in `examples/icons/`. `examples/quickstart/` is the README's quick start (`compose.yaml` and `config/porch.yaml`), loaded by `TestExamplesAreValid`, compared with the README by `TestReadmeShowsTheQuickStartFilesVerbatim` and started by `image.yml`. `examples/proxies/<proxy>-<login service>/` are the working setups behind a reverse proxy (`compose.yaml`, `config/porch.yaml`, the proxy's own file), shown in [`reverse-proxy.md`](reverse-proxy.md); `proxyexamples_test.go` checks that each trusts only its proxy's fixed address, gives every service on the shared network its own fixed address with IPv6 off, does not publish Porch, copies the headers Porch reads and uses the quick start's image, that the Makefile's validators use the examples' images, and that each section of the page quotes whole lines of its own example's files. |
+| `examples/` | Sample config used by `make dev` and the tests, with app logos (from dashboard-icons; Jellyfin's from jellyfin-ux) and GitHub's mark from Octicons in `examples/icons/` (not in the image): `icons/NOTICE.md` records each file's source, commit and licence, and `TestExampleIconsExistAreUsedAndAreCredited` checks that each icon the sample names exists, each file is used and each is credited. `examples/quickstart/` is the README's quick start (`compose.yaml` and `config/porch.yaml`), loaded by `TestExamplesAreValid`, compared with the README by `TestReadmeShowsTheQuickStartFilesVerbatim` and started by `image.yml`. `examples/proxies/<proxy>-<login service>/` are the working setups behind a reverse proxy (`compose.yaml`, `config/porch.yaml`, the proxy's own file), shown in [`reverse-proxy.md`](reverse-proxy.md); `proxyexamples_test.go` checks that each trusts only its proxy's fixed address, gives every service on the shared network its own fixed address with IPv6 off, does not publish Porch, copies the headers Porch reads and uses the quick start's image, that the Makefile's validators use the examples' images, and that each section of the page quotes whole lines of its own example's files. |
 | `schema/` | The generated JSON Schema of the config file. |
 | `docs/reverse-proxy.md` | Behind a reverse proxy: the rules for any proxy, the headers by login service and one section per example. Its code blocks are excerpts of `examples/proxies/`, checked by `TestReverseProxyPageQuotesTheExampleFiles`. |
 | `docs/configuration.md` | The configuration reference: hand-written text (secrets, addresses, audiences, reload) and a generated table of every key. |
+| `.github/` | The CI workflows (see §5), the PR template and the issue forms (`ISSUE_TEMPLATE/`: a bug, a feature, a widget; blank issues stay allowed). How to contribute: [`CONTRIBUTING.md`](../CONTRIBUTING.md). |
 
 Go commands name the packages explicitly (`./cmd/... ./internal/... ./tools/...`, see the
 `Makefile`) instead of `./...`, so they never walk `web/node_modules`.
@@ -205,10 +206,10 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
 
 - `make dev` runs the app with `examples/porch.yaml` on `127.0.0.1:7672` behind
   `tools/authproxy` on `localhost:8000`, and `tools/fakeapps` on `127.0.0.1:8090`, which the
-  example's widget tiles read. The stand-in delays each request, sets
+  example's widget tiles and "Up" checks read. The stand-in delays each request, sets
   `Remote-User`/`Remote-Groups`, and when logged out redirects to its login page on
   `localhost:8001` (or answers 401). Its `/_control/` API lets tests switch user, log out and read
-  the request log (see the README).
+  the request log (see [`CONTRIBUTING.md`](../CONTRIBUTING.md#setup)).
 - `make e2e` runs the end-to-end tests (`web/e2e`, Playwright, Chromium and WebKit) against
   `bin/porch` with `web/e2e/porch.yaml` behind the stand-in, on ports 18080/18000 so they do not
   clash with `make dev`. That config reaches nothing outside: no weather, no status checks, and

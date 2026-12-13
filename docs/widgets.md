@@ -163,6 +163,11 @@ A widget is a config struct and one file, with tests against recorded answers.
    break apart onto two lines; every translation keeps it.
 5. **Docs.** The type's key table is generated; a section here covers the rest: what it shows, its
    threshold, and how to create its credentials with the least permissions.
+6. **The sample.** So that `make dev` shows the widget, add routes for it to `tools/fakeapps`
+   (`apps.go`), answering from the recorded responses, with cases in `apps_test.go`, and a tile
+   with the widget to `examples/porch.yaml`, pointing at them. The tile's logo is copied unchanged
+   from dashboard-icons, with a row in `examples/icons/NOTICE.md` that records the commit the file
+   came from; the other logos keep theirs ([design §4.8](design.md#48-neutral-examples)).
 
 The server formats the numbers for the viewer's locale and the client puts them in place; a new
 widget needs no client code.

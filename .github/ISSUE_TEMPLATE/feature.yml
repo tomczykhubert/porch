@@ -1,0 +1,36 @@
+name: Feature request
+description: Something Porch should do that it does not do yet.
+title: "feat: "
+labels: ["type:feat"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do, and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: How Porch could solve it.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+  - type: dropdown
+    id: pr
+    attributes:
+      label: Would you send a PR?
+      options:
+        - "Yes"
+        - With some help
+        - "No"
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I read the goals and non-goals in docs/design.md §2.
+          required: true

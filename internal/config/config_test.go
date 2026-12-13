@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -290,6 +291,67 @@ func TestExamplesAreValid(t *testing.T) {
 			}
 		}
 	}
+}
+
+// The sample config's icons are third-party logos (design §4.8): each one it names is in
+// examples/icons/, each file there is used, and icons/NOTICE.md credits each file.
+func TestExampleIconsExistAreUsedAndAreCredited(t *testing.T) {
+	c, err := Load("../../examples/porch.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	named := map[string]bool{}
+	for _, name := range iconNames(c) {
+		named[name] = true
+	}
+	files, err := filepath.Glob("../../examples/icons/*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	notice, err := os.ReadFile("../../examples/icons/NOTICE.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	present := map[string]bool{}
+	for _, f := range files {
+		name := filepath.Base(f)
+		if !iconFile.MatchString(name) {
+			continue // NOTICE.md and the licence copy, never served
+		}
+		present[name] = true
+		if !named[name] {
+			t.Errorf("examples/icons/%s is not used by examples/porch.yaml", name)
+		}
+		if !strings.Contains(string(notice), "`"+name+"`") {
+			t.Errorf("examples/icons/NOTICE.md does not credit %s", name)
+		}
+	}
+	for name := range named {
+		if !present[name] {
+			t.Errorf("examples/porch.yaml names %s, which is not in examples/icons/", name)
+		}
+	}
+}
+
+// iconNames lists every icon file a config names.
+func iconNames(c *Config) []string {
+	names := []string{c.Search.Icon}
+	links := c.Header.Links
+	for _, tab := range c.Tabs {
+		for _, g := range tab.Groups {
+			for _, tile := range g.Tiles {
+				names = append(names, tile.Icon)
+			}
+			links = append(links, g.Links...)
+		}
+	}
+	for _, l := range links {
+		names = append(names, l.Icon)
+	}
+	for _, s := range c.Sites {
+		names = append(names, s.Icon)
+	}
+	return slices.DeleteFunc(names, func(n string) bool { return n == "" })
 }
 
 // widgetRequiredKeys is each widget type's required keys besides type and url, for the tests that

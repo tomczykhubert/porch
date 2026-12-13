@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://github.com/tomczykhubert/porch#readme
+    about: Quick start, reverse proxies and widgets.
+  - name: Configuration reference
+    url: https://github.com/tomczykhubert/porch/blob/main/docs/configuration.md
+    about: Every key of porch.yaml, secrets and reload.

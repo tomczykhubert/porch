@@ -332,10 +332,28 @@ the Dockerfile's `EXPOSE`, the quick start and the proxy examples on the server'
 
 ### 4.8 Neutral examples
 
-Examples, sample configs and test fixtures use invented, generic names (users `alice` in group
-`admins` and `bob` in group `users`, `*.example.com` hosts) — never one deployment's groups,
-hosts or apps. Recorded answers of real apps (widget tests) are anonymised before they are
-committed, and parts the widget does not read are dropped when they name things.
+The sample config (`examples/porch.yaml`) names its tiles after real, well-known self-hosted apps
+(Immich, Jellyfin, AdGuard Home, ...), and the docs may too. Test fixtures (`web/e2e`, the Go
+tests' `testdata`) may also use product names. None of them uses one deployment's hosts, users,
+groups or app list: test users are `alice` (group `admins`) and `bob` (group `users`), and an
+app's address is under `*.example.com` or a documentation address (192.0.2.0/24). The sample's
+`sites` are public web sites rather than apps, so they may show generic public-style addresses
+(`tax.example.gov`, a router at `192.168.1.1`) that belong to no one deployment.
+
+The sample's logos come from sources with a published licence, unchanged, and are not part of the
+image. `examples/icons/NOTICE.md` records each file's source, commit, licence and owner
+(`TestExampleIconsExistAreUsedAndAreCredited` fails an icon that is missing, unused or not
+credited). A tile whose owner's logo terms a start page cannot follow keeps its initial. Recorded
+answers of real apps (widget tests) are anonymised before they are committed, and parts the widget
+does not read are dropped when they name things.
+
+Changed in #53: the rule used to forbid real apps too. Its aim was to keep one deployment's setup
+out of the repository, but invented app names made the sample and the screenshots unlike any real
+start page, and hid which app a widget reads. Rejected: invented product names; real logos without
+a recorded source and licence; redrawn or recoloured logos (some owners forbid altering them);
+Proxmox's logo (its terms ask that it always links to proxmox.com and shows less prominently than
+your own name, and that it is not used when in doubt); renaming the e2e config's tiles after
+products (the tests would gain nothing, and the specs and perf would churn).
 
 ### 4.9 Proxy examples
 
