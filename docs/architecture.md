@@ -215,9 +215,8 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   it presses keys over CDP), with the same config behind the stand-in at 200 ms per request, on
   ports 19080/19000, its widgets reading its own `tools/fakeapps` on 19190 (the e2e config with
   that address, written to `bin/perf-porch.yaml`; the start fails if the e2e config no longer names
-  18090). `newtab.perf.ts` drives the browser, `report.ts`
-  computes the medians and prints the table (unit-tested with the client tests), `budget.ts` holds
-  the limits CI enforces.
+  18090). `newtab.perf.ts` drives the browser, `report.ts` computes the medians and prints the
+  table (unit-tested with the client tests), `budget.ts` holds the limits CI enforces.
   Budgets are set from the CI job's measured numbers, not a laptop's (the rule is in
   [design §9](design.md#9-testing-and-measurement)); a change that makes things faster lowers them
   in the same PR.

@@ -576,9 +576,8 @@ session check leaves.
   stay through a refresh that brings none (pending, offline, no answer): one missed refresh never
   blanks them; older ones give way to the placeholder or to the words, and to the placeholder
   already as a round starts, so a tab shown again after hours never shows its old figures while it
-  waits for the answer. "No data" and "Offline"
-  stand where the figures were, which stay in the layout unseen, so the tile keeps its height. The
-  words come with the page (`BootData.Labels`). Rejected: "Offline" over figures received seconds
+  waits for the answer. "No data" and "Offline" stand where the figures were, which stay in the
+  layout unseen, so the tile keeps its height. The words come with the page (`BootData.Labels`). Rejected: "Offline" over figures received seconds
   before, which flashes on every lost connection; keeping figures as long as the server does (5
   minutes), which shows them long after the page lost touch.
 - **Labels before figures.** The placeholder's labels are the last known ones, so a label that
