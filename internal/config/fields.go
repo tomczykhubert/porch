@@ -16,6 +16,7 @@ type field struct {
 	hasDef   bool
 	enum     []string
 	doc      string
+	example  string // a YAML value
 }
 
 var fieldCache sync.Map // reflect.Type -> []field
@@ -32,7 +33,7 @@ func fieldsOf(t reflect.Type) []field {
 		if name == "" || name == "-" || !sf.IsExported() {
 			continue
 		}
-		f := field{name: name, index: i, required: sf.Tag.Get("required") == "true", doc: sf.Tag.Get("doc")}
+		f := field{name: name, index: i, required: sf.Tag.Get("required") == "true", doc: sf.Tag.Get("doc"), example: sf.Tag.Get("example")}
 		f.def, f.hasDef = sf.Tag.Lookup("default")
 		if e := sf.Tag.Get("enum"); e != "" {
 			f.enum = strings.Split(e, ",")

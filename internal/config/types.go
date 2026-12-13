@@ -126,7 +126,7 @@ type Monitor struct {
 	// Disabled is set by `monitor: false`.
 	Disabled bool
 	// URL to probe instead of the tile's address.
-	URL URL `yaml:"url" doc:"Address to probe instead of the tile's, e.g. an internal health endpoint."`
+	URL URL `yaml:"url" doc:"Address to probe instead of the tile's, such as an internal health endpoint." example:"http://immich:2283/api/server/ping"`
 }
 
 func (m *Monitor) unmarshalNode(d *decoder, n *yaml.Node, path string) {
@@ -207,14 +207,7 @@ func widgetTypeNode(n *yaml.Node) *yaml.Node {
 func (Widget) jsonSchema() map[string]any {
 	branches := make([]any, len(widgetConfigs))
 	for i, w := range widgetConfigs {
-		branches[i] = widgetSchema(w.name, w.config)
+		branches[i] = schemaFor(reflect.TypeOf(w.config)) // told apart by the enum of its type key
 	}
 	return map[string]any{"oneOf": branches}
-}
-
-// widgetSchema is one widget type's schema, told apart from the others by its type.
-func widgetSchema(name string, config any) map[string]any {
-	s := schemaFor(reflect.TypeOf(config))
-	s["properties"].(map[string]any)["type"] = map[string]any{"const": name, "description": "The widget."}
-	return s
 }
