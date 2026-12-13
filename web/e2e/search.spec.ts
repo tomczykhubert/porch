@@ -134,6 +134,43 @@ test("long typed text gives way to the engine's label on a phone", async ({ page
   expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 
+// The palette is never taller than the window allows: the input stays in view and the results
+// scroll under it, also after ↓ reaches the last row. Safari 26 once showed only the palette's
+// border, and Chromium cut the rows off at the bottom (issue #170).
+for (const { device, viewport } of [
+  { device: "desktop", viewport: { width: 1280, height: 400 } },
+  { device: "phone", viewport: { width: 320, height: 400 } },
+]) {
+  test(`on a short ${device} window the input stays in view and the results scroll`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.keyboard.type("a");
+    const rows = palette(page).locator(".palette-row");
+    await expect(rows.first()).toBeVisible();
+    const [panel, field, row] = await Promise.all(
+      [palette(page), input(page), rows.first()].map((l) => l.boundingBox()),
+    );
+    expect(panel?.height).toBeGreaterThanOrEqual((field?.height ?? 0) + (row?.height ?? 0));
+    expect(await inputIsReached(page)).toBe(true);
+    const results = palette(page).locator(".palette-results");
+    expect(await results.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+
+    for (let i = await rows.count(); i > 0; i--) await page.keyboard.press("ArrowDown");
+    await expect(rows.last()).toHaveAttribute("aria-selected", "true");
+    expect(await inputIsReached(page)).toBe(true);
+  });
+}
+
+// Whether a click at the input's centre reaches it: it is not clipped away or covered.
+function inputIsReached(page: Page): Promise<boolean> {
+  return input(page).evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return hit !== null && el.contains(hit);
+  });
+}
+
 test("typing without diacritics finds the name and marks its own letters", async ({ page }) => {
   await page.keyboard.type("ksieg");
   await expect(chosen(page)).toHaveText("Księgarnia");
