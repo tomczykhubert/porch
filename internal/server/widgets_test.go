@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -112,33 +113,280 @@ func askAs(t *testing.T, srv *httptest.Server, path, user, groups string) string
 	return string(b)
 }
 
-func TestPageRendersLastWidgetValues(t *testing.T) {
+func TestPageNeverCarriesFigures(t *testing.T) {
 	immich, _ := fakeImmich(t, false)
 	srv, w := widgetServer(t, widgetConfig(immich.URL, false), map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
-
-	first := askAs(t, srv, "/", "alice", "admins")
-	if !strings.Contains(first, `data-widget-state="pending"`) {
-		t.Errorf("first page: want the widget pending while its first fetch runs")
-	}
+	askWidgets(t, srv)
 	w.store.Settle()
+	if got := onlyWidget(t, askWidgets(t, srv)); got.State != "ok" {
+		t.Fatalf("/api/widgets: %+v, want the figures", got)
+	}
+
+	// The server holds fresh figures, yet the page, which the Service Worker keeps, has none.
 	page := askAs(t, srv, "/", "alice", "admins")
-	for _, want := range []string{"3527", "193", ">12<", "zdjęcia", `data-widget-state="ok"`} {
+	for _, want := range []string{`data-widget-state="pending"`, `aria-busy="true"`, `class="widget-value">–<`, "zdjęcia", "--bar: 0.00%", "<noscript>"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("page lacks %s", want)
 		}
 	}
-	// The figures are in the HTML; the boot data does not carry them a second time.
-	if strings.Contains(page[strings.Index(page, "porch-boot"):], `"widgets"`) {
-		t.Error("the boot data carries the widgets, which nothing reads")
-	}
-	var widgets map[string]api.Widget
-	if err := json.Unmarshal([]byte(askAs(t, srv, "/api/widgets", "alice", "admins")), &widgets); err != nil || len(widgets) != 1 {
-		t.Fatalf("/api/widgets: %v %v", widgets, err)
-	}
-	for _, widget := range widgets {
-		if widget.State != "ok" || len(widget.Fields) != 3 || widget.Fields[2].Value != "12" {
-			t.Errorf("widget: %+v", widget)
+	for _, figure := range []string{"3527", "193", ">12<"} {
+		if strings.Contains(page, figure) {
+			t.Errorf("page carries the figure %s", figure)
 		}
+	}
+	if strings.Contains(page[strings.Index(page, "porch-boot"):], `"widgets"`) {
+		t.Error("the boot data carries the widgets")
+	}
+}
+
+func TestPageStartsNoWidgetFetch(t *testing.T) {
+	immich, hits := fakeImmich(t, false)
+	srv, w := widgetServer(t, widgetConfig(immich.URL, false), map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
+	askAs(t, srv, "/", "alice", "admins")
+	w.store.Settle()
+	if hits.Load() != 0 {
+		t.Errorf("the page alone asked the app %d times; only /api/widgets fetches", hits.Load())
+	}
+}
+
+// AdGuard's label names its stats period, known only from a fetch: the page uses the last one
+// known, so the label does not change when the figures arrive.
+func TestPageShowsTheLastKnownLabels(t *testing.T) {
+	srv, w := widgetServer(t, adguardConfig(fakeAdGuard(t).URL), nil, nil, &bytes.Buffer{})
+	if page := askAs(t, srv, "/", "alice", "admins"); !strings.Contains(page, `class="widget-label">zapytania<`) {
+		t.Errorf("before any fetch: want the label without a period")
+	}
+	askWidgets(t, srv)
+	w.store.Settle()
+	page := askAs(t, srv, "/", "alice", "admins")
+	if !strings.Contains(page, "zapytania, 24\u00a0h") {
+		t.Errorf("after a fetch: want the last known period in the label")
+	}
+	if strings.Contains(page, "1000") || strings.Contains(page, "5,0") {
+		t.Errorf("the page carries AdGuard's figures")
+	}
+}
+
+// askWidgets answers /api/widgets for alice, an admin, as the client reads it.
+func askWidgets(t *testing.T, srv *httptest.Server) map[string]api.Widget {
+	t.Helper()
+	return askWidgetsAs(t, srv, "alice", "admins")
+}
+
+// askWidgetsAs answers /api/widgets for user in groups, as the client reads it.
+func askWidgetsAs(t *testing.T, srv *httptest.Server, user, groups string) map[string]api.Widget {
+	t.Helper()
+	var out map[string]api.Widget
+	if err := json.Unmarshal([]byte(askAs(t, srv, "/api/widgets", user, groups)), &out); err != nil {
+		t.Fatalf("/api/widgets: %v", err)
+	}
+	return out
+}
+
+// onlyWidget is the one widget of an answer.
+func onlyWidget(t *testing.T, answer map[string]api.Widget) api.Widget {
+	t.Helper()
+	if len(answer) != 1 {
+		t.Fatalf("answer %+v, want one widget", answer)
+	}
+	for _, w := range answer {
+		return w
+	}
+	return api.Widget{}
+}
+
+func TestWidgetsAnswerFiguresOnlyWhileFresh(t *testing.T) {
+	immich, hits, hold := heldImmich(t)
+	srv, w := widgetServer(t, widgetConfig(immich.URL, false), map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
+	w.wait = 10 * time.Millisecond
+	now := time.Unix(1_000_000, 0)
+	w.store.Now = func() time.Time { return now }
+
+	hold.Lock()
+	if got := onlyWidget(t, askWidgets(t, srv)); got.State != "pending" || got.Fields != nil {
+		t.Errorf("before the first fetch: %+v, want pending without fields", got)
+	}
+	hold.Unlock()
+	w.store.Settle()
+	if got := onlyWidget(t, askWidgets(t, srv)); got.State != "ok" || got.Fields[0].Value != "3527" {
+		t.Errorf("fresh: %+v, want the figures", got)
+	}
+	now = now.Add(widgetTTL)
+	hold.Lock()
+	if got := onlyWidget(t, askWidgets(t, srv)); got.State != "pending" || got.Fields != nil {
+		t.Errorf("as old as the TTL: %+v, want pending, not the old figures", got)
+	}
+	hold.Unlock()
+	w.store.Settle()
+	if got := onlyWidget(t, askWidgets(t, srv)); got.State != "ok" || hits.Load() != 4 {
+		t.Errorf("after the refresh: %+v with %d requests to the app, want fresh figures from 4", got, hits.Load())
+	}
+}
+
+// The server gives the fetch it starts a moment, so an app that answers quickly has its figures in
+// the same answer: the first one, and every refresh.
+func TestWidgetsAnswerAQuickAppsFiguresInOneRequest(t *testing.T) {
+	immich, hits := fakeImmich(t, false)
+	srv, w := widgetServer(t, widgetConfig(immich.URL, false), map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
+	now := time.Unix(1_000_000, 0)
+	w.store.Now = func() time.Time { return now }
+
+	for _, when := range []string{"first", "after the TTL"} {
+		if got := onlyWidget(t, askWidgets(t, srv)); got.State != "ok" || got.Fields[0].Value != "3527" {
+			t.Errorf("%s: %+v, want the figures", when, got)
+		}
+		now = now.Add(widgetTTL)
+	}
+	if hits.Load() != 4 {
+		t.Errorf("%d requests to the app, want 4: two fetches", hits.Load())
+	}
+}
+
+// A slow app's widget is "pending" once the wait is up, and every widget shares one wait.
+func TestWidgetsWaitForASlowAppNoLongerThanTheBound(t *testing.T) {
+	immich, _, hold := heldImmich(t)
+	cfg := widgetConfig(immich.URL, false)
+	cfg += strings.Replace(cfg[strings.Index(cfg, "          - name: Photos"):], "Photos", "Videos", 1)
+	srv, w := widgetServer(t, cfg, map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
+	w.wait = 100 * time.Millisecond
+
+	hold.Lock()
+	start := time.Now()
+	answer := askWidgets(t, srv)
+	took := time.Since(start)
+	hold.Unlock()
+	w.store.Settle()
+	if len(answer) != 2 {
+		t.Fatalf("answer %+v, want two widgets", answer)
+	}
+	for key, got := range answer {
+		if got.State != "pending" {
+			t.Errorf("%s: %+v, want pending", key, got)
+		}
+	}
+	if took < w.wait || took >= 2*w.wait {
+		t.Errorf("answered after %v, want one wait of %v for both widgets", took, w.wait)
+	}
+}
+
+// A widget judged after another widget's wait is judged as of the request, when its fetch was
+// decided: figures that turn older than the TTL during that wait must not answer "pending" with no
+// fetch running, which the client would ask about again and again to no end.
+func TestWidgetsJudgeEveryWidgetAsOfTheRequest(t *testing.T) {
+	var clock atomic.Int64
+	at := func(d time.Duration) { clock.Store(time.Unix(1_000_000, 0).Add(d).UnixNano()) }
+	var slow atomic.Bool
+	var hold sync.RWMutex
+	var slowHits atomic.Int32
+	quick := immichHandler(&slowHits, false)
+	slowApp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if slow.Load() {
+			clock.Add(int64(2 * time.Second)) // its answer takes the clock past the second widget's TTL
+			hold.RLock()
+			defer hold.RUnlock()
+		}
+		quick(w, r)
+	}))
+	t.Cleanup(slowApp.Close)
+	videos, videoHits := fakeImmich(t, false)
+	cfg := widgetConfig(slowApp.URL, false) + `          - name: Videos
+            url: https://videos.example.com
+            monitor: false
+            audiences: [admin]
+            widget:
+              type: immich
+              url: "` + videos.URL + `"
+              api_key: { env: IMMICH_KEY }
+`
+	srv, w := widgetServer(t, cfg, map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
+	w.wait = 200 * time.Millisecond
+	w.store.Now = func() time.Time { return time.Unix(0, clock.Load()) }
+
+	at(0)
+	var slowKey string
+	for key := range askWidgetsAs(t, srv, "bob", "") { // only the first widget: bob is no admin
+		slowKey = key
+	}
+	at(20 * time.Second)
+	askWidgets(t, srv) // the second widget's figures, 20 s after the first's
+	w.store.Settle()
+
+	at(20*time.Second + widgetTTL - time.Second) // the first stale, the second a second short of it
+	slow.Store(true)
+	hold.Lock()
+	hitsBefore := videoHits.Load()
+	answer := askWidgets(t, srv)
+	hold.Unlock()
+	w.store.Settle()
+	if len(answer) != 2 {
+		t.Fatalf("answer %+v, want two widgets", answer)
+	}
+	for key, got := range answer {
+		if key != slowKey && got.State == "pending" && videoHits.Load() == hitsBefore {
+			t.Errorf("the second widget: %+v with no fetch started, want its figures or a fetch", got)
+		}
+	}
+}
+
+// heldImmich is fakeImmich, whose answers wait while hold is locked.
+func heldImmich(t *testing.T) (*httptest.Server, *atomic.Int32, *sync.RWMutex) {
+	t.Helper()
+	var hits atomic.Int32
+	var hold sync.RWMutex
+	answer := immichHandler(&hits, false)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hold.RLock()
+		defer hold.RUnlock()
+		answer(w, r)
+	}))
+	t.Cleanup(srv.Close)
+	return srv, &hits, &hold
+}
+
+func TestWidgetsKeepTheLastFiguresFiveMinutesOnFailure(t *testing.T) {
+	var hits atomic.Int32
+	var failing atomic.Bool
+	ok := immichHandler(&hits, false)
+	immich := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if failing.Load() {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		ok(w, r)
+	}))
+	t.Cleanup(immich.Close)
+	srv, w := widgetServer(t, widgetConfig(immich.URL, false), map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
+	start := time.Unix(1_000_000, 0)
+	now := start
+	w.store.Now = func() time.Time { return now }
+
+	askWidgets(t, srv)
+	w.store.Settle()
+	failing.Store(true)
+	now = start.Add(widgetTTL)
+	askWidgets(t, srv) // the refresh, which fails
+	w.store.Settle()
+	if got := onlyWidget(t, askWidgets(t, srv)); got.State != "ok" || got.Fields[0].Value != "3527" {
+		t.Errorf("failed 30 s after the last figures: %+v, want them kept", got)
+	}
+	now = start.Add(staleAfter + time.Second)
+	if got := onlyWidget(t, askWidgets(t, srv)); got.State != "unavailable" {
+		t.Errorf("failed, last figures over 5 min old: %+v, want unavailable", got)
+	}
+}
+
+func TestWidgetsAnswerIsNeverStored(t *testing.T) {
+	immich, _ := fakeImmich(t, false)
+	srv, _ := widgetServer(t, widgetConfig(immich.URL, false), map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
+	req, _ := http.NewRequest("GET", srv.URL+"/api/widgets", nil)
+	req.Header.Set("Remote-User", "alice")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if cc := res.Header.Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("Cache-Control %q, want no-store", cc)
 	}
 }
 
@@ -148,7 +396,7 @@ func TestWidgetWithoutItsSecretIsLeftOut(t *testing.T) {
 	srv, w := widgetServer(t, widgetConfig(immich.URL, false), nil, nil, &logs)
 
 	page := askAs(t, srv, "/", "alice", "admins")
-	askAs(t, srv, "/", "alice", "admins")
+	askWidgets(t, srv)
 	w.store.Settle()
 	if strings.Contains(page, "data-widget-key") || !strings.Contains(page, "Photos") {
 		t.Errorf("want the tile shown as a plain tile")
@@ -170,7 +418,7 @@ func TestWidgetWithoutItsSecretIsLeftOut(t *testing.T) {
 func TestWidgetResponsesCarryNoSecretOrAddress(t *testing.T) {
 	immich, _ := fakeImmich(t, true)
 	srv, w := widgetServer(t, widgetConfig(immich.URL, false), map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
-	askAs(t, srv, "/", "alice", "admins")
+	askWidgets(t, srv)
 	w.store.Settle()
 	for _, path := range []string{"/", "/api/widgets"} {
 		body := askAs(t, srv, path, "alice", "admins")
@@ -209,7 +457,7 @@ func TestWidgetKeyIsNeverSentWhereARedirectPoints(t *testing.T) {
 	t.Cleanup(behindProxy.Close)
 
 	srv, w := widgetServer(t, widgetConfig(behindProxy.URL, false), map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
-	askAs(t, srv, "/", "alice", "admins")
+	askWidgets(t, srv)
 	w.store.Settle()
 	if leaked.Load() {
 		t.Error("the API key reached the host the redirect pointed to")
@@ -226,10 +474,10 @@ func TestFailedWidgetFetchIsLoggedOncePerStreak(t *testing.T) {
 	now := time.Unix(1_000_000, 0)
 	w.store.Now = func() time.Time { return now }
 
-	askAs(t, srv, "/", "alice", "admins")
+	askWidgets(t, srv)
 	w.store.Settle()
 	now = now.Add(2 * widgetRetry) // past the wait: the next look fetches, and fails, again
-	askAs(t, srv, "/", "alice", "admins")
+	askWidgets(t, srv)
 	w.store.Settle()
 
 	if n := strings.Count(logs.String(), "widget not refreshed"); n != 1 {
@@ -256,7 +504,7 @@ func TestWidgetFetchGivesUpWithinOneTimeoutInAll(t *testing.T) {
 	srv, w := widgetServer(t, widgetConfig(slow.URL, false), map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
 
 	start := time.Now()
-	askAs(t, srv, "/", "alice", "admins")
+	askWidgets(t, srv)
 	w.store.Settle()
 	if took := time.Since(start); took > widgets.Timeout+time.Second {
 		t.Errorf("the fetch took %v, want at most %v", took, widgets.Timeout+time.Second)
@@ -274,10 +522,11 @@ func TestWidgetKeyDependsOnSecretReferences(t *testing.T) {
 	}
 }
 
-// An AdGuard without credentials (its own login off, behind SSO) is a usable widget, not one left
-// out for want of a secret.
-func TestWidgetWithoutOptionalCredentialsIsShown(t *testing.T) {
-	adguard := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+// fakeAdGuard answers like an AdGuard Home with its own login off (behind SSO): any credentials
+// are refused.
+func fakeAdGuard(t *testing.T) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "" {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
@@ -289,17 +538,28 @@ func TestWidgetWithoutOptionalCredentialsIsShown(t *testing.T) {
 			_, _ = w.Write([]byte(`{"interval":86400000}`))
 		}
 	}))
-	t.Cleanup(adguard.Close)
-	cfg := strings.Replace(widgetConfig("", false), `              type: immich
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+// adguardConfig is widgetConfig with an AdGuard widget, without credentials, in place of Immich.
+func adguardConfig(url string) string {
+	return strings.Replace(widgetConfig("", false), `              type: immich
               url: ""
               api_key: { env: IMMICH_KEY }`, `              type: adguard
-              url: "`+adguard.URL+`"`, 1)
+              url: "`+url+`"`, 1)
+}
+
+// An AdGuard without credentials (its own login off, behind SSO) is a usable widget, not one left
+// out for want of a secret.
+func TestWidgetWithoutOptionalCredentialsIsShown(t *testing.T) {
 	var logs bytes.Buffer
-	srv, w := widgetServer(t, cfg, nil, nil, &logs)
+	srv, w := widgetServer(t, adguardConfig(fakeAdGuard(t).URL), nil, nil, &logs)
 
 	if page := askAs(t, srv, "/", "alice", "admins"); !strings.Contains(page, "data-widget-key") {
 		t.Errorf("want the widget on the page")
 	}
+	askWidgets(t, srv)
 	w.store.Settle()
 	if got := askAs(t, srv, "/api/widgets", "alice", "admins"); !strings.Contains(got, "zapytania, 24") || !strings.Contains(got, `"5,0"`) {
 		t.Errorf("/api/widgets: %s", got)

@@ -38,6 +38,7 @@
   "widget.immich.disk": "dysk",
   "widget.immich.disk_warn": "prawie pełny",
   "widget.unavailable": "Brak danych",
+  "widget.offline": "Brak połączenia",
   "number.decimal": ",",
   "number.thousand": " tys.",
   "number.million": " mln",

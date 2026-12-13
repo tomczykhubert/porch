@@ -94,6 +94,10 @@ func TestPageEmbedsBootData(t *testing.T) {
 	if boot.Version != "v1.2.3-test" || boot.Locale != "en" {
 		t.Errorf("boot data %+v", boot)
 	}
+	// The words the widgets' client shows when it has no figures.
+	if boot.Labels["widget.unavailable"] != "No data" || boot.Labels["widget.offline"] != "Offline" {
+		t.Errorf("labels %v, want the widgets' words", boot.Labels)
+	}
 }
 
 func TestPageLinksVersionedAssets(t *testing.T) {

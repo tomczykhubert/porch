@@ -11,28 +11,34 @@ import { formatTable, type Metric, median, overBudget } from "./report";
 
 // How fast a new tab becomes usable on a warm browser behind a forward-auth proxy that costs
 // 200 ms per request (docs/design.md §9): two warm-up visits, then new tabs, each probed with a
-// key press every 10 ms from its first moment. Prints the medians; fails above the budgets.
+// key press every 10 ms from its first moment. Prints the medians; fails above the budgets. When
+// the widgets' figures are on screen is printed too: they come after the page, by design.
 
 const TABS = 10;
 const PROBE_EVERY_MS = 10;
 const PROBE_GIVE_UP_MS = 5000;
+// Longer than a whole round of asking for the widgets' figures (10 s).
+const FIGURES_GIVE_UP_MS = 12_000;
 // Longer than the stand-in's 200 ms delay: no answer can still be on its way after this much quiet.
 const QUIET_MS = 400;
 // The stand-in's control API, on the login server: not proxied, so not in the request log.
 const CONTROL = "http://127.0.0.1:19001/_control";
 
 /** What one new tab measured; times count from the start of its navigation. */
-type Tab = { typing: number; tiles: number; load: number; requests: number };
+type Tab = { typing: number; tiles: number; load: number; requests: number; figures: number };
 
-test("a new tab behind a 200 ms proxy: typing, tiles, load, requests", async ({
+test("a new tab behind a 200 ms proxy: typing, tiles, load, requests, figures", async ({
   context,
   request,
 }) => {
-  const paletteOpenedAt = await watchPaletteOpening(context);
+  const seen = {
+    paletteOpenedAt: await watchPaletteOpening(context),
+    figuresAt: await watchFigures(context),
+  };
   await warmUp(context);
   const tabs: Tab[] = [];
   for (let n = 1; n <= TABS; n++) {
-    tabs.push(await measureTab(context, request, paletteOpenedAt, n));
+    tabs.push(await measureTab(context, request, seen, n));
   }
   const mainJs = await (await request.get("/assets/main.js")).body();
 
@@ -62,6 +68,32 @@ async function watchPaletteOpening(context: BrowserContext): Promise<Map<Page, n
   return openedAt;
 }
 
+/**
+ * Records, per page, when every widget first showed figures or said why it has none: no widget
+ * waiting for them any more, as the page's own clock saw it.
+ */
+async function watchFigures(context: BrowserContext): Promise<Map<Page, number>> {
+  const shownAt = new Map<Page, number>();
+  await context.exposeBinding("porchPerfFiguresShown", ({ page }, t: number) => {
+    if (!shownAt.has(page)) shownAt.set(page, t);
+  });
+  await context.addInitScript(() => {
+    const report = (window as unknown as { porchPerfFiguresShown: (t: number) => void })
+      .porchPerfFiguresShown;
+    new MutationObserver((_, observer) => {
+      const widgets = document.querySelectorAll("[data-widget-state]");
+      if (widgets.length === 0 || document.querySelector('[data-widget-state="pending"]')) return;
+      observer.disconnect();
+      report(performance.now());
+    }).observe(document, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-widget-state"],
+    });
+  });
+  return shownAt;
+}
+
 /** Two visits, so the browser is warm: what it caches between tabs is cached. */
 async function warmUp(context: BrowserContext): Promise<void> {
   for (let i = 0; i < 2; i++) {
@@ -72,11 +104,15 @@ async function warmUp(context: BrowserContext): Promise<void> {
   }
 }
 
-/** Opens one new tab and measures it. The log is reset once the previous tab's requests are over. */
+/**
+ * Opens one new tab and measures it. The log is reset once the previous tab's requests are over.
+ * Requests are counted once the page is quiet, before waiting for the figures: a retry while an
+ * app is slow is in the figures' time, not in the request budget.
+ */
 async function measureTab(
   context: BrowserContext,
   request: APIRequestContext,
-  paletteOpenedAt: Map<Page, number>,
+  seen: { paletteOpenedAt: Map<Page, number>; figuresAt: Map<Page, number> },
   n: number,
 ): Promise<Tab> {
   await quietRequestTotal(request);
@@ -84,14 +120,31 @@ async function measureTab(
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   const navigation = page.goto("/");
-  const typing = await probeTyping(cdp, () => paletteOpenedAt.get(page), n);
+  const typing = await probeTyping(cdp, () => seen.paletteOpenedAt.get(page), n);
   await navigation;
   await page.waitForLoadState("networkidle");
   const { tiles, load } = await readTimings(page);
   expect(tiles, `tab ${n} painted`).toBeDefined();
   const requests = await quietRequestTotal(request);
+  await expect
+    .poll(() => seen.figuresAt.has(page), {
+      message: `figures on screen in tab ${n}`,
+      timeout: FIGURES_GIVE_UP_MS,
+    })
+    .toBe(true);
+  // Widgets that all say why they have no figures settle too: that time measures no figures.
+  expect(
+    await page.locator('[data-widget-state="ok"]').count(),
+    `tab ${n}: widgets with figures`,
+  ).toBeGreaterThan(0);
   await page.close();
-  return { typing, tiles: tiles as number, load, requests };
+  return {
+    typing,
+    tiles: tiles as number,
+    load,
+    requests,
+    figures: seen.figuresAt.get(page) as number,
+  };
 }
 
 /**
@@ -206,5 +259,7 @@ function toMetrics(tabs: Tab[], mainJsGzip: number): Metric[] {
       budget: budget.requests,
     },
     { name: "main.js (gzip)", unit: "bytes", median: mainJsGzip, budget: budget.mainJsGzipBytes },
+    // Printed, not held to a budget: the figures come after the page by design (§7).
+    { name: "figures on screen", unit: "ms", median: medianOf((t) => t.figures) },
   ];
 }

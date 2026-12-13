@@ -90,22 +90,22 @@ export interface WebSearch {
  */
 export interface Widget {
   /**
-   * State is "ok", "pending" (no figures yet; the first fetch runs) or "unavailable" (the app
-   * did not answer and the last figures are too old to show).
+   * State is "ok" (fresh figures), "pending" (none fresh: the server is fetching them, ask again
+   * shortly) or "unavailable" (the app failed and the last figures are over 5 minutes old, or
+   * there never were any).
    */
   state: string;
-  fields: WidgetField[];
   /**
-   * Unavailable is the line shown in place of the figures when State is "unavailable".
+   * Fields are the figures, only when State is "ok"; the page has its own placeholders.
    */
-  unavailable?: string;
+  fields?: WidgetField[];
 }
 /**
  * WidgetField is one figure, formatted for the viewer's locale on the server.
  */
 export interface WidgetField {
   label: string; // e.g. "zdjęcia"
-  value: string; // e.g. "48,2 tys." or "–" while pending
+  value: string; // e.g. "48,2 tys."; "–" in the page's placeholder
   unit: string; // "%" or ""
   /**
    * Bar is the share of a whole (0–1) shown as a bar under the figure, for percentages.

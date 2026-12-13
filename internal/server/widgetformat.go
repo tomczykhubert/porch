@@ -12,9 +12,8 @@ import (
 	"github.com/tomczykhubert/porch/internal/widgets"
 )
 
-// Widget figures are formatted here, on the server, for the viewer's locale: the page (also a
-// copy from the Service Worker's cache) then shows them right at once, and the client only puts
-// the strings in place. The separators and the compact suffixes come from the locale files.
+// Widget figures are formatted here, on the server, for the viewer's locale, so the client only
+// puts the strings in place. The separators and the compact suffixes come from the locale files.
 
 // staleAfter is how old the last good figures may be, after a failed fetch, before the widget says
 // it has no data instead.
@@ -40,9 +39,14 @@ func formatField(f widgets.Field, locale string) api.WidgetField {
 	return out
 }
 
-// placeholderField is a field shown before the first value: its label, and a dash for the value.
+// placeholderField is a field in the page before its figure arrives: its label, a dash for the
+// value and an empty bar, so the figure takes the same room when it comes.
 func placeholderField(f widgets.Field, locale string) api.WidgetField {
-	return api.WidgetField{Label: fieldLabel(f, locale), Value: "–", Unit: unitText(f.Unit)}
+	out := api.WidgetField{Label: fieldLabel(f, locale), Value: "–", Unit: unitText(f.Unit)}
+	if f.Bar {
+		out.Bar = new(float64)
+	}
+	return out
 }
 
 // fieldLabel translates a field's label and puts its argument in place of {n} ("queries, 24 h").
@@ -88,16 +92,31 @@ func unitText(u widgets.Unit) string {
 	return ""
 }
 
-// widgetState says what a widget shows: its figures, placeholders while the first fetch runs, or
-// "unavailable" when the last attempt failed and there is no good value recent enough. Age alone
-// never makes a widget unavailable: after a break, the first tab shows the stored figures and
-// refreshes them, rather than flashing "no data".
-func widgetState(e live.Entry[[]widgets.Field], now time.Time) string {
-	switch {
-	case e.Failed && (!e.Has || now.Sub(e.At) > staleAfter):
-		return "unavailable"
-	case !e.Has:
-		return "pending"
+// widgetAnswer is a widget as /api/widgets answers it: its state, and its figures only when fresh.
+func widgetAnswer(e live.Entry[[]widgets.Field], now time.Time, locale string) api.Widget {
+	out := api.Widget{State: widgetState(e, now)}
+	if out.State == "ok" {
+		for _, f := range e.Value {
+			out.Fields = append(out.Fields, formatField(f, locale))
+		}
 	}
-	return "ok"
+	return out
+}
+
+// widgetState says what a widget shows: its figures while they are fresh (younger than the
+// store's TTL), "pending" while the fetch that Get started for older or missing figures runs, or
+// "unavailable" when the app failed and there is no good value recent enough. Figures older than
+// the TTL are never shown, so a page opened after a break never shows old figures as current; only
+// after a failure are the last good ones kept, for staleAfter.
+func widgetState(e live.Entry[[]widgets.Field], now time.Time) string {
+	age := now.Sub(e.At)
+	switch {
+	case e.Has && age < widgetTTL:
+		return "ok"
+	case e.Failed && e.Has && age <= staleAfter:
+		return "ok"
+	case e.Failed:
+		return "unavailable"
+	}
+	return "pending"
 }

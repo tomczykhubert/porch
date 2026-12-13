@@ -11,6 +11,8 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
 </script>
 {{- end}}
 <link rel="stylesheet" href="{{.CSSURL}}">
+{{- /* Widget figures need the script: without it a widget tile is a plain tile, not a placeholder forever. */}}
+<noscript><style>.widget { display: none; }</style></noscript>
 <script type="application/json" id="porch-boot">{{.Boot}}</script>
 <script type="module" src="{{.JSURL}}"></script>
 </head>
@@ -78,13 +80,15 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
               {{- end}}
             </span>
             {{- with .Widget}}
-            <span class="widget" data-widget-key="{{.Key}}" data-widget-state="{{.State}}">
-              <span class="widget-figures"{{if eq .State "unavailable"}} hidden{{end}}>
+            {{- /* Placeholders only: the page is kept in the Service Worker's cache, so its
+                   figures would be old; widgets.ts asks for fresh ones. */}}
+            <span class="widget" data-widget-key="{{.Key}}" data-widget-state="pending" aria-busy="true">
+              <span class="widget-figures" aria-hidden="true">
               {{- range .Fields}}
-                <span class="widget-figure{{if .Warn}} widget-warn{{end}}"><span class="widget-value">{{.Value}}<span class="widget-unit">{{.Unit}}</span></span>{{with .Bar}}<span class="widget-bar" aria-hidden="true"><i style="--bar: {{barWidth .}}"></i></span>{{end}}<span class="widget-label">{{.Label}}</span>{{if .Warn}}<span class="visually-hidden">{{.WarnText}}</span>{{end}}</span>
+                <span class="widget-figure"><span class="widget-value">{{.Value}}<span class="widget-unit">{{.Unit}}</span></span>{{with .Bar}}<span class="widget-bar" aria-hidden="true"><i style="--bar: {{barWidth .}}"></i></span>{{end}}<span class="widget-label">{{.Label}}</span></span>
               {{- end}}
               </span>
-              <span class="widget-unavailable"{{if ne .State "unavailable"}} hidden{{end}}>{{.Unavailable}}</span>
+              <span class="widget-message" hidden></span>
             </span>
             {{- end}}
           </a>

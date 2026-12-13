@@ -117,7 +117,7 @@ func pageHandler(version string, assets assetIndex, iconDir icons.Dir, svc *weat
 		return url
 	}
 	return func(w http.ResponseWriter, r *http.Request, visible *config.Config) {
-		view := newPageView(visible, version, iconURL, statesFor(statusSvc, visible), widgetSvc.forConfig(visible))
+		view := newPageView(visible, version, iconURL, statesFor(statusSvc, visible), widgetSvc.placeholders(visible))
 		view.Boot.Weather = cachedWeather(svc, visible)
 		view.CSSURL, view.JSURL = assets.URL("page.css"), assets.URL("main.js")
 		view.Boot.User = sessionID(viewer.User(r, visible))

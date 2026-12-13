@@ -8,9 +8,11 @@
 // With the session check (#29): typing 88 ms, tiles 84 ms, 3 requests (one more: /api/session), 4.5 KB.
 // With widgets (#34) and the session check's leave reason (#92): 5138 B of main.js, past the 5 KB
 // budget, which the rule then sets to 7 KB.
+// Figures never in the cached page (#99): 4 requests (one more: /api/widgets at load), 5.6 KB; the
+// measured page now has the e2e widgets with their figures, and "figures on screen" is printed.
 export const budget = {
   typingMs: 180,
   tilesMs: 190,
-  requests: 3,
+  requests: 4,
   mainJsGzipBytes: 7168,
 };
