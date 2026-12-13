@@ -103,6 +103,10 @@ func TestErrors(t *testing.T) {
 			[]Error{{7, 18, "tabs[0].groups[0].tiles[0].url", `"photos.example.com" is not a URL (add https://)`}}},
 		{"URL with another scheme", "version: 1\nsites:\n  - name: FTP\n    url: ftp://files.example.com\n",
 			[]Error{{4, 10, "sites[0].url", `"ftp://files.example.com" is not an http(s) URL`}}},
+		{"URL with credentials and a wrong scheme: they are not shown", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: Photos\n            url: \"htps://porch:pa55@photos.example.com\"\n",
+			[]Error{{7, 18, "tabs[0].groups[0].tiles[0].url", `"htps://***@photos.example.com" is not an http(s) URL`}}},
+		{"URL with credentials and no scheme: they are not shown", "version: 1\nsites:\n  - name: A\n    url: porch:pa55@a.example\n",
+			[]Error{{4, 10, "sites[0].url", `"***@a.example" is not a URL (add https://)`}}},
 		{"enum with suggestion", "version: 1\ntheme: drak\n",
 			[]Error{{2, 8, "theme", `unknown value "drak" (did you mean "dark"?); one of: system, dark, light`}}},
 		{"missing required key", "version: 1\nsites:\n  - url: https://a.example\n",
@@ -162,6 +166,12 @@ func TestErrors(t *testing.T) {
 			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", "username and password go together"}}},
 		{"adguard with a password but no username", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: adguard, url: \"http://adguard\", password: { env: P } }\n",
 			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", "username and password go together"}}},
+		{"widget url with credentials", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://porch:pa55@immich:2283\", api_key: { env: K } }\n",
+			[]Error{{8, 42, "tabs[0].groups[0].tiles[0].widget.url", "must not hold a user name or password (user:pass@); give credentials as the widget's secret keys"}}},
+		{"widget url with a query", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich:2283/?key=x\", api_key: { env: K } }\n",
+			[]Error{{8, 42, "tabs[0].groups[0].tiles[0].widget.url", "must not hold a query (?…) or fragment (#…); give the app's address only"}}},
+		{"widget url with a fragment", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich:2283/#top\", api_key: { env: K } }\n",
+			[]Error{{8, 42, "tabs[0].groups[0].tiles[0].widget.url", "must not hold a query (?…) or fragment (#…); give the app's address only"}}},
 		{"unknown widget type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: imich, url: \"http://immich:2283\" }\n",
 			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard`}}},
 		{"duplicate tab names", "version: 1\ntabs:\n  - name: Home\n  - name: Server\n  - name: \"home!\"\n",
@@ -276,34 +286,81 @@ func TestExamplesAreValid(t *testing.T) {
 	}
 }
 
+// widgetRequiredKeys is each widget type's required keys besides type and url, for the tests that
+// cover every type: a new type must be added here.
+var widgetRequiredKeys = map[string]string{
+	"immich":  "api_key: { env: K }",
+	"proxmox": "token_id: { env: I }, token_secret: { env: S }",
+	"adguard": "",
+}
+
+// widgetTileSrc is a config with one tile whose widget is of type typ at url, with the type's
+// required keys and extra.
+func widgetTileSrc(t *testing.T, typ, url, extra string) string {
+	t.Helper()
+	required, ok := widgetRequiredKeys[typ]
+	if !ok {
+		t.Fatalf("%s: add its required keys to widgetRequiredKeys", typ)
+	}
+	parts := []string{"type: " + typ, `url: "` + url + `"`}
+	for _, part := range []string{required, extra} {
+		if part != "" {
+			parts = append(parts, part)
+		}
+	}
+	return "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n" +
+		"            widget: { " + strings.Join(parts, ", ") + " }\n"
+}
+
 // Every widget type takes the TLS options, and Widget.TLS reports them: a type whose options were
 // decoded but not reported would ignore them silently.
 func TestEveryWidgetTypeTakesTLSOptions(t *testing.T) {
-	keys := map[string]string{
-		"immich":  "api_key: { env: K }",
-		"proxmox": "token_id: { env: I }, token_secret: { env: S }",
-		"adguard": "",
-	}
 	for _, typ := range WidgetTypes {
-		required, ok := keys[typ]
-		if !ok {
-			t.Errorf("%s: add its required keys to this test", typ)
-			continue
-		}
 		for _, option := range []string{"skip_tls_verify: true", "ca: { file: ca.pem }"} {
-			parts := []string{"type: " + typ, `url: "https://app.example"`, option}
-			if required != "" {
-				parts = append(parts, required)
-			}
-			src := "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n" +
-				"            widget: { " + strings.Join(parts, ", ") + " }\n"
-			c, err := Parse("test.yaml", []byte(src))
+			c, err := Parse("test.yaml", []byte(widgetTileSrc(t, typ, "https://app.example", option)))
 			if err != nil {
 				t.Fatalf("%s %s: %v", typ, option, err)
 			}
 			tls := c.Tabs[0].Groups[0].Tiles[0].Widget.TLS()
 			if got := tls.SkipVerify || tls.CA != nil; !got {
 				t.Errorf("%s: %s decoded but not reported by Widget.TLS", typ, option)
+			}
+		}
+	}
+}
+
+// Every widget type's url is only the app's address: credentials in it would show up in errors and
+// logs, and a query or fragment would end up before the widget's own path.
+func TestEveryWidgetTypeTakesOnlyAnAddressAsItsURL(t *testing.T) {
+	for _, typ := range WidgetTypes {
+		for _, url := range []string{"https://porch:pa55@app.example", "https://porch@app.example", "https://app.example/?key=pa55", "https://app.example/#pa55"} {
+			got := parseErrors(t, widgetTileSrc(t, typ, url, ""))
+			if len(got) != 1 || got[0].Path != "tabs[0].groups[0].tiles[0].widget.url" || strings.Contains(got[0].Msg, "pa55") {
+				t.Errorf("%s with url %s: got %#v, want one error at the widget's url, without the value", typ, url, got)
+			}
+		}
+	}
+}
+
+// A password in an address never reaches an error, whatever is wrong with the address: errors are
+// printed and logged.
+func TestAddressErrorsNeverShowAPassword(t *testing.T) {
+	for name, src := range map[string]string{
+		"a wrong scheme":               "version: 1\nsites:\n  - name: A\n    url: htps://porch:pa55@a.example\n",
+		"no scheme":                    "version: 1\nsites:\n  - name: A\n    url: porch:pa55@a.example\n",
+		"no host":                      "version: 1\nsites:\n  - name: A\n    url: \"https://porch:pa55@\"\n",
+		"a password with / ? and #":    "version: 1\nsites:\n  - name: A\n    url: \"ftp://porch:p/a?5#5@a.example\"\n",
+		"a password with @":            "version: 1\nsites:\n  - name: A\n    url: \"ftp://porch:pa55@x@a.example\"\n",
+		"a search url without scheme":  "version: 1\nsearch:\n  engine: custom\n  url: \"porch:pa55@search.example/?q={query}\"\n",
+		"a monitor given as a string":  "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            monitor: \"http://porch:pa55@a.example/health\"\n",
+		"a widget's url, wrong scheme": "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: adguard, url: \"htp://porch:pa55@adguard\" }\n",
+	} {
+		errs := parseErrors(t, src)
+		for _, e := range errs {
+			for _, secret := range []string{"pa55", "p/a?5#5"} {
+				if strings.Contains(e.Msg, secret) {
+					t.Errorf("%s: error %q shows the password", name, e.Msg)
+				}
 			}
 		}
 	}

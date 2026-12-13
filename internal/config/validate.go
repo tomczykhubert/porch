@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"maps"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -77,7 +78,7 @@ func (d *decoder) validateSearch(s *Search) {
 		}
 	}
 	if s.URL != "" && !strings.HasPrefix(s.URL, "http://") && !strings.HasPrefix(s.URL, "https://") {
-		d.at("search.url", "%q is not a URL (add https://)", s.URL)
+		d.at("search.url", "%q is not a URL (add https://)", withoutUserinfo(s.URL))
 	}
 	d.checkIcon("search", s.Icon)
 }
@@ -142,10 +143,27 @@ func (d *decoder) validateTile(path string, t Tile, audiences []string) {
 	}
 	d.checkAudiences(path+".audiences", t.Audiences, audiences)
 	if t.Widget != nil {
+		d.validateWidgetURL(path+".widget.url", t.Widget.Address())
 		d.validateWidgetTLS(path+".widget", t.Widget.TLS())
 		if t.Widget.AdGuard != nil {
 			d.validateAdGuard(path+".widget", *t.Widget.AdGuard)
 		}
+	}
+}
+
+// validateWidgetURL keeps a widget's url to the app's address alone. Credentials go in the widget's
+// secret keys, sent as headers, since an address shows up in errors and logs; and the widget joins
+// its own path to the address, so a query or fragment would end up before it. The value is never
+// echoed: it may hold a password. An address the URL type already rejected is empty here.
+func (d *decoder) validateWidgetURL(path, address string) {
+	u, err := url.Parse(address)
+	switch {
+	case err != nil:
+		return
+	case u.User != nil:
+		d.at(path, "must not hold a user name or password (user:pass@); give credentials as the widget's secret keys")
+	case strings.ContainsAny(address, "?#"):
+		d.at(path, "must not hold a query (?…) or fragment (#…); give the app's address only")
 	}
 }
 

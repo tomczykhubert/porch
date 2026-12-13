@@ -28,6 +28,8 @@ tabs:
 
 - The figures and any threshold are fixed per widget; the config holds only where the app is and
   its credentials.
+- The widget's `url` is the app's address only, without `user:pass@`, a query (`?…`) or a fragment
+  (`#…`); credentials go in the widget's secret keys.
 - If a secret cannot be read (unset variable, missing file), the tile shows as a plain tile and the
   server logs it once.
 - If the app fails, the last figures stay for 5 minutes; after that, and when there were never any,
@@ -127,7 +129,8 @@ A widget is a config struct and one file, with tests against recorded answers.
    as in the other structs. Add its name to `WidgetTypes`, its case to `Widget.unmarshalNode`
    (`types.go`), `Widget.Secrets`, `Widget.Address`, `Widget.TLS` and the schema
    (`Widget.jsonSchema`). Run `make generate`. Add error cases with positions to `config_test.go`,
-   and the type's required keys to `TestEveryWidgetTypeTakesTLSOptions`.
+   and the type's required keys to `widgetRequiredKeys`, which the tests covering every type
+   share (TLS options, and a `url` that is only an address).
 2. **Fetching.** In `internal/widgets/<type>.go`, implement `Widget`: `Fetch` returns up to three
    `Field`s (label key, value, unit, whether it shows a bar, whether it is past the threshold) and
    `Placeholder` returns them without values. Units are `Count`, `Percent` and `Ms`. A label may
