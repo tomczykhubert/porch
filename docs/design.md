@@ -279,12 +279,25 @@ Rejected:
 ### 4.7 Container image builds
 
 CI checks every pull request (lint, tests, build of the binary). The container image is built:
-on pull requests **only when the image definition changes** (`Dockerfile`, `.dockerignore`, the
-image workflow), since code changes are already built by CI; on every push to `main` that changes
+on pull requests **only when the image definition or the quick start changes** (`Dockerfile`,
+`.dockerignore`, the image workflow, `examples/quickstart`), since code changes are already built
+by CI; on every push to `main` that changes
 anything in the image, published as `edge` and `sha-<short>`; and for release tags (`X.Y.Z`,
 `X.Y`). This saves Actions minutes while the repository is private; once it is public, every
 pull request builds the image again (tracked in the public-release issue). The image stays
 private until the repository is public.
+
+The image job also runs the quick start ([README](../README.md#quick-start)) against the image it
+just built, before anything is pushed: it copies `examples/quickstart` out of the checkout, tags
+the built image with the name `compose.yaml` uses, starts it with `docker compose up --pull never
+--wait`, and checks that the page shows the mounted config's tiles and that `validate` passes.
+Nothing is pulled, so it works while the package is private. Separately, on every pull request the
+unit tests load the quick-start config and compare the README's code blocks with the two files, so
+neither can change alone.
+
+The quick start pins the `X.Y` tag (`:0.1`): patch fixes arrive with a pull, and a minor release
+is a deliberate bump of the file. Rejected: `latest`, which the image workflow does not publish and
+which would move readers to a new minor release unasked; `edge`, a moving development build.
 
 ### 4.8 Neutral examples
 

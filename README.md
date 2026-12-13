@@ -10,6 +10,105 @@ Service Worker); browsers allow that only over HTTPS or on `localhost`.
 
 Tiles can show live figures from their apps (widgets); see [`docs/widgets.md`](docs/widgets.md).
 
+## Quick start
+
+Requirements: Docker with Compose v2.
+
+Create the folders:
+
+```sh
+mkdir -p porch/config/icons && cd porch
+```
+
+Save this as `compose.yaml`:
+
+```yaml
+services:
+  porch:
+    image: ghcr.io/tomczykhubert/porch:0.1
+    restart: unless-stopped
+    ports:
+      # Open to the whole network. With `auth.mode: none` anyone who can reach this machine
+      # can open the page; use "127.0.0.1:8080:8080" to keep it on this machine.
+      - "8080:8080"
+    volumes:
+      - ./config:/config:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+```
+
+Save this as `config/porch.yaml`, with your own apps in place of the examples:
+
+```yaml
+version: 1
+
+auth:
+  mode: none # no login: everyone who can open the page sees all of it
+
+tabs:
+  - name: Home
+    groups:
+      - name: Apps
+        tiles:
+          # Replace these with your own apps. Remove `monitor: false` to show on its tile whether
+          # an app is up.
+          - name: Photos
+            description: Photo library
+            url: https://photos.example.com
+            monitor: false
+          - name: Documents
+            description: Scanned papers
+            url: https://documents.example.com
+            monitor: false
+```
+
+Every key is described in [`examples/porch.yaml`](examples/porch.yaml) and the JSON Schema
+[`schema/porch.schema.json`](schema/porch.schema.json). Icons go in `config/icons/`; a tile names
+one with `icon: photos.svg`.
+
+Start it and open <http://localhost:8080>:
+
+```sh
+docker compose up -d
+```
+
+If port 8080 is taken, change the left number in `ports`. From another machine the page works
+over plain HTTP but opens instantly only over HTTPS (behind a reverse proxy) or on `localhost`.
+
+Edits to `config/porch.yaml` apply without a restart. An invalid edit is logged and the page
+keeps the last valid config, so check a change first:
+
+```sh
+docker compose run --rm porch validate
+```
+
+It prints `/config/porch.yaml: OK`, or each problem with its line and column.
+
+### As the new-tab page
+
+Safari: Settings, General, "New tabs open with": Homepage, set to Porch's address (the page then
+gets keyboard focus, so typing works at once). Chrome and Firefox have no such setting; use a
+new-tab extension that can focus the page rather than the address bar (for example Custom New
+Tab in Chrome).
+
+### Behind a forward-auth proxy
+
+To show each person their own items, put Porch behind a reverse proxy with forward auth and
+let it read the user and groups from the proxy's headers:
+
+```yaml
+auth:
+  mode: forward
+  preset: authelia # authentik, authelia or oauth2-proxy; or headers: { user: ..., groups: ... }
+  trusted_proxies: [172.20.0.10] # the proxy's address as Porch sees it
+```
+
+In this mode Porch answers only requests from a trusted proxy that carry a user (others get
+403), so name the proxy's own address, not its whole network. Remove `ports:` from the compose
+file and attach Porch to the proxy's network instead. Who sees which tab or tile is described in
+[design section 4.4](docs/design.md#44-authentication-and-audiences).
+
 ## Development
 
 Requirements: Go 1.27+, Node.js 26 (`.node-version`), make.
@@ -55,7 +154,7 @@ Layout:
 | `internal/assets` | embeds the client build output (`dist/`, not committed) |
 | `web/` | the client: TypeScript + Preact, bundled with esbuild |
 | `tools/authproxy` | forward-auth stand-in for development and tests (not shipped) |
-| `examples/` | sample configuration |
+| `examples/` | sample configuration; `examples/quickstart/`: the quick start's compose file and config |
 | `schema/` | JSON Schema of the config file, generated (`make generate`) |
 
 Contributing rules are in [`AGENTS.md`](AGENTS.md).

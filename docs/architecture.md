@@ -38,7 +38,7 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | `web/` | The client: `page.css` (the Bento Glass look, colour tokens for both themes, self-hosted Inter and Space Grotesk), and TypeScript: `tabs.ts` marks the current tab link, `theme.ts` wires the theme switch, `clock.ts` keeps the time current, `weather.ts` shows and refreshes the weather, `status.ts` refreshes the tile status labels, `search.ts` folds diacritics, finds and ranks, `palette.ts` runs the search field and palette, `serviceworker.ts` registers the Service Worker, `session.ts` decides when to check the session and what its answer means, `sessioncheck.ts` runs the check on the page, `widgets.ts` refreshes the widget figures, `sw.ts` is the worker itself (type-checked apart, by `tsconfig.sw.json`, as it has a worker's globals) and `worker-rules.ts` its decisions; end-to-end tests in `web/e2e`; the new-tab speed measurement in `web/perf`; bundled by esbuild into `internal/assets/dist`. |
 | `tools/authproxy` | A forward-auth proxy stand-in for development and tests (`proxy.go`: the proxy; `login.go`: the login page and control API). Not shipped. |
 | `tools/fakeapps` | Answers like the apps the widgets read, from the recorded answers, for `make dev` and the e2e tests: Immich at `/ok`, `/full` (past the threshold), `/down`; Proxmox at `/pve`; AdGuard Home at `/adguard` (stats and their config), without credentials. Not shipped. |
-| `examples/` | Sample config used by `make dev` and the tests, with a few generic icons in `examples/icons/`. |
+| `examples/` | Sample config used by `make dev` and the tests, with a few generic icons in `examples/icons/`. `examples/quickstart/` is the README's quick start (`compose.yaml` and `config/porch.yaml`), loaded by `TestExamplesAreValid`, compared with the README by `TestReadmeShowsTheQuickStartFilesVerbatim` and started by `image.yml`. |
 | `schema/` | The generated JSON Schema of the config file. |
 
 Go commands name the packages explicitly (`./cmd/... ./internal/... ./tools/...`, see the
@@ -209,8 +209,9 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   `make test`, `make build`), required to merge, the job "end to end" (`make e2e`; a failed test's Playwright trace is uploaded as the artifact
   `e2e-traces`, opened with `npx playwright show-trace`) and the job
   "speed" (`make perf`, which prints the table in its log), on every PR and push to `main`.
-- `.github/workflows/image.yml`: builds and smoke-tests the container image and publishes it to
-  GHCR (when, see [design §4.7](design.md#47-container-image-builds)).
+- `.github/workflows/image.yml`: builds and smoke-tests the container image, runs the quick start
+  (`examples/quickstart`, from a copy outside the checkout) against it, and publishes it to GHCR
+  (when, see [design §4.7](design.md#47-container-image-builds)).
 - `Dockerfile`: Node builds the client, Go cross-compiles the binary, the final image is
   distroless with only `/porch`; its `HEALTHCHECK` runs `porch healthcheck`.
 

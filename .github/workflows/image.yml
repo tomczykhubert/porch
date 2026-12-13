@@ -1,7 +1,8 @@
 name: Image
 
-# Pull requests that change the image definition: build for both platforms and smoke-test, no
-#   push. Code changes are already built and tested by CI, so they do not wait for this.
+# Pull requests that change the image definition or the quick start (examples/quickstart): build
+#   for both platforms, smoke-test and run the quick start against the new image, no push. Code
+#   changes are already built and tested by CI, so they do not wait for this.
 #   Temporary, to save Actions minutes while the repository is private: once it is public
 #   (unlimited minutes), drop the pull_request `paths` filter so every PR builds the image (#54).
 # Push to main that changes anything in the image: ghcr.io/<owner>/porch:edge and :sha-<short>.
@@ -13,6 +14,7 @@ on:
       - Dockerfile
       - .dockerignore
       - .github/workflows/image.yml
+      - examples/quickstart/**
   push:
     branches: [main]
     tags: ["v*.*.*"]
@@ -104,6 +106,24 @@ jobs:
           curl -fsS -o /dev/null http://127.0.0.1:8080/assets/main.js
           docker images porch:smoke --format 'size={{.Size}}'
           docker logs porch
+
+      - name: Quick start
+        # The README's quick start, from a copy of examples/quickstart outside the checkout,
+        # against the image just built. The image is tagged with the name compose.yaml uses, so
+        # nothing is pulled (the package stays private until the release).
+        run: |
+          docker rm -f porch # the smoke test's container holds port 8080
+          cp -R examples/quickstart "$RUNNER_TEMP/quickstart"
+          cd "$RUNNER_TEMP/quickstart"
+          docker tag porch:smoke "$(docker compose config --images)"
+          docker compose up -d --pull never --wait --wait-timeout 60
+          curl -fsS http://127.0.0.1:8080/healthz
+          curl -fsS http://127.0.0.1:8080/ | grep -F 'Photos' # the mounted config was read
+          docker compose run --rm porch validate
+
+      - name: Quick start logs
+        if: failure()
+        run: docker compose --project-directory "$RUNNER_TEMP/quickstart" logs
 
       - name: Log in to GHCR
         if: github.event_name == 'push'
