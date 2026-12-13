@@ -68,6 +68,7 @@ curl -s localhost:8001/_control/requests                                  # requ
 | `make image` | The container image for this machine, as `porch:dev` (Docker) |
 | `make check-examples` | Parse every compose file in `examples/` (Docker; pulls nothing) |
 | `make check-proxy-configs` | Validate the proxy examples' Caddyfiles and Authelia config (Docker; pulls the images) |
+| `make check-release` | Fail if the quick start's image tag is not the release's `X.Y` (Docker; CI runs it on the release PR) |
 
 `make help` lists them all.
 
@@ -166,6 +167,12 @@ dependencies) are in [`AGENTS.md`](AGENTS.md): Workflow, Verification and Code s
   editing the title reruns it.
 - A change to how the page looks may need new README screenshots: `make screenshots`, then look
   at them in both themes before committing them.
+
+Releases are made by the maintainer. release-please keeps a release PR open with the next version
+and its changelog, built from the squash titles merged since the last release. A PR title is
+therefore a changelog line, and `!` in it marks a breaking change. Merging the release PR, after a
+checklist of manual checks, publishes the tag, the GitHub Release and the image. The steps and the
+checklist are in [`docs/releasing.md`](docs/releasing.md).
 
 ## Adding a widget
 

@@ -75,7 +75,9 @@ The aim is code a newcomer can read top to bottom. In practice:
 2. Branch from `main` as `<type>/<issue>-<short-description>`, e.g. `feat/23-diacritic-folding`.
 3. Commits follow [Conventional Commits](https://www.conventionalcommits.org/)
    (`feat`, `fix`, `docs`, `test`, `ci`, `chore`, `refactor`, `perf`), with an optional scope:
-   `feat(search): fold diacritics with one table for all locales`.
+   `feat(search): fold diacritics with one table for all locales`. A PR title becomes the squash
+   commit and its changelog line, and the squash keeps no body: write the title for users, and
+   mark a breaking change with `!` (`feat(config)!: …`).
 4. Open a PR that closes the issue and says **what was verified and how** (commands run, their
    output, screenshots for visual changes, measurements for speed changes).
 5. Never push to `main`; never merge your own PR. The maintainer reviews and merges.

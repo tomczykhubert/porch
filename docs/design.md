@@ -335,25 +335,73 @@ Rejected:
 - *Reload on a signal or from an admin panel*: needs a command to remember or an admin-only,
   CSRF-protected action, and gives little over a restart.
 
-### 4.10 Distribution: image, quick start and port
+### 4.10 Releases, image, quick start and port
 
-- The image is built on pull requests only when the image definition or the quick start changes
-  (CI already builds the code), on pushes to `main` that change anything in the image (`edge`,
-  `sha-<short>`) and for release tags
-  `vX.Y.Z`, published as `X.Y.Z` and `X.Y`. The workflow's steps: [architecture
-  §5](architecture.md#5-development-tools-and-ci).
+**Releases.** release-please keeps one release PR open: the next version and its `CHANGELOG.md`
+section, both from the squash titles merged since the last release. Merging it, after the
+[release checklist](releasing.md), creates the tag `vX.Y.Z` and a GitHub Release whose notes are
+that section; nothing is released without that merge. A PR title is therefore a changelog line,
+and `!` in it is the only way to mark a breaking change: the squash keeps no body. The release
+carries no files: the image is the product. Rejected:
+
+- a changelog and a tag by hand: the version and the notes kept by hand (it stays the fallback);
+- git-cliff: it writes only the changelog, so the version, the PR and the tag would still be by
+  hand;
+- goreleaser: made for binaries, and its image build would repeat `image.yml`;
+- changesets: a file in every PR that repeats its title;
+- releasing every merge: the Safari, proxy and clean-machine checks cannot run in CI.
+
+release-please acts with a GitHub App's token. Rejected: `GITHUB_TOKEN` (what it does starts no
+workflow, so the release PR would get no required check and the release no image); a personal
+access token (it expires, and acts as the maintainer). The check that the quick start names the
+release's `X.Y` runs on the release PR, in the required job, so a forgotten bump blocks the merge.
+Rejected: checking the pushed tag, which fails only after the release exists, and failed every
+pre-release (it took `0.1.0-rc` as the `X.Y` of `v0.1.0-rc.1`).
+
+**Versions before 1.0.** `feat` and `fix` bump the patch number (`0.1.0` → `0.1.1`). The minor
+number goes up on purpose at the start of a milestone (0.2 widgets, 0.3 layouts, …) and with a
+breaking change. Rejected: `feat` bumping the minor number (from a milestone's first feature until
+its end, a fix could ship only with those features, or from a release branch); release branches
+(their cost, for one maintainer).
+
+A minor release on purpose is set with a `Release-As:` footer on the squash commit of the PR that
+moves the quick start to it ([how](releasing.md#a-new-minor-release)). Rejected: `release-as` in
+release-please's config, which a second PR must remove after the release, or every later release
+PR proposes the same version again.
+
+**The image.**
+
+- It is built on pull requests only when the image definition or the quick start changes (CI
+  already builds the code), and on pushes to `main` that change anything in the image (`edge`,
+  `sha-<short>`). A published release `vX.Y.Z` gets `X.Y.Z`, `X.Y` and `latest`. A pre-release
+  (`vX.Y.Z-rc.N`) gets only its own version tag: `X.Y` and `latest` never move for it.
+  The workflow's steps: [architecture §5](architecture.md#5-development-tools-and-ci).
+- Only on GHCR. Rejected: Docker Hub as well (a second account and token, and tighter limits on
+  anonymous pulls).
+- Rejected: binaries on the release. They would be cheap to build, but nothing documents running
+  Porch without the image (the config path, the icons directory, the health check).
+- No SBOM or provenance attestations yet: nothing reads them, and attestations need the
+  repository to be public (#54). They are #163.
+
+**The quick start.**
+
 - The README's quick start is two files shown inline and kept in `examples/quickstart/`. A test
   keeps them equal, and the image job starts them against the image it built. Rejected: `curl`
   from raw.githubusercontent.com (tied to a branch); a `compose.yaml` in the repository root
   (every `docker compose` run in the checkout would pick it up).
 - The quick start publishes the port on all interfaces, so a phone on the home network can open
   the page; a comment shows how to restrict it.
-- It pins the `X.Y` tag: patch fixes arrive with a pull, and a minor release is a deliberate bump.
-  Rejected: `latest` (moves readers to a new minor release unasked, and is not published); `edge`
-  (a development build).
-- Porch listens on **7672** by default. Rejected: 8080 and the other common defaults (3000, 8000,
-  9000…), which many self-hosted apps already take, so a first `docker compose up` would often
-  fail. A test keeps the Dockerfile, the quick start and the proxy examples on the default.
+- It pins the `X.Y` tag, as do the proxy examples. Fixes and new features that need no config
+  change arrive with a pull. A new minor release may need config changes, so moving to it is the
+  reader's choice. Rejected: `latest` (it moves readers to a new minor release unasked); `edge` (a
+  development build).
+- `latest` is still published, for people who pull without a tag. It is always the newest stable
+  release, never a pre-release or `edge`.
+
+**The port.** Porch listens on **7672** by default. Rejected: 8080 and the other common defaults
+(3000, 8000, 9000…), which many self-hosted apps already take, so a first `docker compose up`
+would often fail. A test keeps the Dockerfile, the quick start and the proxy examples on the
+default.
 
 ### 4.11 Neutral examples
 
