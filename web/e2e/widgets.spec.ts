@@ -95,6 +95,33 @@ test.describe("with the answer held back", () => {
     });
   });
 
+  test("after a pending answer, the page asks once more 2 s later and shows the figures", async ({
+    page,
+    request,
+  }) => {
+    await warmStore(request); // so the second answer has every widget's figures
+    const html = await (await request.get("/")).text();
+    const keys = [...html.matchAll(/data-widget-key="([^"]+)"/g)].map((m) => m[1]);
+    expect(keys).toHaveLength(5);
+    const asked: number[] = [];
+    await page.route("**/api/widgets", async (route) => {
+      asked.push(Date.now());
+      if (asked.length > 1) return route.continue();
+      await route.fulfill({
+        json: Object.fromEntries(keys.map((key) => [key, { state: "pending" }])),
+        headers: { "Cache-Control": "no-store" },
+      });
+    });
+    await page.goto("/");
+    await expect(tile(page, "Library").locator(".widget-value").first()).toHaveText("3527", {
+      timeout: 5000,
+    });
+    await expect(page.locator(".widget[data-widget-state='pending']")).toHaveCount(0);
+    const [first, second] = asked;
+    expect(asked).toHaveLength(2);
+    expect((second ?? 0) - (first ?? 0)).toBeGreaterThanOrEqual(2000);
+  });
+
   test("an answer that never comes ends as no data after 10 s", async ({ page }) => {
     await page.clock.install();
     await holdWidgets(page);

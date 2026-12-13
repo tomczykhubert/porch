@@ -54,7 +54,9 @@ function startWidgetRefresh(onViews: (views: ReadonlyMap<string, WidgetView>) =>
     busy = true;
     try {
       update((shown, _key, now) => atRoundStart(shown, now));
-      await round((answer) => update((shown, key, now) => nextView(shown, answer, key, now)));
+      await round(askWidgets, (answer) =>
+        update((shown, key, now) => nextView(shown, answer, key, now)),
+      );
     } finally {
       busy = false;
     }
@@ -75,15 +77,18 @@ function startWidgetRefresh(onViews: (views: ReadonlyMap<string, WidgetView>) =>
 /**
  * One round: asks, and asks again every RETRY_MS while the server is fetching, until the figures
  * are there or ROUND_TIMEOUT_MS is up. The request still open then is aborted: a connection left
- * half-open by a sleeping laptop can hang for minutes.
+ * half-open by a sleeping laptop can hang for minutes. ask is askWidgets, or a stand-in in tests.
  */
-async function round(apply: (answer: Answer) => void): Promise<void> {
+export async function round(
+  ask: (signal: AbortSignal) => Promise<Answer>,
+  apply: (answer: Answer) => void,
+): Promise<void> {
   const start = Date.now();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ROUND_TIMEOUT_MS);
   try {
     for (;;) {
-      const answer = await askWidgets(controller.signal);
+      const answer = await ask(controller.signal);
       apply(answer);
       const step = roundStep(answer, start, Date.now());
       if (step === "done") return;
