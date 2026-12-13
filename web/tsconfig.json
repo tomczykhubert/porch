@@ -11,7 +11,8 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["src", "e2e", "perf"],
-  // The worker has other globals than a page (lib webworker): tsconfig.sw.json checks it.
+  "include": ["src", "perf"],
+  // The worker has other globals than a page (lib webworker): tsconfig.sw.json checks it. The
+  // end-to-end tests run in Node, whose types the page must not see: tsconfig.e2e.json.
   "exclude": ["src/sw.ts"]
 }

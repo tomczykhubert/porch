@@ -9,32 +9,74 @@ import (
 	"github.com/tomczykhubert/porch/internal/widgets"
 )
 
+// A count is in full below 10 000 and compact from there: one decimal below 10 of its scale and
+// none from 10 up, as percentages. The scale comes apart from the number, to be shown as its unit.
 func TestFormatNumber(t *testing.T) {
+	const tys, mln, mld = "\u00a0tys.", "\u00a0mln", "\u00a0mld" // a no-break space, as in CLDR
 	for _, tc := range []struct {
-		value  float64
-		unit   widgets.Unit
-		pl, en string
+		value                    float64
+		unit                     widgets.Unit
+		pl, plScale, en, enScale string
 	}{
-		{3527, widgets.Count, "3527", "3527"},
-		{193, widgets.Count, "193", "193"},
-		{48213, widgets.Count, "48,2 tys.", "48.2K"},
-		{283660, widgets.Count, "283,7 tys.", "283.7K"},
-		{1234567, widgets.Count, "1,2 mln", "1.2M"},
-		{999_960, widgets.Count, "1,0 mln", "1.0M"}, // rounds up to a million, not "1000,0 tys."
-		{9_999.6, widgets.Count, "10,0 tys.", "10.0K"},
-		{9.96, widgets.Percent, "10", "10"}, // rounds up to 10, so no decimal
-		{2.4, widgets.Percent, "2,4", "2.4"},
-		{12.05, widgets.Percent, "12", "12"},
-		{96.1, widgets.Percent, "96", "96"},
-		{4.358, widgets.Ms, "4,4", "4.4"},
+		{193, widgets.Count, "193", "", "193", ""},
+		{3527, widgets.Count, "3527", "", "3527", ""},
+		{9_999, widgets.Count, "9999", "", "9999", ""},
+		{9_999.6, widgets.Count, "10", tys, "10", "K"}, // rounds up to 10 000
+		{12_345, widgets.Count, "12", tys, "12", "K"},
+		{48_213, widgets.Count, "48", tys, "48", "K"},
+		{99_499, widgets.Count, "99", tys, "99", "K"},
+		{99_500, widgets.Count, "100", tys, "100", "K"},
+		{283_660, widgets.Count, "284", tys, "284", "K"},
+		{999_499, widgets.Count, "999", tys, "999", "K"},
+		{999_500, widgets.Count, "1,0", mln, "1.0", "M"}, // a million, not "1000 tys."
+		{1_234_567, widgets.Count, "1,2", mln, "1.2", "M"},
+		{9_949_999, widgets.Count, "9,9", mln, "9.9", "M"},
+		{9_950_000, widgets.Count, "10", mln, "10", "M"}, // rounds up to 10, so no decimal
+		{999_499_999, widgets.Count, "999", mln, "999", "M"},
+		{999_500_000, widgets.Count, "1,0", mld, "1.0", "B"},
+		{48_213_000_000, widgets.Count, "48", mld, "48", "B"},
+		{9.96, widgets.Percent, "10", "", "10", ""}, // rounds up to 10, so no decimal
+		{2.4, widgets.Percent, "2,4", "", "2.4", ""},
+		{12.05, widgets.Percent, "12", "", "12", ""},
+		{96.1, widgets.Percent, "96", "", "96", ""},
+		{4.358, widgets.Ms, "4,4", "", "4.4", ""},
+		{1250.4, widgets.Ms, "1250", "", "1250", ""}, // four digits from 1000 ms: no seconds
 	} {
-		if got := formatNumber(tc.value, tc.unit, "pl"); got != tc.pl {
-			t.Errorf("pl %v %s: %q, want %q", tc.value, tc.unit, got, tc.pl)
+		if got, scale := formatNumber(tc.value, tc.unit, "pl"); got != tc.pl || scale != tc.plScale {
+			t.Errorf("pl %v %s: %q %q, want %q %q", tc.value, tc.unit, got, scale, tc.pl, tc.plScale)
 		}
-		if got := formatNumber(tc.value, tc.unit, "en"); got != tc.en {
-			t.Errorf("en %v %s: %q, want %q", tc.value, tc.unit, got, tc.en)
+		if got, scale := formatNumber(tc.value, tc.unit, "en"); got != tc.en || scale != tc.enScale {
+			t.Errorf("en %v %s: %q %q, want %q %q", tc.value, tc.unit, got, scale, tc.en, tc.enScale)
 		}
 	}
+}
+
+// The page budgets a figure's width for three digits (docs/design.md §7): no compact count up to
+// 999 billion shows more, on either side of each boundary where its form changes.
+func TestCompactCountHasAtMostThreeDigits(t *testing.T) {
+	for v := 10_000.0; v < 999e9; v *= 10 {
+		for _, near := range []float64{v, v * 0.99949, v * 0.9995, v * 1.0005, v * 9.9949, v * 9.995} {
+			if near < 10_000 || near >= 999e9 { // in full below 10 000; past 999 billion, the guard
+				continue
+			}
+			for _, locale := range []string{"pl", "en"} {
+				number, scale := formatNumber(near, widgets.Count, locale)
+				if digits(number) > 3 || scale == "" {
+					t.Errorf("%s %v: %q %q, want at most three digits and a scale", locale, near, number, scale)
+				}
+			}
+		}
+	}
+}
+
+func digits(s string) int {
+	n := 0
+	for _, r := range s {
+		if r >= '0' && r <= '9' {
+			n++
+		}
+	}
+	return n
 }
 
 func TestFormatFieldTranslatesAndMarks(t *testing.T) {
@@ -48,6 +90,10 @@ func TestFormatFieldTranslatesAndMarks(t *testing.T) {
 	if got := formatField(widgets.Field{Label: "widget.immich.photos", Value: 3527, Unit: widgets.Count}, "en"); got.Label != "photos" ||
 		got.Value != "3527" || got.Unit != "" || got.Bar != nil || got.Warn {
 		t.Errorf("count: %+v", got)
+	}
+	// A compact count's scale is shown as its unit: the number big, "K" small.
+	if got := formatField(widgets.Field{Label: "widget.immich.photos", Value: 283_660, Unit: widgets.Count}, "en"); got.Value != "284" || got.Unit != "K" {
+		t.Errorf("compact count: %+v, want 284 with the unit K", got)
 	}
 }
 
@@ -125,14 +171,15 @@ func TestLoneTiles(t *testing.T) {
 func TestFormatFieldWithTotal(t *testing.T) {
 	for _, tc := range []struct {
 		value, total float64
-		unit         string
+		text, unit   string
 	}{
-		{9, 10, "/10"},
-		{9, 12_345, "/12,3 tys."},
+		{9, 10, "9", "/10"},
+		{9, 12_345, "9", "/12\u00a0tys."},
+		{12_000, 12_345, "12", "\u00a0tys./12\u00a0tys."}, // the value keeps its own scale
 	} {
 		got := formatField(widgets.Field{Label: "widget.proxmox.guests", Value: tc.value, Total: tc.total, Unit: widgets.Count}, "pl")
-		if got.Value != "9" || got.Unit != tc.unit || got.Label != "maszyny" {
-			t.Errorf("%v of %v: %+v, want 9 %s maszyny", tc.value, tc.total, got, tc.unit)
+		if got.Value != tc.text || got.Unit != tc.unit || got.Label != "maszyny" {
+			t.Errorf("%v of %v: %+v, want %s %s maszyny", tc.value, tc.total, got, tc.text, tc.unit)
 		}
 	}
 }

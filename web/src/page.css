@@ -589,9 +589,15 @@ a.icon-link:hover {
 .widget > * {
   grid-area: 1 / 1; /* the figures and the message share one cell */
 }
+/*
+ * As many figures to a row as columns of --figure-min fit (three, two or one): the width of the
+ * longest figure at this size in the display face ("8888ms", "888 tys.", "128/128"), so none runs
+ * into its neighbour. Narrow tiles set it below.
+ */
 .widget-figures {
+  --figure-min: 5rem;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--figure-min), 100%), 1fr));
   gap: 0.75rem;
 }
 .widget-figure {
@@ -605,6 +611,9 @@ a.icon-link:hover {
   font-weight: 600;
   line-height: 1.125;
   white-space: nowrap;
+  /* A last guard: a figure past the budget (a fallback font) is cut, never drawn over the next. */
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .widget-unit {
   margin-left: 0.125rem;
@@ -695,17 +704,13 @@ a.icon-link:hover {
   }
 }
 /*
- * Narrow tiles (four columns on a mid-size window). The list item is the container, so a tile can
- * change its own layout: below 16rem the figures get smaller; below 12rem the icon goes above the
- * name again, as on a plain tile, and the figures wrap two to a row.
+ * Narrow tiles (four columns on a mid-size window): below 12rem the icon goes above the name
+ * again, as on a plain tile, and the status label needs no room beside the name. Each rule follows
+ * its element's nearest container: the icon's (on .tile-widget) the list item around the tile,
+ * since a tile cannot query its own width; the status label's (on .tile-text) the tile itself.
  */
 .bento > li {
   container-type: inline-size;
-}
-@container (max-width: 16rem) {
-  .widget-value {
-    font-size: 1.25rem;
-  }
 }
 @container (max-width: 12rem) {
   .tile-widget {
@@ -714,8 +719,25 @@ a.icon-link:hover {
   .tile-widget:has(.tile-status) .tile-text {
     padding-right: 0;
   }
+}
+/*
+ * The figures follow the tile's content box (the tile is their container). Each size comes with
+ * the width of its longest figure (--figure-min, a few pixels to spare), and the first step sits
+ * where three columns of the large size stop fitting: three of 5rem and two gaps need 16.5rem. So
+ * figures go three, two or one to a row by the tile's width alone, never by their text, and the
+ * placeholder takes the same rows as the figures.
+ */
+@container (max-width: 16.5rem) {
   .widget-figures {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    --figure-min: 4.5rem;
+  }
+  .widget-value {
+    font-size: 1.25rem;
+  }
+}
+@container (max-width: 12rem) {
+  .widget-figures {
+    --figure-min: 4.25rem;
     gap: 0.5rem;
   }
   .widget-value {
