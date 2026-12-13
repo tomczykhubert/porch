@@ -24,12 +24,16 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    networks: [porch]
+    networks:
+      porch:
+        ipv4_address: 10.254.41.3 # fixed too, so it can never take Caddy's address
 
 networks:
-  # Shared only by Caddy and Porch. Choose a subnet that overlaps neither your LAN nor another
-  # Docker network, and keep IPv6 off here: over IPv6 Caddy would arrive from another address.
+  # Shared only by Caddy and Porch, each at a fixed address. Choose a subnet that overlaps
+  # neither your LAN nor another Docker network. IPv6 stays off: over IPv6, Caddy would reach
+  # Porch from another address.
   porch:
+    enable_ipv6: false
     ipam:
       config:
         - subnet: 10.254.41.0/29

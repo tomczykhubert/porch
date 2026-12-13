@@ -341,14 +341,19 @@ release); leaving every login service out (Authelia would not be a working examp
 
 The proxy has a fixed address on a network only it and Porch share, and `trusted_proxies` names
 that one address. Rejected: trusting the network's subnet, which includes the gateway the host
-reaches containers from, so every host process would be trusted. No password or secret is
+reaches containers from, so every host process would be trusted. Porch has a fixed address there
+too, because Docker gives a container without one a free address, which is the proxy's when Porch
+starts first. Rejected: an `ip_range` that keeps free addresses away from the proxy's (the same
+result with one more setting to understand). IPv6 is off on that network (`enable_ipv6: false`),
+since over IPv6 the proxy would arrive from an address not listed. No password or secret is
 committed: Authelia's users file is a template and the secrets are files the reader creates
 (a working login with a published password would sit on a page meant to be exposed). Third-party
 images are pinned to a minor tag, with the minimum versions that matter for security stated on the
 page; oauth2-proxy has no minor tag and is pinned to a patch version.
 
-Checks: the Go tests run on every PR (trust, no published port, both headers copied, one image,
-page quotes the files); `docker compose config` on every PR; the proxies' own validators only when
+Checks: the Go tests run on every PR (trust, fixed addresses, IPv6 off, no published port, both
+headers copied, one image, validators from the same images, page quotes the files);
+`docker compose config` on every PR; the proxies' own validators only when
 the examples change. Rejected: starting full stacks with login services in CI (images of hundreds
 of megabytes, real TLS and DNS, an OpenID Connect provider for oauth2-proxy) while Actions
 minutes are limited. The page shows excerpts, not whole files, and a test keeps them equal to the

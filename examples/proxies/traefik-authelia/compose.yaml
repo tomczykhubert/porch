@@ -67,13 +67,19 @@ services:
       traefik.http.routers.porch.tls.certresolver: letsencrypt
       traefik.http.routers.porch.middlewares: authelia # every path of Porch is behind the login
       traefik.http.services.porch.loadbalancer.server.port: "8080"
-    networks: [porch]
+    networks:
+      porch:
+        ipv4_address: 10.254.42.3 # fixed too, so it can never take Traefik's address
 
 networks:
-  # Shared only by Traefik and Porch. Choose a subnet that overlaps neither your LAN nor another
-  # Docker network, and keep IPv6 off here: over IPv6 Traefik would arrive from another address.
+  # Shared only by Traefik and Porch, each at a fixed address. Choose a subnet that overlaps
+  # neither your LAN nor another Docker network. IPv6 stays off: over IPv6, Traefik would reach
+  # Porch from another address.
   porch:
-    name: porch_proxy # a fixed name, so the label above can name it
+    # A fixed name, so the label above can name it. Two copies of this example on one host would
+    # both use it (and the subnet): give each its own name and subnet.
+    name: porch_proxy
+    enable_ipv6: false
     ipam:
       config:
         - subnet: 10.254.42.0/29
