@@ -48,7 +48,10 @@ These hold for any proxy, with or without an example:
    requests anyway (no trusted address, no user), but there is no reason to offer the way.
 4. **The proxy must copy both the user and the groups header** from the login service's answer.
    A proxy replaces a visitor's own copy of a header only for the headers it copies, so a header
-   that is not on its list can be forged by the visitor.
+   that is not on its list can be forged by the visitor. The proxy must replace the visitor's copy,
+   not add its own line next to it: Porch reads every line of the groups header, so a visitor's
+   line kept beside the proxy's adds the visitor's groups. Where you write the header rules
+   yourself, use the directive that sets a request header, not one that adds a line to it.
 5. **Put every path of Porch behind the login, with the same rule.** No exceptions for the icons,
    `/assets/`, `/sw.js` or `/api/`. What an exception does depends on where it is made:
    - **Never exempt a path at the proxy**: a Caddy matcher that skips `forward_auth`, a Traefik
@@ -91,9 +94,9 @@ login service answers.
 | oauth2-proxy (with `--set-xauthrequest`) | `oauth2-proxy` | `X-Auth-Request-User` | `X-Auth-Request-Groups` | `,` |
 
 For anything else, name the headers and the separator yourself with `auth.headers` and
-`auth.groups_separator` ([`configuration.md`](configuration.md#auth)). Porch reads the groups
-from the first line of the groups header. The examples all send one line with the groups joined
-by the separator.
+`auth.groups_separator` ([`configuration.md`](configuration.md#auth)). Porch reads every line of
+the groups header, each holding one group or several joined by the separator. The user header must
+be a single line.
 
 ## Minimum versions
 
@@ -353,6 +356,10 @@ address the request came from) and `reason=`:
   `remote=` address. Compare it with the proxy's address on the shared network.
 - `the proxy sent no user`: the proxy did not copy the user header, or the preset names a
   different header than the login service sends.
+- `the proxy sent more than one user header line`: the user header arrived as two lines. The
+  visitor sent one and the proxy added its own instead of replacing it
+  ([rule 4](#rules-for-every-setup)); or the login service's answer has two lines and the proxy
+  passes both on; or the proxy config has two set-header lines for the same header.
 
 If the page opens but everyone sees only the items for everyone, the groups do not arrive: the
 proxy does not copy the groups header, the separator is wrong, or the login service sends no groups

@@ -13,11 +13,12 @@ import (
 	"github.com/tomczykhubert/porch/internal/config"
 )
 
-// In forward mode only the proxy may talk to Porch, for a logged-in user; anything else means
+// In forward mode only the proxy may talk to Porch, for one logged-in user; anything else means
 // Porch is reachable around the proxy or the proxy is misconfigured.
 var (
 	ErrUntrustedSource = errors.New("the request did not come from a trusted proxy")
 	ErrNoUser          = errors.New("the proxy sent no user")
+	ErrSeveralUsers    = errors.New("the proxy sent more than one user header line")
 )
 
 // Audiences returns the audiences of the viewer of r: always config.Everyone, then the others
@@ -25,7 +26,8 @@ var (
 //
 // With auth.mode none every viewer is anonymous and gets anonymous_audiences. With forward, the
 // user and groups headers are believed only from a trusted proxy; a request from anywhere else,
-// or without a user, is an error (ErrUntrustedSource, ErrNoUser), never an anonymous viewer.
+// without a user or with more than one, is an error (ErrUntrustedSource, ErrNoUser,
+// ErrSeveralUsers), never an anonymous viewer.
 func Audiences(r *http.Request, cfg *config.Config) ([]string, error) {
 	a := cfg.Auth
 	if a.Mode != "forward" {
@@ -34,10 +36,17 @@ func Audiences(r *http.Request, cfg *config.Config) ([]string, error) {
 	if !trusted(r.RemoteAddr, a.TrustedProxies) {
 		return nil, ErrUntrustedSource
 	}
+	// A header may arrive as several lines (RFC 9110 §5.3). Two users cannot both be the viewer,
+	// and picking one would trust whichever line came first.
+	if len(r.Header.Values(a.Headers.User)) > 1 {
+		return nil, ErrSeveralUsers
+	}
 	if strings.TrimSpace(r.Header.Get(a.Headers.User)) == "" {
 		return nil, ErrNoUser
 	}
-	groups := splitGroups(r.Header.Get(a.Headers.Groups), a.GroupsSeparator)
+	// Groups may come one per line (some proxies pass repeated lines on), several per line, or both.
+	lines := r.Header.Values(a.Headers.Groups)
+	groups := splitGroups(strings.Join(lines, a.GroupsSeparator), a.GroupsSeparator)
 	result := []string{config.Everyone}
 	for _, name := range slices.Sorted(maps.Keys(cfg.Audiences)) {
 		if config.Overlaps(cfg.Audiences[name].Groups, groups) {
