@@ -345,6 +345,8 @@ func TestForwardModeHeaderLines(t *testing.T) {
 	}{
 		{"groups on two lines", http.Header{"Remote-User": {"alice"}, "Remote-Groups": {"users", "admins"}}, http.StatusOK, true},
 		{"two user lines", http.Header{"Remote-User": {"alice", "mallory"}, "Remote-Groups": {"admins"}}, http.StatusForbidden, false},
+		{"an empty second user line", http.Header{"Remote-User": {"alice", ""}, "Remote-Groups": {"admins"}}, http.StatusForbidden, false},
+		{"a blank second user line", http.Header{"Remote-User": {"alice", " \t "}, "Remote-Groups": {"admins"}}, http.StatusForbidden, false},
 	}
 	for _, tc := range cases {
 		status, body := requestWithLines(t, audiencesConfig, "/", tc.headers)

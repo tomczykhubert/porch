@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http/httptest"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/tomczykhubert/porch/internal/config"
@@ -40,6 +41,7 @@ func mustConfig(t *testing.T, src string) *config.Config {
 
 func TestAudiences(t *testing.T) {
 	fwd, none := mustConfig(t, forwardConfig), mustConfig(t, noAuthConfig)
+	comma := mustConfig(t, strings.Replace(forwardConfig, "preset: authentik", "preset: authelia", 1))
 	cases := []struct {
 		name    string
 		cfg     *config.Config
@@ -58,6 +60,10 @@ func TestAudiences(t *testing.T) {
 			map[string][]string{"X-authentik-username": {"alice"}, "X-authentik-groups": {"family", "admins"}}, []string{"everyone", "admin", "media"}, nil},
 		{"several lines, each holding several groups", fwd, "172.18.0.5:5000",
 			map[string][]string{"X-authentik-username": {"alice"}, "X-authentik-groups": {"family|users", "kids|media"}}, []string{"everyone", "media"}, nil},
+		{"comma separator: one group per line", comma, "172.18.0.5:5000",
+			map[string][]string{"Remote-User": {"alice"}, "Remote-Groups": {"family", "admins"}}, []string{"everyone", "admin", "media"}, nil},
+		{"comma separator: several lines, each holding several groups", comma, "172.18.0.5:5000",
+			map[string][]string{"Remote-User": {"alice"}, "Remote-Groups": {"family, users", "kids,media"}}, []string{"everyone", "media"}, nil},
 		{"empty and blank groups lines dropped", fwd, "172.18.0.5:5000",
 			map[string][]string{"X-authentik-username": {"alice"}, "X-authentik-groups": {" ", "", " media | "}}, []string{"everyone", "media"}, nil},
 		{"user without groups", fwd, "172.18.0.5:5000",
