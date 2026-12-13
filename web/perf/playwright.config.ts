@@ -1,5 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
-import { OUTPUT_DIR, PERF, PERF_BASE_SIDE, writeConfigWithFakeApps } from "../e2e/ports";
+import {
+  CONFIG_FAKEAPPS_PORT,
+  OUTPUT_DIR,
+  PERF,
+  PERF_BASE_SIDE,
+  writeConfigWithFakeApps,
+} from "../e2e/ports";
 
 // The new-tab speed measurement (docs/design.md §9), run by `make perf`: Porch behind the
 // forward-auth stand-in at 200 ms per request. Apart from the e2e tests because it needs CDP
@@ -30,7 +36,7 @@ const WIDGET_CREDENTIALS = {
 const baseSideServers = (baseDir: string) => [
   {
     command:
-      `${writeConfigWithFakeApps(`${baseDir}/web/e2e/porch.yaml`, BASE_CONFIG, PERF.fakeApps)} && ` +
+      `${writeConfigWithFakeApps(`${baseDir}/web/e2e/porch.yaml`, CONFIG_FAKEAPPS_PORT, BASE_CONFIG, PERF.fakeApps)} && ` +
       `exec ${baseDir}/bin/porch -listen 127.0.0.1:${PERF_BASE_SIDE.porch} -config ${BASE_CONFIG}`,
     url: `http://127.0.0.1:${PERF_BASE_SIDE.porch}/healthz`,
     env: WIDGET_CREDENTIALS,
@@ -56,7 +62,7 @@ export default defineConfig({
   webServer: [
     {
       command:
-        `${writeConfigWithFakeApps("../e2e/porch.yaml", CONFIG, PERF.fakeApps)} && ` +
+        `${writeConfigWithFakeApps("../e2e/porch.yaml", CONFIG_FAKEAPPS_PORT, CONFIG, PERF.fakeApps)} && ` +
         `exec ../../bin/porch -listen 127.0.0.1:${PERF.porch} -config ${CONFIG}`,
       url: `http://127.0.0.1:${PERF.porch}/healthz`,
       env: WIDGET_CREDENTIALS,

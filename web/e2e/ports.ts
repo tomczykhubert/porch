@@ -48,15 +48,20 @@ export const PERF_BASE_SIDE = {
 // The port web/e2e/porch.yaml names for the fake apps; any other run gets a rewritten copy.
 export const CONFIG_FAKEAPPS_PORT = 18090;
 
-// A shell command that writes `dest` (a path under bin/) as `source`, the e2e config, with the fake
-// apps' address changed to `fakeApps`, and stops with a message if the source no longer names that
-// address: replacing nothing would leave widgets that read no fake apps. The icons next to the
-// source are linked beside the copy, where Porch looks for them.
-export function writeConfigWithFakeApps(source: string, dest: string, fakeApps: number): string {
-  const from = `127\\.0\\.0\\.1:${CONFIG_FAKEAPPS_PORT}`;
+// A shell command that writes `dest` (a path under bin/) as `source`, a config naming the fake apps
+// at port `sourceFakeApps`, with that address changed to `fakeApps`, and stops with a message if the
+// source no longer names that address: replacing nothing would leave widgets that read no fake apps.
+// The icons next to the source are linked beside the copy, where Porch looks for them.
+export function writeConfigWithFakeApps(
+  source: string,
+  sourceFakeApps: number,
+  dest: string,
+  fakeApps: number,
+): string {
+  const from = `127\\.0\\.0\\.1:${sourceFakeApps}`;
   const sourceDir = `$(cd "$(dirname ${source})" && pwd)`;
   return (
-    `grep -q '${from}' ${source} || { echo "web/e2e/porch.yaml names no 127.0.0.1:${CONFIG_FAKEAPPS_PORT}" >&2; exit 1; }; ` +
+    `grep -q '${from}' ${source} || { echo "${source} names no 127.0.0.1:${sourceFakeApps}" >&2; exit 1; }; ` +
     `mkdir -p "$(dirname ${dest})" && ` +
     `sed 's/${from}/127.0.0.1:${fakeApps}/g' ${source} > ${dest} && ` +
     `ln -sfn "${sourceDir}/icons" "$(dirname ${dest})/icons"`
