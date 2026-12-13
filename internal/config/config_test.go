@@ -275,13 +275,15 @@ func TestSuggest(t *testing.T) {
 }
 
 func TestExamplesAreValid(t *testing.T) {
-	files, err := filepath.Glob("../../examples/*.yaml")
-	if err != nil || len(files) == 0 {
-		t.Fatalf("no examples found: %v", err)
-	}
-	for _, f := range files {
-		if _, err := Load(f); err != nil {
-			t.Errorf("%v", err)
+	for _, pattern := range []string{"../../examples/*.yaml", "../../examples/quickstart/config/*.yaml"} {
+		files, err := filepath.Glob(pattern)
+		if err != nil || len(files) == 0 {
+			t.Fatalf("no examples match %s: %v", pattern, err)
+		}
+		for _, f := range files {
+			if _, err := Load(f); err != nil {
+				t.Errorf("%v", err)
+			}
 		}
 	}
 }
