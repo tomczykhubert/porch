@@ -64,7 +64,8 @@ func TestEveryValueKeyHasAnExampleOrDefault(t *testing.T) {
 	}
 }
 
-// An example the server would reject would mislead every reader and editor that shows it.
+// An example that does not fit the key's schema would mislead every reader and editor that shows
+// it. This checks the type, enum and shape the schema states, not the rules validate.go adds.
 func TestExamplesMatchTheirKeys(t *testing.T) {
 	for _, st := range configStructs() {
 		for _, f := range fieldsOf(st) {
