@@ -34,7 +34,7 @@ dev: client ## Run the app with examples/porch.yaml behind the forward-auth stan
 	@trap 'kill 0' EXIT INT TERM; \
 	IMMICH_API_KEY='$(IMMICH_API_KEY)' PROXMOX_TOKEN_ID='$(PROXMOX_TOKEN_ID)' PROXMOX_TOKEN_SECRET='$(PROXMOX_TOKEN_SECRET)' \
 	go run -ldflags "$(LDFLAGS)" ./cmd/porch -listen 127.0.0.1:7672 -config examples/porch.yaml & \
-	go run ./tools/authproxy & \
+	go run ./tools/authproxy -upstream http://127.0.0.1:7672 & \
 	go run ./tools/fakeapps -listen 127.0.0.1:8090 -dir internal/widgets/testdata -key dev-key & \
 	wait
 
