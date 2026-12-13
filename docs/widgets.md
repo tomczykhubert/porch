@@ -141,11 +141,12 @@ A widget is a config struct and one file, with tests against recorded answers.
 2. **Fetching.** In `internal/widgets/<type>.go`, implement `Widget`: `Fetch` returns up to three
    `Field`s (label key, value, unit, whether it shows a bar, whether it is past the threshold) and
    `Placeholder` returns them without values: the page's placeholder before the first fetch.
-   Units are `Count`, `Percent` and `Ms`; a figure the formatter could write longer than those (a
-   new unit, a total) must still fit a column, which the end-to-end test of the longest figures
-   (`web/e2e/widgets.spec.ts`) checks once it is added there. A label may hold `{n}`, which the server fills in with
-   the field's `LabelArg` (AdGuard's period: "queries, {n} h"); the page's placeholder then shows
-   the last known label, so prefer labels that do not depend on the data. A figure that is an age
+   Units are `Count`, `Percent` and `Ms`. Every figure must fit a column of the page: a widget
+   that brings a longer figure (a new unit, a count with a large total) adds it to the longest
+   figures in `web/e2e/widgets.spec.ts`, whose test checks them at every width. A label may hold
+   `{n}`, which the server fills in with the field's `LabelArg` (AdGuard's period:
+   "queries, {n} h"); the page's placeholder then shows the last known label, so prefer labels that
+   do not depend on the data. A figure that is an age
    is computed when the answer is formatted, from the instant the app reports, never stored as a
    duration at fetch time, and a negative age (clock skew) shows as 0. Ask the app only through
    `getJSON` (`request.go`), with the path as a constant and the credentials as a header, never in
