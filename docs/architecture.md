@@ -240,8 +240,8 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   in CI ([design §4.11](design.md#411-neutral-examples)).
 - `.github/workflows/ci.yml`: the job "lint, test, build" (`make lint`, `make check-generated`,
   `make check-examples`, `make test`, `make build`, and on the release PR only
-  `make check-release`, which fails if the quick start's image tag is not the release's `X.Y`,
-  read from the manifest), required to merge, the job "end to end"
+  `make check-release`, which fails if the quick start's image tag is not the `X.Y` of the
+  manifest's version), required to merge, the job "end to end"
   (`make e2e`; a failed test's Playwright trace is uploaded as the artifact `e2e-traces`, opened
   with `npx playwright show-trace`) and the job "speed" (`make perf PERF_BASE=HEAD^1`, with
   `fetch-depth: 2`: the PR beside the main it would merge into, or a push to `main` beside the
@@ -268,11 +268,8 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   (`googleapis/release-please-action`), with a token of the GitHub App set up in
   [`releasing.md`](releasing.md), keeps the release PR (branch `release-please--branches--main`)
   up to date and, once it is merged, creates the tag and the GitHub Release. Its settings are in
-  `release-please-config.json` (the Go release type, which writes only `CHANGELOG.md`; the version
-  rules before 1.0; the changelog sections, `feat`, `fix` and `perf` shown); the last released
-  version is in `.release-please-manifest.json` (`0.0.0` until the first release, which
-  `initial-version` makes 0.1.0). `CHANGELOG.md` is written by release-please in the release PR,
-  never by hand.
+  `release-please-config.json`; the last released version is in `.release-please-manifest.json`
+  (`0.0.0` until the first release, which `initial-version` makes 0.1.0).
 - `Dockerfile`: Node builds the client, Go cross-compiles the binary, the final image is
   distroless with only `/porch`; its `HEALTHCHECK` runs `porch healthcheck`.
 

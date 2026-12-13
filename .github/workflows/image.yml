@@ -62,9 +62,8 @@ jobs:
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      # On a release, the semver tags come from its tag; a pre-release (X.Y.Z-rc.N) gets only
-      # {{version}}. latest=auto adds :latest only with a semver tag of a stable version: a stable
-      # release moves it; an rc, :edge and :sha never do.
+      # latest=auto: :latest only with the semver tag of a stable release (never an rc, :edge or
+      # :sha).
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:

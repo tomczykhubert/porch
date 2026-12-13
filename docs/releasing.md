@@ -11,9 +11,10 @@ Why it works this way: [design §4.10](design.md#410-releases-image-quick-start-
   updates itself as `main` moves. release-please force-pushes its branch, so never commit to it
   by hand. The changelog lists `feat`, `fix` and `perf`; when only other types were merged, there
   is no release PR.
-- **The version** (before 1.0). `feat`, `fix` and `perf` bump the patch number. A breaking change
-  (`!` in the PR title, as in `feat(config)!: …`) bumps the minor number. A new minor release can
-  also be chosen: see [A new minor release](#a-new-minor-release).
+- **The version**, before 1.0 ([why](design.md#410-releases-image-quick-start-and-port)): a
+  breaking change (`!` in the PR title, as in `feat(config)!: …`) bumps the minor number, anything
+  else the patch number. A new minor release can also be chosen: see
+  [A new minor release](#a-new-minor-release).
 - **Merging the release PR** publishes the release. Before merging it, go through
   [the checklist](#before-merging-the-release-pr). The merge makes the Release workflow create
   the tag `vX.Y.Z` and a GitHub Release whose notes are the changelog section. The release starts
@@ -53,45 +54,34 @@ END_COMMIT_OVERRIDE
 ```
 
 release-please reads it in place of the squash title, so keep the type and the PR number. To list
-two lines for one PR, put both in the block with a blank line between them. The release PR changes
-on the Release workflow's next run, so re-run its latest run (Actions, Release) to see it at once.
+two lines for one PR, put both in the block with a blank line between them; a footer such as
+`Release-As: 0.2.0` goes on its own line after a blank line. The release PR changes on the Release
+workflow's next run, so re-run its latest run (Actions, Release) to see it at once.
 
 ## A new minor release
 
 The quick start and the proxy examples pin the `X.Y` image tag. When the next release is a new
 minor release (`0.1.x` to `0.2.0`):
 
-1. **Open a small PR that changes the tag** in six places (tests keep them equal):
-   `examples/quickstart/compose.yaml`, its copy in `README.md`, and the `compose.yaml` of each
-   example in `examples/proxies/` (`caddy-authentik`, `caddy-none`, `caddy-oauth2-proxy`,
-   `traefik-authelia`). Title it for users, for example
+1. **Open a small PR that changes the tag** in the quick start's `compose.yaml`, its copy in
+   `README.md` and the `compose.yaml` of every proxy example; tests keep them equal, and
+   `grep -rl 'porch:0.1' README.md examples` lists them. Title it for users, for example
    `chore(release): the quick start and the examples use the 0.2 image`. It is a separate PR, not
    a commit on the release PR, which release-please would overwrite.
-2. **If the release PR already says `0.2.0`** (a breaking change), merge the tag PR as any other.
-   **If not**, set the version as a footer of its squash commit:
+2. **Merge it with the version as a footer of its squash commit**, just before the release PR
+   (until the release is published, the README names a tag that does not exist):
 
    ```sh
    gh pr merge <number> --squash --body "Release-As: 0.2.0"
    ```
 
    In the browser, type `Release-As: 0.2.0` in the merge box's description field, which this
-   repository leaves empty. The squash keeps the PR title. Its line is then listed in the
-   changelog, under "Other changes", even though `chore` is otherwise hidden. If the merge went
-   without the footer, add it to the merged PR's description instead and re-run the Release
-   workflow:
-
-   ```text
-   BEGIN_COMMIT_OVERRIDE
-   chore(release): the quick start and the examples use the 0.2 image (#123)
-
-   Release-As: 0.2.0
-   END_COMMIT_OVERRIDE
-   ```
-
-3. **Merge the tag PR just before the release PR**: until the release is published, the README
-   names a tag that does not exist. If the release PR says a new minor version and the quick
-   start does not name it, the release PR's "lint, test, build" check fails
-   (`make check-release`).
+   repository leaves empty. The release PR then says `0.2.0`, and the tag PR's line is listed in
+   the changelog under "Other changes", although `chore` is otherwise hidden.
+3. **If the footer was forgotten**, the release PR's "lint, test, build" check fails
+   (`make check-release`: the release PR still says `0.1.x`). Add the footer under the line in an
+   [override](#fixing-a-changelog-line) in the merged tag PR's description, then re-run the
+   Release workflow.
 
 ## Before merging the release PR
 

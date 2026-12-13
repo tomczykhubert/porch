@@ -121,18 +121,16 @@ check-examples: ## Fail if a compose file in examples/ does not parse (needs Doc
 	done
 
 # The quick start pins the X.Y image tag (docs/design.md §4.10), so a release must not ship with it
-# naming another minor release. CI runs this on the release PR, where it blocks the merge.
-# RELEASE is the version the release PR sets in the manifest, unless given (RELEASE=v0.2.0-rc.1).
-RELEASE ?= $(shell jq -r '."."' .release-please-manifest.json)
-
+# naming another minor release. CI runs this on the release PR, whose manifest holds the version
+# it releases, so a forgotten tag change blocks the merge.
 .PHONY: check-release
-check-release: ## Fail if the quick start's image tag is not the release's X.Y (RELEASE=vX.Y.Z, default: the manifest's; needs Docker)
-	@want=$$(echo '$(RELEASE)' | sed -nE 's/^v?([0-9]+\.[0-9]+)\.[0-9]+(-.+)?$$/\1/p'); \
-	have=$$(docker compose -f examples/quickstart/compose.yaml config --images); \
-	if [ -z "$$want" ]; then echo "'$(RELEASE)' is not a release version (X.Y.Z or vX.Y.Z)" >&2; exit 1; fi; \
+check-release: ## Fail if the quick start's image tag is not the X.Y of the version in .release-please-manifest.json
+	@version=$$(sed -nE 's/.*"\.": *"([^"]+)".*/\1/p' .release-please-manifest.json); \
+	want=$$(echo "$$version" | cut -d. -f1,2); \
+	have=$$(sed -nE 's/^ +image: *//p' examples/quickstart/compose.yaml); \
 	case "$$have" in \
-		*":$$want") echo "the quick start uses $$have: right for $(RELEASE)" ;; \
-		*) echo "the quick start uses $$have; before releasing $(RELEASE), change the image tag to :$$want in the six places in docs/releasing.md" >&2; exit 1 ;; \
+		*":$$want") echo "the quick start uses $$have: right for $$version" ;; \
+		*) echo "the quick start uses $$have; $$version needs :$$want (docs/releasing.md, A new minor release)" >&2; exit 1 ;; \
 	esac
 
 # The validators come from the images the examples use (TestMakefileValidatorsUseTheExamplesImages

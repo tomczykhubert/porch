@@ -1,13 +1,9 @@
 name: Release
 
-# On every push to main, release-please (docs/releasing.md, settings in release-please-config.json):
-# - keeps one release PR ("chore: release X.Y.Z") up to date: the next version and its
-#   CHANGELOG.md section, from the squash titles since the last release;
-# - when that PR has just been merged, creates the tag vX.Y.Z and its GitHub Release, which
-#   starts image.yml.
-# It acts with a GitHub App's token (the App is set up by hand, docs/releasing.md), not
-# GITHUB_TOKEN: what GITHUB_TOKEN does starts no workflow, so the release PR would get no CI and
-# the release no image.
+# release-please keeps the release PR up to date and, once it is merged, creates the tag and the
+# GitHub Release, which starts image.yml (docs/releasing.md). It acts with a GitHub App's token:
+# what GITHUB_TOKEN does starts no workflow, so the release PR would get no CI and the release no
+# image.
 
 on:
   push:
@@ -16,11 +12,8 @@ on:
 # The App's token does every write; this workflow's own token needs nothing.
 permissions: {}
 
-# One run at a time, so two quick merges cannot update the release PR at once. A queued run is
-# replaced by a newer one, which reads the newer main.
-concurrency:
-  group: release
-  cancel-in-progress: false
+# One run at a time, so two quick merges cannot update the release PR at once.
+concurrency: release
 
 jobs:
   release-please:
