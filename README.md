@@ -134,4 +134,5 @@ Setup, tests, adding a widget or a locale, and the workflow: [`CONTRIBUTING.md`]
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE), except `examples/icons/`: the sample's logos keep their own licences and
+owners, listed in [`examples/icons/NOTICE.md`](examples/icons/NOTICE.md).

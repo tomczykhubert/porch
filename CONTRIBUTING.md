@@ -97,7 +97,11 @@ Each run has its own ports, so the tests and the speed measurement run beside `m
 
 CI runs three jobs on every PR: "lint, test, build" (`make lint`, `make check-generated`,
 `make check-examples`, `make test`, `make build`), which must pass to merge, "end to end" and
-"speed".
+"speed". Two more run only when their files change: "validate proxy configs"
+(`.github/workflows/examples.yml`, when `examples/proxies/` changes) and "build image"
+(`.github/workflows/image.yml`, when the `Dockerfile`, `.dockerignore` or the quick start in
+`examples/quickstart/` changes), which builds the image for both platforms and runs the quick
+start against it.
 
 ## Workflow
 
@@ -138,8 +142,7 @@ fake-app route and a tile to `examples/porch.yaml` (step 6 in `widgets.md`).
    - keep the `{placeholders}` (`{engine}`, `{n}`): the code fills them in;
    - put a no-break space (U+00A0) between a number and its unit (`{n} h`), and before a
      `number.*` suffix that starts with a space, so they never break apart onto two lines;
-   - set `number.decimal`, `number.thousand` and `number.million` (the compact suffixes, e.g.
-     "K" and "M");
+   - set every `number.*` key: the decimal separator and the compact suffixes (e.g. "K" and "M");
    - there are no plural rules, so choose phrasings that read well with any number (`{n} h`);
    - widget labels are short nouns, read as column headers.
 3. Add the code to `enum:"en,pl"` on `Locale` in `internal/config/config.go`.
@@ -149,9 +152,14 @@ fake-app route and a tile to `examples/porch.yaml` (step 6 in `widgets.md`).
 6. Run `make dev` with `locale: <code>` in `examples/porch.yaml` (not committed) and check long
    words and long figures at 1280 and 390 px in both themes. Add the screenshots to the PR.
 
-The client needs no change: the browser formats the time and the temperature with `Intl`.
+The browser formats the time and the temperature with `Intl`, so the client usually needs no
+change. A new language may need letters added to the search's folding table (`letterFolds` in
+`web/src/search.ts`, [design §6](docs/design.md#6-search-behaviour), "Folding"). The page's font,
+Inter, covers only Latin and Latin Extended, so a locale in another script falls back to the
+system font.
 
 ## Licence
 
 Porch is under the [MIT licence](LICENSE), and contributions are accepted under it. No CLA or
-sign-off is needed.
+sign-off is needed. The exception is `examples/icons/`: the sample's logos keep their own licences
+and owners, listed in [`examples/icons/NOTICE.md`](examples/icons/NOTICE.md).
