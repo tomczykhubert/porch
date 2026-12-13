@@ -188,8 +188,9 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   it. `loneTiles` (`page.go`) marks the plain tiles that span the row on a phone.
 - **Tile status.** The page shows each monitored tile's last known state (the page request also
   starts the checks that are due), and `GET /api/status` (through `scoped`, so only the viewer's
-  tiles) returns the states by key, never the checked addresses; the client refreshes them two
-  seconds after load and each minute while the tab is visible. The status words the client sets come
+  tiles) returns the states by key, never the checked addresses; the client (`status.ts`)
+  refreshes them two seconds after load, each minute while the tab is visible, when it is shown
+  again and when it is restored from the back-forward cache. The status words the client sets come
   in `BootData.Labels`.
 - **Clock and weather.** The clock card's time is set by the browser (`clock.ts`), never by the
   server, so a page served from a cache still shows the right time. The weather comes from
