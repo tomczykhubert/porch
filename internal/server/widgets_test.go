@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -189,26 +190,92 @@ func onlyWidget(t *testing.T, answer map[string]api.Widget) api.Widget {
 }
 
 func TestWidgetsAnswerFiguresOnlyWhileFresh(t *testing.T) {
-	immich, hits := fakeImmich(t, false)
+	immich, hits, hold := heldImmich(t)
 	srv, w := widgetServer(t, widgetConfig(immich.URL, false), map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
+	w.wait = 10 * time.Millisecond
 	now := time.Unix(1_000_000, 0)
 	w.store.Now = func() time.Time { return now }
 
+	hold.Lock()
 	if got := onlyWidget(t, askWidgets(t, srv)); got.State != "pending" || got.Fields != nil {
 		t.Errorf("before the first fetch: %+v, want pending without fields", got)
 	}
+	hold.Unlock()
 	w.store.Settle()
 	if got := onlyWidget(t, askWidgets(t, srv)); got.State != "ok" || got.Fields[0].Value != "3527" {
 		t.Errorf("fresh: %+v, want the figures", got)
 	}
 	now = now.Add(widgetTTL)
+	hold.Lock()
 	if got := onlyWidget(t, askWidgets(t, srv)); got.State != "pending" || got.Fields != nil {
 		t.Errorf("as old as the TTL: %+v, want pending, not the old figures", got)
 	}
+	hold.Unlock()
 	w.store.Settle()
 	if got := onlyWidget(t, askWidgets(t, srv)); got.State != "ok" || hits.Load() != 4 {
 		t.Errorf("after the refresh: %+v with %d requests to the app, want fresh figures from 4", got, hits.Load())
 	}
+}
+
+// The server gives the fetch it starts a moment, so an app that answers quickly has its figures in
+// the same answer: the first one, and every refresh.
+func TestWidgetsAnswerAQuickAppsFiguresInOneRequest(t *testing.T) {
+	immich, hits := fakeImmich(t, false)
+	srv, w := widgetServer(t, widgetConfig(immich.URL, false), map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
+	now := time.Unix(1_000_000, 0)
+	w.store.Now = func() time.Time { return now }
+
+	for _, when := range []string{"first", "after the TTL"} {
+		if got := onlyWidget(t, askWidgets(t, srv)); got.State != "ok" || got.Fields[0].Value != "3527" {
+			t.Errorf("%s: %+v, want the figures", when, got)
+		}
+		now = now.Add(widgetTTL)
+	}
+	if hits.Load() != 4 {
+		t.Errorf("%d requests to the app, want 4: two fetches", hits.Load())
+	}
+}
+
+// A slow app's widget is "pending" once the wait is up, and every widget shares one wait.
+func TestWidgetsWaitForASlowAppNoLongerThanTheBound(t *testing.T) {
+	immich, _, hold := heldImmich(t)
+	cfg := widgetConfig(immich.URL, false)
+	cfg += strings.Replace(cfg[strings.Index(cfg, "          - name: Photos"):], "Photos", "Videos", 1)
+	srv, w := widgetServer(t, cfg, map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
+	w.wait = 100 * time.Millisecond
+
+	hold.Lock()
+	start := time.Now()
+	answer := askWidgets(t, srv)
+	took := time.Since(start)
+	hold.Unlock()
+	w.store.Settle()
+	if len(answer) != 2 {
+		t.Fatalf("answer %+v, want two widgets", answer)
+	}
+	for key, got := range answer {
+		if got.State != "pending" {
+			t.Errorf("%s: %+v, want pending", key, got)
+		}
+	}
+	if took < w.wait || took >= 2*w.wait {
+		t.Errorf("answered after %v, want one wait of %v for both widgets", took, w.wait)
+	}
+}
+
+// heldImmich is fakeImmich, whose answers wait while hold is locked.
+func heldImmich(t *testing.T) (*httptest.Server, *atomic.Int32, *sync.RWMutex) {
+	t.Helper()
+	var hits atomic.Int32
+	var hold sync.RWMutex
+	answer := immichHandler(&hits, false)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hold.RLock()
+		defer hold.RUnlock()
+		answer(w, r)
+	}))
+	t.Cleanup(srv.Close)
+	return srv, &hits, &hold
 }
 
 func TestWidgetsKeepTheLastFiguresFiveMinutesOnFailure(t *testing.T) {

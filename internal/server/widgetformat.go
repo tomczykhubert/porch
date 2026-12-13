@@ -92,6 +92,17 @@ func unitText(u widgets.Unit) string {
 	return ""
 }
 
+// widgetAnswer is a widget as /api/widgets answers it: its state, and its figures only when fresh.
+func widgetAnswer(e live.Entry[[]widgets.Field], now time.Time, locale string) api.Widget {
+	out := api.Widget{State: widgetState(e, now)}
+	if out.State == "ok" {
+		for _, f := range e.Value {
+			out.Fields = append(out.Fields, formatField(f, locale))
+		}
+	}
+	return out
+}
+
 // widgetState says what a widget shows: its figures while they are fresh (younger than the
 // store's TTL), "pending" while the fetch that Get started for older or missing figures runs, or
 // "unavailable" when the app failed and there is no good value recent enough. Figures older than

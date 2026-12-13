@@ -24,6 +24,8 @@ import (
 const (
 	widgetTTL   = 30 * time.Second // figures older than this are not shown, and fetched again when someone looks
 	widgetRetry = time.Minute      // after a failed fetch, wait this long before the next
+	// widgetWait is how long /api/widgets gives the fetches it starts before answering "pending".
+	widgetWait = time.Second
 )
 
 // Widgets fetches and keeps the figures of the tiles' widgets (docs/design.md §7). Figures are
@@ -34,8 +36,9 @@ type Widgets struct {
 	client   *http.Client
 	secrets  config.SecretSource
 	logger   *slog.Logger
-	reported sync.Map // keys of widgets already logged as left out
-	insecure sync.Map // keys of widgets already logged as not checking certificates
+	wait     time.Duration // widgetWait; shorter in tests
+	reported sync.Map      // keys of widgets already logged as left out
+	insecure sync.Map      // keys of widgets already logged as not checking certificates
 }
 
 // NewWidgets returns the widgets service; secrets are read from src at every fetch, so a replaced
@@ -46,6 +49,7 @@ func NewWidgets(src config.SecretSource, logger *slog.Logger) *Widgets {
 		client:  &http.Client{Timeout: widgets.Timeout},
 		secrets: src,
 		logger:  logger,
+		wait:    widgetWait,
 	}
 }
 
@@ -55,16 +59,31 @@ func widgetsHandler(s *Widgets) scopedHandler {
 		w.Header().Set("Content-Type", "application/json")
 		// Personal figures, fresh only for a moment: never kept in the browser's cache.
 		w.Header().Set("Cache-Control", "no-store")
-		_ = json.NewEncoder(w).Encode(s.forConfig(visible))
+		_ = json.NewEncoder(w).Encode(s.forConfig(r.Context(), visible))
 	}
 }
 
 // forConfig returns the widgets of cfg (the part of the config the viewer may see) by key, as
-// /api/widgets answers them, and starts the fetches that are due.
-func (s *Widgets) forConfig(cfg *config.Config) map[string]api.Widget {
+// /api/widgets answers them. It starts the fetches that are due and gives them up to s.wait, all
+// together, so an app that answers quickly has its figures in this answer, not in the client's
+// retry 2 s later.
+func (s *Widgets) forConfig(ctx context.Context, cfg *config.Config) map[string]api.Widget {
 	out := map[string]api.Widget{}
-	for _, tw := range s.usableWidgets(cfg) {
-		out[tw.key] = s.answer(tw, cfg.Locale)
+	if s == nil {
+		return out
+	}
+	shown := s.usableWidgets(cfg)
+	entries := make([]live.Entry[[]widgets.Field], len(shown))
+	for i, tw := range shown {
+		entries[i] = s.start(tw)
+	}
+	ctx, cancel := context.WithTimeout(ctx, s.wait)
+	defer cancel()
+	for i, tw := range shown {
+		if widgetState(entries[i], s.store.Now()) == "pending" {
+			entries[i] = s.store.Await(ctx, tw.key)
+		}
+		out[tw.key] = widgetAnswer(entries[i], s.store.Now(), cfg.Locale)
 	}
 	return out
 }
@@ -116,9 +135,9 @@ func (s *Widgets) usableWidgets(cfg *config.Config) []tileWidget {
 	return out
 }
 
-// answer returns what one widget shows now, and starts its fetch when due.
-func (s *Widgets) answer(tw tileWidget, locale string) api.Widget {
-	entry := s.store.Get(tw.key, func(ctx context.Context) ([]widgets.Field, error) {
+// start returns what is known about one widget, and starts its fetch when due.
+func (s *Widgets) start(tw tileWidget) live.Entry[[]widgets.Field] {
+	return s.store.Get(tw.key, func(ctx context.Context) ([]widgets.Field, error) {
 		fields, err := s.fetch(ctx, tw.widget, tw.config)
 		// Once per streak of failures: the operator learns why (a missing permission, a wrong
 		// address) without a line every minute.
@@ -127,13 +146,6 @@ func (s *Widgets) answer(tw tileWidget, locale string) api.Widget {
 		}
 		return fields, err
 	})
-	out := api.Widget{State: widgetState(entry, s.store.Now())}
-	if out.State == "ok" {
-		for _, f := range entry.Value {
-			out.Fields = append(out.Fields, formatField(f, locale))
-		}
-	}
-	return out
 }
 
 // fetch runs one widget's fetch within widgets.Timeout in all, however many requests it makes.
