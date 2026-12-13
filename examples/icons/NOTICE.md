@@ -2,7 +2,8 @@
 
 These files are part of the example (`examples/porch.yaml`), not of Porch or its image. Product
 names and logos are trademarks of their owners, shown only to identify the apps; no endorsement
-is implied.
+is implied. The README's screenshots (`docs/screenshots/`) show these logos as the sample draws
+them.
 
 ## App logos
 
