@@ -46,7 +46,7 @@ jobs:
         # Only on the release PR, release-please's branch (docs/releasing.md). On other PRs the
         # manifest names the last release, and the PR that moves the quick start to the next minor
         # release would fail.
-        if: github.head_ref == 'release-please--branches--main'
+        if: startsWith(github.head_ref, 'release-please--')
         run: make check-release
 
       - name: Test
