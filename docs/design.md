@@ -752,11 +752,10 @@ session check leaves.
   width (a fallback face, a count past 999 billion, a count with a compact total such as
   "12 tys./12 tys.", which only Proxmox could show and its guests never reach) is cut with "…",
   never drawn over its neighbour. A test finds every band of the layout from 320 to 1920 px and
-  checks, in every locale, that no realistic figure is cut at either edge of a band. It draws the
-  page in Space Grotesk: with `font-display: optional` a page may keep its fallback face even once
-  the font has loaded, so the test serves the stylesheet with `font-display: block`. Costs,
-  accepted: on a mid-size window (641 to 895 px) the figures go one to a row and a widget tile
-  grows taller (about 300 px instead of about 250), and from 1105 to 1313 px they go two to a row.
+  checks, in every locale, that no realistic figure is cut at either edge of a band, with the
+  figures drawn in Space Grotesk (it waits for its file, §8). Costs, accepted: on a mid-size
+  window (641 to 895 px) the figures go one to a row and a widget tile grows taller (about 300 px
+  instead of about 250), and from 1105 to 1313 px they go two to a row.
   Rejected:
   - columns sized for the fallback faces too: they differ per system, and DejaVu Sans, Linux's
     usual fallback, is 10–20% wider than Space Grotesk;
@@ -819,6 +818,35 @@ per browser, applied before the first paint so nothing flashes; `theme_switch: f
 keeps everyone on `theme`); text contrast ≥ 4.5:1 in both, checked by a test. On a phone the search
 field sits at the bottom. The palette is a command palette over the page, results grouped by type.
 
+**Fonts load without moving the page** (#129). The font files are in the Service Worker's install
+set, so from the second visit the worker answers them in a few milliseconds; a first visit asks for
+them only once the stylesheet has arrived, and they come one proxy round trip after it.
+- **Inter** (`font-display: optional`) is drawn only if it is ready at once; otherwise the view
+  keeps the system sans. Measured: every first visit keeps it, and so do Chromium's cached tabs
+  from about one in ten to every one, depending on timing (Chromium decides at its first frame,
+  sometimes before the worker's copy arrives).
+  Accepted: it looks close, nothing is sized for Inter's widths, and nothing moves.
+- **Space Grotesk** (`font-display: block`), the clock and the widget figures, waits for its file:
+  the text is laid out but not drawn until the face is there, for up to about 3 s, then drawn in
+  it, in every engine, so the figures' columns (§7) hold. A file slower than that is drawn in the
+  fallback and swapped in when it comes; a failed request ends the wait at once. Only the clock
+  and the figures (with their placeholder dashes, in the page from the server) use it, never the
+  tiles' names, so the tiles paint as before; the clock and figures are hidden a few milliseconds
+  on a cached tab and about one round trip after the tiles on a first visit.
+
+Rejected:
+- preloading the files (`<link rel="preload">`): Chromium then waits for them before the first
+  paint, so the tiles of every cached tab paint about 45 ms later (78–82 ms instead of about 35),
+  even with only Space Grotesk preloaded;
+- `font-display: swap` for Space Grotesk: the clock is drawn in the fallback and changes face in
+  view, its text moving 3–4 px;
+- fallback faces adjusted to Space Grotesk's metrics (`size-adjust`, `ascent-override`): the
+  fallback differs per system (SF, Segoe UI, DejaVu Sans, Roboto) and `local()` cannot name SF, so
+  one set of values cannot match them; it would bring widths closer, not the look;
+- `font-display: optional` for both, as before: measured, a first visit drew the fallback nearly
+  always (38 of 39, in Chromium, WebKit and Firefox), and so did Chromium's cached tabs, from about
+  one in ten to every one, depending on timing.
+
 ## 9. Testing and measurement
 
 - **Unit**: `go test` for config, auth, audiences, widgets (recorded fixtures); client tests for
@@ -831,7 +859,16 @@ field sits at the bottom. The palette is a command palette over the page, result
   "Offline", "No data" after 10 s, and that no tile moves when the figures or the words come, at
   both edges of every band of the layout from 320 to 1920 px (found on the page: read every 8 px,
   then halved down to the exact width); another answers the longest figures in every locale and
-  checks that each stays in its column at those widths.
+  checks that each stays in its column at those widths. A test checks the clock and figures are
+  drawn in Space Grotesk on a first visit and on tabs the worker serves. A face is checked by the
+  width it draws against each candidate face, not with `document.fonts.check`, which is true in
+  Chromium and WebKit while the page draws a fallback; and `page.route` turns off the browser's
+  HTTP cache, so in a test that routes requests every file is fetched as on a first visit. Another
+  holds the Space Grotesk file back and checks that nothing moves when it arrives, at 1280, 700 and
+  390 px: the clock card and the tiles keep their boxes (which guards only their sizes: their line
+  heights fix them), and in Chromium the page has no layout shift, which is what catches text drawn
+  in a fallback and then moved by the face. WebKit has no layout-shift API, so there the test cannot
+  tell `swap` from `block`.
   Playwright's WebKit is not Safari: a manual Safari check is on the release checklist.
 - **Speed**: a headless browser over CDP behind the stand-in; two warm-up visits, then 10 new tabs;
   medians of "typing opens the palette" (a probe presses a key every 10 ms from the first moment),
