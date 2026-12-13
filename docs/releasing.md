@@ -132,6 +132,9 @@ minor release (`0.1.x` to `0.2.0`):
     `/api/status` again (the Network tab of the Web Inspector), so the tile statuses are current.
     Playwright's WebKit never restores a page from its cache, so the test of this (#156) runs
     only in Chromium.
+  - Type a letter that many items match. The palette must show its input and rows, and the rows
+    must scroll under the input. Safari 26.5 once showed only the palette's border where
+    Playwright's newer WebKit drew it whole (#170).
 - **README screenshots.** If the look changed since the last release, run `make screenshots`, look
   at the images in both themes and commit them.
 - **Proxy examples.** Run the examples in `examples/proxies/` as full stacks against the release
