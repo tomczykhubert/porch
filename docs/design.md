@@ -192,6 +192,9 @@ registered through one wrapper), so a new endpoint cannot forget the filter.
 Trust is by source address, so `trusted_proxies` must name the proxy exactly: a whole container
 network or `127.0.0.1` also trusts every other container or local process there.
 
+How to set the proxy up, with working examples: [`reverse-proxy.md`](reverse-proxy.md), decided
+in [4.9](#49-proxy-examples).
+
 Rejected as the main path: *two instances split by the proxy* (one per audience). It works and
 stays possible (`auth.mode: none` behind a proxy that routes by group), but doubles the
 deployment and the config for every audience.
@@ -325,6 +328,31 @@ Examples, sample configs and test fixtures use invented, generic names (users `a
 `admins` and `bob` in group `users`, `*.example.com` hosts) — never one deployment's groups,
 hosts or apps. Recorded answers of real apps (widget tests) are anonymised before they are
 committed, and parts the widget does not read are dropped when they name things.
+
+### 4.9 Proxy examples
+
+`examples/proxies/` has one folder per pairing: Caddy with authentik, Traefik with Authelia, Caddy
+with oauth2-proxy, Caddy without a login. Traefik is shown with Authelia, the pairing Authelia
+documents most fully, so each proxy and each login service appears and the headers stay the
+simplest. A login service is in the compose file when it is one small container with file-based
+settings (Authelia, oauth2-proxy); authentik, a stack of server, worker and database, is linked
+and joined as an external network. Rejected: copying authentik's compose file (it drifts with each
+release); leaving every login service out (Authelia would not be a working example).
+
+The proxy has a fixed address on a network only it and Porch share, and `trusted_proxies` names
+that one address. Rejected: trusting the network's subnet, which includes the gateway the host
+reaches containers from, so every host process would be trusted. No password or secret is
+committed: Authelia's users file is a template and the secrets are files the reader creates
+(a working login with a published password would sit on a page meant to be exposed). Third-party
+images are pinned to a minor tag, with the minimum versions that matter for security stated on the
+page; oauth2-proxy has no minor tag and is pinned to a patch version.
+
+Checks: the Go tests run on every PR (trust, no published port, both headers copied, one image,
+page quotes the files); `docker compose config` on every PR; the proxies' own validators only when
+the examples change. Rejected: starting full stacks with login services in CI (images of hundreds
+of megabytes, real TLS and DNS, an OpenID Connect provider for oauth2-proxy) while Actions
+minutes are limited. The page shows excerpts, not whole files, and a test keeps them equal to the
+files. The examples send one groups line; Porch reads only the first groups header line.
 
 ## 5. Instant load and the session
 

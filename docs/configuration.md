@@ -22,6 +22,7 @@ appears.
 - [Reading the tables](#reading-the-tables)
 - [Secrets](#secrets)
 - [Addresses](#addresses)
+- [Forward auth](#forward-auth)
 - [Audiences](#audiences)
 - [Reload](#reload)
 - [Keys](#keys)
@@ -75,6 +76,13 @@ Every `url` is an absolute `http://` or `https://` address; without the scheme i
 - Errors never show a password: the user name and password of an address in a message are
   replaced by `***`.
 - `search.url` is a template: `{query}` stands where the typed text goes.
+
+## Forward auth
+
+With `auth.mode: forward`, Porch reads the user and groups from headers set by a reverse proxy
+after a login, and answers only requests from `trusted_proxies`. How to set up the proxy, which
+headers each login service sends and why no path may skip the login:
+[`reverse-proxy.md`](reverse-proxy.md).
 
 ## Audiences
 
