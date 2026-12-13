@@ -173,6 +173,15 @@ container's health check calls over loopback. Rejected: treating such requests a
 viewers (they would see every item meant for everyone, without logging in, whenever Porch's
 port is exposed by mistake). Anonymous viewers exist only in `auth.mode: none`.
 
+A header may arrive as several lines. The groups header's lines are joined with the configured
+separator, not with the comma HTTP itself uses (RFC 9110 §5.3), and then split, so groups sent one
+per line (as Traefik passes repeated lines on) all count. A second user line gets the same 403: two
+users cannot both be the viewer, and picking one would trust whichever line came first. Rejected:
+refusing several groups lines as well (it would break Traefik passing on an answer with one line
+per group, and a visitor's own line reaches Porch only through a proxy that already breaks
+[rule 4](reverse-proxy.md#rules-for-every-setup)); reading only the first line (it drops groups
+silently).
+
 `audiences` map groups to named audiences. Every viewer is in the built-in audience `everyone`
 and in every audience whose groups match, so an admin also sees what everyone sees. Tabs,
 groups, tiles, links and sites may list `audiences`; an item is shown only if every level lets
@@ -396,8 +405,7 @@ security stated on the page; oauth2-proxy has no minor tag and is pinned to a pa
 Checks: Go tests and `docker compose config` on every PR ([architecture
 §1](architecture.md#1-the-parts)); the proxies' own validators when the examples change. Rejected:
 starting the full stacks with login services in CI (images of hundreds of MB, real TLS and DNS, an
-OpenID Connect provider). The page shows excerpts that a test keeps equal to the files. The
-examples send one groups line; Porch reads only the first groups header line.
+OpenID Connect provider). The page shows excerpts that a test keeps equal to the files.
 
 ## 5. Instant load and the session
 

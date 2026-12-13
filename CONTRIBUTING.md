@@ -161,6 +161,9 @@ dependencies) are in [`AGENTS.md`](AGENTS.md): Workflow, Verification and Code s
 - Without write access, work in a fork.
 - The PR fills in the template: what changed, what was verified and how (commands and their
   output), and which docs were updated.
+- The PR title becomes the commit on `main` and the changelog line, so it must be a Conventional
+  Commit (`type(scope): what changed`); the check "conventional title" fails otherwise, and
+  editing the title reruns it.
 - A change to how the page looks may need new README screenshots: `make screenshots`, then look
   at them in both themes before committing them.
 

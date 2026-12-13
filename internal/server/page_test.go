@@ -257,14 +257,22 @@ var adminOnly = []string{"Secret console", "console.example.com", "Server", "Inf
 // the body.
 func requestAs(t *testing.T, cfgSrc, path string, headers map[string]string) (int, string) {
 	t.Helper()
+	lines := http.Header{}
+	for k, v := range headers {
+		lines.Set(k, v)
+	}
+	return requestWithLines(t, cfgSrc, path, lines)
+}
+
+// requestWithLines sends each value of a header as a line of its own, as a proxy may.
+func requestWithLines(t *testing.T, cfgSrc, path string, headers http.Header) (int, string) {
+	t.Helper()
 	srv := newTestServer(t, mustConfig(t, cfgSrc))
 	req, err := http.NewRequest("GET", srv.URL+path, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for k, v := range headers {
-		req.Header.Set(k, v)
-	}
+	req.Header = headers
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
@@ -323,6 +331,33 @@ func TestForwardModeRefusesRequestsAroundTheProxy(t *testing.T) {
 			t.Errorf("%s: status %d, want %d", tc.name, status, tc.want)
 		}
 		assertNoAdminData(t, tc.name, body)
+	}
+}
+
+// A proxy may send a header as several lines: every groups line counts, while a second user line
+// is refused like a request around the proxy, rather than one of the two users picked.
+func TestForwardModeHeaderLines(t *testing.T) {
+	cases := []struct {
+		name      string
+		headers   http.Header
+		want      int
+		wantAdmin bool
+	}{
+		{"groups on two lines", http.Header{"Remote-User": {"alice"}, "Remote-Groups": {"users", "admins"}}, http.StatusOK, true},
+		{"two user lines", http.Header{"Remote-User": {"alice", "mallory"}, "Remote-Groups": {"admins"}}, http.StatusForbidden, false},
+		{"an empty second user line", http.Header{"Remote-User": {"alice", ""}, "Remote-Groups": {"admins"}}, http.StatusForbidden, false},
+		{"a blank second user line", http.Header{"Remote-User": {"alice", " \t "}, "Remote-Groups": {"admins"}}, http.StatusForbidden, false},
+	}
+	for _, tc := range cases {
+		status, body := requestWithLines(t, audiencesConfig, "/", tc.headers)
+		if status != tc.want {
+			t.Errorf("%s: status %d, want %d", tc.name, status, tc.want)
+		}
+		if !tc.wantAdmin {
+			assertNoAdminData(t, tc.name, body)
+		} else if !strings.Contains(body, "Secret console") {
+			t.Errorf("%s: the admin tile is missing", tc.name)
+		}
 	}
 }
 
