@@ -38,8 +38,10 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | `web/` | The client: `page.css` (the Bento Glass look, colour tokens for both themes, self-hosted Inter and Space Grotesk), and TypeScript: `tabs.ts` marks the current tab link, `theme.ts` wires the theme switch, `clock.ts` keeps the time current, `weather.ts` shows and refreshes the weather, `status.ts` refreshes the tile status labels, `search.ts` folds diacritics, finds and ranks, `palette.ts` runs the search field and palette, `serviceworker.ts` registers the Service Worker, `session.ts` decides when to check the session and what its answer means, `sessioncheck.ts` runs the check on the page, `widgets.ts` refreshes the widget figures, `sw.ts` is the worker itself (type-checked apart, by `tsconfig.sw.json`, as it has a worker's globals) and `worker-rules.ts` its decisions; end-to-end tests in `web/e2e`; the new-tab speed measurement in `web/perf`; bundled by esbuild into `internal/assets/dist`. |
 | `tools/authproxy` | A forward-auth proxy stand-in for development and tests (`proxy.go`: the proxy; `login.go`: the login page and control API). Not shipped. |
 | `tools/fakeapps` | Answers like the apps the widgets read, from the recorded answers, for `make dev` and the e2e tests: Immich at `/ok`, `/full` (past the threshold), `/down`; Proxmox at `/pve`; AdGuard Home at `/adguard` (stats and their config), without credentials. Not shipped. |
+| `tools/configref` | Writes the configuration reference: the part of `docs/configuration.md` between its two markers, from `config.Reference()`. Run by `make generate`. Not shipped. |
 | `examples/` | Sample config used by `make dev` and the tests, with a few generic icons in `examples/icons/`. |
 | `schema/` | The generated JSON Schema of the config file. |
+| `docs/configuration.md` | The configuration reference: hand-written text (secrets, addresses, audiences, reload) and a generated table of every key. |
 
 Go commands name the packages explicitly (`./cmd/... ./internal/... ./tools/...`, see the
 `Makefile`) instead of `./...`, so they never walk `web/node_modules`.
@@ -85,8 +87,9 @@ The Go types in `config.go` are the single source of truth. Struct tags describe
 Theme string `yaml:"theme" default:"system" enum:"system,dark,light" doc:"Default colour theme..."`
 ```
 
-`yaml` is the key, `required`, `default` and `enum` drive validation and defaults, and `doc` is
-the description in the JSON Schema. Everything else is derived from these types:
+`yaml` is the key, `required`, `default` and `enum` drive validation and defaults, `doc` is the
+description and `example` an example value (YAML), both published in the JSON Schema and in the
+configuration reference. Everything else is derived from these types:
 
 | File | Does |
 | --- | --- |
@@ -98,12 +101,15 @@ the description in the JSON Schema. Everything else is derived from these types:
 | `types.go` | Types that decode themselves: `URL`, `CIDR`, `Secret`, `Monitor` (`false` or `{url}`), `Widget` (keeps its YAML for the widget to validate). Each also gives its JSON Schema. |
 | `validate.go` | Only checks, one function per section: forward auth needs header names and trusted proxies, audience names and references, search engine settings, weather ranges, icon names, colours. |
 | `schema.go` | Builds the JSON Schema from the types (`porch schema`, `make generate`). |
+| `reference.go` | `Reference()`: the keys as Markdown tables, one per object, from the same types; `SpliceReference` puts them between the markers of `docs/configuration.md` (`tools/configref`). |
 | `errors.go`, `suggest.go` | The error list and its formatting; "did you mean" suggestions. |
 | `secret.go` | Resolving `{ env }` / `{ file }` references; `Redacted`, which never prints its value. |
 | `watch.go` | `Store` (the current config) and `Watcher` (load at start, reload on file events). |
 
 Tests: `config_test.go` pins every error to its exact line, column, path and message;
 `schema_test.go` checks the generated schema file is current and agrees with the parser;
+`reference_test.go` checks the reference page is current and lists every key of the schema;
+`example_test.go` checks that every value key has an example or a default, and that each example fits its key;
 `testdata/full.yaml` is a complete example.
 
 ## 4. Server and client
@@ -118,7 +124,8 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   first one (`:target` and `:has`). Ids come from names, so links survive reordering; the config
   rejects two tabs whose names give the same id.
 - Shapes shared with the client live in `internal/api`. `make generate` runs tygo to write
-  `web/src/generated/api.ts`; CI fails if that file is stale (`make check-generated`).
+  `web/src/generated/api.ts`; CI fails if that file, the schema or `docs/configuration.md` is stale
+  (`make check-generated`).
 - The client (`web/`) is bundled by `web/build.mjs` (esbuild) into `internal/assets/dist`, which
   `internal/assets` embeds. Go builds work without a client build thanks to `dist/.gitkeep`; the
   page then has no script.
@@ -219,7 +226,9 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
 **Add a config key.** Add the field with its tags to the right type in `config.go`. If its
 validity depends on other values, add the check to `validate.go`. Add error cases to
 `config_test.go` (with the exact position) and, if useful, the key to `testdata/full.yaml` and
-`examples/porch.yaml`. Run `make generate` to update the schema; commit it.
+`examples/porch.yaml`. Give it `doc` and `example` tags that read well in the reference (a test
+fails a key that holds text, a number, an address or a secret without an example or a default). Run
+`make generate` to update the schema and the reference; commit both.
 
 **Add a type that decodes itself** (a value with its own syntax). Implement `unmarshalNode` and
 `jsonSchema` on it in `types.go`, as `URL` does.

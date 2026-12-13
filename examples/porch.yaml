@@ -1,5 +1,7 @@
 # yaml-language-server: $schema=../schema/porch.schema.json
 #
+# Every key: docs/configuration.md
+#
 # Sample configuration used by `make dev` (the end-to-end tests have their own, web/e2e/porch.yaml,
 # that never reaches the internet). It runs behind the forward-auth stand-in (tools/authproxy),
 # which sends Remote-User / Remote-Groups from 127.0.0.1. Icons come from examples/icons/ (the

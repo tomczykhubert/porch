@@ -9,6 +9,7 @@ Porch opens instantly from the second visit on by serving itself from the browse
 Service Worker); browsers allow that only over HTTPS or on `localhost`.
 
 Tiles can show live figures from their apps (widgets); see [`docs/widgets.md`](docs/widgets.md).
+Every config key, secrets and reload: [`docs/configuration.md`](docs/configuration.md).
 
 ## Development
 
