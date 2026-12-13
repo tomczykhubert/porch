@@ -34,9 +34,7 @@ test("a widget's figures appear after load, and the page itself never carries th
   expect(html).toContain(">photos<");
 });
 
-test("a cached page carries no figures: a new tab shows placeholders until they arrive", async ({
-  context,
-}) => {
+test("a cached page carries no figures", async ({ context }) => {
   const first = await context.newPage();
   await first.goto("/");
   await first.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
@@ -50,26 +48,6 @@ test("a cached page carries no figures: a new tab shows placeholders until they 
   });
   expect(cached).toContain(">photos<");
   expect(cached).not.toContain("3527");
-
-  const tab = await context.newPage();
-  const release = await holdWidgets(tab);
-  await tab.goto("/");
-  const widgets = tab.locator(".widget");
-  await expect(widgets).toHaveCount(5);
-  for (const widget of await widgets.all()) {
-    await expect(widget).toHaveAttribute("data-widget-state", "pending");
-    await expect(widget).toHaveAttribute("aria-busy", "true");
-  }
-  // As seen: the unit ("%") waits for its figure.
-  await expect(tile(tab, "Library").locator(".widget-value")).toHaveText(["–", "–", "–"], {
-    useInnerText: true,
-  });
-  // The dashes are not read out as part of the tile's name.
-  await expect(tile(tab, "Library").locator("a")).toHaveAccessibleName("Library");
-  release("continue");
-  await expect(tile(tab, "Library").locator(".widget-value").first()).toHaveText("3527", {
-    timeout: 5000,
-  });
 });
 
 test("offline, the widgets say so at once", async ({ context }) => {
@@ -89,52 +67,83 @@ test("offline, the widgets say so at once", async ({ context }) => {
   }
 });
 
-test("an answer that never comes ends as no data after 10 s", async ({ page }) => {
-  await page.clock.install();
-  await holdWidgets(page);
-  await page.goto("/");
-  await expect(page.locator(".widget[data-widget-state='pending']")).toHaveCount(5);
-  await page.clock.runFor(10_000);
-  await expect(page.locator(".widget-message")).toHaveText(Array(5).fill("No data"));
-});
+// page.route does not reliably hold a request in WebKit once the Service Worker controls the
+// page, so these tests run without one; what a cached page holds is tested above.
+test.describe("with the answer held back", () => {
+  test.use({ serviceWorkers: "block" });
 
-for (const width of [1280, 390]) {
-  for (const outcome of ["figures", "offline"] as const) {
-    const what = outcome === "figures" ? "the figures arrive" : "the widgets say offline";
-    test(`nothing moves when ${what}, ${width} px wide`, async ({ page, request }) => {
-      await warmStore(request); // so AdGuard's label in the page already names its period
-      await page.setViewportSize({ width, height: 900 });
-      const release = await holdWidgets(page);
-      await page.goto("/");
-      await page.evaluate(() => document.fonts.ready.then(() => undefined));
-      const before = await tileBoxes(page);
-
-      release(outcome === "figures" ? "continue" : "abort");
-      await expect(page.locator(".widget[data-widget-state='pending']")).toHaveCount(0, {
-        timeout: 5000,
-      });
-      // Figures, "No data" (Backup) and "Offline" each keep the placeholder's room.
-      const settled = outcome === "figures" ? ["ok", "unavailable"] : ["offline"];
-      for (const state of await page
-        .locator(".widget")
-        .evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.widgetState))) {
-        expect(settled).toContain(state);
-      }
-      expect(await tileBoxes(page)).toEqual(before);
+  test("until the answer comes, every widget is a placeholder, quiet for screen readers", async ({
+    page,
+  }) => {
+    const release = await holdWidgets(page);
+    await page.goto("/");
+    const widgets = page.locator(".widget");
+    await expect(widgets).toHaveCount(5);
+    for (const widget of await widgets.all()) {
+      await expect(widget).toHaveAttribute("data-widget-state", "pending");
+      await expect(widget).toHaveAttribute("aria-busy", "true");
+    }
+    // As seen: the unit ("%") waits for its figure.
+    await expect(tile(page, "Library").locator(".widget-value")).toHaveText(["–", "–", "–"], {
+      useInnerText: true,
     });
+    // The dashes are not read out as part of the tile's name.
+    await expect(tile(page, "Library").locator("a")).toHaveAccessibleName("Library");
+    release("continue");
+    await expect(tile(page, "Library").locator(".widget-value").first()).toHaveText("3527", {
+      timeout: 5000,
+    });
+  });
+
+  test("an answer that never comes ends as no data after 10 s", async ({ page }) => {
+    await page.clock.install();
+    await holdWidgets(page);
+    await page.goto("/");
+    await expect(page.locator(".widget[data-widget-state='pending']")).toHaveCount(5);
+    await page.clock.runFor(10_000);
+    await expect(page.locator(".widget-message")).toHaveText(Array(5).fill("No data"));
+  });
+
+  for (const width of [1280, 390]) {
+    for (const outcome of ["figures", "offline"] as const) {
+      const what = outcome === "figures" ? "the figures arrive" : "the widgets say offline";
+      test(`nothing moves when ${what}, ${width} px wide`, async ({ page, request }) => {
+        await warmStore(request); // so AdGuard's label in the page already names its period
+        await page.setViewportSize({ width, height: 900 });
+        const release = await holdWidgets(page);
+        await page.goto("/");
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        const before = await tileBoxes(page);
+
+        release(outcome === "figures" ? "continue" : "abort");
+        await expect(page.locator(".widget[data-widget-state='pending']")).toHaveCount(0, {
+          timeout: 5000,
+        });
+        // Figures, "No data" (Backup) and "Offline" each keep the placeholder's room.
+        const settled = outcome === "figures" ? ["ok", "unavailable"] : ["offline"];
+        for (const state of await page
+          .locator(".widget")
+          .evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.widgetState))) {
+          expect(settled).toContain(state);
+        }
+        expect(await tileBoxes(page)).toEqual(before);
+      });
+    }
   }
-}
 
-test("the placeholder pulses, and is a calm dash for those who reduce motion", async ({ page }) => {
-  await holdWidgets(page);
-  await page.goto("/");
-  const value = tile(page, "Library").locator(".widget-value").first();
-  await expect(value).toHaveCSS("animation-name", "widget-loading");
+  test("the placeholder pulses, and is a calm dash for those who reduce motion", async ({
+    page,
+  }) => {
+    await holdWidgets(page);
+    await page.goto("/");
+    const value = tile(page, "Library").locator(".widget-value").first();
+    await expect(value).toHaveCSS("animation-name", "widget-loading");
 
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(value).toHaveCSS("animation-name", "none");
-  await expect(value).toHaveText("–");
-  await expect(value).not.toHaveCSS("color", "rgba(0, 0, 0, 0)");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(value).toHaveCSS("animation-name", "none");
+    await expect(value).toHaveText("–");
+    await expect(value).not.toHaveCSS("color", "rgba(0, 0, 0, 0)");
+  });
 });
 
 test("a value past its threshold is marked, with words for screen readers", async ({ page }) => {
