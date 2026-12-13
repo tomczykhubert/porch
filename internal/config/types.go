@@ -173,8 +173,8 @@ type Monitor struct {
 }
 
 func (m *Monitor) unmarshalNode(d *decoder, n *yaml.Node, path string) {
-	if n.Kind == yaml.ScalarNode && n.Tag == "!!bool" {
-		m.Disabled = n.Value == "false"
+	if enabled, ok := boolValue(n); ok {
+		m.Disabled = !enabled
 		return
 	}
 	if n.Kind != yaml.MappingNode {
