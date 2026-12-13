@@ -385,3 +385,47 @@ tabs:
 		t.Errorf("icon URL: %d %s", res.StatusCode, res.Header.Get("Content-Type"))
 	}
 }
+
+// An icon is drawn in the page's first frame; loading="lazy" would paint it after the first paint
+// (docs/design.md §9), so no icon <img> may carry a loading attribute.
+func TestPageIconsAreNeverLoadedLazily(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "photos.svg"), []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg := mustConfig(t, `version: 1
+header:
+  links:
+    - { name: Repo, url: "https://git.example.com", icon: photos.svg }
+    - { name: Docs, url: "https://docs.example.com", icon: photos.svg, icon_only: true }
+tabs:
+  - name: Home
+    groups:
+      - tiles:
+          - { name: Photos, url: "https://photos.example.com", icon: photos.svg }
+`)
+	srv := httptest.NewServer(New(Options{Config: config.NewStore(cfg), Icons: icons.Dir(dir), Logger: slog.New(slog.NewTextHandler(io.Discard, nil))}))
+	defer srv.Close()
+	_, body := get(t, srv, "/")
+
+	// Each pattern captures the icon's whole <img> tag, whatever order its attributes are in.
+	tests := []struct {
+		name string
+		tag  *regexp.Regexp
+	}{
+		{"tile", regexp.MustCompile(`(<img[^>]*tile-logo[^>]*>)`)},
+		{"link with a name", regexp.MustCompile(`<a href="https://git\.example\.com">\s*(<img[^>]*>)`)},
+		{"icon-only link", regexp.MustCompile(`<a class="icon-link" href="https://docs\.example\.com"[^>]*>\s*(<img[^>]*>)`)},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			m := tc.tag.FindStringSubmatch(body)
+			if m == nil {
+				t.Fatalf("page has no %s icon:\n%s", tc.name, body)
+			}
+			if strings.Contains(m[1], "loading=") {
+				t.Errorf("icon is loaded lazily: %s", m[1])
+			}
+		})
+	}
+}

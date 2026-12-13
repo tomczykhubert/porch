@@ -215,6 +215,9 @@ responses forbid scripts (an SVG can carry them).
 Rejected for v0.1 (tracked in #70): a built-in icon set (tens of MB, its licence, a release per
 new icon) and fetching icons by name on the server (needs internet and a third-party service).
 
+What icons cost a new tab, and the options rejected to lower it, is in [§9](#9-testing-and-measurement).
+Icons are never loaded lazily.
+
 ### 4.5b Clock, weather and translations
 
 - The **time** is formatted and kept current by the browser (`Intl`), not rendered by the server:
@@ -888,6 +891,39 @@ Rejected:
   printed without a budget: the figures come after the page by design (§7). Requests are counted
   when the page is quiet, before the figures, so the budget holds the first answer of
   `/api/widgets`, not a retry for a slow app.
+- **What icons cost the speed measurement** (#135). With the e2e SVG icons, locally (macOS,
+  Chromium) typing and load medians are about 13 ms higher than with the same icons as PNG or
+  without icons (typing 46-55 ms against 37-41 ms). It is one frame, not a cost per icon:
+  - An SVG icon costs about 1 ms of main-thread time (Chromium builds an isolated document for
+    it); rasterising runs on worker threads and costs the same as PNG. There is no decode on the
+    main thread to move away.
+  - The probe presses a key every 10 ms from the start. After a key, Chromium draws a frame before
+    it handles the remaining loaded files, so an SVG icon's body and `main.js` after it arrive one
+    frame later, in about half the tabs (bimodal, ~37 or ~52 ms). Without key presses `main.js` is
+    ready at the same time with SVG and PNG icons (median 16 against 17 ms over 20 tabs each).
+  - On Linux, in a container with one or two CPUs, SVG, PNG and no icons are the same within the
+    noise. The CI runner's runs spread 61-142 ms without icons, so a single run cannot show a
+    difference of this size; the budgets stay as they are. A steadier CI check is #145.
+  - Keeping keys typed before `main.js` runs would make typing independent of icons and of when
+    `main.js` runs: #144.
+
+  Rejected, with the measured typing median locally (SVG today 49 ms, PNG 38 ms):
+  - `decoding="async"` (46 ms): no reliable gain; an SVG has no decode step to defer.
+  - `fetchpriority="low"` (43 ms; worse than SVG on Linux with two CPUs): inconsistent, and on a
+    first visit low-priority images wait behind other requests, so icons would come later where
+    they matter.
+  - `contain: strict` on the icon (46 ms): no effect; the cost is not layout.
+  - `loading="lazy"` (50 ms, load +9 ms): the icons are painted after the first paint in 8 of 8
+    tabs. **Icons are never loaded lazily**; `TestPageIconsAreNeverLoadedLazily` checks that no
+    icon `<img>` carries a `loading` attribute.
+  - Setting `src` from `main.js` (38 ms, load 54 ms): the icons are painted after the first paint
+    whenever `main.js` runs after it, a tab without script has none, and it is code with no other
+    use.
+  - PNG only, rasterising SVG on the server, inlining the SVG into the page: the config accepts
+    SVG; rasterising needs a dependency, and inlining needs a sanitiser (an icon file can carry
+    scripts, §4.5a) and makes the cached page bigger for every viewer.
+  - Simpler SVG files: real dashboard icons and the e2e icons with and without `<title>` measure
+    the same.
 - Bugs are reproduced by a failing test before they are fixed.
 
 ## 10. Left to the implementation
