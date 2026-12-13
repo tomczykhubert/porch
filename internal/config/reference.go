@@ -149,8 +149,8 @@ func presetNames() []string {
 
 // typeLabel says what a key holds, linking to what it leads to.
 func (r *reference) typeLabel(path string, f field, t reflect.Type) string {
-	if t == reflect.TypeOf(WidgetFields{}) {
-		return "list of up to three of `" + strings.Join(f.enum, "`, `") + "`"
+	if len(f.enum) > 0 && t.Kind() == reflect.Slice {
+		return "list of any of `" + strings.Join(f.enum, "`, `") + "`"
 	}
 	if len(f.enum) == 1 {
 		return "`" + f.enum[0] + "`"
@@ -219,7 +219,7 @@ func defaultCell(f field, t reflect.Type) string {
 	case f.required:
 		return "**required**"
 	case f.hasDef && t.Kind() == reflect.Slice:
-		return "`[" + strings.ReplaceAll(f.def, ",", ", ") + "]`"
+		return "`[" + strings.Join(f.defaultList(), ", ") + "]`"
 	case f.hasDef:
 		return "`" + f.def + "`"
 	}

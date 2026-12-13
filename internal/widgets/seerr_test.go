@@ -78,7 +78,7 @@ func TestSeerrFetch(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			// The config lets a tile show three; the widget reads however many it is given.
 			srv := fakeSeerr(t, tc.requests, tc.issues)
-			got, err := seerrAt(t, srv, tc.fields...).Fetch(context.Background(), &http.Client{Timeout: Timeout}, map[string]string{"api_key": testKey})
+			got, err := seerrAt(t, srv, tc.fields...).Fetch(context.Background(), testClient(), map[string]string{"api_key": testKey})
 			if err != nil || !reflect.DeepEqual(got, tc.want) {
 				t.Errorf("got %+v, %v\nwant %+v", got, err, tc.want)
 			}
@@ -88,7 +88,7 @@ func TestSeerrFetch(t *testing.T) {
 
 func TestSeerrWithAWrongKeyIsAnErrorWithoutTheKey(t *testing.T) {
 	srv := fakeSeerr(t, "request-count.json", "issue-count.json")
-	_, err := seerrAt(t, srv, "pending", "issues").Fetch(context.Background(), &http.Client{Timeout: Timeout}, map[string]string{"api_key": "wrong-key"})
+	_, err := seerrAt(t, srv, "pending", "issues").Fetch(context.Background(), testClient(), map[string]string{"api_key": "wrong-key"})
 	if err == nil || !strings.Contains(err.Error(), "403 Forbidden") {
 		t.Fatalf("got %v, want an error naming the 403", err)
 	}

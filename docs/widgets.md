@@ -180,8 +180,8 @@ searched or filtered, a label from the data, a request that depends on another's
    A widget with a menu of figures (every recipe, and a handwritten widget that offers one) also
    has a `Fields WidgetFields` key: its `enum` tag lists the names, its `default` tag the up to
    three shown without it, and its `doc` tag says what each name counts and when it turns amber.
-   Its case in `Widget.unmarshalNode` applies the defaults before decoding (`applyDefaults`), and
-   `Widget.Fields` returns them, which puts the choice in the widget's key. List the names in
+   Add its case to `Widget.Fields`, which returns the choice, defaults filled in, and so puts it in
+   the widget's key. List the names in
    `publishedFields` (`config_test.go`).
 2. **Fetching, for a recipe.** In `internal/widgets/<type>.go`, a `recipe` value: the header that
    carries the `api_key`, and for each name on the menu a `recipeField` with the request's path (a

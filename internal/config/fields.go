@@ -44,6 +44,9 @@ func fieldsOf(t reflect.Type) []field {
 	return fields
 }
 
+// defaultList reads the default tag of a list: its items, comma-separated.
+func (f field) defaultList() []string { return strings.Split(f.def, ",") }
+
 func fieldNames(fields []field) []string {
 	names := make([]string, len(fields))
 	for i, f := range fields {
@@ -77,7 +80,7 @@ func applyDefaults(v reflect.Value) {
 		case reflect.Bool:
 			fv.SetBool(f.def == "true")
 		case reflect.Slice:
-			fv.Set(reflect.ValueOf(strings.Split(f.def, ",")).Convert(fv.Type()))
+			fv.Set(reflect.ValueOf(f.defaultList()).Convert(fv.Type()))
 		}
 	}
 }

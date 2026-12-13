@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"reflect"
 	"strconv"
-	"strings"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -54,18 +53,20 @@ func schemaFor(t reflect.Type) map[string]any {
 			if f.example != "" {
 				p["examples"] = []any{exampleValue(f)}
 			}
-			// A list's enum is what each item may be, and its default is a list.
-			switch {
-			case len(f.enum) > 0 && ft.Kind() == reflect.Slice:
-				p["items"].(map[string]any)["enum"] = typedValues(ft.Elem(), f.enum)
-			case len(f.enum) > 0:
-				p["enum"] = typedValues(ft, f.enum)
-			}
-			switch {
-			case f.hasDef && ft.Kind() == reflect.Slice:
-				p["default"] = typedValues(ft.Elem(), strings.Split(f.def, ","))
-			case f.hasDef:
-				p["default"] = typedValues(ft, []string{f.def})[0]
+			if ft.Kind() == reflect.Slice { // the enum is what each item may be; the default, a list
+				if len(f.enum) > 0 {
+					p["items"].(map[string]any)["enum"] = typedValues(ft.Elem(), f.enum)
+				}
+				if f.hasDef {
+					p["default"] = typedValues(ft.Elem(), f.defaultList())
+				}
+			} else {
+				if len(f.enum) > 0 {
+					p["enum"] = typedValues(ft, f.enum)
+				}
+				if f.hasDef {
+					p["default"] = typedValues(ft, []string{f.def})[0]
+				}
 			}
 			props[f.name] = p
 			if f.required {
