@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -34,7 +35,11 @@ func referenceKeys(t *testing.T) map[string][]string {
 	t.Helper()
 	keys := map[string][]string{}
 	path := ""
+	inKeys := false // in a table of keys, not the table of presets
 	for _, line := range strings.Split(Reference(), "\n") {
+		if strings.HasPrefix(line, "| Key |") || strings.HasPrefix(line, "| Preset |") {
+			inKeys = strings.HasPrefix(line, "| Key |")
+		}
 		if m := sectionHeading.FindStringSubmatch(line); m != nil {
 			switch {
 			case m[1] != "":
@@ -45,17 +50,18 @@ func referenceKeys(t *testing.T) map[string][]string {
 				path = ""
 			}
 			keys[path] = nil
-		} else if m := keyRow.FindStringSubmatch(line); m != nil {
+		} else if m := keyRow.FindStringSubmatch(line); m != nil && inKeys {
 			keys[path] = append(keys[path], m[1])
 		}
 	}
 	return keys
 }
 
-// The reference is written from the Go types and the schema from the same types: a key the
-// schema lists and the reference lacks means one of the two walks missed a type.
-func TestReferenceListsEverySchemaKey(t *testing.T) {
-	sections := referenceKeys(t)
+// The reference is written from the Go types and the schema from the same types: each object
+// the schema describes must have a table listing exactly its keys, so a walk that skips a type, or
+// a key, shows up here. An object used at two paths (Link) has one table, at the first path.
+func TestReferenceHasATablePerSchemaObject(t *testing.T) {
+	want := map[string][]string{} // path -> keys the schema lists there
 	var walk func(path string, node map[string]any)
 	walk = func(path string, node map[string]any) {
 		if isSecret(node) {
@@ -80,9 +86,7 @@ func TestReferenceListsEverySchemaKey(t *testing.T) {
 		}
 		props, _ := node["properties"].(map[string]any)
 		for key, p := range props {
-			if !hasKey(sections, path, key) {
-				t.Errorf("section %q of the reference has no row for %q", path, key)
-			}
+			want[path] = append(want[path], key)
 			child := key
 			if path != "" {
 				child = path + "." + key
@@ -94,6 +98,72 @@ func TestReferenceListsEverySchemaKey(t *testing.T) {
 		}
 	}
 	walk("", Schema())
+
+	got := referenceKeys(t)
+	for path, keys := range want {
+		if listed, ok := got[path]; ok {
+			if !sameKeys(listed, keys) {
+				t.Errorf("table %q lists %v, the schema has %v", path, listed, keys)
+			}
+		} else if !anyTableHas(got, keys) {
+			t.Errorf("no table lists the keys of %q: %v", path, keys)
+		}
+	}
+	for path := range got {
+		if _, ok := want[path]; !ok {
+			t.Errorf("table %q is not an object of the schema", path)
+		}
+	}
+}
+
+// anyTableHas reports whether some table lists exactly keys.
+func anyTableHas(tables map[string][]string, keys []string) bool {
+	for _, listed := range tables {
+		if sameKeys(listed, keys) {
+			return true
+		}
+	}
+	return false
+}
+
+func sameKeys(a, b []string) bool {
+	a, b = slices.Clone(a), slices.Clone(b)
+	slices.Sort(a)
+	slices.Sort(b)
+	return slices.Equal(a, b)
+}
+
+var (
+	inPageLink  = regexp.MustCompile(`\]\(#([^)]*)\)`)
+	pageHeading = regexp.MustCompile("^#{2,4} (.+)$")
+)
+
+// Every link in the reference to a place on the page must reach a heading: of a generated table
+// or of the hand-written parts of the page.
+func TestReferenceLinksReachAHeading(t *testing.T) {
+	doc, err := os.ReadFile(referenceFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, err := SpliceReference(string(doc), Reference())
+	if err != nil {
+		t.Fatal(err)
+	}
+	headings := map[string]bool{}
+	for _, line := range strings.Split(page, "\n") {
+		if m := pageHeading.FindStringSubmatch(line); m != nil {
+			headings[anchor(m[1])] = true
+		}
+	}
+	links := inPageLink.FindAllStringSubmatch(Reference(), -1)
+	if len(links) == 0 {
+		t.Fatal("the reference has no in-page links: the pattern is wrong")
+	}
+	for _, m := range links {
+		if !headings[m[1]] {
+			t.Errorf("the reference links to #%s, which is no heading of the page", m[1])
+		}
+	}
 }
 
 // isSecret reports whether a schema node is a secret's: its keys, env and file, have no section.
@@ -123,29 +193,6 @@ func typeEnum(branch map[string]any) string {
 		return s
 	}
 	return ""
-}
-
-// hasKey reports whether the section of path lists key. A struct used at two paths has one
-// section, at the first: a path without a section is checked against the others.
-func hasKey(sections map[string][]string, path, key string) bool {
-	if keys, ok := sections[path]; ok {
-		return contains(keys, key)
-	}
-	for _, keys := range sections {
-		if contains(keys, key) {
-			return true
-		}
-	}
-	return false
-}
-
-func contains(list []string, s string) bool {
-	for _, x := range list {
-		if x == s {
-			return true
-		}
-	}
-	return false
 }
 
 func TestReferenceShowsWhatEachKeyNeeds(t *testing.T) {
