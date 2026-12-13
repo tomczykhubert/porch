@@ -375,9 +375,9 @@ PR proposes the same version again.
 
 **The image.**
 
-- It is built on pull requests only when the image definition or the quick start changes (CI
-  already builds the code), and on pushes to `main` that change anything in the image (`edge`,
-  `sha-<short>`). A published release `vX.Y.Z` gets `X.Y.Z`, `X.Y` and `latest`. A pre-release
+- It is built on every pull request, so a change that breaks the image or the quick start shows
+  before the merge, and on pushes to `main` that change anything in the image (`edge`,
+  `sha-<short>`; a push that leaves the image as it was publishes nothing new). A published release `vX.Y.Z` gets `X.Y.Z`, `X.Y` and `latest`. A pre-release
   gets only its own version tag, so `X.Y` and `latest` never move for it. A release is a
   pre-release when its version says so (`vX.Y.Z-rc.N`) or when it is marked as one on GitHub:
   either is enough. Rejected: failing the image job when the two disagree, which would leave a

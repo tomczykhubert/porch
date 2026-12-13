@@ -1,9 +1,7 @@
 name: Image
 
-# Pull requests that change the image definition or the quick start (examples/quickstart): build
-#   for both platforms, smoke-test and run the quick start against the new image, no push. Code
-#   changes are already built and tested by CI, so they do not wait for this; the `paths` filter
-#   saves Actions minutes.
+# Every pull request: build for both platforms, smoke-test and run the quick start against the
+#   new image, no push.
 # Push to main that changes anything in the image: ghcr.io/<owner>/porch:edge and :sha-<short>.
 # A published GitHub Release vX.Y.Z (release.yml creates it when the release PR is merged):
 #   :X.Y.Z, :X.Y and :latest. A pre-release (a version such as vX.Y.Z-rc.N, or a release marked
@@ -11,11 +9,6 @@ name: Image
 
 on:
   pull_request:
-    paths:
-      - Dockerfile
-      - .dockerignore
-      - .github/workflows/image.yml
-      - examples/quickstart/**
   release:
     types: [published]
   push:
