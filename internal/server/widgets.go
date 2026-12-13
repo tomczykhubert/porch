@@ -72,6 +72,10 @@ func (s *Widgets) forConfig(ctx context.Context, cfg *config.Config) map[string]
 	if s == nil {
 		return out
 	}
+	// Every widget is judged as of now, taken before the fetches are decided. Judged later, after
+	// another widget's wait, figures that turned older than the TTL meanwhile would answer
+	// "pending" with no fetch started for them.
+	now := s.store.Now()
 	shown := s.usableWidgets(cfg)
 	entries := make([]live.Entry[[]widgets.Field], len(shown))
 	for i, tw := range shown {
@@ -80,10 +84,10 @@ func (s *Widgets) forConfig(ctx context.Context, cfg *config.Config) map[string]
 	ctx, cancel := context.WithTimeout(ctx, s.wait)
 	defer cancel()
 	for i, tw := range shown {
-		if widgetState(entries[i], s.store.Now()) == "pending" {
+		if widgetState(entries[i], now) == "pending" {
 			entries[i] = s.store.Await(ctx, tw.key)
 		}
-		out[tw.key] = widgetAnswer(entries[i], s.store.Now(), cfg.Locale)
+		out[tw.key] = widgetAnswer(entries[i], now, cfg.Locale)
 	}
 	return out
 }

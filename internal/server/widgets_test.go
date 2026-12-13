@@ -167,11 +167,17 @@ func TestPageShowsTheLastKnownLabels(t *testing.T) {
 	}
 }
 
-// askWidgets answers /api/widgets for alice, as the client reads it.
+// askWidgets answers /api/widgets for alice, an admin, as the client reads it.
 func askWidgets(t *testing.T, srv *httptest.Server) map[string]api.Widget {
 	t.Helper()
+	return askWidgetsAs(t, srv, "alice", "admins")
+}
+
+// askWidgetsAs answers /api/widgets for user in groups, as the client reads it.
+func askWidgetsAs(t *testing.T, srv *httptest.Server, user, groups string) map[string]api.Widget {
+	t.Helper()
 	var out map[string]api.Widget
-	if err := json.Unmarshal([]byte(askAs(t, srv, "/api/widgets", "alice", "admins")), &out); err != nil {
+	if err := json.Unmarshal([]byte(askAs(t, srv, "/api/widgets", user, groups)), &out); err != nil {
 		t.Fatalf("/api/widgets: %v", err)
 	}
 	return out
@@ -260,6 +266,65 @@ func TestWidgetsWaitForASlowAppNoLongerThanTheBound(t *testing.T) {
 	}
 	if took < w.wait || took >= 2*w.wait {
 		t.Errorf("answered after %v, want one wait of %v for both widgets", took, w.wait)
+	}
+}
+
+// A widget judged after another widget's wait is judged as of the request, when its fetch was
+// decided: figures that turn older than the TTL during that wait must not answer "pending" with no
+// fetch running, which the client would ask about again and again to no end.
+func TestWidgetsJudgeEveryWidgetAsOfTheRequest(t *testing.T) {
+	var clock atomic.Int64
+	at := func(d time.Duration) { clock.Store(time.Unix(1_000_000, 0).Add(d).UnixNano()) }
+	var slow atomic.Bool
+	var hold sync.RWMutex
+	var slowHits atomic.Int32
+	quick := immichHandler(&slowHits, false)
+	slowApp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if slow.Load() {
+			clock.Add(int64(2 * time.Second)) // its answer takes the clock past the second widget's TTL
+			hold.RLock()
+			defer hold.RUnlock()
+		}
+		quick(w, r)
+	}))
+	t.Cleanup(slowApp.Close)
+	videos, videoHits := fakeImmich(t, false)
+	cfg := widgetConfig(slowApp.URL, false) + `          - name: Videos
+            url: https://videos.example.com
+            monitor: false
+            audiences: [admin]
+            widget:
+              type: immich
+              url: "` + videos.URL + `"
+              api_key: { env: IMMICH_KEY }
+`
+	srv, w := widgetServer(t, cfg, map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
+	w.wait = 200 * time.Millisecond
+	w.store.Now = func() time.Time { return time.Unix(0, clock.Load()) }
+
+	at(0)
+	var slowKey string
+	for key := range askWidgetsAs(t, srv, "bob", "") { // only the first widget: bob is no admin
+		slowKey = key
+	}
+	at(20 * time.Second)
+	askWidgets(t, srv) // the second widget's figures, 20 s after the first's
+	w.store.Settle()
+
+	at(20*time.Second + widgetTTL - time.Second) // the first stale, the second a second short of it
+	slow.Store(true)
+	hold.Lock()
+	hitsBefore := videoHits.Load()
+	answer := askWidgets(t, srv)
+	hold.Unlock()
+	w.store.Settle()
+	if len(answer) != 2 {
+		t.Fatalf("answer %+v, want two widgets", answer)
+	}
+	for key, got := range answer {
+		if key != slowKey && got.State == "pending" && videoHits.Load() == hitsBefore {
+			t.Errorf("the second widget: %+v with no fetch started, want its figures or a fetch", got)
+		}
 	}
 }
 
