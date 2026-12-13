@@ -50,10 +50,7 @@ func proxmoxAt(t *testing.T, url string) Widget {
 
 func fetchProxmox(t *testing.T, url string, secrets map[string]string) ([]Field, error) {
 	t.Helper()
-	client := &http.Client{
-		Timeout:       Timeout,
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}
+	client := &http.Client{Timeout: Timeout}
 	return proxmoxAt(t, url).Fetch(context.Background(), client, secrets)
 }
 

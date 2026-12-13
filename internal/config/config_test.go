@@ -346,16 +346,20 @@ func TestEveryWidgetTypeTakesOnlyAnAddressAsItsURL(t *testing.T) {
 // printed and logged.
 func TestAddressErrorsNeverShowAPassword(t *testing.T) {
 	for name, src := range map[string]string{
-		"a wrong scheme":               "version: 1\nsites:\n  - name: A\n    url: htps://porch:pa55@a.example\n",
-		"no scheme":                    "version: 1\nsites:\n  - name: A\n    url: porch:pa55@a.example\n",
-		"no host":                      "version: 1\nsites:\n  - name: A\n    url: \"https://porch:pa55@\"\n",
-		"a password with / ? and #":    "version: 1\nsites:\n  - name: A\n    url: \"ftp://porch:p/a?5#5@a.example\"\n",
-		"a password with @":            "version: 1\nsites:\n  - name: A\n    url: \"ftp://porch:pa55@x@a.example\"\n",
-		"a search url without scheme":  "version: 1\nsearch:\n  engine: custom\n  url: \"porch:pa55@search.example/?q={query}\"\n",
-		"a monitor given as a string":  "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            monitor: \"http://porch:pa55@a.example/health\"\n",
-		"a widget's url, wrong scheme": "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: adguard, url: \"htp://porch:pa55@adguard\" }\n",
+		"a wrong scheme":                 "version: 1\nsites:\n  - name: A\n    url: htps://porch:pa55@a.example\n",
+		"no scheme":                      "version: 1\nsites:\n  - name: A\n    url: porch:pa55@a.example\n",
+		"no host":                        "version: 1\nsites:\n  - name: A\n    url: \"https://porch:pa55@\"\n",
+		"a password with / ? and #":      "version: 1\nsites:\n  - name: A\n    url: \"ftp://porch:p/a?5#5@a.example\"\n",
+		"a password with @":              "version: 1\nsites:\n  - name: A\n    url: \"ftp://porch:pa55@x@a.example\"\n",
+		"a scheme-like text after the @": "version: 1\nsites:\n  - name: A\n    url: \"porch:pa55@host/?next=https://me@x\"\n",
+		"a search url without scheme":    "version: 1\nsearch:\n  engine: custom\n  url: \"porch:pa55@search.example/?q={query}\"\n",
+		"a monitor given as a string":    "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            monitor: \"http://porch:pa55@a.example/health\"\n",
+		"a widget's url, wrong scheme":   "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: adguard, url: \"htp://porch:pa55@adguard\" }\n",
 	} {
 		errs := parseErrors(t, src)
+		if len(errs) == 0 {
+			t.Errorf("%s: no error, so nothing was checked", name)
+		}
 		for _, e := range errs {
 			for _, secret := range []string{"pa55", "p/a?5#5"} {
 				if strings.Contains(e.Msg, secret) {

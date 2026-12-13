@@ -30,7 +30,7 @@ func getJSON(ctx context.Context, client *http.Client, base, path string, header
 }
 
 // send does a widget's request and decodes the answer: no redirect followed, any status but 200
-// an error naming the status (never the body), at most maxAnswer bytes read. Its errors name the
+// an error naming the status code and Go's text for it (never the body or the app's own reason phrase), at most maxAnswer bytes read. Its errors name the
 // method and path only, never the address.
 func send(client *http.Client, req *http.Request, path string, out any) error {
 	where := req.Method + " " + path
@@ -40,7 +40,7 @@ func send(client *http.Client, req *http.Request, path string, out any) error {
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("%s: %s", where, res.Status)
+		return fmt.Errorf("%s: %d %s", where, res.StatusCode, http.StatusText(res.StatusCode))
 	}
 	body, err := io.ReadAll(io.LimitReader(res.Body, maxAnswer+1))
 	if err != nil {
@@ -68,7 +68,8 @@ func withoutRedirects(client *http.Client) *http.Client {
 // withoutURL drops the URL that a *url.Error prints, keeping the error inside it, which still names
 // the host:port of a network error or the names of a certificate.
 func withoutURL(err error) error {
-	if urlErr := (*url.Error)(nil); errors.As(err, &urlErr) {
+	var urlErr *url.Error
+	if errors.As(err, &urlErr) {
 		return urlErr.Err
 	}
 	return err

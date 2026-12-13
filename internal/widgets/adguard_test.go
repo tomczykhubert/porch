@@ -126,5 +126,5 @@ func TestAdGuardPlaceholder(t *testing.T) {
 }
 
 func testClient() *http.Client {
-	return &http.Client{Timeout: Timeout, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	return &http.Client{Timeout: Timeout}
 }

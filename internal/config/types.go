@@ -40,10 +40,22 @@ func withoutUserinfo(s string) string {
 		return s
 	}
 	start := 0
-	if i := strings.Index(s, "://"); i >= 0 && i < at {
+	if i := strings.Index(s, "://"); i >= 0 && i < at && isScheme(s[:i]) {
 		start = i + len("://")
 	}
 	return s[:start] + "***" + s[at:]
+}
+
+// isScheme reports whether s is a URL scheme (letters, digits, "+", "-" and ".", starting with a
+// letter). A "://" after the user info, as in a password's "?next=https://", is not the end of one.
+func isScheme(s string) bool {
+	for i, r := range s {
+		letter := r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z'
+		if !letter && (i == 0 || !(r >= '0' && r <= '9' || r == '+' || r == '-' || r == '.')) {
+			return false
+		}
+	}
+	return s != ""
 }
 
 func (URL) jsonSchema() map[string]any {

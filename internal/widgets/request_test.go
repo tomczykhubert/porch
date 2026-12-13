@@ -67,6 +67,14 @@ func TestGetJSON(t *testing.T) {
 			handler: answer(403, `{"message":"`+bodyMarker+`"}`), path: "/api/x", wantError: "GET /api/x: 403 Forbidden"},
 		{name: "500 with a plain-text body: the status only",
 			handler: answer(500, bodyMarker+" went wrong"), path: "/api/x", wantError: "GET /api/x: 500 Internal Server Error"},
+		{name: "a reason phrase chosen by the app is not echoed",
+			handler: func(w http.ResponseWriter, _ *http.Request) {
+				conn, buf, _ := w.(http.Hijacker).Hijack()
+				defer conn.Close()
+				_, _ = buf.WriteString("HTTP/1.1 403 " + bodyMarker + "\r\nContent-Length: 0\r\n\r\n")
+				_ = buf.Flush()
+			},
+			path: "/api/x", wantError: "GET /api/x: 403 Forbidden"},
 		{name: "an empty 401 (as Proxmox)",
 			handler: answer(401, ""), path: "/api/x", wantError: "GET /api/x: 401 Unauthorized"},
 		{name: "an HTML 200 (a login page) is an error",
@@ -131,8 +139,9 @@ func TestGetJSONStopsAtTheDeadline(t *testing.T) {
 	checkErrorLeaksNothing(t, err)
 }
 
-// Config validation keeps credentials out of a widget's address; the helper still never prints
-// one, even an address that does not parse.
+// Config validation keeps credentials out of a widget's address and guarantees it parses; the
+// helper still drops the address from its errors. Not a guarantee for an address that does not
+// parse: url.Parse's own errors can quote a fragment of it, which config makes unreachable.
 func TestGetJSONErrorsNeverShowTheAddress(t *testing.T) {
 	var got any
 	err := getJSON(context.Background(), &http.Client{}, "http://porch:"+requestSecret+"@[::1", "/api/x", nil, &got)

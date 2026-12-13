@@ -134,10 +134,14 @@ browser's own cache, where the server takes no part. Rejected:
   reload → keep the current config and log the problems (see [§4.6](#46-config-reload)).
 - **Secrets only as references**: `{ env: NAME }` or `{ file: /run/secrets/name }`. A literal in
   a secret field is a validation error; an empty reference disables what uses it.
-- **Errors never show a password.** An address that an error quotes has its user name and password
+- **Errors about an address never show a password.** An address that an error quotes (a tile's,
+  widget's, monitor's or status's, or a search engine's URL) has its user name and password
   replaced by `***` (`"htps://***@photos.example.com" is not an http(s) URL`), since errors are
-  printed and logged. Everything up to the last `@` goes, because a password may hold `/`, `?` or
-  `@`. Rejected: Go's `URL.Redacted`, which keeps the user name (it can be a token too) and needs an
+  printed and logged. Other config errors (an icon, an enum value, a colour, a CIDR) quote their
+  values as before. Everything up to the last `@` goes, because a password may hold `/`, `?` or
+  `@`. In a malformed address an `@` anywhere hides everything before it, which can hide too much
+  (`***@alice`): deliberate, since hiding too much is safer than showing part of a password.
+  Rejected: Go's `URL.Redacted`, which keeps the user name (it can be a token too) and needs an
   address that parses, which a wrong one often does not.
 - **A widget's `url` is the app's address only**: no `user:pass@`, query or fragment. Credentials
   go in the widget's secret keys and are sent as headers, and the widget joins its own path to the
