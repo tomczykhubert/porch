@@ -19,6 +19,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -61,6 +63,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -100,6 +104,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
+          persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -120,7 +125,7 @@ jobs:
       # On main the time budgets hold even when the previous main is over them too: that is what
       # catches slow creep, which each PR's comparison lets through.
       - name: New-tab speed, beside the commit before
-        run: >-
-          make perf PERF_BASE=HEAD^1
-          PERF_BASE_NAME="${{ github.event_name == 'push' && 'previous main' || 'main' }}"
-          PERF_STRICT_BUDGETS="${{ github.event_name == 'push' && '1' || '' }}"
+        env:
+          PERF_BASE_NAME: ${{ github.event_name == 'push' && 'previous main' || 'main' }}
+          PERF_STRICT_BUDGETS: ${{ github.event_name == 'push' && '1' || '' }}
+        run: make perf PERF_BASE=HEAD^1

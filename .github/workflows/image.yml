@@ -51,6 +51,8 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Version
         id: version
@@ -99,9 +101,11 @@ jobs:
           cache-from: type=gha
 
       - name: Smoke test
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           docker run -d --name porch -p 7672:7672 porch:smoke
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             status=$(docker inspect -f '{{.State.Health.Status}}' porch)
             [ "$status" = healthy ] && break
             sleep 2
@@ -109,7 +113,7 @@ jobs:
           docker inspect -f 'user={{.Config.User}} health={{.State.Health.Status}}' porch
           test "$status" = healthy
           curl -fsS http://127.0.0.1:7672/healthz
-          curl -fsS http://127.0.0.1:7672/ | grep -F '"version":"${{ steps.version.outputs.version }}"'
+          curl -fsS http://127.0.0.1:7672/ | grep -F "\"version\":\"$VERSION\""
           curl -fsS -o /dev/null http://127.0.0.1:7672/assets/main.js
           docker images porch:smoke --format 'size={{.Size}}'
           docker logs porch
