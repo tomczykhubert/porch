@@ -46,9 +46,13 @@ func main() {
 	os.Exit(runCommand(flag.Arg(0), opts))
 }
 
+// defaultListen is 7672, "PORC" on a phone keypad; docs/design.md §4.7 says why. The Dockerfile and the
+// examples repeat it, and a test keeps them equal.
+const defaultListen = ":7672"
+
 func parseFlags() options {
 	var o options
-	flag.StringVar(&o.listen, "listen", envOr("PORCH_LISTEN", ":8080"), "address to listen on (env PORCH_LISTEN)")
+	flag.StringVar(&o.listen, "listen", envOr("PORCH_LISTEN", defaultListen), "address to listen on (env PORCH_LISTEN)")
 	flag.StringVar(&o.configPath, "config", envOr("PORCH_CONFIG", "/config/porch.yaml"), "config file (env PORCH_CONFIG)")
 	flag.Usage = func() {
 		fmt.Fprint(flag.CommandLine.Output(), usage)

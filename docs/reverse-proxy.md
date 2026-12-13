@@ -146,7 +146,7 @@ porch.example.com {
 			copy_headers X-Authentik-Username X-Authentik-Groups
 		}
 
-		reverse_proxy porch:8080
+		reverse_proxy porch:7672
 	}
 }
 ```
@@ -201,7 +201,7 @@ network, where it has its fixed address:
       traefik.http.routers.porch.entrypoints: websecure
       traefik.http.routers.porch.tls.certresolver: letsencrypt
       traefik.http.routers.porch.middlewares: authelia # every path of Porch is behind the login
-      traefik.http.services.porch.loadbalancer.server.port: "8080"
+      traefik.http.services.porch.loadbalancer.server.port: "7672"
 ```
 
 ```yaml
@@ -277,7 +277,7 @@ porch.example.com {
 			}
 		}
 
-		reverse_proxy porch:8080
+		reverse_proxy porch:7672
 	}
 }
 ```
@@ -324,7 +324,7 @@ Porch HTTPS and nothing else.
 ```
 # Caddy gets and renews the certificate for this name by itself; point the name's DNS at this machine.
 porch.example.com {
-	reverse_proxy porch:8080
+	reverse_proxy porch:7672
 }
 ```
 

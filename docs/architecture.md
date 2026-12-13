@@ -23,7 +23,7 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 
 | Path | Owns |
 | --- | --- |
-| `cmd/porch` | The binary: flags and the commands `serve` (default), `validate`, `schema`, `healthcheck` (`main.go`; the health check in `healthcheck.go`). Wiring only. |
+| `cmd/porch` | The binary: flags and the commands `serve` (default), `validate`, `schema`, `healthcheck` (`main.go`; the health check in `healthcheck.go`). Wiring only. `defaultport_test.go` keeps the Dockerfile and the examples on the default port. |
 | `internal/config` | The config file: its types, reading and validation with positioned errors, defaults, the JSON Schema, secrets, and watching the file for changes. |
 | `internal/server` | HTTP routes: the page (`page.go` builds what it shows from the config, `colors.go` gives tiles without a colour one from Porch's palette, `search.go` lists what the viewer's search finds, `websearch.go` builds the web search row from the engine presets or the config's template, `templates/page.html` renders it), the client assets (`assets.go`: versioned addresses and their cache headers), the Service Worker script (`worker.go`: `/sw.js` with its config line), the session check (`session.go`: `/api/session` with the viewer's opaque id), the widgets (`widgets.go`: secrets, keys, `/api/widgets` and the page's placeholders; `widgetformat.go`: figures formatted per locale, and when they are fresh enough to show), `/healthz`. Reads the current config on every request. |
 | `internal/icons` | Serves the icon files from the icons directory next to the config file (`/icons/{name}`), with versioned URLs; read on every call, so files added or replaced while running are picked up. |
@@ -203,7 +203,7 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
 
 ## 5. Development tools and CI
 
-- `make dev` runs the app with `examples/porch.yaml` on `127.0.0.1:8080` behind
+- `make dev` runs the app with `examples/porch.yaml` on `127.0.0.1:7672` behind
   `tools/authproxy` on `localhost:8000`, and `tools/fakeapps` on `127.0.0.1:8090`, which the
   example's widget tiles read. The stand-in delays each request, sets
   `Remote-User`/`Remote-Groups`, and when logged out redirects to its login page on

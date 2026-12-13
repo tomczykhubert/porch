@@ -66,7 +66,7 @@ services:
       traefik.http.routers.porch.entrypoints: websecure
       traefik.http.routers.porch.tls.certresolver: letsencrypt
       traefik.http.routers.porch.middlewares: authelia # every path of Porch is behind the login
-      traefik.http.services.porch.loadbalancer.server.port: "8080"
+      traefik.http.services.porch.loadbalancer.server.port: "7672"
     networks:
       porch:
         ipv4_address: 10.254.42.3 # fixed too, so it can never take Traefik's address

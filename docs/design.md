@@ -322,6 +322,14 @@ The quick start pins the `X.Y` tag (`:0.1`): patch fixes arrive with a pull, and
 is a deliberate bump of the file. Rejected: `latest`, which the image workflow does not publish and
 which would move readers to a new minor release unasked; `edge`, a moving development build.
 
+Porch listens on **7672** by default ("PORC" on a phone keypad). Rejected: 8080, the most
+crowded port in self-hosted setups (qBittorrent's web UI, cAdvisor, Homer, Glance and others), so a
+first `docker compose up` would often fail or need editing; and any other common default (3000,
+5000, 8000, 8081, 8096, 8123, 8888, 9000, 9090 and so on), for the same reason. The default was
+changed before the first release, so no installation depended on 8080. `make dev` uses the same
+port; the test runs use 18xxx and 19xxx so they never clash with it. A test in `cmd/porch` keeps
+the Dockerfile's `EXPOSE`, the quick start and the proxy examples on the server's default.
+
 ### 4.8 Neutral examples
 
 Examples, sample configs and test fixtures use invented, generic names (users `alice` in group

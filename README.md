@@ -36,8 +36,8 @@ services:
     restart: unless-stopped
     ports:
       # Open to the whole network. With `auth.mode: none` anyone who can reach this machine
-      # can open the page; use "127.0.0.1:8080:8080" to keep it on this machine.
-      - "8080:8080"
+      # can open the page; use "127.0.0.1:7672:7672" to keep it on this machine.
+      - "7672:7672"
     volumes:
       - ./config:/config:ro
     read_only: true
@@ -74,13 +74,13 @@ Every key is described in [`examples/porch.yaml`](examples/porch.yaml) and the J
 [`schema/porch.schema.json`](schema/porch.schema.json). Icons go in `config/icons/`; a tile names
 one with `icon: photos.svg`.
 
-Start it and open <http://localhost:8080>:
+Start it and open <http://localhost:7672>:
 
 ```sh
 docker compose up -d
 ```
 
-If port 8080 is taken, change the left number in `ports`. From another machine the page works
+If port 7672 is taken, change the left number in `ports`. From another machine the page works
 over plain HTTP but opens instantly only over HTTPS (behind a reverse proxy) or on `localhost`.
 
 Edits to `config/porch.yaml` apply without a restart (if a change does not show, because the
@@ -140,7 +140,7 @@ Before the first `make e2e`, download the browsers once: `cd web && npx playwrig
 The end-to-end tests run Porch, the stand-in and the fake apps on ports 18080, 18000 and 18090, and
 the speed measurement on 19080, 19000 and 19190, so they do not clash with `make dev`.
 
-`make dev` runs the app on `127.0.0.1:8080` and [`tools/authproxy`](tools/authproxy/main.go) in front of
+`make dev` runs the app on `127.0.0.1:7672` and [`tools/authproxy`](tools/authproxy/main.go) in front of
 it on `localhost:8000`, which behaves like a forward-auth proxy: every request waits 200 ms (the
 cost of a real auth check), then is forwarded with `Remote-User` / `Remote-Groups`, or, when logged
 out, redirected to a login page on another origin (`localhost:8001`). You start logged in as

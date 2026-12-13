@@ -19,6 +19,6 @@ porch.example.com {
 			}
 		}
 
-		reverse_proxy porch:8080
+		reverse_proxy porch:7672
 	}
 }
