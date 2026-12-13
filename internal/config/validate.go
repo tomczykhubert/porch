@@ -187,7 +187,7 @@ func (d *decoder) validateLinks(path string, links []Link, audiences []string) {
 	for i, l := range links {
 		p := fmt.Sprintf("%s[%d]", path, i)
 		d.checkIcon(p, l.Icon)
-		if l.IconOnly && l.Icon == "" {
+		if l.IconOnly && l.Icon.Light == "" {
 			d.at(p+".icon_only", "needs an icon to show")
 		}
 		d.checkAudiences(p+".audiences", l.Audiences, audiences)
@@ -202,9 +202,20 @@ func (d *decoder) checkAudiences(path string, names, known []string) {
 	}
 }
 
-func (d *decoder) checkIcon(path, name string) {
+// checkIcon checks the file names of the icon of the item at path: the one name, or each of a
+// pair at its own key.
+func (d *decoder) checkIcon(path string, ic Icon) {
+	if ic.Dark == "" {
+		d.checkIconFile(path+".icon", ic.Light)
+		return
+	}
+	d.checkIconFile(path+".icon.light", ic.Light)
+	d.checkIconFile(path+".icon.dark", ic.Dark)
+}
+
+func (d *decoder) checkIconFile(path, name string) {
 	if name != "" && !iconFile.MatchString(name) {
-		d.at(path+".icon", "%q is not an icon file name (a name like app.svg in the icons directory; svg, png, webp, jpg, jpeg or ico)", name)
+		d.at(path, "%q is not an icon file name (a name like app.svg in the icons directory; svg, png, webp, jpg, jpeg or ico)", name)
 	}
 }
 

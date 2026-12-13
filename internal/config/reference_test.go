@@ -65,7 +65,7 @@ func TestReferenceHasATablePerSchemaObject(t *testing.T) {
 	want := map[string][]string{} // path -> keys the schema lists there
 	var walk func(path string, node map[string]any)
 	walk = func(path string, node map[string]any) {
-		if isSecret(node) {
+		if isSecret(node) || isIcon(node) {
 			return
 		}
 		if branches, ok := node["oneOf"].([]any); ok {
@@ -182,6 +182,12 @@ func isSecret(node map[string]any) bool {
 		}
 	}
 	return true
+}
+
+// isIcon reports whether a schema node is an icon's: its pair's keys, light and dark, have no
+// section (the hand-written Icons part of the page describes them).
+func isIcon(node map[string]any) bool {
+	return reflect.DeepEqual(node["oneOf"], Icon{}.jsonSchema()["oneOf"])
 }
 
 // typeEnum returns the widget type a schema branch is for, or "".

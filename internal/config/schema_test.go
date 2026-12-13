@@ -80,6 +80,9 @@ func TestSchemaAgreesWithParser(t *testing.T) {
 		"monitor shape":   "version: 1\ntabs: [{ name: H, groups: [{ tiles: [{ name: A, url: https://a.example, monitor: [x] }] }] }]\n",
 		"widget type":     "version: 1\ntabs: [{ name: H, groups: [{ tiles: [{ name: A, url: https://a.example, widget: { url: x } }] }] }]\n",
 		"audience name":   "version: 1\naudiences: { Admins: { groups: [a] } }\n",
+		"icon shape":      "version: 1\nsites: [{ name: A, url: https://a.example, icon: [a.svg] }]\n",
+		"icon pair half":  "version: 1\nsites: [{ name: A, url: https://a.example, icon: { light: a.svg } }]\n",
+		"icon pair key":   "version: 1\nsites: [{ name: A, url: https://a.example, icon: { light: a.svg, dark: b.svg, size: 2 } }]\n",
 	} {
 		if _, err := Parse("x.yaml", []byte(src)); err == nil {
 			t.Errorf("%s: the parser accepts it", name)

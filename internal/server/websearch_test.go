@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -65,8 +66,18 @@ func TestWebSearchRowIsNamedAfterTheEngine(t *testing.T) {
 
 func TestWebSearchRowShowsTheConfiguredIcon(t *testing.T) {
 	w := webSearchOf(t, "{ engine: kagi, icon: kagi.svg }", "en")
-	if !strings.HasPrefix(w.IconURL, "/icons/kagi.svg") {
-		t.Errorf("IconURL = %q, want the icon file's address", w.IconURL)
+	if !strings.HasPrefix(w.IconURL, "/icons/kagi.svg") || w.IconDarkURL != "" {
+		t.Errorf("IconURL = %q, IconDarkURL = %q, want the icon file's address alone", w.IconURL, w.IconDarkURL)
+	}
+	if b, _ := json.Marshal(w); strings.Contains(string(b), "iconDarkUrl") {
+		t.Errorf("a plain icon sends iconDarkUrl: %s", b)
+	}
+}
+
+func TestWebSearchRowShowsAFilePerTheme(t *testing.T) {
+	w := webSearchOf(t, "{ engine: kagi, icon: { light: kagi-black.svg, dark: kagi-white.svg } }", "en")
+	if w.IconURL != "/icons/kagi-black.svg?v=1" || w.IconDarkURL != "/icons/kagi-white.svg?v=1" {
+		t.Errorf("IconURL = %q, IconDarkURL = %q, want the light and the dark file", w.IconURL, w.IconDarkURL)
 	}
 }
 

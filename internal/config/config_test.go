@@ -46,6 +46,9 @@ func TestParseFullExample(t *testing.T) {
 	if films := c.Tabs[0].Groups[0].Tiles[1]; films.Monitor == nil || !films.Monitor.Disabled {
 		t.Errorf("films monitor: %+v", films.Monitor)
 	}
+	if got := c.Header.Links[0].Icon; got != (Icon{Light: "git-black.svg", Dark: "git-white.svg"}) {
+		t.Errorf("header link icon: %+v", got)
+	}
 	if got := c.Tabs[1].Groups[0].Links[0].Name; got != "Backblaze" {
 		t.Errorf("group link: %q", got)
 	}
@@ -179,6 +182,23 @@ func TestErrors(t *testing.T) {
 			[]Error{{5, 11, "tabs[2].name", `"home!" is the same tab name as tabs[0] (names are compared ignoring case and punctuation)`}}},
 		{"tab name without letters", "version: 1\ntabs:\n  - name: \"!!\"\n",
 			[]Error{{3, 11, "tabs[0].name", `"!!" needs at least one letter or digit`}}},
+		{"icon pair without its dark file", "version: 1\nsites:\n  - name: A\n    url: https://a.example\n    icon: { light: a.svg }\n",
+			[]Error{{5, 11, "sites[0].icon", `missing required key "dark"`}}},
+		{"icon pair with a misspelt key", "version: 1\nsites:\n  - name: A\n    url: https://a.example\n    icon: { light: a.svg, drak: b.svg }\n",
+			[]Error{
+				{5, 11, "sites[0].icon", `missing required key "dark"`},
+				{5, 27, "sites[0].icon", `unknown key "drak" (did you mean "dark"?)`},
+			}},
+		{"icon pair with a file that is no icon", "version: 1\nsites:\n  - name: A\n    url: https://a.example\n    icon: { light: a.svg, dark: b.txt }\n",
+			[]Error{{5, 33, "sites[0].icon.dark", `"b.txt" is not an icon file name (a name like app.svg in the icons directory; svg, png, webp, jpg, jpeg or ico)`}}},
+		{"icon given as a list", "version: 1\nsites:\n  - name: A\n    url: https://a.example\n    icon: [a.svg]\n",
+			[]Error{{5, 11, "sites[0].icon", "expected a file name or { light: FILE, dark: FILE }, got a list"}}},
+		{"icon_only with an empty icon pair", "version: 1\nheader:\n  links:\n    - { name: Docs, url: \"https://docs.example.com\", icon: {}, icon_only: true }\n",
+			[]Error{
+				{4, 60, "header.links[0].icon", `missing required key "light"`},
+				{4, 60, "header.links[0].icon", `missing required key "dark"`},
+				{4, 75, "header.links[0].icon_only", "needs an icon to show"},
+			}},
 		{"icon_only without an icon", "version: 1\nheader:\n  links:\n    - { name: Docs, url: \"https://docs.example.com\", icon_only: true }\n",
 			[]Error{{4, 65, "header.links[0].icon_only", "needs an icon to show"}}},
 		{"empty file", "", []Error{{0, 0, "", `the file is empty; it needs at least "version: 1"`}}},
@@ -190,6 +210,48 @@ func TestErrors(t *testing.T) {
 				t.Errorf("got  %#v\nwant %#v", got, tc.want)
 			}
 		})
+	}
+}
+
+// An icon is one file for both themes, or one per theme; both forms are taken wherever an icon
+// can be set.
+func TestIcon(t *testing.T) {
+	places := []struct {
+		name string
+		src  string // a config with ICON where the icon goes
+		icon func(c *Config) Icon
+	}{
+		{"search", "search: { icon: ICON }\n", func(c *Config) Icon { return c.Search.Icon }},
+		{"header link", "header:\n  links:\n    - { name: A, url: https://a.example, icon: ICON }\n",
+			func(c *Config) Icon { return c.Header.Links[0].Icon }},
+		{"group link", "tabs:\n  - name: H\n    groups:\n      - links:\n          - { name: A, url: https://a.example, icon: ICON }\n",
+			func(c *Config) Icon { return c.Tabs[0].Groups[0].Links[0].Icon }},
+		{"tile", "tabs:\n  - name: H\n    groups:\n      - tiles:\n          - { name: A, url: https://a.example, icon: ICON }\n",
+			func(c *Config) Icon { return c.Tabs[0].Groups[0].Tiles[0].Icon }},
+		{"site", "sites:\n  - { name: A, url: https://a.example, icon: ICON }\n",
+			func(c *Config) Icon { return c.Sites[0].Icon }},
+	}
+	forms := []struct {
+		name, icon string
+		want       Icon
+	}{
+		{"one file", "a.svg", Icon{Light: "a.svg"}},
+		{"a file per theme", "{ light: a.svg, dark: b.png }", Icon{Light: "a.svg", Dark: "b.png"}},
+		{"the same file under both keys", "{ light: a.svg, dark: a.svg }", Icon{Light: "a.svg", Dark: "a.svg"}},
+	}
+	for _, place := range places {
+		for _, form := range forms {
+			t.Run(place.name+", "+form.name, func(t *testing.T) {
+				c := mustParse(t, "version: 1\n"+strings.ReplaceAll(place.src, "ICON", form.icon))
+				if got := place.icon(c); got != form.want {
+					t.Errorf("got %+v, want %+v", got, form.want)
+				}
+			})
+		}
+	}
+	block := mustParse(t, "version: 1\nsites:\n  - name: A\n    url: https://a.example\n    icon:\n      light: a.svg\n      dark: b.svg\n")
+	if got := block.Sites[0].Icon; got != (Icon{Light: "a.svg", Dark: "b.svg"}) {
+		t.Errorf("block style: got %+v", got)
 	}
 }
 
@@ -333,23 +395,27 @@ func TestExampleIconsExistAreUsedAndAreCredited(t *testing.T) {
 	}
 }
 
-// iconNames lists every icon file a config names.
+// iconNames lists every icon file a config names, both files of an icon with one per theme.
 func iconNames(c *Config) []string {
-	names := []string{c.Search.Icon}
+	icons := []Icon{c.Search.Icon}
 	links := c.Header.Links
 	for _, tab := range c.Tabs {
 		for _, g := range tab.Groups {
 			for _, tile := range g.Tiles {
-				names = append(names, tile.Icon)
+				icons = append(icons, tile.Icon)
 			}
 			links = append(links, g.Links...)
 		}
 	}
 	for _, l := range links {
-		names = append(names, l.Icon)
+		icons = append(icons, l.Icon)
 	}
 	for _, s := range c.Sites {
-		names = append(names, s.Icon)
+		icons = append(icons, s.Icon)
+	}
+	var names []string
+	for _, ic := range icons {
+		names = append(names, ic.Light, ic.Dark)
 	}
 	return slices.DeleteFunc(names, func(n string) bool { return n == "" })
 }

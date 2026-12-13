@@ -121,6 +121,49 @@ func (Secret) jsonSchema() map[string]any {
 	}
 }
 
+// Icon is an icon file from the icons directory: a plain name for one file in both themes, or
+// { light: FILE, dark: FILE } for one per theme. The keys name Porch's theme, not the logo's
+// colour. Dark is "" when one file serves both themes; a pair needs both keys (docs/design.md §4.5a).
+type Icon struct {
+	Light string `yaml:"light" required:"true" doc:"File shown in Porch's light theme." example:"github-black.svg"`
+	Dark  string `yaml:"dark" required:"true" doc:"File shown in Porch's dark theme." example:"github-white.svg"`
+}
+
+func (ic *Icon) unmarshalNode(d *decoder, n *yaml.Node, path string) {
+	switch n.Kind {
+	case yaml.ScalarNode:
+		ic.Light = n.Value
+	case yaml.MappingNode:
+		d.decodeStruct(reflect.ValueOf(ic).Elem(), n, path)
+	default:
+		d.errorf(n, path, "expected a file name or { light: FILE, dark: FILE }, got %s", describe(n))
+	}
+}
+
+func (Icon) jsonSchema() map[string]any {
+	file := func() map[string]any { return map[string]any{"type": "string", "pattern": iconFile.String()} }
+	// The pair's branch is built by hand, so its keys' docs and examples are added here, as
+	// schemaFor does.
+	pair := map[string]any{}
+	for _, f := range fieldsOf(reflect.TypeOf(Icon{})) {
+		p := file()
+		p["description"] = f.doc
+		p["examples"] = []any{exampleValue(f)}
+		pair[f.name] = p
+	}
+	return map[string]any{
+		"oneOf": []any{
+			file(),
+			map[string]any{
+				"type":                 "object",
+				"properties":           pair,
+				"required":             []string{"light", "dark"},
+				"additionalProperties": false,
+			},
+		},
+	}
+}
+
 // Monitor is a tile's status check.
 type Monitor struct {
 	// Disabled is set by `monitor: false`.

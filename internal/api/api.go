@@ -32,10 +32,12 @@ type SearchItem struct {
 	Name        string `json:"name"`
 	Description string `json:"description,omitempty"`
 	URL         string `json:"url"`
-	// IconURL is the icon's address; without one, the row shows Initial on Color.
-	IconURL string `json:"iconUrl,omitempty"`
-	Initial string `json:"initial"`
-	Color   string `json:"color"`
+	// IconURL is the icon's address; without one, the row shows Initial on Color. With an icon
+	// file per theme it is the light theme's, and IconDarkURL the dark theme's.
+	IconURL     string `json:"iconUrl,omitempty"`
+	IconDarkURL string `json:"iconDarkUrl,omitempty"`
+	Initial     string `json:"initial"`
+	Color       string `json:"color"`
 }
 
 // WebSearch is the search palette's web search row.
@@ -44,10 +46,12 @@ type WebSearch struct {
 	URL string `json:"url"`
 	// Label names the row in the page's locale, e.g. "Search with DuckDuckGo".
 	Label string `json:"label"`
-	// IconURL is the configured icon's address; without one, the row shows Initial on Color.
-	IconURL string `json:"iconUrl,omitempty"`
-	Initial string `json:"initial"`
-	Color   string `json:"color"`
+	// IconURL is the configured icon's address; without one, the row shows Initial on Color. With
+	// an icon file per theme it is the light theme's, and IconDarkURL the dark theme's.
+	IconURL     string `json:"iconUrl,omitempty"`
+	IconDarkURL string `json:"iconDarkUrl,omitempty"`
+	Initial     string `json:"initial"`
+	Color       string `json:"color"`
 }
 
 // Widget is one tile's widget as the viewer sees it: its figures, ready to show. /api/widgets

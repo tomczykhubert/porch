@@ -15,7 +15,7 @@ func newSearchItems(v pageView, sites []config.Site, icon iconURL) []api.SearchI
 			for _, t := range g.Tiles {
 				items = append(items, api.SearchItem{
 					Kind: "app", Name: t.Name, Description: t.Description, URL: t.URL,
-					IconURL: t.IconURL, Initial: t.Initial, Color: t.Color,
+					IconURL: t.Icon.URL, IconDarkURL: t.Icon.DarkURL, Initial: t.Initial, Color: t.Color,
 				})
 			}
 			items = appendLinkItems(items, g.Links)
@@ -23,9 +23,10 @@ func newSearchItems(v pageView, sites []config.Site, icon iconURL) []api.SearchI
 	}
 	items = appendLinkItems(items, v.HeaderLinks)
 	for _, s := range sites {
+		ic := iconFor(s.Icon, icon)
 		items = append(items, api.SearchItem{
 			Kind: "site", Name: s.Name, Description: s.Description, URL: string(s.URL),
-			IconURL: iconFor(s.Icon, icon), Initial: initial(s.Name), Color: paletteColor(s.Name, nil),
+			IconURL: ic.URL, IconDarkURL: ic.DarkURL, Initial: initial(s.Name), Color: paletteColor(s.Name, nil),
 		})
 	}
 	return items
@@ -35,7 +36,7 @@ func appendLinkItems(items []api.SearchItem, links []linkView) []api.SearchItem 
 	for _, l := range links {
 		items = append(items, api.SearchItem{
 			Kind: "app", Name: l.Name, URL: l.URL,
-			IconURL: l.IconURL, Initial: initial(l.Name), Color: paletteColor(l.Name, nil),
+			IconURL: l.Icon.URL, IconDarkURL: l.Icon.DarkURL, Initial: initial(l.Name), Color: paletteColor(l.Name, nil),
 		})
 	}
 	return items

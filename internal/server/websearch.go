@@ -16,12 +16,14 @@ import (
 func newWebSearch(s config.Search, locale string, icon iconURL) api.WebSearch {
 	engine := engineOf(s)
 	name := cmp.Or(s.Name, engine.name)
+	ic := iconFor(s.Icon, icon)
 	return api.WebSearch{
-		URL:     engine.url,
-		Label:   strings.ReplaceAll(i18n.T(locale, "search.web"), "{engine}", name),
-		IconURL: iconFor(s.Icon, icon),
-		Initial: initial(name),
-		Color:   paletteColor(name, nil),
+		URL:         engine.url,
+		Label:       strings.ReplaceAll(i18n.T(locale, "search.web"), "{engine}", name),
+		IconURL:     ic.URL,
+		IconDarkURL: ic.DarkURL,
+		Initial:     initial(name),
+		Color:       paletteColor(name, nil),
 	}
 }
 

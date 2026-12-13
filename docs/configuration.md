@@ -1,9 +1,9 @@
 # Configuration
 
 Porch reads one YAML file, `/config/porch.yaml` by default (`-config` or `PORCH_CONFIG` sets
-another path). Icons are files in an `icons/` directory next to it (svg, png, webp, jpg, jpeg or
-ico). Mount the directory into the container, not the file: a mount of one file keeps showing the
-old file after it is replaced on the host ([`design.md` §4.3](design.md#43-configuration)).
+another path). [Icons](#icons) are files in an `icons/` directory next to it. Mount the directory
+into the container, not the file: a mount of one file keeps showing the old file after it is
+replaced on the host ([`design.md` §4.3](design.md#43-configuration)).
 
 For a first file and a Compose setup, see the [quick start](../README.md#quick-start).
 
@@ -22,6 +22,7 @@ appears.
 - [Reading the tables](#reading-the-tables)
 - [Secrets](#secrets)
 - [Addresses](#addresses)
+- [Icons](#icons)
 - [Forward auth](#forward-auth)
 - [Audiences](#audiences)
 - [Reload](#reload)
@@ -76,6 +77,30 @@ Every `url` is an absolute `http://` or `https://` address; without the scheme i
 - Errors never show a password: the user name and password of an address in a message are
   replaced by `***`.
 - `search.url` is a template: `{query}` stands where the typed text goes.
+
+## Icons
+
+Icon files go in the `icons/` directory next to the config file: svg, png, webp, jpg, jpeg or ico.
+An `icon` key (of a tile, link, site or `search`) names a file there, in one of two forms:
+
+```yaml
+icon: photos.svg                                          # one file for both themes
+icon: { light: github-black.svg, dark: github-white.svg } # one file per theme
+```
+
+- The keys name **Porch's theme**, not the colour of the logo: `light` is the file shown in the
+  light theme, `dark` the file shown in the dark theme. Icon sets name their files after the
+  logo's colour, so a set's `-light` file (a light logo, made for dark backgrounds) usually goes
+  under `dark:`, and its `-dark` file under `light:`.
+- The page shows the file of the theme it is in, and follows `theme` and the theme switch,
+  including "system", which follows the device's setting. It shows the right file from the first
+  paint, and a switch needs no download.
+- Both files are loaded with the page, and kept by the browser like any icon.
+- A pair needs both keys: `{ light: a.svg }` alone is an error, as it says no more than `a.svg`.
+- If one file of a pair is missing, the other one shows in both themes and the server logs the
+  missing one once; if both are missing, the initial shows.
+- Without an `icon`, or when its file is missing, a tile or a row of the search shows its initial
+  on its colour.
 
 ## Forward auth
 
@@ -183,7 +208,7 @@ The web search offered as the last search result.
 | `engine` | one of `google`, `duckduckgo`, `bing`, `brave`, `startpage`, `kagi`, `ecosia`, `searxng`, `custom` | `duckduckgo` | The web search engine. |
 | `url` | string | — | For 'custom': the search URL with {query} where the text goes. For 'searxng': the instance's base URL. Example: `https://search.example.com/?q={query}` |
 | `name` | string | — | Name of the engine in the search row. Default: the preset's name; for 'custom', the URL's host. Example: `DuckDuckGo` |
-| `icon` | string | — | Icon file of the search row, from the icons directory (svg, png, webp, jpg, jpeg or ico). Default: the name's initial. Example: `search.svg` |
+| `icon` | [icon](#icons) | — | Icon file of the search row, from the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme. Default: the name's initial. Example: `search.svg` |
 
 ### `weather`
 
@@ -212,7 +237,7 @@ The same keys at `header.links[]` and `tabs[].groups[].links[]`.
 | --- | --- | --- | --- |
 | `name` | string | **required** | Name of the link, also matched by search. Example: `Docs` |
 | `url` | [URL](#addresses) | **required** | Address the link opens. Example: `https://docs.example.com` |
-| `icon` | string | — | Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico). Example: `docs.svg` |
+| `icon` | [icon](#icons) | — | Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme. Example: `docs.svg` |
 | `icon_only` | boolean | `false` | Show only the icon; the name becomes the tooltip and the label for screen readers. Needs icon. |
 | `audiences` | list of strings | — | Only these audiences see the link. Default: everyone. Example: `[admin]` |
 
@@ -246,7 +271,7 @@ Apps shown as tiles.
 | `name` | string | **required** | Name of the app. Example: `Photos` |
 | `description` | string | — | Short description, also matched by search. Example: `Photo library` |
 | `url` | [URL](#addresses) | **required** | Address the tile opens. Example: `https://photos.example.com` |
-| `icon` | string | — | Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico). Drawn whole on the tile, without a background; a square image fits best. Example: `photos.svg` |
+| `icon` | [icon](#icons) | — | Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme. Drawn whole on the tile, without a background; a square image fits best. Example: `photos.svg` |
 | `color` | string | — | Tint of the tile, '#rgb' or '#rrggbb' (quote it: a bare # starts a YAML comment). Example: `"#4250af"` |
 | `audiences` | list of strings | — | Only these audiences see the tile. Default: everyone. Example: `[admin]` |
 | `monitor` | `false` or [`tabs[].groups[].tiles[].monitor`](#tabsgroupstilesmonitor) | — | Status check. Default: probe 'url' (any answer below 500 is up). false turns it off; {url: ...} probes another address. |
@@ -305,7 +330,7 @@ Entries never shown on the page, only found by search.
 | `name` | string | **required** | Name of the site. Example: `Shop` |
 | `url` | [URL](#addresses) | **required** | Address of the site. Example: `https://shop.example.com` |
 | `description` | string | — | Words the site is also found by. Example: `shop marketplace` |
-| `icon` | string | — | Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico). Example: `shop.svg` |
+| `icon` | [icon](#icons) | — | Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme. Example: `shop.svg` |
 | `audiences` | list of strings | — | Only these audiences find the site. Default: everyone. Example: `[admin]` |
 
 <!-- end generated keys -->

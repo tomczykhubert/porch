@@ -111,7 +111,7 @@ func pageHandler(version string, assets assetIndex, iconDir icons.Dir, svc *weat
 		url := iconDir.URL(name)
 		if url == "" {
 			if _, seen := missing.LoadOrStore(name, true); !seen {
-				logger.Warn("icon file not found; showing the initial instead", "icon", name, "dir", string(iconDir))
+				logger.Warn("icon file not found; showing the initial instead, or the other file of a pair", "icon", name, "dir", string(iconDir))
 			}
 		}
 		return url

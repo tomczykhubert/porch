@@ -70,7 +70,7 @@ type Search struct {
 	Engine string `yaml:"engine" default:"duckduckgo" enum:"google,duckduckgo,bing,brave,startpage,kagi,ecosia,searxng,custom" doc:"The web search engine."`
 	URL    string `yaml:"url" doc:"For 'custom': the search URL with {query} where the text goes. For 'searxng': the instance's base URL." example:"https://search.example.com/?q={query}"`
 	Name   string `yaml:"name" doc:"Name of the engine in the search row. Default: the preset's name; for 'custom', the URL's host." example:"DuckDuckGo"`
-	Icon   string `yaml:"icon" doc:"Icon file of the search row, from the icons directory (svg, png, webp, jpg, jpeg or ico). Default: the name's initial." example:"search.svg"`
+	Icon   Icon   `yaml:"icon" doc:"Icon file of the search row, from the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme. Default: the name's initial." example:"search.svg"`
 }
 
 // Weather configures the weather on the clock card.
@@ -106,7 +106,7 @@ type Tile struct {
 	Name        string   `yaml:"name" required:"true" doc:"Name of the app." example:"Photos"`
 	Description string   `yaml:"description" doc:"Short description, also matched by search." example:"Photo library"`
 	URL         URL      `yaml:"url" required:"true" doc:"Address the tile opens." example:"https://photos.example.com"`
-	Icon        string   `yaml:"icon" doc:"Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico). Drawn whole on the tile, without a background; a square image fits best." example:"photos.svg"`
+	Icon        Icon     `yaml:"icon" doc:"Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme. Drawn whole on the tile, without a background; a square image fits best." example:"photos.svg"`
 	Color       string   `yaml:"color" doc:"Tint of the tile, '#rgb' or '#rrggbb' (quote it: a bare # starts a YAML comment)." example:"\"#4250af\""`
 	Audiences   []string `yaml:"audiences" doc:"Only these audiences see the tile. Default: everyone." example:"[admin]"`
 	Monitor     *Monitor `yaml:"monitor" doc:"Status check. Default: probe 'url' (any answer below 500 is up). false turns it off; {url: ...} probes another address."`
@@ -117,7 +117,7 @@ type Tile struct {
 type Link struct {
 	Name      string   `yaml:"name" required:"true" doc:"Name of the link, also matched by search." example:"Docs"`
 	URL       URL      `yaml:"url" required:"true" doc:"Address the link opens." example:"https://docs.example.com"`
-	Icon      string   `yaml:"icon" doc:"Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico)." example:"docs.svg"`
+	Icon      Icon     `yaml:"icon" doc:"Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme." example:"docs.svg"`
 	IconOnly  bool     `yaml:"icon_only" default:"false" doc:"Show only the icon; the name becomes the tooltip and the label for screen readers. Needs icon."`
 	Audiences []string `yaml:"audiences" doc:"Only these audiences see the link. Default: everyone." example:"[admin]"`
 }
@@ -127,7 +127,7 @@ type Site struct {
 	Name        string   `yaml:"name" required:"true" doc:"Name of the site." example:"Shop"`
 	URL         URL      `yaml:"url" required:"true" doc:"Address of the site." example:"https://shop.example.com"`
 	Description string   `yaml:"description" doc:"Words the site is also found by." example:"shop marketplace"`
-	Icon        string   `yaml:"icon" doc:"Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico)." example:"shop.svg"`
+	Icon        Icon     `yaml:"icon" doc:"Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme." example:"shop.svg"`
 	Audiences   []string `yaml:"audiences" doc:"Only these audiences find the site. Default: everyone." example:"[admin]"`
 }
 

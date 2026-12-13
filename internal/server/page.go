@@ -47,7 +47,7 @@ type tileView struct {
 	Name        string
 	Description string
 	URL         string
-	IconURL     string      // "" when the tile has no icon or its file is missing
+	Icon        iconView
 	StatusKey   string      // names the tile's status for the client; "" when not monitored
 	Status      string      // up, down or unknown
 	StatusLabel string      // the status in words, for the tooltip and screen readers
@@ -87,8 +87,14 @@ func newThemeSwitchView(cfg *config.Config) *themeSwitchView {
 type linkView struct {
 	Name     string
 	URL      string
-	IconURL  string
+	Icon     iconView
 	IconOnly bool // show just the icon; false when the icon file is missing, so the name shows
+}
+
+// iconView is an icon's address, or one per theme: page.css shows the file of the page's theme.
+type iconView struct {
+	URL     string // the file for both themes, or the light theme's; "" when there is no icon
+	DarkURL string // the dark theme's file; "" when one file serves both themes
 }
 
 // iconURL returns the address of an icon file, or "" if there is none (icons.Dir.URL).
@@ -200,7 +206,7 @@ func newTileView(t config.Tile, color string, icon iconURL) tileView {
 		Name:        t.Name,
 		Description: t.Description,
 		URL:         string(t.URL),
-		IconURL:     iconFor(t.Icon, icon),
+		Icon:        iconFor(t.Icon, icon),
 		Initial:     initial(t.Name),
 		Color:       color,
 	}
@@ -209,18 +215,27 @@ func newTileView(t config.Tile, color string, icon iconURL) tileView {
 func newLinkViews(links []config.Link, icon iconURL) []linkView {
 	var out []linkView
 	for _, l := range links {
-		v := linkView{Name: l.Name, URL: string(l.URL), IconURL: iconFor(l.Icon, icon)}
-		v.IconOnly = l.IconOnly && v.IconURL != ""
+		v := linkView{Name: l.Name, URL: string(l.URL), Icon: iconFor(l.Icon, icon)}
+		v.IconOnly = l.IconOnly && v.Icon.URL != ""
 		out = append(out, v)
 	}
 	return out
 }
 
-func iconFor(name string, icon iconURL) string {
-	if name == "" {
-		return ""
+// iconFor resolves an icon's files. When one file of a pair is missing, the other serves both
+// themes: a logo in one theme's colours beats the initial in both.
+func iconFor(ic config.Icon, icon iconURL) iconView {
+	file := func(name string) string {
+		if name == "" {
+			return ""
+		}
+		return icon(name)
 	}
-	return icon(name)
+	light, dark := file(ic.Light), file(ic.Dark)
+	if light == "" || dark == "" {
+		return iconView{URL: cmp.Or(light, dark)}
+	}
+	return iconView{URL: light, DarkURL: dark}
 }
 
 // initial is the first letter of a name, upper-cased ("immich" -> "I", "łódź" -> "Ł").

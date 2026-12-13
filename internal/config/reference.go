@@ -170,6 +170,8 @@ func (r *reference) typeLabel(path string, f field, t reflect.Type) string {
 		return "`false` or " + object()
 	case base == reflect.TypeOf(Secret{}):
 		return "[secret](#secrets)"
+	case base == reflect.TypeOf(Icon{}):
+		return "[icon](#icons)"
 	case base == reflect.TypeOf(URL("")):
 		return "[URL](#addresses)"
 	case base == reflect.TypeOf(CIDR{}) && t.Kind() == reflect.Slice:
@@ -220,7 +222,7 @@ func defaultCell(f field) string {
 
 // isObject reports whether a type is a table of keys of its own, rather than a value.
 func isObject(t reflect.Type) bool {
-	return t.Kind() == reflect.Struct && t != reflect.TypeOf(Secret{}) && t != reflect.TypeOf(CIDR{})
+	return t.Kind() == reflect.Struct && t != reflect.TypeOf(Secret{}) && t != reflect.TypeOf(CIDR{}) && t != reflect.TypeOf(Icon{})
 }
 
 // elem strips the pointer, list or map around a type.
