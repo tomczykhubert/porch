@@ -458,6 +458,13 @@ the reader creates (a working login with a published password would sit on a pag
 exposed). Third-party images are pinned to a minor tag, with the minimum versions that matter for
 security stated on the page; oauth2-proxy has no minor tag and is pinned to a patch version.
 
+The oauth2-proxy example sends a path as the way back after the sign-in: oauth2-proxy accepts a
+full address only for the domains in `--whitelist-domain`, one more place to write the domain. It
+turns PKCE on, which the providers the page names support. It keeps oauth2-proxy's refusal of an
+email address the provider marks unverified, and the page names the flag that lifts it. Rejected:
+that flag in the example, which would turn the check off for every reader, while a provider that
+marks addresses verified needs no flag.
+
 Checks: Go tests and `docker compose config` on every PR ([architecture
 §1](architecture.md#1-the-parts)); the proxies' own validators when the examples change. Rejected:
 starting the full stacks with login services in CI (images of hundreds of MB, real TLS and DNS, an
