@@ -79,6 +79,31 @@ test("a return to the tab right after the last check is not dropped: it checks a
   await expect(page).toHaveURL(LOGIN, { timeout: 6000 });
 });
 
+test("logged out, the widgets' request is refused but never follows the redirect to the login", async ({
+  context,
+  request,
+}) => {
+  const page = await warm(context);
+  // Start the 5 s window with a fresh load check, and let the load's round of widgets end.
+  const answered = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/session");
+  await page.reload();
+  await answered;
+  await expect(page.locator(".widget[data-widget-state='pending']")).toHaveCount(0, {
+    timeout: 12_000,
+  });
+  await setState(request, { logged_in: false });
+  await request.post(`${CONTROL}/requests/reset`);
+
+  // A return to the tab asks for the widgets at once; the session check waits for its window.
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect.poll(async () => (await requestLog(request)).refused).toContain("/api/widgets");
+  await page.waitForTimeout(500);
+  // Asked by the login server itself: Chromium reports a request for the redirect's target even
+  // when the page's fetch does not follow it.
+  const { logins } = await requestLog(request);
+  expect(logins.filter((rd) => rd.endsWith("/api/widgets"))).toEqual([]);
+});
+
 test("logged out with the HTTP cache cleared, the page is never bare: its files come from the worker and it leaves for the login", async ({
   context,
   request,
@@ -225,6 +250,21 @@ async function reset(request: APIRequestContext): Promise<void> {
 
 async function setState(request: APIRequestContext, state: Record<string, unknown>): Promise<void> {
   await request.post(`${CONTROL}/state`, { data: state });
+}
+
+/**
+ * Since the stand-in's log was reset: the paths it answered with a redirect to the login, and
+ * where each visit to the login page was sent from.
+ */
+async function requestLog(
+  request: APIRequestContext,
+): Promise<{ refused: string[]; logins: string[] }> {
+  const log: { requests: { path: string; status: number }[] | null; logins: string[] | null } =
+    await (await request.get(`${CONTROL}/requests`)).json();
+  return {
+    refused: (log.requests ?? []).filter((r) => r.status === 302).map((r) => r.path),
+    logins: log.logins ?? [],
+  };
 }
 
 /** One visit: it installs the worker, which stores the page and its files before it is ready. */

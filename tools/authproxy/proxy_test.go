@@ -223,6 +223,33 @@ func TestRequestLog(t *testing.T) {
 	}
 }
 
+// The log also lists where each visit to the login page was sent from (its rd), so a test can
+// tell that a request never followed the proxy's redirect, whatever the browser reports.
+func TestRequestLogListsLoginVisits(t *testing.T) {
+	f := newFixture(t, State{Denial: "redirect"})
+	get(t, f.proxy.URL+"/api/widgets") // refused with a redirect, which this client does not follow
+	from := f.proxy.URL + "/"
+	get(t, f.login.URL+"/login?rd="+url.QueryEscape(from))
+
+	_, b := get(t, f.login.URL+"/_control/requests")
+	var log struct {
+		Logins []string `json:"logins"`
+	}
+	if err := json.Unmarshal([]byte(b), &log); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(log.Logins, []string{from}) {
+		t.Errorf("logins %v, want [%s]", log.Logins, from)
+	}
+
+	req, _ := http.NewRequest("POST", f.login.URL+"/_control/requests/reset", nil)
+	do(t, req)
+	_, b = get(t, f.login.URL+"/_control/requests")
+	if !strings.Contains(b, `"logins": null`) {
+		t.Errorf("after reset: %s", b)
+	}
+}
+
 func TestParseUsers(t *testing.T) {
 	got, err := parseUsers("alice=admins|ops, bob=users,guest=")
 	want := []User{{"alice", []string{"admins", "ops"}}, {"bob", []string{"users"}}, {"guest", nil}}
