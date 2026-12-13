@@ -144,7 +144,7 @@ func TestErrors(t *testing.T) {
 		{"latitude out of range", "version: 1\nweather: { latitude: 91, longitude: 0 }\n",
 			[]Error{{2, 22, "weather.latitude", "91 is out of range -90 to 90"}}},
 		{"icon with a path", "version: 1\nsites:\n  - name: A\n    url: https://a.example\n    icon: ../secret.svg\n",
-			[]Error{{5, 11, "sites[0].icon", `"../secret.svg" is not an icon file name (a name like app.svg in the icons directory; svg, png, webp, jpg or ico)`}}},
+			[]Error{{5, 11, "sites[0].icon", `"../secret.svg" is not an icon file name (a name like app.svg in the icons directory; svg, png, webp, jpg, jpeg or ico)`}}},
 		{"bad colour", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            color: blue\n",
 			[]Error{{8, 20, "tabs[0].groups[0].tiles[0].color", `"blue" is not a colour; use '#rgb' or '#rrggbb' in quotes`}}},
 		{"monitor of the wrong shape", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            monitor: [x]\n",
