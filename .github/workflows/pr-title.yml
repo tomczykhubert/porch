@@ -1,0 +1,28 @@
+name: PR title
+
+# The squash title becomes the commit on main and the changelog line release-please writes, so it
+# must be a Conventional Commit with the types AGENTS.md allows. A separate workflow, so editing a
+# title does not rerun the e2e and speed jobs of ci.yml.
+
+on:
+  pull_request:
+    # synchronize: a required check must report on every head commit.
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  title:
+    name: conventional title
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: The title is a Conventional Commit
+        env:
+          # Through env, never interpolated into the script: a title is untrusted input.
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! printf '%s' "$TITLE" | grep -Eq '^(feat|fix|perf|docs|test|ci|chore|refactor)(\([a-z0-9-]+\))?!?: [^ ]'; then
+            echo "::error::The PR title becomes the commit on main and the changelog line, so it must look like 'type(scope): what changed'. The type is one of feat, fix, perf, docs, test, ci, chore, refactor; the scope is optional (lowercase letters, digits, hyphens); '!' before ':' marks a breaking change. Got: $TITLE"
+            exit 1
+          fi
