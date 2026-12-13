@@ -111,11 +111,11 @@ func TestPageRendersTabsGroupsAndTiles(t *testing.T) {
 		`<section class="tab" id="tab-home" aria-label="Home">`,
 		`<h2>Media</h2>`,
 		`<a class="tile card" href="https://photos.example.com" style="--tile-color: #4250af">`,
-		`<span class="tile-icon" aria-hidden="true">P</span>`,
+		`<span class="tile-icon tile-initial" aria-hidden="true">P</span>`,
 		`<span class="tile-name">Photos</span>`,
 		`<span class="tile-description">Family photo library</span>`,
 		`<a class="tile card" href="https://films.example.com" style="--tile-color: #`,
-		`<span class="tile-icon" aria-hidden="true">Ł</span>`,
+		`<span class="tile-icon tile-initial" aria-hidden="true">Ł</span>`,
 		`<section class="tab" id="tab-server" aria-label="Server">`,
 		`<a class="tile card tile-lone" href="https://pve.example.com:8006" style="--tile-color: #`,
 	} {
@@ -359,11 +359,11 @@ tabs:
 
 	_, body := get(t, srv, "/")
 	get(t, srv, "/") // a second render must not log the missing icon again
-	img := regexp.MustCompile(`<img class="tile-icon" src="(/icons/photos\.svg\?v=[0-9a-f]+)" alt="" width="48" height="48">`).FindStringSubmatch(body)
+	img := regexp.MustCompile(`<img class="tile-icon tile-logo" src="(/icons/photos\.svg\?v=[0-9a-f]+)" alt="" width="48" height="48">`).FindStringSubmatch(body)
 	if img == nil {
 		t.Fatalf("Photos has no icon:\n%s", body)
 	}
-	if !strings.Contains(body, `<span class="tile-icon" aria-hidden="true">F</span>`) {
+	if !strings.Contains(body, `<span class="tile-icon tile-initial" aria-hidden="true">F</span>`) {
 		t.Error("Films (icon file missing) should show its initial")
 	}
 	for _, want := range []string{

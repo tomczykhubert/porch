@@ -197,12 +197,12 @@ function urlIcon(): SVGSVGElement {
 /** The icon of a row, or the initial on its colour. */
 function icon(item: Pick<SearchItem, "iconUrl" | "initial" | "color">): HTMLElement {
   if (item.iconUrl) {
-    const img = element("img", "palette-icon");
+    const img = element("img", "palette-icon palette-logo");
     img.src = item.iconUrl;
     img.alt = "";
     return img;
   }
-  const initial = element("span", "palette-icon");
+  const initial = element("span", "palette-icon palette-initial");
   initial.textContent = item.initial;
   initial.style.background = item.color;
   initial.setAttribute("aria-hidden", "true");
