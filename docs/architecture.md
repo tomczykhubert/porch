@@ -147,16 +147,20 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   the page has loaded. `worker.go` serves the built `sw.js` after one line,
   `const PORCH_WORKER = {version, precache, enabled}`. The precache list is every client file but
   the worker. The version changes with the build and the switch, so browsers install a new worker.
-  The worker keeps one cache, `porch-<version>`, holding the page and the files:
-  - on install it stores the files, then the page; on activate it drops other versions' caches;
-  - it answers the navigation to `/` from the cache and refreshes it in the background;
+  The worker keeps one cache, `porch-<version>`, holding the page, the files and the page's icons:
+  - on install it stores the files, then the page and the icons it links (`iconURLs` in
+    `worker-rules.ts` reads them from the page's text); on activate it drops other versions'
+    caches;
+  - it answers the navigation to `/` from the cache and refreshes it in the background, storing
+    the icons the refreshed page links that the cache lacks;
   - it answers versioned files and precached fonts from the cache;
   - it leaves everything else to the network: `/api/*`, other origins, unversioned addresses,
     the script itself;
   - it stores only a plain 200 (`storable` in `worker-rules.ts`), and a page only of its own version
     (header `Porch-Version`, `storablePage`);
   - it serves a cached page only from a cache whose precache finished (a marker written last), and
-    restores the files and the marker when a page of its version comes back after a purge.
+    restores the files, the page's icons and the marker when a page of its version comes back
+    after a purge.
 
   With `service_worker: false` the page does not register, and the script carries
   `enabled: false`: an installed worker deletes every `porch-*` cache and unregisters itself.
@@ -213,13 +217,14 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
 - `make e2e` runs the end-to-end tests (`web/e2e`, Playwright, Chromium and WebKit) against
   `bin/porch` with `web/e2e/porch.yaml` behind the stand-in, on ports 18080/18000 so they do not
   clash with `make dev`. That config reaches nothing outside: no weather, no status checks, and
-  the tests answer every `*.example.com` address themselves.
+  the tests answer every `*.example.com` address themselves. Its icons are in `web/e2e/icons`.
 - `make perf` measures how fast a new tab becomes usable (`web/perf`, Playwright, Chromium only:
   it presses keys over CDP), with the same config behind the stand-in at 200 ms per request, on
   ports 19080/19000, its widgets reading its own `tools/fakeapps` on 19190 (the e2e config with
-  that address, written to `bin/perf-porch.yaml`; the start fails if the e2e config no longer names
-  18090). `newtab.perf.ts` drives the browser, `report.ts` computes the medians and prints the
-  table (unit-tested with the client tests), `budget.ts` holds the limits CI enforces.
+  that address, written to `bin/perf/porch.yaml` with `web/e2e/icons` copied next to it; the start
+  fails if the e2e config no longer names 18090). `newtab.perf.ts` drives the browser, `report.ts`
+  computes the medians and prints the table (unit-tested with the client tests), `budget.ts` holds
+  the limits CI enforces.
   Budgets are set from the CI job's measured numbers, not a laptop's (the rule is in
   [design §9](design.md#9-testing-and-measurement)); a change that makes things faster lowers them
   in the same PR.
