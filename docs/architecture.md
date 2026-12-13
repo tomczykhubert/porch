@@ -256,6 +256,10 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   image with the name `compose.yaml` uses, starts it with `docker compose up --pull never --wait`,
   and checks that the page shows the mounted config's tiles and that `validate` passes. On release
   tags it also fails if `compose.yaml` does not name the release's `X.Y` image.
+- `.github/workflows/pr-title.yml`: the job "conventional title" fails a PR whose title is not
+  `type(scope)!: description` with the types AGENTS.md allows (shell only, no token; the title
+  comes in through `env`). The squash title is the commit on `main` and the changelog line, so
+  release-please's and Dependabot's own titles must pass too.
 - `Dockerfile`: Node builds the client, Go cross-compiles the binary, the final image is
   distroless with only `/porch`; its `HEALTHCHECK` runs `porch healthcheck`.
 
