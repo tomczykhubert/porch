@@ -71,3 +71,13 @@ export function storablePage(
 export function staleCaches(names: readonly string[], current: string): string[] {
   return names.filter((name) => name.startsWith(CACHE_PREFIX) && name !== current);
 }
+
+/**
+ * The versioned icon addresses a page links, each once: its images and its boot data (the palette's
+ * icons), read from the page's text, since a Service Worker has no DOMParser. The shape is the
+ * server's: file names as the config allows them (iconFile in internal/config/validate.go) and a
+ * hex version (icons.Dir.URL).
+ */
+export function iconURLs(html: string): string[] {
+  return [...new Set(html.match(/\/icons\/[A-Za-z0-9][A-Za-z0-9._-]*\?v=[0-9a-f]+/g) ?? [])];
+}
