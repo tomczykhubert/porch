@@ -1,11 +1,6 @@
-import {
-  type APIRequestContext,
-  type BrowserContext,
-  expect,
-  type Page,
-  test,
-} from "@playwright/test";
+import type { APIRequestContext, BrowserContext, Page } from "@playwright/test";
 import { E2E } from "./ports";
+import { expect, test } from "./test";
 
 // The session scenarios (docs/design.md §5.2 and §5.4): a page from the Service Worker's cache
 // never outlives the session, leaves through exactly one navigation (no loop), is never bare, and

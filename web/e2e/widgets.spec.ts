@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 import type { WidgetField } from "../src/generated/api";
 import { E2E } from "./ports";
+import { expect, test } from "./test";
 
 // Widgets (docs/design.md §7) against the fake apps (tools/fakeapps): "Library" reads a recorded
 // Immich, "Archive" (admins only) one whose disk is past the threshold, "Backup" one that fails.
