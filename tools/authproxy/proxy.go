@@ -39,6 +39,9 @@ type Request struct {
 	Method string    `json:"method"`
 	Path   string    `json:"path"`
 	Status int       `json:"status"`
+	// Dest is what asked for it, as the browser's Sec-Fetch-Dest says: "image" for an <img>,
+	// "empty" for a fetch() such as the Service Worker's, "" when not sent.
+	Dest string `json:"dest"`
 }
 
 // Options configures the stand-in.
@@ -153,7 +156,7 @@ func (s *Server) record(r *http.Request, status int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.total++
-	s.log = append(s.log, Request{Time: time.Now(), Method: r.Method, Path: r.URL.RequestURI(), Status: status})
+	s.log = append(s.log, Request{Time: time.Now(), Method: r.Method, Path: r.URL.RequestURI(), Status: status, Dest: r.Header.Get("Sec-Fetch-Dest")})
 	if len(s.log) > maxLog {
 		s.log = s.log[len(s.log)-maxLog:]
 	}
