@@ -2,6 +2,8 @@ module github.com/tomczykhubert/porch
 
 go 1.27
 
+toolchain go1.27.5
+
 tool (
 	github.com/gzuidhof/tygo
 	honnef.co/go/tools/cmd/staticcheck
