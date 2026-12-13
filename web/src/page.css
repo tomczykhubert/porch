@@ -386,6 +386,23 @@ a.icon-link:hover {
   display: block;
 }
 
+/* An icon with a file per theme (icon: { light, dark }) is two images: the one not of the page's
+   theme is hidden. Only hidden, never shown, so each image keeps its own display (block, grid). */
+:root[data-theme="light"] .dark-only,
+:root[data-theme="dark"] .light-only {
+  display: none;
+}
+@media not all and (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .dark-only {
+    display: none;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .light-only {
+    display: none;
+  }
+}
+
 /* Hover, then the current tab (later, so it wins when hovered too). */
 .header-links a:hover,
 .links a:hover {
