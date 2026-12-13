@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Porch</title>
+  <style>
+    .chevron { stroke: #12141a; opacity: .62 }
+    .caret { fill: #5b4bd6 }
+    @media (prefers-color-scheme: dark) {
+      .chevron { stroke: #e6e9ef }
+      .caret { fill: #a99cff }
+    }
+  </style>
+  <path class="chevron" d="M13 15l17 17-17 17" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="8"/>
+  <rect class="caret" x="48" y="4" width="8" height="56" rx="2"/>
+</svg>

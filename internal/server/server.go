@@ -120,6 +120,8 @@ func pageHandler(version string, assets assetIndex, iconDir icons.Dir, svc *weat
 		view := newPageView(visible, version, iconURL, statesFor(statusSvc, visible), widgetSvc.forConfig(visible))
 		view.Boot.Weather = cachedWeather(svc, visible)
 		view.CSSURL, view.JSURL = assets.URL("page.css"), assets.URL("main.js")
+		view.IconURL, view.IconPNGURL = assets.URL("favicon.svg"), assets.URL("favicon-32.png")
+		view.AppIconURL = assets.URL("apple-touch-icon.png")
 		view.Boot.User = sessionID(viewer.User(r, visible))
 		var buf bytes.Buffer
 		if err := page.Execute(&buf, view); err != nil {

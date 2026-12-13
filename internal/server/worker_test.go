@@ -36,6 +36,9 @@ func TestWorkerScriptCarriesPrecacheAndVersion(t *testing.T) {
 		t.Errorf("got %d %v", res.StatusCode, res.Header)
 	}
 	want := []string{
+		"/assets/apple-touch-icon.png?v=" + versionOf("png 180"),
+		"/assets/favicon-32.png?v=" + versionOf("png 32"),
+		"/assets/favicon.svg?v=" + versionOf("<svg/>"),
 		"/assets/fonts/x-abc.woff2",
 		"/assets/main.js?v=" + versionOf("console.log('porch')"),
 		"/assets/page.css?v=" + versionOf("body{}"),

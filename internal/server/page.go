@@ -26,6 +26,9 @@ type pageView struct {
 	Search      searchView
 	CSSURL      string // the client files' versioned addresses (assetIndex.URL)
 	JSURL       string
+	IconURL     string // the tab icon as SVG, which follows the browser's colour scheme
+	IconPNGURL  string // the tab icon for browsers that show no SVG icon
+	AppIconURL  string // the icon on a phone's home screen
 }
 
 type tabView struct {

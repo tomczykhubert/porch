@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180">
+  <title>Porch</title>
+  <rect width="180" height="180" fill="#0b0c10"/>
+  <g transform="translate(26 26) scale(2)">
+    <path d="M13 15l17 17-17 17" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke="#e6e9ef" stroke-width="8" opacity=".62"/>
+    <rect x="48" y="4" width="8" height="56" rx="2" fill="#a99cff"/>
+  </g>
+</svg>

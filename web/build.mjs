@@ -6,11 +6,19 @@ const watch = process.argv.includes("--watch");
 
 /** @type {esbuild.BuildOptions} */
 const options = {
-  entryPoints: ["src/main.ts", "src/page.css", "src/sw.ts"],
+  entryPoints: [
+    { in: "src/main.ts", out: "main" },
+    { in: "src/page.css", out: "page" },
+    { in: "src/sw.ts", out: "sw" },
+    // The icons the page's head links (web/logo), copied as they are.
+    { in: "logo/favicon.svg", out: "favicon" },
+    { in: "logo/favicon-32.png", out: "favicon-32" },
+    { in: "logo/apple-touch-icon.png", out: "apple-touch-icon" },
+  ],
   outdir: "../internal/assets/dist",
   bundle: true,
   // Fonts imported by page.css are copied next to it, named by their content.
-  loader: { ".woff2": "file" },
+  loader: { ".woff2": "file", ".svg": "copy", ".png": "copy" },
   assetNames: "fonts/[name]-[hash]",
   format: "esm",
   target: ["es2022", "safari16"],
