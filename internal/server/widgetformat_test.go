@@ -75,6 +75,17 @@ func TestWidgetState(t *testing.T) {
 	}
 }
 
+// The placeholder has the shape of the figure it stands for, so nothing moves when it arrives.
+func TestPlaceholderFieldKeepsTheBarTrack(t *testing.T) {
+	bar := placeholderField(widgets.Field{Label: "widget.immich.disk", Value: 96.1, Unit: widgets.Percent, Bar: true, Warn: true}, "en")
+	if bar.Value != "–" || bar.Label != "disk" || bar.Unit != "%" || bar.Bar == nil || *bar.Bar != 0 || bar.Warn {
+		t.Errorf("bar field: %+v (bar %v), want a dash, the label, the unit and an empty bar", bar, bar.Bar)
+	}
+	if count := placeholderField(widgets.Field{Label: "widget.immich.photos", Unit: widgets.Count}, "en"); count.Bar != nil {
+		t.Errorf("count field: %+v, want no bar", count)
+	}
+}
+
 func TestLoneTiles(t *testing.T) {
 	tiles := func(kinds string) []config.Tile {
 		var ts []config.Tile

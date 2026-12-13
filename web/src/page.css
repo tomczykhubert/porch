@@ -661,6 +661,39 @@ a.icon-link:hover {
   visibility: hidden;
 }
 /*
+ * While the figures load, each value is a softly pulsing block of its own height (the dash behind
+ * it unseen, the unit hidden), so the tile does not move when they arrive. Without motion it is a
+ * calm dash.
+ */
+.widget[aria-busy="true"] .widget-value {
+  align-self: flex-start;
+  width: 3.5rem;
+  max-width: 100%;
+  border-radius: 0.375rem;
+  background: var(--bar-track);
+  color: transparent;
+  animation: widget-loading 1.6s ease-in-out infinite;
+}
+.widget[aria-busy="true"] .widget-unit {
+  visibility: hidden;
+}
+@keyframes widget-loading {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .widget[aria-busy="true"] .widget-value {
+    background: none;
+    color: var(--text-muted);
+    animation: none;
+  }
+}
+/*
  * Narrow tiles (four columns on a mid-size window). The list item is the container, so a tile can
  * change its own layout: below 16rem the figures get smaller; below 12rem the icon goes above the
  * name again, as on a plain tile, and the figures wrap two to a row.

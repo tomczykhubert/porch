@@ -95,6 +95,9 @@ export interface Widget {
    * there never were any).
    */
   state: string;
+  /**
+   * Fields are the figures, only when State is "ok"; the page has its own placeholders.
+   */
   fields?: WidgetField[];
 }
 /**

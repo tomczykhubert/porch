@@ -59,14 +59,47 @@ func widgetsHandler(s *Widgets) scopedHandler {
 	}
 }
 
-// forConfig returns the widgets of cfg (the part of the config the viewer may see) by key, and
-// starts the fetches that are due. A widget whose secrets cannot be read is left out: its tile
-// shows as a plain tile.
+// forConfig returns the widgets of cfg (the part of the config the viewer may see) by key, as
+// /api/widgets answers them, and starts the fetches that are due.
 func (s *Widgets) forConfig(cfg *config.Config) map[string]api.Widget {
 	out := map[string]api.Widget{}
-	if s == nil {
-		return out
+	for _, tw := range s.usableWidgets(cfg) {
+		out[tw.key] = s.answer(tw, cfg.Locale)
 	}
+	return out
+}
+
+// placeholders returns, by key, what the page renders in each widget of cfg: placeholders with
+// the last known labels (AdGuard's period), never figures, since the page is kept in the Service
+// Worker's cache. It starts no fetch: only /api/widgets does.
+func (s *Widgets) placeholders(cfg *config.Config) map[string][]api.WidgetField {
+	out := map[string][]api.WidgetField{}
+	for _, tw := range s.usableWidgets(cfg) {
+		fields := tw.widget.Placeholder()
+		if last := s.store.Peek(tw.key); last.Has {
+			fields = last.Value
+		}
+		for _, f := range fields {
+			out[tw.key] = append(out[tw.key], placeholderField(f, cfg.Locale))
+		}
+	}
+	return out
+}
+
+// tileWidget is a widget of a tile, ready to fetch.
+type tileWidget struct {
+	key, tile string
+	widget    widgets.Widget
+	config    config.Widget
+}
+
+// usableWidgets lists the widgets of cfg. A widget whose secrets cannot be read is left out: its
+// tile shows as a plain tile.
+func (s *Widgets) usableWidgets(cfg *config.Config) []tileWidget {
+	if s == nil {
+		return nil
+	}
+	var out []tileWidget
 	for _, tab := range cfg.Tabs {
 		for _, g := range tab.Groups {
 			for _, t := range g.Tiles {
@@ -74,8 +107,8 @@ func (s *Widgets) forConfig(cfg *config.Config) map[string]api.Widget {
 					continue
 				}
 				key := widgetKey(tab.Name, g.Name, t)
-				if w, ok := s.widget(key, t.Name, *t.Widget, cfg.Locale); ok {
-					out[key] = w
+				if w, ok := widgets.New(*t.Widget); ok && s.usable(key, t.Name, *t.Widget) {
+					out = append(out, tileWidget{key: key, tile: t.Name, widget: w, config: *t.Widget})
 				}
 			}
 		}
@@ -83,33 +116,24 @@ func (s *Widgets) forConfig(cfg *config.Config) map[string]api.Widget {
 	return out
 }
 
-// widget returns what one widget shows now, and starts its fetch when due.
-func (s *Widgets) widget(key, tile string, cw config.Widget, locale string) (api.Widget, bool) {
-	w, ok := widgets.New(cw)
-	if !ok || !s.usable(key, tile, cw) {
-		return api.Widget{}, false
-	}
-	entry := s.store.Get(key, func(ctx context.Context) ([]widgets.Field, error) {
-		fields, err := s.fetch(ctx, w, cw)
+// answer returns what one widget shows now, and starts its fetch when due.
+func (s *Widgets) answer(tw tileWidget, locale string) api.Widget {
+	entry := s.store.Get(tw.key, func(ctx context.Context) ([]widgets.Field, error) {
+		fields, err := s.fetch(ctx, tw.widget, tw.config)
 		// Once per streak of failures: the operator learns why (a missing permission, a wrong
 		// address) without a line every minute.
-		if err != nil && !s.store.Peek(key).Failed {
-			s.logger.Warn("widget not refreshed", "tile", tile, "type", cw.Type, "err", err)
+		if err != nil && !s.store.Peek(tw.key).Failed {
+			s.logger.Warn("widget not refreshed", "tile", tw.tile, "type", tw.config.Type, "err", err)
 		}
 		return fields, err
 	})
 	out := api.Widget{State: widgetState(entry, s.store.Now())}
-	switch out.State {
-	case "ok":
+	if out.State == "ok" {
 		for _, f := range entry.Value {
 			out.Fields = append(out.Fields, formatField(f, locale))
 		}
-	case "pending":
-		for _, f := range w.Placeholder() {
-			out.Fields = append(out.Fields, placeholderField(f, locale))
-		}
 	}
-	return out, true
+	return out
 }
 
 // fetch runs one widget's fetch within widgets.Timeout in all, however many requests it makes.

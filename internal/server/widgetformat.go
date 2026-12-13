@@ -12,9 +12,8 @@ import (
 	"github.com/tomczykhubert/porch/internal/widgets"
 )
 
-// Widget figures are formatted here, on the server, for the viewer's locale: the page (also a
-// copy from the Service Worker's cache) then shows them right at once, and the client only puts
-// the strings in place. The separators and the compact suffixes come from the locale files.
+// Widget figures are formatted here, on the server, for the viewer's locale, so the client only
+// puts the strings in place. The separators and the compact suffixes come from the locale files.
 
 // staleAfter is how old the last good figures may be, after a failed fetch, before the widget says
 // it has no data instead.
@@ -40,9 +39,14 @@ func formatField(f widgets.Field, locale string) api.WidgetField {
 	return out
 }
 
-// placeholderField is a field shown before the first value: its label, and a dash for the value.
+// placeholderField is a field in the page before its figure arrives: its label, a dash for the
+// value and an empty bar, so the figure takes the same room when it comes.
 func placeholderField(f widgets.Field, locale string) api.WidgetField {
-	return api.WidgetField{Label: fieldLabel(f, locale), Value: "–", Unit: unitText(f.Unit)}
+	out := api.WidgetField{Label: fieldLabel(f, locale), Value: "–", Unit: unitText(f.Unit)}
+	if f.Bar {
+		out.Bar = new(float64)
+	}
+	return out
 }
 
 // fieldLabel translates a field's label and puts its argument in place of {n} ("queries, 24 h").

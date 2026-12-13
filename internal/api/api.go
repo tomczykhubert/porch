@@ -56,7 +56,8 @@ type Widget struct {
 	// State is "ok" (fresh figures), "pending" (none fresh: the server is fetching them, ask again
 	// shortly) or "unavailable" (the app failed and the last figures are over 5 minutes old, or
 	// there never were any).
-	State  string        `json:"state"`
+	State string `json:"state"`
+	// Fields are the figures, only when State is "ok"; the page has its own placeholders.
 	Fields []WidgetField `json:"fields,omitempty"`
 }
 
