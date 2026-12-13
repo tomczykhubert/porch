@@ -479,6 +479,11 @@ every new tab, which gives up the speed goal.
 - **Fixed figures and thresholds.** Each widget shows three chosen figures; thresholds are fixed in
   its file (Immich: disk ≥ 90%). Rejected: choosing figures and thresholds in the config, which adds
   keys to validate, document and keep stable for a choice few need; it can come later.
+- **Amber means the viewer should act.** A threshold marks only a state a reasonable viewer should
+  do something about. Immich's disk ≥ 90% passes: the library is running out of space. Proxmox's
+  memory has no threshold: with ZFS, memory is usually full by design, since ZFS keeps its cache in
+  it, so amber would be on most of the time and mean nothing. Rejected: memory ≥ 90%, and any higher
+  memory threshold, which have the same fault.
 - **One store for fetched values.** Widgets, the weather and the tile status keep their values in
   one shared store (`internal/live`): the last value is served at once, a stale one is refreshed
   by one background fetch per key, and the last good value stays through a failure. Widgets

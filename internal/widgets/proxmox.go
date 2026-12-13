@@ -7,13 +7,10 @@ import (
 	"net/http"
 )
 
-// proxmoxMemoryWarn is the share of memory in use past which the figure is marked. CPU has no
-// threshold: it peaks briefly all the time, and a marked CPU would flicker.
-const proxmoxMemoryWarn = 90
-
 // proxmox shows a Proxmox VE server, or a whole cluster added up: guests running of all, CPU and
 // memory in use. One request, /api2/json/cluster/resources, gives all of it, and a token with
-// the PVEAuditor role may read it.
+// the PVEAuditor role may read it. Neither CPU nor memory has a threshold, since neither would
+// mean "act": CPU peaks briefly all the time, and with ZFS memory is full by design (its cache).
 type proxmox struct{ url string }
 
 // proxmoxResource is one entry of cluster/resources; pointers tell a missing field from a zero.
@@ -40,8 +37,7 @@ func (w proxmox) Fetch(ctx context.Context, client *http.Client, secrets map[str
 	return []Field{
 		{Label: "widget.proxmox.guests", Value: running, Total: guests, Unit: Count},
 		{Label: "widget.proxmox.cpu", Value: cpu, Unit: Percent, Bar: true},
-		{Label: "widget.proxmox.memory", Value: memory, Unit: Percent, Bar: true,
-			Warn: memory >= proxmoxMemoryWarn, WarnWords: "widget.proxmox.memory_warn"},
+		{Label: "widget.proxmox.memory", Value: memory, Unit: Percent, Bar: true},
 	}, nil
 }
 

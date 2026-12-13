@@ -46,9 +46,9 @@ secret.
 ## Proxmox VE
 
 Shows how many guests are running out of all of them (virtual machines and containers together;
-templates are not counted),
-CPU and memory in use; memory turns amber at 90%. CPU has no threshold, since it peaks briefly all
-the time. In a cluster the figures cover all online nodes together.
+templates are not counted), and CPU and memory in use. Neither has a threshold: CPU peaks briefly
+all the time, and memory is usually full by design (ZFS keeps its cache in it). In a cluster the
+figures cover all online nodes together.
 
 The widget needs an API token that may read the cluster's resources: the `PVEAuditor` role on `/`
 is enough. On the Proxmox host, a user for Porch and a token with privilege separation, so the token
