@@ -71,6 +71,42 @@ func TestFakeProxmox(t *testing.T) {
 	}
 }
 
+func TestFakeSeerr(t *testing.T) {
+	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
+	t.Cleanup(srv.Close)
+	for _, tc := range []struct {
+		name, path, key string
+		status          int
+		count, want     string // a count in the answer and its value, when it is 200
+	}{
+		{"the recorded request counts", "/seerr/api/v1/request/count", "test-key", 200, "completed", "21"},
+		{"the recorded issue counts", "/seerr/api/v1/issue/count", "test-key", 200, "open", "0"},
+		{"pending requests", "/seerr-busy/api/v1/request/count", "test-key", 200, "pending", "2"},
+		{"an open issue", "/seerr-busy/api/v1/issue/count", "test-key", 200, "open", "1"},
+		{"a wrong key, refused as Seerr does", "/seerr/api/v1/request/count", "wrong", 403, "", ""},
+		{"an unknown path", "/seerr/api/v1/status", "test-key", 404, "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req, _ := http.NewRequest("GET", srv.URL+tc.path, nil)
+			req.Header.Set("X-Api-Key", tc.key)
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer res.Body.Close()
+			if res.StatusCode != tc.status {
+				t.Fatalf("status %d, want %d", res.StatusCode, tc.status)
+			}
+			if tc.count != "" {
+				var body map[string]json.Number
+				if err := json.NewDecoder(res.Body).Decode(&body); err != nil || body[tc.count].String() != tc.want {
+					t.Errorf("%s %v (%v), want %s", tc.count, body[tc.count], err, tc.want)
+				}
+			}
+		})
+	}
+}
+
 func TestFakeAdGuard(t *testing.T) {
 	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
 	t.Cleanup(srv.Close)

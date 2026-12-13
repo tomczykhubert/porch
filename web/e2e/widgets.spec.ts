@@ -5,9 +5,10 @@ import { E2E } from "./ports";
 import { expect, test } from "./test";
 
 // Widgets (docs/design.md §7) against the fake apps (tools/fakeapps): "Library" reads a recorded
-// Immich, "Archive" (admins only) one whose disk is past the threshold, "Backup" one that fails.
-// The server's store is shared by every test and both browsers: a test may find its figures fresh
-// or older than the 30 s after which the server fetches them again.
+// Immich, "Archive" (admins only) one whose disk is past the threshold, "Backup" one that fails;
+// "Requests" reads a Seerr with figures past their thresholds, chosen from its menu. The server's
+// store is shared by every test and both browsers: a test may find its figures fresh or older than
+// the 30 s after which the server fetches them again.
 
 const CONTROL = `http://127.0.0.1:${E2E.loginPage}/_control`;
 
@@ -103,7 +104,7 @@ test("offline, the widgets say so at once", async ({ context }) => {
     const tab = await context.newPage();
     await tab.goto("/");
     // Far sooner than the 10 s after which an unanswered request means "no data".
-    await expect(tab.locator(".widget-message")).toHaveText(Array(5).fill("Offline"), {
+    await expect(tab.locator(".widget-message")).toHaveText(Array(6).fill("Offline"), {
       timeout: 1000,
     });
   } finally {
@@ -122,7 +123,7 @@ test.describe("with the answer held back", () => {
     const release = await holdWidgets(page);
     await page.goto("/");
     const widgets = page.locator(".widget");
-    await expect(widgets).toHaveCount(5);
+    await expect(widgets).toHaveCount(6);
     for (const widget of await widgets.all()) {
       await expect(widget).toHaveAttribute("data-widget-state", "pending");
       await expect(widget).toHaveAttribute("aria-busy", "true");
@@ -146,7 +147,7 @@ test.describe("with the answer held back", () => {
     await warmStore(request); // so the second answer has every widget's figures
     const html = await (await request.get("/")).text();
     const keys = [...html.matchAll(/data-widget-key="([^"]+)"/g)].map((m) => m[1]);
-    expect(keys).toHaveLength(5);
+    expect(keys).toHaveLength(6);
     const asked: number[] = [];
     await page.route("**/api/widgets", async (route) => {
       asked.push(Date.now());
@@ -170,9 +171,9 @@ test.describe("with the answer held back", () => {
     await page.clock.install();
     await holdWidgets(page);
     await page.goto("/");
-    await expect(page.locator(".widget[data-widget-state='pending']")).toHaveCount(5);
+    await expect(page.locator(".widget[data-widget-state='pending']")).toHaveCount(6);
     await page.clock.runFor(10_000);
-    await expect(page.locator(".widget-message")).toHaveText(Array(5).fill("No data"));
+    await expect(page.locator(".widget-message")).toHaveText(Array(6).fill("No data"));
   });
 
   for (const outcome of ["figures", "offline"] as const) {
@@ -188,7 +189,7 @@ test.describe("with the answer held back", () => {
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
       const widths = await layoutBands(page);
       const before = await tileBoxesAt(page, widths);
-      await expect(page.locator(".widget[data-widget-state='pending']")).toHaveCount(5);
+      await expect(page.locator(".widget[data-widget-state='pending']")).toHaveCount(6);
 
       release(outcome === "figures" ? "continue" : "abort");
       await expect(page.locator(".widget[data-widget-state='pending']")).toHaveCount(0, {
@@ -363,6 +364,21 @@ test("AdGuard shows queries over its period, the blocked share and the average t
   await expect(dns.locator(".widget-label")).toHaveText(["queries, 24 h", "blocked", "avg time"]);
 });
 
+test("Seerr shows the figures chosen from its menu, in their order, amber past 0", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const requests = tile(page, "Requests");
+  await expect(requests.locator(".widget-value")).toHaveText(["2", "21", "1"], { timeout: 5000 });
+  await expect(requests.locator(".widget-label")).toHaveText(["pending", "completed", "issues"]);
+  const figures = requests.locator(".widget-figure");
+  for (const amber of [0, 2]) {
+    await expect(figures.nth(amber)).toHaveClass(/widget-warn/);
+    await expect(figures.nth(amber).locator(".visually-hidden")).toHaveText("needs attention");
+  }
+  await expect(figures.nth(1)).not.toHaveClass(/widget-warn/);
+});
+
 test("a widget of another audience is in neither the page nor /api/widgets", async ({
   page,
   request,
@@ -372,7 +388,7 @@ test("a widget of another audience is in neither the page nor /api/widgets", asy
   await page.goto("/");
   await expect(tile(page, "Archive")).toHaveCount(0);
   const bobs = Object.keys(await (await request.get("/api/widgets")).json()).length;
-  expect([adminCount, bobs]).toEqual([5, 4]);
+  expect([adminCount, bobs]).toEqual([6, 5]);
 });
 
 test("on a phone, widget tiles and a plain tile without a partner span the row, in config order", async ({

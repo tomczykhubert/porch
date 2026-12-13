@@ -100,6 +100,14 @@ tabs:
             url: "https://dns.example.com"
             monitor: false
             widget: { type: adguard, url: "http://127.0.0.1:18090/adguard" } # no credentials: behind SSO
+          - name: Requests
+            url: "https://requests.example.com"
+            monitor: false
+            widget: # a choice from the menu, in its order; pending and issues are past their threshold
+              type: seerr
+              url: "http://127.0.0.1:18090/seerr-busy"
+              api_key: { env: E2E_SEERR_KEY }
+              fields: [pending, completed, issues]
 
 sites:
   - { name: Shop, description: marketplace, url: "https://shop.example.com", icon: shop.svg }
