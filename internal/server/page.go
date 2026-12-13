@@ -16,16 +16,19 @@ import (
 // pageView is what the page template renders: the config's tabs, groups, tiles and shortcuts,
 // ready to print. Building it is separate from rendering so it can be tested without HTML.
 type pageView struct {
-	Boot        api.BootData
-	Theme       string           // system, dark or light: the default theme from the config
-	ThemeSwitch *themeSwitchView // nil when the config hides the switch
-	HasWeather  bool             // the config has a place: the clock card shows the weather
-	HasStatus   bool             // some tile has a status badge
-	HeaderLinks []linkView
-	Tabs        []tabView
-	Search      searchView
-	CSSURL      string // the client files' versioned addresses (assetIndex.URL)
-	JSURL       string
+	Boot          api.BootData
+	Theme         string           // system, dark or light: the default theme from the config
+	ThemeSwitch   *themeSwitchView // nil when the config hides the switch
+	HasWeather    bool             // the config has a place: the clock card shows the weather
+	HasStatus     bool             // some tile has a status badge
+	HeaderLinks   []linkView
+	Tabs          []tabView
+	Search        searchView
+	CSSURL        string // the client files' versioned addresses (assetIndex.URL)
+	JSURL         string
+	FaviconURL    string // the tab icon as SVG, which follows the browser's colour scheme
+	FaviconPNGURL string // the tab icon for browsers that show no SVG icon
+	AppIconURL    string // the icon on a phone's home screen
 }
 
 type tabView struct {

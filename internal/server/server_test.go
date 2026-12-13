@@ -36,11 +36,14 @@ func serveBuild(t *testing.T, cfg *config.Config, build fstest.MapFS) *httptest.
 // fakeBuild stands in for the client build output (internal/assets/dist).
 func fakeBuild() fstest.MapFS {
 	return fstest.MapFS{
-		"main.js":           {Data: []byte("console.log('porch')")},
-		"page.css":          {Data: []byte("body{}")},
-		"fonts/x-abc.woff2": {Data: []byte("font")},
-		"sw.js":             {Data: []byte("// the worker")},
-		".gitkeep":          {Data: nil},
+		"main.js":              {Data: []byte("console.log('porch')")},
+		"page.css":             {Data: []byte("body{}")},
+		"fonts/x-abc.woff2":    {Data: []byte("font")},
+		"favicon.svg":          {Data: []byte("<svg/>")},
+		"favicon-32.png":       {Data: []byte("png 32")},
+		"apple-touch-icon.png": {Data: []byte("png 180")},
+		"sw.js":                {Data: []byte("// the worker")},
+		".gitkeep":             {Data: nil},
 	}
 }
 
@@ -105,6 +108,9 @@ func TestPageLinksVersionedAssets(t *testing.T) {
 	for _, want := range []string{
 		`<link rel="stylesheet" href="/assets/page.css?v=` + versionOf("body{}") + `">`,
 		`<script type="module" src="/assets/main.js?v=` + versionOf("console.log('porch')") + `">`,
+		`<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png?v=` + versionOf("png 32") + `">`,
+		`<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg?v=` + versionOf("<svg/>") + `">`,
+		`<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png?v=` + versionOf("png 180") + `">`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %s", want)
@@ -127,6 +133,22 @@ func TestAssetCacheControl(t *testing.T) {
 				t.Errorf("%s: %d %q, want 200 %q", tc.path, res.StatusCode, res.Header.Get("Cache-Control"), tc.want)
 			}
 		})
+	}
+}
+
+func TestPageIconsAreServedAsImagesAndKept(t *testing.T) {
+	srv := newTestServer(t, nil)
+	for _, tc := range []struct{ path, contentType string }{
+		{"/assets/favicon.svg?v=" + versionOf("<svg/>"), "image/svg+xml"},
+		{"/assets/favicon-32.png?v=" + versionOf("png 32"), "image/png"},
+		{"/assets/apple-touch-icon.png?v=" + versionOf("png 180"), "image/png"},
+	} {
+		res, _ := get(t, srv, tc.path)
+		if res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != tc.contentType ||
+			res.Header.Get("Cache-Control") != "private, max-age=31536000, immutable" {
+			t.Errorf("%s: %d %q %q, want 200 %q and an immutable Cache-Control", tc.path, res.StatusCode,
+				res.Header.Get("Content-Type"), res.Header.Get("Cache-Control"), tc.contentType)
+		}
 	}
 }
 

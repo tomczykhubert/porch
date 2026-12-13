@@ -39,6 +39,38 @@ test("from the second visit, a new tab is the worker's page and files, without w
   expect((await requests(request)).filter((r) => r.path.startsWith("/assets/"))).toEqual([]);
 });
 
+test("the page links its icons: images the server lets browsers keep, answered by the worker from then on", async ({
+  context,
+  request,
+}) => {
+  await warm(context);
+  const page = await context.newPage();
+  await page.goto("/");
+  const icons = [
+    { link: 'link[rel="icon"][type="image/svg+xml"]', file: "favicon.svg", type: "image/svg+xml" },
+    { link: 'link[rel="icon"][type="image/png"]', file: "favicon-32.png", type: "image/png" },
+    { link: 'link[rel="apple-touch-icon"]', file: "apple-touch-icon.png", type: "image/png" },
+  ];
+  const addresses: string[] = [];
+  for (const icon of icons) {
+    const address = (await page.locator(icon.link).getAttribute("href")) ?? "";
+    expect(address, icon.file).toContain(`/assets/${icon.file}?v=`);
+    const answer = await request.get(address);
+    expect(answer.headers()["content-type"], icon.file).toBe(icon.type);
+    expect(answer.headers()["cache-control"], icon.file).toContain("immutable");
+    addresses.push(address);
+  }
+
+  await request.post(`${CONTROL}/requests/reset`);
+  // "reload" skips the browser's own cache, so only the worker can answer without the server.
+  const answered = await page.evaluate(
+    (urls) => Promise.all(urls.map(async (url) => (await fetch(url, { cache: "reload" })).ok)),
+    addresses,
+  );
+  expect(answered).toEqual([true, true, true]);
+  expect((await requests(request)).filter((r) => r.path.startsWith("/assets/"))).toEqual([]);
+});
+
 test("a page left in a cache that lost its files is not shown: logged out, the tab goes to the login", async ({
   context,
   request,

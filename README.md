@@ -1,4 +1,10 @@
-# Porch
+<h1>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="web/logo/porch-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="web/logo/porch-light.svg">
+  <img src="web/logo/porch-light.svg" alt="Porch" width="280" height="120">
+</picture>
+</h1>
 
 A fast, typing-first start page and new-tab page for self-hosted apps, behind any forward-auth
 proxy or none.
