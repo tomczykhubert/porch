@@ -16,7 +16,7 @@ Bjorn Lammers, Meier Lukas, Thomas Camlong and Homarr Labs"; a copy of the licen
 |---|---|---|---|---|
 | `immich.svg` | `svg/immich.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/immich.svg) | [Immich](https://immich.app) | The project's logos are in its AGPL-3.0 repository ([`design/`](https://github.com/immich-app/immich/tree/main/design)). |
 | `navidrome-light.svg` | `svg/navidrome-light.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/navidrome-light.svg) | [Navidrome](https://www.navidrome.org) | The static variant: `svg/navidrome.svg` at this commit spins (an SVG animation). |
-| `paperless-ngx.svg` | `svg/paperless-ngx.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/paperless-ngx.svg) | [Paperless-ngx](https://docs.paperless-ngx.com) | |
+| `paperless-ngx.svg` | `svg/paperless-ngx.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/paperless-ngx.svg) | [Paperless-ngx](https://docs.paperless-ngx.com) | The light theme's file; the dark theme's is the project's own white leaf (below). |
 | `adguard-home.svg` | `svg/adguard-home.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/adguard-home.svg) | [AdGuard Home](https://adguard.com/adguard-home/overview.html) | |
 
 ## Jellyfin
@@ -28,6 +28,24 @@ from [jellyfin-ux](https://github.com/jellyfin/jellyfin-ux) at commit
 copyright belongs to the Jellyfin contributors. It is licensed under the
 [Creative Commons Attribution-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-sa/4.0/)
 (CC BY-SA 4.0).
+
+## Paperless-ngx, white leaf
+
+`paperless-ngx-white.svg` is **not** from dashboard-icons and **not** under the Apache License 2.0.
+It is [`docs/assets/logo_leaf_white.svg`](https://github.com/paperless-ngx/paperless-ngx/blob/8afd3d5a56d6e254d46444c28c9fb8ed3e0def40/docs/assets/logo_leaf_white.svg) from the
+[Paperless-ngx repository](https://github.com/paperless-ngx/paperless-ngx) at commit
+`8afd3d5a56d6e254d46444c28c9fb8ed3e0def40`, copied unchanged and only renamed (SHA-256
+`22e68c0975d4be225265c0f4139698b0f018255dffe57e884177a968c27a7aeb`). It is the project's own white
+variant of its leaf: its documentation site, <https://docs.paperless-ngx.com>, shows it in its
+header ([`zensical.toml`](https://github.com/paperless-ngx/paperless-ngx/blob/8afd3d5a56d6e254d46444c28c9fb8ed3e0def40/zensical.toml), `logo = "assets/logo_leaf_white.svg"`). The sample
+uses it in Porch's dark theme, where the green leaf of `paperless-ngx.svg` is hard to see.
+
+The repository is licensed under the GNU General Public License v3.0 and states no other terms for
+its logos; a copy of the licence, from the same commit, is in
+[`LICENSE-paperless-ngx`](LICENSE-paperless-ngx). Copyright © 2016 - 2026 Daniel Quinn, Jonas
+Winkler, and the Paperless-ngx team (as the documentation site states it). The file is a separate
+work shipped beside the sample config, not part of Porch or its image, so the licence covers only
+this file.
 
 ## GitHub
 
