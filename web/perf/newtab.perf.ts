@@ -132,6 +132,11 @@ async function measureTab(
       timeout: FIGURES_GIVE_UP_MS,
     })
     .toBe(true);
+  // Widgets that all say why they have no figures settle too: that time measures no figures.
+  expect(
+    await page.locator('[data-widget-state="ok"]').count(),
+    `tab ${n}: widgets with figures`,
+  ).toBeGreaterThan(0);
   await page.close();
   return {
     typing,

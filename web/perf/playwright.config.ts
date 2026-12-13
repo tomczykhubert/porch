@@ -6,8 +6,12 @@ import { defineConfig, devices } from "@playwright/test";
 // so it can run beside `make dev` and `make e2e`.
 
 // The measured page is the e2e one, with its widgets reading the measurement's own fake apps: Porch
-// gets the e2e config with their address in place of the e2e tests' (127.0.0.1:18090).
+// gets the e2e config with their address in place of the e2e tests' (127.0.0.1:18090), written to
+// bin/ (ignored by git, rewritten on every run). If the e2e config no longer names that address,
+// the start fails: replacing nothing would measure widgets that read no fake apps.
 const FAKEAPPS = "127.0.0.1:19190";
+const E2E_FAKEAPPS = "127\\.0\\.0\\.1:18090";
+const CONFIG = "../../bin/perf-porch.yaml";
 
 export default defineConfig({
   testDir: ".",
@@ -20,7 +24,10 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
-      command: `dir=$(mktemp -d) && sed 's/127\\.0\\.0\\.1:18090/${FAKEAPPS}/g' ../e2e/porch.yaml > "$dir/porch.yaml" && exec ../../bin/porch -listen 127.0.0.1:19080 -config "$dir/porch.yaml"`,
+      command:
+        `grep -q '${E2E_FAKEAPPS}' ../e2e/porch.yaml || { echo "perf: web/e2e/porch.yaml names no 127.0.0.1:18090" >&2; exit 1; }; ` +
+        `sed 's/${E2E_FAKEAPPS}/${FAKEAPPS}/g' ../e2e/porch.yaml > ${CONFIG} && ` +
+        `exec ../../bin/porch -listen 127.0.0.1:19080 -config ${CONFIG}`,
       url: "http://127.0.0.1:19080/healthz",
       env: {
         E2E_IMMICH_KEY: "test-key",
