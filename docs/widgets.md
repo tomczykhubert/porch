@@ -132,13 +132,17 @@ A widget is a config struct and one file, with tests against recorded answers.
    `Field`s (label key, value, unit, whether it shows a bar, whether it is past the threshold) and
    `Placeholder` returns them without values. Units are `Count`, `Percent` and `Ms`. A label may
    hold `{n}`, which the server fills in with the field's `LabelArg` (AdGuard's period: "queries,
-   {n} h"). Decode into pointer fields, so a missing field is an
-   error rather than a zero shown as true. Add the case to `New` (`widgets.go`).
+   {n} h"). Ask the app only through `getJSON` (`request.go`), with the path as a constant and the
+   credentials as a header, never in the path or the query. Decode into pointer fields, so a
+   missing field is an error rather than a zero shown as true. Add the case to `New`
+   (`widgets.go`).
 3. **Recorded answers.** Record real responses of the app (read-only), and anonymise them before
    committing: no deployment's names, hosts, users or clients ([design §4.8](design.md#48-neutral-examples)).
    Keep only what the widget reads if the rest names things. Put them in
    `internal/widgets/testdata/<type>/` and test `Fetch` against them with `httptest`, plus the
-   errors: a wrong key, a missing permission, an answer without the fields, a timeout.
+   app's own errors: a wrong key, a missing permission, an answer without the fields. What every
+   request shares (a status other than 200, a redirect, an answer too large or not JSON, a
+   timeout) is tested once, in `request_test.go`.
 4. **Words.** Add the labels (and the threshold's words for screen readers) to both locale files,
    `internal/i18n/locales/en.json` and `pl.json`: short nouns, read as column headers. In a label
    with `{n}`, a no-break space (U+00A0) joins the number to its unit ("{n} h"), so they never

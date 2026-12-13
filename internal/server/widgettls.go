@@ -28,7 +28,7 @@ func (s *Widgets) clientFor(cw config.Widget) (client *http.Client, done func(),
 	}
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.TLSClientConfig = tlsConfig
-	client = &http.Client{Transport: transport, Timeout: widgets.Timeout, CheckRedirect: noRedirect}
+	client = &http.Client{Transport: transport, Timeout: widgets.Timeout}
 	return client, transport.CloseIdleConnections, nil
 }
 
@@ -48,8 +48,3 @@ func (s *Widgets) caPool(ca config.Secret) (*x509.CertPool, error) {
 	}
 	return pool, nil
 }
-
-// noRedirect keeps a widget's request where it was sent: Go would carry custom headers such as
-// Immich's x-api-key to a new host, and an address behind the forward-auth proxy redirects to its
-// login.
-func noRedirect(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }

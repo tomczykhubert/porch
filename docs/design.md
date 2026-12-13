@@ -502,9 +502,21 @@ every new tab, which gives up the speed goal.
   `ca` (a CA to trust as well, so the certificate is still checked) or `skip_tls_verify` (no check,
   logged as a warning); not both. The docs present `ca` first and `skip_tls_verify` as the
   fallback. Rejected: only `skip_tls_verify`, as most dashboards offer, because it lets anyone in
-  between read the credentials the server holds for that app. A widget's client never follows a
-  redirect, whatever its options. The warning is logged once per widget while the server runs: the
-  config watcher reloads the file, but the widgets service is not told of a reload.
+  between read the credentials the server holds for that app. A widget's request never follows a
+  redirect, whatever its options (the request helper, below). The warning is logged once per
+  widget while the server runs: the config watcher reloads the file, but the widgets service is not
+  told of a reload.
+- **One way to ask an app.** Every widget asks its app through one helper (`getJSON` in
+  `internal/widgets/request.go`). The path is fixed in the widget's code and the credentials go
+  only in headers, never in the URL, because Go's request errors (`url.Error`) print the whole URL;
+  the helper's errors name only the method and the path. Any answer but 200 is an error naming the
+  status, and its body is never copied into the error: some apps answer plain text or nothing, and
+  a body may echo what was sent. A redirect is never followed: Go would carry headers such as an API
+  key to the new host, and an address behind the forward-auth proxy redirects to its login. At most
+  1 MiB of an answer is read, so whatever answers at the address cannot make the server hold an
+  unbounded body. Rejected: a request function per widget, as the first three widgets had, whose
+  copies had already drifted apart (one widget's errors lacked the path, and only the server's
+  client stopped redirects, so a caller with a plain client would follow one).
 - **Proxmox in a cluster** shows the figures of all online nodes together; a node that is down
   shows only as its guests not running. Per-node figures are not shown: the widget has three
   figures, and they describe the cluster as a whole.

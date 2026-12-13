@@ -2,12 +2,11 @@ package widgets
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
-	"strings"
 )
 
 // adguard shows an AdGuard Home's statistics over the period it keeps them for, set in AdGuard (a
@@ -31,16 +30,17 @@ type adguardStatsConfig struct {
 }
 
 func (w adguard) Fetch(ctx context.Context, client *http.Client, secrets map[string]string) ([]Field, error) {
+	header := adguardHeader(secrets)
 	var stats adguardStats
-	if err := w.get(ctx, client, secrets, "/control/stats", &stats); err != nil {
-		return nil, err
+	if err := getJSON(ctx, client, w.url, "/control/stats", header, &stats); err != nil {
+		return nil, fmt.Errorf("adguard: %w", err)
 	}
 	if stats.Queries == nil || stats.Blocked == nil || stats.AvgSeconds == nil {
 		return nil, errors.New("adguard: the statistics lack their counts")
 	}
 	var statsConfig adguardStatsConfig
-	if err := w.get(ctx, client, secrets, "/control/stats/config", &statsConfig); err != nil {
-		return nil, err
+	if err := getJSON(ctx, client, w.url, "/control/stats/config", header, &statsConfig); err != nil {
+		return nil, fmt.Errorf("adguard: %w", err)
 	}
 	if statsConfig.IntervalMs == nil || *statsConfig.IntervalMs < hourMs {
 		return nil, errors.New("adguard: the statistics' period is missing or under an hour")
@@ -66,28 +66,14 @@ func (adguard) Placeholder() []Field {
 	}
 }
 
-// get asks AdGuard for path and decodes the answer into out. Errors name the status, never the
-// credentials.
-func (w adguard) get(ctx context.Context, client *http.Client, secrets map[string]string, path string, out any) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimSuffix(w.url, "/")+path, nil)
-	if err != nil {
-		return fmt.Errorf("adguard: %w", err)
+// adguardHeader is basic auth when the config has credentials, and no header at all without them.
+// It is built by hand because the request helper, not the widget, makes the request.
+func adguardHeader(secrets map[string]string) http.Header {
+	if secrets["username"] == "" {
+		return nil
 	}
-	if secrets["username"] != "" {
-		req.SetBasicAuth(secrets["username"], secrets["password"])
-	}
-	res, err := client.Do(req)
-	if err != nil {
-		return fmt.Errorf("adguard: %w", err)
-	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("adguard %s: %s", path, res.Status)
-	}
-	if err := json.NewDecoder(res.Body).Decode(out); err != nil {
-		return fmt.Errorf("adguard %s: %w", path, err)
-	}
-	return nil
+	credentials := base64.StdEncoding.EncodeToString([]byte(secrets["username"] + ":" + secrets["password"]))
+	return http.Header{"Authorization": {"Basic " + credentials}}
 }
 
 const hourMs = 3_600_000
