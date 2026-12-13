@@ -274,6 +274,12 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
 - In every workflow, the checkout sets `persist-credentials: false` (no job pushes or fetches with
   git afterwards), and values from the event or an earlier step reach a `run:` script through
   `env:`, never as `${{ … }}` inside the script. `uvx zizmor .github/workflows` checks both.
+- `make vulncheck` runs govulncheck (`go tool`, listed in `go.mod` beside staticcheck and tygo);
+  `.github/workflows/vulncheck.yml` runs it on every PR, push to `main` and weekly, on the newest
+  Go patch release (`check-latest`). Not a required check ([design
+  §4.13](design.md#413-repository-automation)).
+- `.github/dependabot.yml`: monthly version updates for Go, npm (`web/`), Actions and the
+  Dockerfile, one grouped PR per ecosystem. Their PRs go through the same CI as any other.
 - `Dockerfile`: Node builds the client, Go cross-compiles the binary, the final image is
   distroless with only `/porch`; its `HEALTHCHECK` runs `porch healthcheck`.
 

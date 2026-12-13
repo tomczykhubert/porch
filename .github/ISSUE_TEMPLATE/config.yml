@@ -6,3 +6,6 @@ contact_links:
   - name: Configuration reference
     url: https://github.com/tomczykhubert/porch/blob/main/docs/configuration.md
     about: Every key of porch.yaml, secrets and reload.
+  - name: Report a security vulnerability
+    url: https://github.com/tomczykhubert/porch/security/advisories/new
+    about: Privately, not as a public issue. See SECURITY.md.

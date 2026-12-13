@@ -1,0 +1,76 @@
+# Version updates: one grouped pull request per ecosystem a month. Security updates are a
+# repository setting and arrive on their own, ungrouped, outside this schedule (design §4.13).
+#
+# The docker-compose ecosystem is not listed on purpose: the images in examples/ are pinned to
+# minor tags by design, and a test keeps the excerpts in docs/reverse-proxy.md equal to the files,
+# so a bump from here would fail CI. The image tag in the quick start moves with a release.
+#
+# The prefixes keep routine bumps out of the changelog (chore and ci are hidden types). A bump
+# that fixes something users run is retitled fix(deps): ... before merging (docs/releasing.md).
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
+    labels: ["type:chore"]
+    groups:
+      go:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope
+    labels: ["type:chore"]
+    groups:
+      web:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+      include: scope
+    labels: ["type:ci", "area:ci"]
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
+    labels: ["type:chore", "area:ci"]
+    ignore:
+      # .node-version and CI name Node 26; a new major is a deliberate change.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
+      # go.mod names Go 1.27; a new Go minor is a deliberate change. Digest updates still arrive.
+      - dependency-name: golang
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+    groups:
+      images:
+        patterns: ["*"]
