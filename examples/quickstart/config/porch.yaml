@@ -1,0 +1,20 @@
+version: 1
+
+auth:
+  mode: none # no login: every visitor sees the items meant for everyone
+
+tabs:
+  - name: Home
+    groups:
+      - name: Apps
+        tiles:
+          # Replace these with your own apps. Remove `monitor: false` to show on its tile whether
+          # an app is up.
+          - name: Photos
+            description: Photo library
+            url: https://photos.example.com
+            monitor: false
+          - name: Documents
+            description: Scanned papers
+            url: https://documents.example.com
+            monitor: false

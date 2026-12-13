@@ -5,6 +5,8 @@ another path). Icons are files in an `icons/` directory next to it (svg, png, we
 ico). Mount the directory into the container, not the file: a mount of one file keeps showing the
 old file after it is replaced on the host ([`design.md` §4.3](design.md#43-configuration)).
 
+For a first file and a Compose setup, see the [quick start](../README.md#quick-start).
+
 For autocomplete and validation in an editor, start the file with the schema line:
 
 ```yaml
