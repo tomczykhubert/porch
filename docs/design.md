@@ -467,20 +467,20 @@ later logout leaves at once.
   or a purge; WebKit then sent them through the proxy and the next tab's `load` waited for it.
   So whenever the worker stores a page (on install, and on restore after a purge, before the
   marker), it also stores the versioned `/icons/…?v=` addresses that page links, read from its
-  text (images and boot data alike). A background refresh behind a cache hit stores the icons the
-  fresh page newly links (an icon added or replaced), only into a cache that has the marker. The
-  list comes from the page the viewer was served, built for that viewer's audiences, so a cache
-  holds only that viewer's icons. An icon that cannot be stored (removed meanwhile, a login
-  answered instead) is skipped and the marker is still written: the page runs without it and
-  fetches it on use, while the marker means the page is never served bare, without its scripts
-  and styles; the page itself is already optional at install.
+  text (images and boot data alike; only whole quoted values, so an address written in a
+  description is not taken). A background refresh stores the icons the fresh page newly links (an
+  icon added or replaced, or a page the install could not store), only into a cache that has the
+  marker. The list comes from the stored page, so icons follow the page they came from. An icon
+  that cannot be stored (removed meanwhile, a login answered instead, a failed write) is skipped
+  and the marker is still written: the page runs without it and fetches it on use, while the
+  marker means the page is never served bare, without its scripts and styles; the page itself is
+  already optional at install.
   Rejected: every configured icon in `sw.js`'s precache list (the script is the same for everyone,
   so it would reveal other audiences' icon names); the list in a response header (proxies limit
   header size, nginx's buffer is 4–8 KB by default); an endpoint listing them (one more route and
   request); reading only the boot data's JSON (tied to its shape, while the text has every image);
-  failing the store when an icon fails (a removed file would leave every new tab on the network
-  until the next restore); and moving the test logos to another config, or not waiting for `load`
-  in the tests, which would both hide the gap.
+  and failing the store when an icon fails (a removed file would leave every new tab on the
+  network until the next restore).
 
 **How the session check is built** (choices left to the implementation, now made):
 

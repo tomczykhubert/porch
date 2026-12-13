@@ -7,9 +7,10 @@ import { defineConfig, devices } from "@playwright/test";
 
 // The measured page is the e2e one, with its widgets reading the measurement's own fake apps: Porch
 // gets the e2e config with their address in place of the e2e tests' (127.0.0.1:18090), written to
-// bin/perf/ (ignored by git, rewritten on every run) with the e2e icons copied beside it, since
-// Porch reads its icons next to its config. If the e2e config no longer names that address, the
-// start fails: replacing nothing would measure widgets that read no fake apps.
+// bin/perf/porch.yaml (ignored by git, rewritten on every run), with the e2e icons copied over
+// bin/perf/icons, since Porch reads its icons next to its config. An icon since removed from
+// web/e2e/icons stays there, harmless: nothing links it. If the e2e config no longer names that
+// address, the start fails: replacing nothing would measure widgets that read no fake apps.
 const FAKEAPPS = "127.0.0.1:19190";
 const E2E_FAKEAPPS = "127\\.0\\.0\\.1:18090";
 const DIR = "../../bin/perf";
