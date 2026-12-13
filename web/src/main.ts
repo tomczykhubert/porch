@@ -13,6 +13,11 @@ import { mountWidgets } from "./widgets";
 // switch and the search palette, keeps the clock, the weather, the tile statuses and the widgets
 // current, and
 // registers the Service Worker and checks the session.
+// DELIBERATE SLOWDOWN, throwaway (#145): blocks the main thread for 50 ms before anything else.
+const slowUntil = performance.now() + 50;
+while (performance.now() < slowUntil) {
+  // busy
+}
 const boot = parseBootData(document.getElementById(BOOT_ELEMENT_ID)?.textContent);
 markCurrentTab();
 mountThemeSwitch();
