@@ -705,14 +705,21 @@ a.icon-link:hover {
 }
 /*
  * Narrow tiles (four columns on a mid-size window): below 12rem the icon goes above the name
- * again, as on a plain tile, and the status label needs no room beside the name. Each rule follows
- * its element's nearest container: the icon's (on .tile-widget) the list item around the tile,
- * since a tile cannot query its own width; the status label's (on .tile-text) the tile itself.
+ * again, as on a plain tile, and the status label needs no room beside the name. Both switches
+ * follow the list item around the tile (tile-slot; a tile cannot query its own width), so they
+ * happen at the same window width. Between the slot's 12rem and the tile's 11.5rem of content the
+ * label is only a glyph, so the name keeps room for the glyph there; that rule follows the tile
+ * itself, as the label's own glyph/words switch does, and comes first so the slot's rule wins.
  */
 .bento > li {
-  container-type: inline-size;
+  container: tile-slot / inline-size;
 }
-@container (max-width: 12rem) {
+@container (max-width: 11.5rem) {
+  .tile-widget:has(.tile-status) .tile-text {
+    padding-right: 2rem; /* the 1.5rem glyph and a 0.5rem gap */
+  }
+}
+@container tile-slot (max-width: 12rem) {
   .tile-widget {
     grid-template-columns: minmax(0, 1fr);
   }

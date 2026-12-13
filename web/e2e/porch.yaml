@@ -1,5 +1,5 @@
 # Configuration for the end-to-end tests (web/e2e). Nothing here reaches the internet: no weather,
-# no status checks, and the tests answer every *.example.com address themselves. The speed measurement
+# one status check, of a fake app, and the tests answer every *.example.com address themselves. The speed measurement
 # (web/perf) uses it too: a change here can move its numbers.
 version: 1
 locale: en
@@ -70,9 +70,9 @@ tabs:
               { type: immich, url: "http://127.0.0.1:18090/down", api_key: { env: E2E_IMMICH_KEY } }
           - { name: Tasks, url: "https://tasks.example.com", monitor: false }
           - { name: Mail, url: "https://mail.example.com", monitor: false }
-          - name: Hypervisor
+          - name: Hypervisor cluster # long and monitored: its status label sits beside the name
             url: "https://pve.example.com"
-            monitor: false
+            monitor: { url: "http://127.0.0.1:18090/pve/api2/json/cluster/resources" }
             widget:
               type: proxmox
               url: "http://127.0.0.1:18090/pve"
