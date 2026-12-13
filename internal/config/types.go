@@ -205,11 +205,11 @@ func widgetTypeNode(n *yaml.Node) *yaml.Node {
 }
 
 func (Widget) jsonSchema() map[string]any {
-	return map[string]any{"oneOf": []any{
-		widgetSchema("immich", ImmichWidget{}),
-		widgetSchema("proxmox", ProxmoxWidget{}),
-		widgetSchema("adguard", AdGuardWidget{}),
-	}}
+	branches := make([]any, len(widgetConfigs))
+	for i, w := range widgetConfigs {
+		branches[i] = widgetSchema(w.name, w.config)
+	}
+	return map[string]any{"oneOf": branches}
 }
 
 // widgetSchema is one widget type's schema, told apart from the others by its type.

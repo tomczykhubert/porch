@@ -3,8 +3,25 @@ package config
 // The widgets a tile can carry, one struct per type: the keys each needs, decoded and validated like
 // the rest of the file, with positions. The fetching is in internal/widgets.
 
+// widgetConfigs lists the widget types and the struct holding each one's keys: the one place the
+// schema and the configuration reference learn which types exist.
+var widgetConfigs = []struct {
+	name   string
+	config any
+}{
+	{"immich", ImmichWidget{}},
+	{"proxmox", ProxmoxWidget{}},
+	{"adguard", AdGuardWidget{}},
+}
+
 // WidgetTypes lists the known widget types.
-var WidgetTypes = []string{"immich", "proxmox", "adguard"}
+var WidgetTypes = func() []string {
+	names := make([]string, len(widgetConfigs))
+	for i, w := range widgetConfigs {
+		names[i] = w.name
+	}
+	return names
+}()
 
 // ImmichWidget shows a photo library's size: photos, videos, and how full its disk is.
 type ImmichWidget struct {
