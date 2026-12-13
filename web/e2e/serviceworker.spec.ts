@@ -24,8 +24,13 @@ test.afterEach(async ({ request }) => logIn(request));
 test("from the second visit, a new tab is the worker's page and files, without waiting for the server", async ({
   context,
   request,
+  browserName,
 }) => {
-  await warm(context);
+  const warmed = await warm(context);
+  // Browsers evict their HTTP cache (design §5.1): Chromium's would answer what the worker lacks.
+  if (browserName === "chromium") {
+    await (await context.newCDPSession(warmed)).send("Network.clearBrowserCache");
+  }
   await request.post(`${CONTROL}/requests/reset`);
   // A proxy this slow would show: the tab must be working long before it could answer.
   await request.post(`${CONTROL}/state`, { data: { delay_ms: 3000 } });
@@ -36,7 +41,33 @@ test("from the second visit, a new tab is the worker's page and files, without w
   expect(document?.fromServiceWorker(), "the page").toBe(true);
   await expectWorking(page, 1500);
   expect(files).toEqual({ "page.css": true, "main.js": true });
-  expect((await requests(request)).filter((r) => r.path.startsWith("/assets/"))).toEqual([]);
+  // Nor its icons: the worker stored the ones the page links with the page.
+  expect(
+    (await requests(request)).filter(
+      (r) => r.path.startsWith("/assets/") || r.path.startsWith("/icons/"),
+    ),
+  ).toEqual([]);
+});
+
+test("an icon the page links that the cache lacks (added or replaced since) is stored behind the next tab", async ({
+  context,
+}) => {
+  const first = await warm(context);
+  // Shop is a site: its icon is only in the palette's data, so no tab asks for it on its own.
+  await first.evaluate(async () => {
+    for (const name of await caches.keys()) {
+      const cache = await caches.open(name);
+      for (const entry of await cache.keys()) {
+        if (new URL(entry.url).pathname === "/icons/shop.svg") await cache.delete(entry);
+      }
+    }
+  });
+  expect(await cachedIcons(first)).not.toContain("/icons/shop.svg");
+
+  const tab = await context.newPage();
+  const document = await tab.goto("/");
+  expect(document?.fromServiceWorker(), "the page").toBe(true);
+  await expect.poll(() => cachedIcons(tab)).toContain("/icons/shop.svg");
 });
 
 test("the page links its icons: images the server lets browsers keep, answered by the worker from then on", async ({
@@ -146,4 +177,18 @@ async function requests(request: APIRequestContext): Promise<LoggedRequest[]> {
     await request.get(`${CONTROL}/requests`)
   ).json();
   return log.requests ?? [];
+}
+
+/** The icon paths the worker's caches hold, sorted. */
+async function cachedIcons(page: Page): Promise<string[]> {
+  return page.evaluate(async () => {
+    const paths: string[] = [];
+    for (const name of await caches.keys()) {
+      for (const entry of await (await caches.open(name)).keys()) {
+        const path = new URL(entry.url).pathname;
+        if (path.startsWith("/icons/")) paths.push(path);
+      }
+    }
+    return paths.sort();
+  });
 }

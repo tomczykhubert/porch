@@ -400,10 +400,10 @@ files. The examples send one groups line; Porch reads only the first groups head
 
 ### 5.2 Design
 
-1. **Service Worker cache.** Versioned assets (scripts, styles, fonts, icons) are precached into
-   Cache Storage. Navigations are answered from the cached page for that URL immediately; the
-   worker revalidates in the background and stores the fresh page. With nothing cached it goes to
-   the network.
+1. **Service Worker cache.** The client's files (scripts, styles, fonts) are precached into Cache
+   Storage, and a page's icons are stored with that page. Navigations are answered from the cached
+   page for that URL immediately; the worker revalidates in the background and stores the fresh
+   page. With nothing cached it goes to the network.
 2. **Session check** on load and on `focus`/`visibilitychange`, at most once per ~5 s, no timer:
    `fetch(<session endpoint>, { redirect: "manual" })`.
    - 200 → carry on; the response carries an opaque user identifier.
@@ -436,10 +436,11 @@ later logout leaves at once.
   every page and every background refresh, makes a strict CSP harder, and still leaves fonts and
   icons as separate files.
 - **One cache per version**, holding the page and its files together. A new worker stores the files
-  and then the page when it installs, and drops the old caches, pages included, when it takes over,
-  so a cached page is never served with files the cache lacks. The tab after the first visit is
-  already instant. After an upgrade, the first tab is still the old worker's copy; the new worker
-  installs meanwhile, and the next tab is the new version, also without waiting.
+  and then the page and the icons it links when it installs, and drops the old caches, pages
+  included, when it takes over, so a cached page is never served with files the cache lacks. The
+  tab after the first visit is already instant. After an upgrade, the first tab is still the old
+  worker's copy; the new worker installs meanwhile, and the next tab is the new version, also
+  without waiting.
 - **Only a plain success is stored** (200, same origin, not redirected). A login redirect or a 401
   answering the background refresh can never become what a new tab shows.
 - **Only a page of the worker's own version is stored.** The server stamps each page with the
@@ -455,11 +456,31 @@ later logout leaves at once.
 - **After a purge the worker restores itself.** The page deletes the caches, but the worker stays
   installed, and installing is what stores the files. So when a navigation the cache could not
   answer brings a page of the worker's version (logged in again, or the other account's page) to
-  a cache without the marker, the worker stores the files again and writes the marker; the next
-  tab is instant again. A refresh behind a cache hit never restores: landing late, after a purge,
-  it would undo the purge and serve the old account's page to the next tab.
+  a cache without the marker, the worker stores the files and the page's icons again and writes
+  the marker; the next tab is instant again. A refresh behind a cache hit never restores: landing
+  late, after a purge, it would undo the purge and serve the old account's page to the next tab.
   Rejected: unregistering the worker when leaving, which a second open Porch tab defeats (Chromium
   revives the unregistered worker on the next registration, without installing it again).
+- **A page's icons are stored with the page.** Icons are the deployer's files, not the client's,
+  so they are not in the worker's precache list. Stored only when a page the worker controls asked
+  for them, they were missing after the first visit (that page is not controlled yet), an upgrade
+  or a purge; WebKit then sent them through the proxy and the next tab's `load` waited for it.
+  So whenever the worker stores a page (on install, and on restore after a purge, before the
+  marker), it also stores the versioned `/icons/…?v=` addresses that page links, read from its
+  text (images and boot data alike; only whole quoted values, so an address written in a
+  description is not taken). A background refresh stores the icons the fresh page newly links (an
+  icon added or replaced, or a page the install could not store), only into a cache that has the
+  marker. The list comes from the stored page, so icons follow the page they came from. An icon
+  that cannot be stored (removed meanwhile, a login answered instead, a failed write) is skipped
+  and the marker is still written: the page runs without it and fetches it on use, while the
+  marker means the page is never served bare, without its scripts and styles; the page itself is
+  already optional at install.
+  Rejected: every configured icon in `sw.js`'s precache list (the script is the same for everyone,
+  so it would reveal other audiences' icon names); the list in a response header (proxies limit
+  header size, nginx's buffer is 4–8 KB by default); an endpoint listing them (one more route and
+  request); reading only the boot data's JSON (tied to its shape, while the text has every image);
+  and failing the store when an icon fails (a removed file would leave every new tab on the
+  network until the next restore).
 
 **How the session check is built** (choices left to the implementation, now made):
 
@@ -808,10 +829,11 @@ field sits at the bottom. The palette is a command palette over the page, result
   at today's ~470 ms and leaves only CI noise as margin once the Service Worker brings it near
   50 ms. CI machines are slower and noisier than a laptop, so the targets (typing ≤ 50 ms, tiles
   ≤ 100 ms) are printed beside the numbers rather than enforced. The measured page has the e2e
-  widgets, read from the measurement's own fake apps, and "figures on screen" (every widget showing
-  figures or saying why not) is printed without a budget: the figures come after the page by
-  design (§7). Requests are counted when the page is quiet, before the figures, so the budget holds
-  the first answer of `/api/widgets`, not a retry for a slow app.
+  icons (each tab checks that one is drawn) and widgets, the widgets reading the measurement's
+  own fake apps, and "figures on screen" (every widget showing figures or saying why not) is
+  printed without a budget: the figures come after the page by design (§7). Requests are counted
+  when the page is quiet, before the figures, so the budget holds the first answer of
+  `/api/widgets`, not a retry for a slow app.
 - Bugs are reproduced by a failing test before they are fixed.
 
 ## 10. Left to the implementation

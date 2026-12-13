@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { pageKey, type Route, routeOf, staleCaches, storable, storablePage } from "./worker-rules";
+import {
+  iconURLs,
+  pageKey,
+  type Route,
+  routeOf,
+  staleCaches,
+  storable,
+  storablePage,
+} from "./worker-rules";
 
 const origin = "https://porch.example";
 const precache = ["/assets/main.js?v=1", "/assets/fonts/i-1.woff2"];
@@ -117,5 +125,55 @@ describe("storablePage", () => {
     { name: "a login redirect, even of this version", response: page(302, "abc"), ok: false },
   ])("$name: $ok", ({ response, ok }) => {
     expect(storablePage(response, "abc")).toBe(ok);
+  });
+});
+
+describe("iconURLs", () => {
+  it.each<{ name: string; html: string; urls: string[] }>([
+    {
+      name: "a tile's image",
+      html: '<img class="tile-icon" src="/icons/films.png?v=9a" alt="">',
+      urls: ["/icons/films.png?v=9a"],
+    },
+    {
+      name: "an icon only the boot data names (a site in the palette)",
+      html: '<script type="application/json">{"search":[{"iconUrl":"/icons/shop.svg?v=1f"}]}</script>',
+      urls: ["/icons/shop.svg?v=1f"],
+    },
+    {
+      name: "the same icon in an image and in the boot data, once",
+      html: '<img src="/icons/a_b-1.svg?v=2c"><script>{"iconUrl":"/icons/a_b-1.svg?v=2c"}</script>',
+      urls: ["/icons/a_b-1.svg?v=2c"],
+    },
+    {
+      name: "two icons, in the order the page names them",
+      html: '<img src="/icons/b.svg?v=1"><img src="/icons/a.png?v=2">',
+      urls: ["/icons/b.svg?v=1", "/icons/a.png?v=2"],
+    },
+    {
+      name: "an address of another host in a description",
+      html: "<span>see https://other.example/icons/a.svg?v=1f</span>",
+      urls: [],
+    },
+    {
+      name: "an address in a description's text",
+      html: "<span>/icons/x.svg?v=abc</span>",
+      urls: [],
+    },
+    {
+      name: "a quoted address in a description, as the boot data escapes it",
+      html: String.raw`{"description":"say \"/icons/x.svg?v=abc\""}`,
+      urls: [],
+    },
+    {
+      name: "a quoted address in a description, as the page's text escapes it",
+      html: "<span>say &#34;/icons/x.svg?v=abc&#34;</span>",
+      urls: [],
+    },
+    { name: "an icon without a version", html: '<img src="/icons/a.svg">', urls: [] },
+    { name: "a versioned client file", html: '<link href="/assets/page.css?v=3d">', urls: [] },
+    { name: "a page without icons", html: "<p>Porch</p>", urls: [] },
+  ])("$name", ({ html, urls }) => {
+    expect(iconURLs(html)).toEqual(urls);
   });
 });

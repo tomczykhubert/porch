@@ -10,6 +10,7 @@
 // budget, which the rule then sets to 7 KB.
 // Figures never in the cached page (#99): 4 requests (one more: /api/widgets at load), 5.6 KB; the
 // measured page now has the e2e widgets with their figures, and "figures on screen" is printed.
+// Icons on the measured page (#131): 4 requests, unchanged.
 export const budget = {
   typingMs: 180,
   tilesMs: 190,

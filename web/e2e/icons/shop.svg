@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <title>Test shop icon</title>
+  <!-- Fills its whole canvas, so a clipped corner would show. -->
+  <rect width="48" height="48" fill="#b45309"/>
+</svg>

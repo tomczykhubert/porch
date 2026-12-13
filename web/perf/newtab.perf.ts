@@ -125,6 +125,8 @@ async function measureTab(
   await page.waitForLoadState("networkidle");
   const { tiles, load } = await readTimings(page);
   expect(tiles, `tab ${n} painted`).toBeDefined();
+  // Without the icons directory beside the config, tiles show initials: a lighter page measured.
+  expect(await drawnIcons(page), `tab ${n}: tile icons drawn`).toBeGreaterThan(0);
   const requests = await quietRequestTotal(request);
   await expect
     .poll(() => seen.figuresAt.has(page), {
@@ -223,6 +225,15 @@ async function readTimings(page: Page): Promise<{ tiles: number | undefined; loa
       load: nav?.loadEventStart ?? Number.NaN,
     };
   });
+}
+
+/** How many tile icons the page has drawn: an image that failed to load has no width. */
+async function drawnIcons(page: Page): Promise<number> {
+  return page
+    .locator("img.tile-icon")
+    .evaluateAll(
+      (images) => images.filter((img) => (img as HTMLImageElement).naturalWidth > 0).length,
+    );
 }
 
 /** The size of the given bytes gzipped, as a compressing proxy in front of Porch would send them. */
