@@ -574,7 +574,9 @@ session check leaves.
   lasts longer. An answer that is not Porch's (a redirect, another status, another body) says "No
   data", is not retried and never navigates. Figures this page received less than 2 minutes ago
   stay through a refresh that brings none (pending, offline, no answer): one missed refresh never
-  blanks them; older ones give way to the placeholder or to the words. "No data" and "Offline"
+  blanks them; older ones give way to the placeholder or to the words, and to the placeholder
+  already as a round starts, so a tab shown again after hours never shows its old figures while it
+  waits for the answer. "No data" and "Offline"
   stand where the figures were, which stay in the layout unseen, so the tile keeps its height. The
   words come with the page (`BootData.Labels`). Rejected: "Offline" over figures received seconds
   before, which flashes on every lost connection; keeping figures as long as the server does (5

@@ -1,6 +1,7 @@
 import type { Widget, WidgetField } from "./generated/api";
 import {
   type Answer,
+  atRoundStart,
   nextView,
   RETRY_MS,
   ROUND_TIMEOUT_MS,
@@ -42,9 +43,9 @@ function startWidgetRefresh(onViews: (views: ReadonlyMap<string, WidgetView>) =>
   for (const el of document.querySelectorAll<HTMLElement>("[data-widget-key]")) {
     views.set(el.dataset.widgetKey ?? "", { state: "pending" });
   }
-  const apply = (answer: Answer) => {
+  const update = (next: (shown: WidgetView, key: string, now: number) => WidgetView) => {
     const now = Date.now();
-    for (const [key, shown] of views) views.set(key, nextView(shown, answer, key, now));
+    for (const [key, shown] of views) views.set(key, next(shown, key, now));
     onViews(views);
   };
   let busy = false;
@@ -52,7 +53,8 @@ function startWidgetRefresh(onViews: (views: ReadonlyMap<string, WidgetView>) =>
     if (busy) return;
     busy = true;
     try {
-      await round(apply);
+      update((shown, _key, now) => atRoundStart(shown, now));
+      await round((answer) => update((shown, key, now) => nextView(shown, answer, key, now)));
     } finally {
       busy = false;
     }

@@ -46,6 +46,15 @@ export function nextView(shown: WidgetView, answer: Answer, key: string, now: nu
   }
 }
 
+/**
+ * What the widget shows as a round starts, before any answer: figures KEEP_MS or more old give way
+ * to placeholders. A tab shown again after hours, or back from the back-forward cache, would
+ * otherwise keep its old figures until the server answers, which can take the whole round.
+ */
+export function atRoundStart(shown: WidgetView, now: number): WidgetView {
+  return shown.state === "ok" ? keepRecent(shown, now, "pending") : shown;
+}
+
 /** Figures received less than KEEP_MS ago stay; anything else gives way to the state. */
 function keepRecent(shown: WidgetView, now: number, state: "pending" | "unavailable" | "offline") {
   // A clock set backwards makes the age negative: the figures count as just received.

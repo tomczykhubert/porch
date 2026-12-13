@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Widget, WidgetField } from "./generated/api";
 import {
   type Answer,
+  atRoundStart,
   KEEP_MS,
   nextView,
   placeholderOf,
@@ -135,6 +136,44 @@ describe("nextView", () => {
     },
   ])("$name", ({ shown, answer, want }) => {
     expect(nextView(shown, answer, KEY, NOW)).toEqual(want);
+  });
+});
+
+describe("atRoundStart", () => {
+  it.each<{ name: string; shown: WidgetView; want: WidgetView }>([
+    {
+      name: "figures received a minute ago stay while the round asks",
+      shown: figuresAgo(60_000),
+      want: figuresAgo(60_000),
+    },
+    {
+      name: "figures two minutes old give way to placeholders before any answer",
+      shown: figuresAgo(KEEP_MS),
+      want: { state: "pending", fields: placeholders },
+    },
+    {
+      name: "figures hours old, on a tab shown again, give way to placeholders",
+      shown: figuresAgo(5 * 3_600_000),
+      want: { state: "pending", fields: placeholders },
+    },
+    {
+      name: "a clock set backwards keeps the figures",
+      shown: figuresAgo(-3_600_000),
+      want: figuresAgo(-3_600_000),
+    },
+    { name: "the page's placeholder stays", shown: pagePlaceholder, want: pagePlaceholder },
+    {
+      name: "no data stays until an answer says otherwise",
+      shown: { state: "unavailable", fields: placeholders },
+      want: { state: "unavailable", fields: placeholders },
+    },
+    {
+      name: "offline stays until an answer says otherwise",
+      shown: { state: "offline" },
+      want: { state: "offline" },
+    },
+  ])("$name", ({ shown, want }) => {
+    expect(atRoundStart(shown, NOW)).toEqual(want);
   });
 });
 
