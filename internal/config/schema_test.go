@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
+	"reflect"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/santhosh-tekuri/jsonschema/v6"
@@ -83,6 +86,26 @@ func TestSchemaAgreesWithParser(t *testing.T) {
 		}
 		if err := s.Validate(asJSON(t, []byte(src))); err == nil {
 			t.Errorf("%s: the schema accepts it", name)
+		}
+	}
+}
+
+// A widget's name is written in widgetConfigs, on its struct's type key and in the decoder's
+// switch: this keeps the three in step.
+func TestWidgetTypeNameIsTheSameEverywhere(t *testing.T) {
+	for _, w := range widgetConfigs {
+		var enum []string
+		for _, f := range fieldsOf(reflect.TypeOf(w.config)) {
+			if f.name == "type" {
+				enum = f.enum
+			}
+		}
+		if !slices.Equal(enum, []string{w.name}) {
+			t.Errorf("%s: the type key's enum is %v, want [%s]", w.name, enum, w.name)
+		}
+		src := "version: 1\ntabs: [{ name: T, groups: [{ tiles: [{ name: A, url: 'https://a.example', widget: { type: " + w.name + " } }] }] }]\n"
+		if _, err := Parse("x.yaml", []byte(src)); err != nil && strings.Contains(err.Error(), "unknown widget type") {
+			t.Errorf("%s: the decoder does not know the type: %v", w.name, err)
 		}
 	}
 }

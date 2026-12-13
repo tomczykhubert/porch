@@ -39,13 +39,14 @@ dev: client ## Run the app with examples/porch.yaml behind the forward-auth stan
 	wait
 
 .PHONY: generate
-generate: ## Regenerate TypeScript types (internal/api) and the config schema
+generate: ## Regenerate TypeScript types (internal/api), the config schema and the config reference
 	go tool tygo generate
 	go run ./cmd/porch schema > schema/porch.schema.json
+	go run ./tools/configref docs/configuration.md
 
 .PHONY: check-generated
 check-generated: generate ## Fail if generated files are out of date
-	@git diff --exit-code -- web/src/generated schema || (echo "generated files are stale: run 'make generate' and commit"; exit 1)
+	@git diff --exit-code -- web/src/generated schema docs/configuration.md || (echo "generated files are stale: run 'make generate' and commit"; exit 1)
 
 .PHONY: test
 test: web/node_modules ## Run Go and client tests

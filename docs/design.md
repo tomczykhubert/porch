@@ -133,7 +133,19 @@ browser's own cache, where the server takes no part. Rejected:
   unedited would otherwise change a value unseen). Invalid at start → refuse to start; invalid on
   reload → keep the current config and log the problems (see [§4.6](#46-config-reload)).
 - **Secrets only as references**: `{ env: NAME }` or `{ file: /run/secrets/name }`. A literal in
-  a secret field is a validation error; an empty reference disables what uses it.
+  a secret field is a validation error, and so is an empty reference (`{ env: "" }`). What disables
+  the widget that uses a secret is a value that is missing at run time: an unset or empty variable,
+  or a missing or empty file; the widget is left out and the server logs it once.
+- **The configuration reference is generated from the Go types** into a marked part of a
+  hand-written page (`docs/configuration.md`, by `make generate`, checked by `make
+  check-generated` and a test), so the keys, types, defaults and descriptions cannot drift from the
+  code, and the text that explains them (secrets, addresses, reload) sits on the same page. A test
+  requires every key of the schema to be in it, and an `example` tag, published in the schema as
+  `examples`, gives each value key an example that is checked against the key's schema. Rejected:
+  hand-written tables, which drift; generating from the JSON Schema, which comes out in
+  alphabetical order, not the file's, and leaves secrets and widgets as anonymous `oneOf`s; a
+  separate generated page, which splits the keys from the text about secrets and reload; a `porch`
+  subcommand, which would ship Markdown in a binary that has no use for it.
 - **Errors about an address never show a password.** An address that an error quotes (a tile's,
   widget's, monitor's or status's, or a search engine's URL) has its user name and password
   replaced by `***` (`"htps://***@photos.example.com" is not an http(s) URL`), since errors are
@@ -279,12 +291,33 @@ Rejected:
 ### 4.7 Container image builds
 
 CI checks every pull request (lint, tests, build of the binary). The container image is built:
-on pull requests **only when the image definition changes** (`Dockerfile`, `.dockerignore`, the
-image workflow), since code changes are already built by CI; on every push to `main` that changes
-anything in the image, published as `edge` and `sha-<short>`; and for release tags (`X.Y.Z`,
-`X.Y`). This saves Actions minutes while the repository is private; once it is public, every
-pull request builds the image again (tracked in the public-release issue). The image stays
-private until the repository is public.
+on pull requests **only when the image definition or the quick start changes** (`Dockerfile`,
+`.dockerignore`, the image workflow, `examples/quickstart`), since code changes are already built
+by CI; on every push to `main` that changes anything in the image, published as `edge` and
+`sha-<short>`; and for release tags (`X.Y.Z`, `X.Y`). This saves Actions minutes while the repository is private; once it is public, every pull
+request builds the image again (tracked in the public-release issue). The image stays private
+until the repository is public.
+
+The image job also runs the quick start ([README](../README.md#quick-start)) against the image it
+just built, before anything is pushed: it copies `examples/quickstart` out of the checkout, tags
+the built image with the name `compose.yaml` uses, starts it with `docker compose up --pull never
+--wait`, and checks that the page shows the mounted config's tiles and that `validate` passes.
+Nothing is pulled, so it works while the package is private. Separately, on every pull request the
+unit tests load the quick-start config and compare the README's code blocks with the two files, so
+neither can change alone.
+
+The README shows the two files inline, guarded by that test. Rejected: `curl` from
+`raw.githubusercontent.com`, which is a 404 until the repository is public and is tied to a branch.
+The files live in `examples/quickstart/`. Rejected: a `compose.yaml` in the repository root, which
+every `docker compose` run in the checkout would pick up. The port is published on all interfaces,
+so the page opens from a phone on the home network. Rejected: `127.0.0.1` only; the compose
+comment shows how to restrict it.
+
+On release tags the workflow also fails if `compose.yaml` does not name the release's `X.Y` image.
+
+The quick start pins the `X.Y` tag (`:0.1`): patch fixes arrive with a pull, and a minor release
+is a deliberate bump of the file. Rejected: `latest`, which the image workflow does not publish and
+which would move readers to a new minor release unasked; `edge`, a moving development build.
 
 ### 4.8 Neutral examples
 

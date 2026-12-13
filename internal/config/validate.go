@@ -204,7 +204,7 @@ func (d *decoder) checkAudiences(path string, names, known []string) {
 
 func (d *decoder) checkIcon(path, name string) {
 	if name != "" && !iconFile.MatchString(name) {
-		d.at(path+".icon", "%q is not an icon file name (a name like app.svg in the icons directory; svg, png, webp, jpg or ico)", name)
+		d.at(path+".icon", "%q is not an icon file name (a name like app.svg in the icons directory; svg, png, webp, jpg, jpeg or ico)", name)
 	}
 }
 

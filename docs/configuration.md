@@ -1,0 +1,301 @@
+# Configuration
+
+Porch reads one YAML file, `/config/porch.yaml` by default (`-config` or `PORCH_CONFIG` sets
+another path). Icons are files in an `icons/` directory next to it (svg, png, webp, jpg, jpeg or
+ico). Mount the directory into the container, not the file: a mount of one file keeps showing the
+old file after it is replaced on the host ([`design.md` §4.3](design.md#43-configuration)).
+
+For a first file and a Compose setup, see the [quick start](../README.md#quick-start).
+
+For autocomplete and validation in an editor, start the file with the schema line:
+
+```yaml
+# yaml-language-server: $schema=https://raw.githubusercontent.com/tomczykhubert/porch/main/schema/porch.schema.json
+```
+
+`porch validate` reads the file, prints every problem with its line and column, and exits with a
+non-zero status if there is one. It checks the file and the rules between its keys, but not whether
+the secrets it refers to can be read. `porch schema` prints the schema. If the file does not exist,
+the server starts with an empty page and, if the file's directory exists, picks the file up when it
+appears.
+
+- [Reading the tables](#reading-the-tables)
+- [Secrets](#secrets)
+- [Addresses](#addresses)
+- [Audiences](#audiences)
+- [Reload](#reload)
+- [Keys](#keys)
+
+## Reading the tables
+
+The [keys](#keys) are in one table per object, in the order of the file. A path such as `tabs[]`
+means each item of the list `tabs`, and `audiences.<name>` each entry of the map `audiences`.
+
+- **Required** means the key must be present whenever its parent is, and, for a string or a list,
+  not empty. `weather` can be left out, but a `weather` without `latitude` is an error.
+- A key that is not required takes the value in the Default column when it is left out. A dash
+  means there is no default; where the server fills one in at run time, the description says how.
+- Unknown keys are errors, with a suggestion when one is close.
+
+## Secrets
+
+Keys whose type is *secret* (API keys, tokens, passwords, certificates) never hold the value. They
+refer to where it is, in exactly one of two forms:
+
+```yaml
+api_key: { env: IMMICH_API_KEY }                # an environment variable
+api_key: { file: /run/secrets/immich_api_key }  # a file, such as a Docker secret
+```
+
+A value written in the file is an error (`a secret must be { env: NAME } or { file: PATH }, not a
+value`): config files are committed, templated and shared, and the value would travel with them.
+Giving both forms, neither, or an empty name (`{ env: "" }`) is an error as well.
+
+- A file's trailing newline is dropped, so `echo` and editors do no harm.
+- The secret is read each time the widget is shown or fetched. A replaced secret file applies
+  without a restart; a changed environment variable needs one, as it is fixed when the process
+  starts.
+- If the variable is unset or empty, or the file is missing or empty, what uses the secret is left
+  out: the tile of a widget shows as a plain tile. The server logs it once, naming the variable
+  or file and never the value.
+- `porch validate` does not read secrets, so it cannot tell that one is missing.
+- Values are never logged, never part of an error and never sent to the browser.
+
+## Addresses
+
+Every `url` is an absolute `http://` or `https://` address; without the scheme it is an error
+(`add https://`).
+
+- A tile's, link's and site's address is what the browser opens. It may have a query or a
+  fragment.
+- A monitor's and a widget's address is how the **Porch server** reaches the app, which may differ
+  from the address a browser uses: a container name such as `http://immich:2283` works.
+- A widget's `url` is the app's address only: no `user:pass@`, query or fragment. Credentials go in
+  the widget's secret keys.
+- Errors never show a password: the user name and password of an address in a message are
+  replaced by `***`.
+- `search.url` is a template: `{query}` stands where the typed text goes.
+
+## Audiences
+
+Every viewer is in the built-in audience `everyone` and in each audience in `audiences` whose
+`groups` contain one of the viewer's groups. An item (tab, group, tile, link or site) with
+`audiences` is shown only to viewers in one of them, and only if every level above it lets the
+viewer through; an item without `audiences` is for everyone. The filtering happens on the server: a
+page, search index or widget response never contains items of an audience the viewer is not in.
+The reasons are in [`design.md` §4.4](design.md#44-authentication-and-audiences).
+
+## Reload
+
+A change to the file applies without a restart, from the next request. The server watches the
+file's directory and reads the file 150 ms after the last change, so a file replaced by rename
+(editors, Ansible) or a symlink swap (Kubernetes) is seen as well.
+
+- A file that is invalid is **not applied**: the current configuration stays, the server logs
+  `config not reloaded` and then one `config problem` line for each problem. The next restart
+  refuses to start with it, so check a file before deploying it with `porch validate`, or with
+  `validate:` in Ansible's `template` module.
+- A deleted file keeps the current configuration. Icons are read on each request.
+- With the Service Worker on, a browser that has the page cached shows a change one load late: the
+  first load after the change still shows the cached page while the worker fetches the new one,
+  and the next load shows it.
+- **Needs a restart**: `-listen` (`PORCH_LISTEN`), `-config` (`PORCH_CONFIG`) and the environment
+  variables that secrets refer to.
+- **May need a restart**: a file system that sends no change events. When the server cannot watch
+  the directory (for example it does not exist), it logs `restart to apply changes`. On some
+  network file systems the watch succeeds but no events arrive: the server logs nothing, and a
+  change is not seen until a restart.
+
+## Keys
+
+<!-- begin generated keys: `make generate` writes this part from internal/config; edit the doc and example tags there -->
+### Top level
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `version` | `1` | **required** | Config format version. Must be 1. |
+| `locale` | one of `en`, `pl` | `en` | Language of the user interface. |
+| `theme` | one of `system`, `dark`, `light` | `system` | Default colour theme. 'system' follows the device; viewers can change it with the theme switch unless theme_switch is false. |
+| `theme_switch` | boolean | `true` | Show the theme switch in the top bar; a viewer's choice is remembered in their browser. false hides it and keeps everyone on theme. |
+| `service_worker` | boolean | `true` | Serve the page and its files from the browser's own cache (a Service Worker), so a new tab opens at once. Browsers allow it only over HTTPS or on localhost. false removes the worker from browsers that have it. |
+| `auth` | [`auth`](#auth) | — | How viewers are identified. |
+| `audiences` | map of names to [`audiences.<name>`](#audiencesname) | — | Named groups of viewers, mapped from the groups the proxy reports. A name starts with a lowercase letter, then lowercase letters, digits, - and _. 'everyone' is reserved: every viewer is in that built-in audience. |
+| `search` | [`search`](#search) | — | The web search offered as the last search result. |
+| `weather` | [`weather`](#weather) | — | Weather on the clock card. Omit to show the clock alone. |
+| `header` | [`header`](#header) | — | The top bar. |
+| `tabs` | list of [`tabs[]`](#tabs) | — | Tabs of the page, each with groups of tiles. |
+| `sites` | list of [`sites[]`](#sites) | — | Entries never shown on the page, only found by search. |
+
+### `auth`
+
+How viewers are identified.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `mode` | one of `none`, `forward` | `none` | 'forward': read the user and groups from headers set by a forward-auth proxy. 'none': no login; every viewer is anonymous. |
+| `preset` | one of `authentik`, `authelia`, `oauth2-proxy` | — | Fills the header names and the groups separator for a known proxy. Explicit 'headers' and 'groups_separator' take precedence. |
+| `headers` | [`auth.headers`](#authheaders) | — | Names of the headers carrying the user and their groups. In 'forward' mode 'user' is required, and 'groups' too when 'audiences' is set; 'preset' fills both. |
+| `groups_separator` | string | — | Separator between groups in the groups header. Default: from the preset, else ','. Example: `"\|"` |
+| `trusted_proxies` | list of IP addresses or CIDRs | — | Addresses or CIDRs of the proxy allowed to send the headers. Headers from anywhere else are ignored. Required in 'forward' mode. Example: `[172.18.0.5]` |
+| `anonymous_audiences` | list of strings | — | Audiences granted to anonymous viewers (mode 'none'), besides 'everyone'. Example: `[family]` |
+
+The values `preset` fills in, where `headers` and `groups_separator` do not set them:
+
+| Preset | User header | Groups header | Groups separator |
+| --- | --- | --- | --- |
+| `authentik` | `X-authentik-username` | `X-authentik-groups` | `\|` |
+| `authelia` | `Remote-User` | `Remote-Groups` | `,` |
+| `oauth2-proxy` | `X-Auth-Request-User` | `X-Auth-Request-Groups` | `,` |
+
+### `auth.headers`
+
+Names of the headers carrying the user and their groups. In 'forward' mode 'user' is required, and 'groups' too when 'audiences' is set; 'preset' fills both.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `user` | string | — | Header with the user name. Example: `Remote-User` |
+| `groups` | string | — | Header with the user's groups. Example: `Remote-Groups` |
+
+### `audiences.<name>`
+
+Named groups of viewers, mapped from the groups the proxy reports. A name starts with a lowercase letter, then lowercase letters, digits, - and _. 'everyone' is reserved: every viewer is in that built-in audience.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `groups` | list of strings | **required** | Viewers in any of these proxy groups belong to this audience. Example: `[admins]` |
+
+### `search`
+
+The web search offered as the last search result.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `engine` | one of `google`, `duckduckgo`, `bing`, `brave`, `startpage`, `kagi`, `ecosia`, `searxng`, `custom` | `duckduckgo` | The web search engine. |
+| `url` | string | — | For 'custom': the search URL with {query} where the text goes. For 'searxng': the instance's base URL. Example: `https://search.example.com/?q={query}` |
+| `name` | string | — | Name of the engine in the search row. Default: the preset's name; for 'custom', the URL's host. Example: `DuckDuckGo` |
+| `icon` | string | — | Icon file of the search row, from the icons directory (svg, png, webp, jpg, jpeg or ico). Default: the name's initial. Example: `search.svg` |
+
+### `weather`
+
+Weather on the clock card. Omit to show the clock alone.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `latitude` | number | **required** | Latitude of the place, -90 to 90. Example: `52.52` |
+| `longitude` | number | **required** | Longitude of the place, -180 to 180. Example: `13.40` |
+| `units` | one of `metric`, `imperial` | `metric` | Units of temperature: metric (°C) or imperial (°F). |
+| `label` | string | — | Name of the place shown with the weather. Example: `Berlin` |
+
+### `header`
+
+The top bar.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `links` | list of [`header.links[]`](#headerlinks) | — | Small icon links at the right of the top bar. |
+
+### `header.links[]`
+
+The same keys at `header.links[]` and `tabs[].groups[].links[]`.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | string | **required** | Name of the link, also matched by search. Example: `Docs` |
+| `url` | [URL](#addresses) | **required** | Address the link opens. Example: `https://docs.example.com` |
+| `icon` | string | — | Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico). Example: `docs.svg` |
+| `icon_only` | boolean | `false` | Show only the icon; the name becomes the tooltip and the label for screen readers. Needs icon. |
+| `audiences` | list of strings | — | Only these audiences see the link. Default: everyone. Example: `[admin]` |
+
+### `tabs[]`
+
+Tabs of the page, each with groups of tiles.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | string | **required** | Name of the tab. It is also the tab's address on the page (#tab-name), so two tabs need names that differ in more than case and punctuation. Example: `Home` |
+| `audiences` | list of strings | — | Only these audiences see the tab. Default: everyone. Example: `[admin]` |
+| `groups` | list of [`tabs[].groups[]`](#tabsgroups) | — | Groups of tiles in the tab. |
+
+### `tabs[].groups[]`
+
+Groups of tiles in the tab.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | string | — | Name of the group. Example: `Media` |
+| `audiences` | list of strings | — | Only these audiences see the group. Default: everyone. Example: `[admin]` |
+| `tiles` | list of [`tabs[].groups[].tiles[]`](#tabsgroupstiles) | — | Apps shown as tiles. |
+| `links` | list of [`header.links[]`](#headerlinks) | — | Small shortcuts shown in the group. |
+
+### `tabs[].groups[].tiles[]`
+
+Apps shown as tiles.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | string | **required** | Name of the app. Example: `Photos` |
+| `description` | string | — | Short description, also matched by search. Example: `Photo library` |
+| `url` | [URL](#addresses) | **required** | Address the tile opens. Example: `https://photos.example.com` |
+| `icon` | string | — | Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico). Example: `photos.svg` |
+| `color` | string | — | Tint of the tile, '#rgb' or '#rrggbb' (quote it: a bare # starts a YAML comment). Example: `"#4250af"` |
+| `audiences` | list of strings | — | Only these audiences see the tile. Default: everyone. Example: `[admin]` |
+| `monitor` | `false` or [`tabs[].groups[].tiles[].monitor`](#tabsgroupstilesmonitor) | — | Status check. Default: probe 'url' (any answer below 500 is up). false turns it off; {url: ...} probes another address. |
+| `widget` | [widget](#widgets) | — | Live numbers from the app. 'type' selects the widget; the other keys depend on it. |
+
+### `tabs[].groups[].tiles[].monitor`
+
+Status check. Default: probe 'url' (any answer below 500 is up). false turns it off; {url: ...} probes another address.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `url` | [URL](#addresses) | — | Address to probe instead of the tile's, such as an internal health endpoint. Example: `http://immich:2283/api/server/ping` |
+
+### Widgets
+
+A tile's `widget` is an object whose `type` selects one of the types below; the other keys depend on the type. What each widget shows and how to create its credentials: [widgets.md](widgets.md).
+
+#### Widget: immich
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `type` | `immich` | **required** | Selects this widget. |
+| `url` | [URL](#addresses) | **required** | Immich's address as the Porch server reaches it. Example: `http://immich:2283` |
+| `api_key` | [secret](#secrets) | **required** | An API key of an admin account with the permissions server.statistics, server.storage and server.about. Example: `{ env: IMMICH_API_KEY }` |
+| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
+| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+
+#### Widget: proxmox
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `type` | `proxmox` | **required** | Selects this widget. |
+| `url` | [URL](#addresses) | **required** | Proxmox's address as the Porch server reaches it. Example: `https://pve.example.com:8006` |
+| `token_id` | [secret](#secrets) | **required** | An API token's ID (user@realm!name) with the PVEAuditor role on /. Example: `{ env: PROXMOX_TOKEN_ID }` |
+| `token_secret` | [secret](#secrets) | **required** | The API token's secret. Example: `{ file: /run/secrets/proxmox_token }` |
+| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's: for a self-signed Proxmox, its /etc/pve/pve-root-ca.pem. Example: `{ file: /run/secrets/pve-root-ca.pem }` |
+| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+
+#### Widget: adguard
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `type` | `adguard` | **required** | Selects this widget. |
+| `url` | [URL](#addresses) | **required** | AdGuard Home's address as the Porch server reaches it. Example: `http://adguard:3000` |
+| `username` | [secret](#secrets) | — | An AdGuard Home user, if its login is on. AdGuard has no read-only users. Set together with password. Example: `{ env: ADGUARD_USER }` |
+| `password` | [secret](#secrets) | — | That user's password. Set together with username. Example: `{ file: /run/secrets/adguard_password }` |
+| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
+| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+
+### `sites[]`
+
+Entries never shown on the page, only found by search.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | string | **required** | Name of the site. Example: `Shop` |
+| `url` | [URL](#addresses) | **required** | Address of the site. Example: `https://shop.example.com` |
+| `description` | string | — | Words the site is also found by. Example: `shop marketplace` |
+| `icon` | string | — | Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico). Example: `shop.svg` |
+| `audiences` | list of strings | — | Only these audiences find the site. Default: everyone. Example: `[admin]` |
+
+<!-- end generated keys -->
