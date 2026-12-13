@@ -39,6 +39,9 @@ jobs:
       - name: Generated files are up to date
         run: make check-generated
 
+      - name: Compose examples parse
+        run: make check-examples
+
       - name: Test
         run: make test
 
