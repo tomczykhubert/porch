@@ -44,7 +44,7 @@ Save this as `config/porch.yaml`, with your own apps in place of the examples:
 version: 1
 
 auth:
-  mode: none # no login: everyone who can open the page sees all of it
+  mode: none # no login: every visitor sees the items meant for everyone
 
 tabs:
   - name: Home
@@ -76,7 +76,9 @@ docker compose up -d
 If port 8080 is taken, change the left number in `ports`. From another machine the page works
 over plain HTTP but opens instantly only over HTTPS (behind a reverse proxy) or on `localhost`.
 
-Edits to `config/porch.yaml` apply without a restart. An invalid edit is logged and the page
+Edits to `config/porch.yaml` apply without a restart (if a change does not show, because the
+file system does not report changes, as with Docker Desktop on Windows and files under `/mnt/c`,
+run `docker compose restart`). An invalid edit is logged and the page
 keeps the last valid config, so check a change first:
 
 ```sh
@@ -87,10 +89,11 @@ It prints `/config/porch.yaml: OK`, or each problem with its line and column.
 
 ### As the new-tab page
 
-Safari: Settings, General, "New tabs open with": Homepage, set to Porch's address (the page then
-gets keyboard focus, so typing works at once). Chrome and Firefox have no such setting; use a
-new-tab extension that can focus the page rather than the address bar (for example Custom New
-Tab in Chrome).
+Safari: Settings, General: set "Homepage" to Porch's address and "New tabs open with" to
+Homepage (the page then gets keyboard focus, so typing works at once). Chrome and Firefox have
+no such setting; use a new-tab extension that can focus the page rather than the address bar
+(for example Custom New Tab in Chrome, or New Tab Override in Firefox with its option to focus
+the page).
 
 ### Behind a forward-auth proxy
 
@@ -105,7 +108,9 @@ auth:
 ```
 
 In this mode Porch answers only requests from a trusted proxy that carry a user (others get
-403), so name the proxy's own address, not its whole network. Remove `ports:` from the compose
+403), so name the proxy's own address, not its whole network, and make that address stable:
+give the proxy a fixed address (in its compose file, `ipv4_address` on a network with a set
+`subnet`), or put the proxy and Porch on a network only they share. Remove `ports:` from the compose
 file and attach Porch to the proxy's network instead. Who sees which tab or tile is described in
 [design section 4.4](docs/design.md#44-authentication-and-audiences).
 

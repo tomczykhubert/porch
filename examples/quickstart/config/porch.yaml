@@ -1,7 +1,7 @@
 version: 1
 
 auth:
-  mode: none # no login: everyone who can open the page sees all of it
+  mode: none # no login: every visitor sees the items meant for everyone
 
 tabs:
   - name: Home
