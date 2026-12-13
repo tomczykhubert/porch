@@ -921,17 +921,24 @@ Rejected:
   reading the measurement's own fake apps, and "figures on screen" (every widget showing figures
   or saying why not) is printed without a budget: the figures come after the page by design (§7).
   Requests are counted when the page is quiet, before the figures, so the budget holds the first
-  answer of `/api/widgets`, not a retry for a slow app. The browser's check for a new worker,
-  which Chromium makes about a second after a tab's own requests, is counted with the next tab of
-  the same build, wherever it lands.
+  answer of `/api/widgets`, not a retry for a slow app. What comes after a tab is closed is
+  counted with the next tab of the same build, so a late request (the browser's check for a new
+  worker comes about a second after a tab's own requests) is counted once wherever it lands, and
+  nothing is dropped unseen while the other build's tab runs. The request count is held to its
+  upper median (the higher of the middle two for an even number of tabs): tabs that alternate 3, 5,
+  3, 5 fail a budget of 4, as they would not with the plain median, and one odd tab does not.
 - **A clear regression is measured against main, side by side** (#145). The CI job builds the
   commit it is compared with next to the one it measures and opens their tabs in one browser,
   tab by tab: main, PR; PR, main; … for 30 pairs. It fails when typing or tiles are slower than
   main by more than 40 ms, as the median of the 30 paired differences (the PR's tab minus main's
   tab), and on the absolute budgets below.
   - **Which main**: the checked-out commit's first parent. On a pull request that is the merge
-    commit's, so the comparison is "main as it is" against "main with the PR"; on a push to
-    `main`, the previous `main`, which catches two PRs that pass on their own but add up.
+    commit's, so the comparison is "main as it is" against "main with the PR". On a push to
+    `main` it is the previous `main`, which records what each merge cost on its own. It does not
+    catch two PRs that pass on their own but add up: each merge is compared only with the main
+    just before it. What adds up over merges is the absolute budgets' job, held on `main`. A push
+    of several commits is compared with its last commit's parent only; with squash merges every
+    push to `main` is one commit.
   - **One instrument**: only the base's `bin/porch`, with its own e2e config and icons, comes from
     the base (a `git archive` copy built with `make build`). The stand-in, the fake apps and the
     measurement are the measured checkout's, so a change to the instrument cannot show up as a
@@ -954,13 +961,14 @@ Rejected:
     of blocking work in `main.js`, typing +27 ms, which passes. So it catches a wait of a round
     trip with a wide margin and 50 ms of blocking work only just; one or two frames pass. In the one-CPU
     container the same slowdowns measured typing +194…+212, tiles +88…+90, and typing +32…+48 ms
-    (caught about half the time). For smaller costs, `make perf BASE=origin/main` on a laptop:
+    (caught about half the time). For smaller costs, `make perf PERF_BASE=origin/main` on a laptop:
     20 ms of blocking measured +13…+23 ms there.
   - **The statistic**: the median of the paired differences is as steady as the others at one CPU,
     where the noise is per tab, and three times steadier than the difference of the two medians
     when the machine's load drifts within a run (macOS: 2.1 against 6.9 ms standard deviation over
     12 runs). The table prints both medians beside it, with a line saying the difference is not
-    theirs.
+    theirs. Times are checked as printed, in whole milliseconds: +40.4 ms prints as +40 and
+    passes an allowance of 40, so a failure line never shows a value equal to its limit.
   - **Only typing and tiles are paired**: the load event waits for `main.js`, so what slows it slows
     typing too, and it is printed with its difference; requests and the size of `main.js` do not
     vary from tab to tab, so they keep exact budgets, with main's printed beside.
@@ -972,6 +980,13 @@ Rejected:
     200 ms proxy round trip, so an extra serial request or a wait of that size fails), requests at
     the baseline, JS size at 1.25×. Rejected: times at 1.5× the baseline, which lets a whole extra
     round trip through at ~470 ms and leaves only CI noise as margin near 50 ms.
+    - **On a PR, a time over its budget fails only when main, measured beside it, is within that
+      budget.** When both are over, the runner was slow: the run prints "runner over budget on
+      both sides (main X ms, PR Y ms, budget Z ms)" and does not fail on it; the comparison with
+      main still applies. One runner measured main's own typing at 186 ms against 180. Requests
+      and the size of `main.js` do not depend on the runner and fail on both sides alike.
+    - **On `main`, the budgets hold whatever the previous main measured**
+      (`PERF_STRICT_BUDGETS=1`): that is where slow creep over many merges shows.
   - Rejected:
     - more tabs on one build alone: narrows the median by √n but does nothing when the whole
       runner is slow, which is most of the spread;
