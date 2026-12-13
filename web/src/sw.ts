@@ -76,13 +76,13 @@ async function precache(): Promise<void> {
  * After the page purged the caches (the session ended) the worker stays, and it installs only once.
  * So when a navigation missed the cache and its page is of this version (logged in again, or
  * another account), the worker stores the files and the page's icons again and marks the cache
- * complete. The page is already stored (refreshPage); the icons are read from that stored copy,
- * since the body of the one answered has gone to the tab.
+ * complete; the page is already stored (refreshPage). A cache that has the marker but missed the
+ * page is one whose install could not store it: only the page's icons are missing there.
  */
 async function restoreAfterPurge(page: Response, url: string): Promise<void> {
   if (!storablePage(page, PORCH_WORKER.version)) return;
   const cache = await caches.open(CACHE);
-  if (await cache.match(COMPLETE)) return;
+  if (await cache.match(COMPLETE)) return storeIconsOfStoredPage(cache, url);
   await storeFiles(cache);
   await storeIconsOfStoredPage(cache, url);
   await cache.put(COMPLETE, new Response());
@@ -98,6 +98,7 @@ async function storeNewIcons(url: string): Promise<void> {
   if (await cache.match(COMPLETE)) await storeIconsOfStoredPage(cache, url);
 }
 
+/** Reads the stored copy: the answered page's body has already gone to the tab. */
 async function storeIconsOfStoredPage(cache: Cache, url: string): Promise<void> {
   const page = await cache.match(pageKey(url));
   if (page) await storeIcons(cache, await page.text());
@@ -123,19 +124,20 @@ async function storePage(cache: Cache): Promise<void> {
 }
 
 /**
- * Stores the icons a page links that the cache lacks; a versioned icon never changes, so one
- * stored is kept. The list comes from the viewer's own page, so a cache holds only that viewer's
- * icons. One that cannot be stored is skipped and the cache is still marked complete: the page
- * runs without it (it is fetched on use), which it does not without a script or a style.
+ * Stores the icons a page links that the cache lacks. The list comes from the page they are stored
+ * with, so icons follow the page they came from. One that cannot be stored (its fetch or put
+ * fails) is skipped, and the page and the marker are still stored: the page runs without it (it is
+ * fetched on use), which it does not without a script or a style.
  */
 async function storeIcons(cache: Cache, html: string): Promise<void> {
-  await Promise.all(
-    iconURLs(html).map(async (url) => {
-      if (await cache.match(url)) return;
-      const response = await fetch(url).catch(() => undefined);
-      if (response && storable(response)) await cache.put(url, response);
-    }),
-  );
+  await Promise.all(iconURLs(html).map((url) => storeIcon(cache, url).catch(ignore)));
+}
+
+/** A versioned icon never changes, so one already stored is kept. */
+async function storeIcon(cache: Cache, url: string): Promise<void> {
+  if (await cache.match(url)) return;
+  const response = await fetch(url);
+  if (storable(response)) await cache.put(url, response);
 }
 
 /** Drops the caches of other versions and controls the open pages. */

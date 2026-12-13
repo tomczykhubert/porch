@@ -150,6 +150,26 @@ describe("iconURLs", () => {
       html: '<img src="/icons/b.svg?v=1"><img src="/icons/a.png?v=2">',
       urls: ["/icons/b.svg?v=1", "/icons/a.png?v=2"],
     },
+    {
+      name: "an address of another host in a description",
+      html: "<span>see https://other.example/icons/a.svg?v=1f</span>",
+      urls: [],
+    },
+    {
+      name: "an address in a description's text",
+      html: "<span>/icons/x.svg?v=abc</span>",
+      urls: [],
+    },
+    {
+      name: "a quoted address in a description, as the boot data escapes it",
+      html: String.raw`{"description":"say \"/icons/x.svg?v=abc\""}`,
+      urls: [],
+    },
+    {
+      name: "a quoted address in a description, as the page's text escapes it",
+      html: "<span>say &#34;/icons/x.svg?v=abc&#34;</span>",
+      urls: [],
+    },
     { name: "an icon without a version", html: '<img src="/icons/a.svg">', urls: [] },
     { name: "a versioned client file", html: '<link href="/assets/page.css?v=3d">', urls: [] },
     { name: "a page without icons", html: "<p>Porch</p>", urls: [] },
