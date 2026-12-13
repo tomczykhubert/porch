@@ -1,0 +1,49 @@
+# Changelog
+
+## 0.1.0 (2026-12-13)
+
+
+### Features
+
+* **auth:** identify the viewer and show each audience only its items ([#68](https://github.com/tomczykhubert/porch/issues/68)) ([a3691d4](https://github.com/tomczykhubert/porch/commit/a3691d4beb05ab0b8b9c006e3c4a5ef854745d3c))
+* **config:** icons per theme (a light and a dark file) ([#132](https://github.com/tomczykhubert/porch/issues/132)) ([26a9a96](https://github.com/tomczykhubert/porch/commit/26a9a960c6a367297c22cbbac43813a7011648bb))
+* **config:** reload the config when its file changes ([#62](https://github.com/tomczykhubert/porch/issues/62)) ([13833a1](https://github.com/tomczykhubert/porch/commit/13833a1fbded0c1ff86d5294c7ea99d49cab5311))
+* **config:** resolve secrets from env vars or files without ever printing them ([#61](https://github.com/tomczykhubert/porch/issues/61)) ([35a7e44](https://github.com/tomczykhubert/porch/commit/35a7e44319f1122fb3863bce53b7913b607739d8))
+* **config:** YAML config with a JSON Schema and line-numbered validation errors ([#59](https://github.com/tomczykhubert/porch/issues/59)) ([1f969a0](https://github.com/tomczykhubert/porch/commit/1f969a08119b72c3d229dc579b2af6e538d65340))
+* logo and favicon ([#118](https://github.com/tomczykhubert/porch/issues/118)) ([d42ea03](https://github.com/tomczykhubert/porch/commit/d42ea03c9bb6bb28497c57799d99e776c01af3d8))
+* **search:** "Visit URL" row for a typed address ([#84](https://github.com/tomczykhubert/porch/issues/84)) ([a329620](https://github.com/tomczykhubert/porch/commit/a32962079d7521ae7bd12d6e042304c0d041629f))
+* **search:** configurable web search engine ([#83](https://github.com/tomczykhubert/porch/issues/83)) ([5842527](https://github.com/tomczykhubert/porch/commit/584252780f96b218aaeec1737041e43c169fd07e))
+* **search:** fold diacritics with one table for all locales ([#82](https://github.com/tomczykhubert/porch/issues/82)) ([b3653cb](https://github.com/tomczykhubert/porch/commit/b3653cb6b812bf3f95f099903a156734c1c024e8))
+* **search:** search field and command palette ([#81](https://github.com/tomczykhubert/porch/issues/81)) ([27607c9](https://github.com/tomczykhubert/porch/commit/27607c942d0790cc1d4efd5076d53b66a328b503))
+* **server:** serve icons from the deployer's icons directory ([#71](https://github.com/tomczykhubert/porch/issues/71)) ([760bcb3](https://github.com/tomczykhubert/porch/commit/760bcb3aa4518f5206a556e526236303fdc9f475))
+* **session:** Service Worker serving the page and its files from its own cache ([#88](https://github.com/tomczykhubert/porch/issues/88)) ([7117a79](https://github.com/tomczykhubert/porch/commit/7117a7946dba0c1c5abc36c5f9000feec3e5ac32))
+* **session:** session check on load and on return to the tab, and the user switch ([#89](https://github.com/tomczykhubert/porch/issues/89)) ([348a7eb](https://github.com/tomczykhubert/porch/commit/348a7eb902a163c9fce2f8d03c8a07dc093e2be8))
+* **status:** status label per tile ([#78](https://github.com/tomczykhubert/porch/issues/78)) ([887da64](https://github.com/tomczykhubert/porch/commit/887da64d22f86b8708344ed8aa3f65b91c53d5c1))
+* **ui:** a status label is only its glyph on every tile ([#154](https://github.com/tomczykhubert/porch/issues/154)) ([47c751b](https://github.com/tomczykhubert/porch/commit/47c751bb2c68f3c7b8434aa4c7a75ec8ea82efca))
+* **ui:** Bento Glass look with dark and light themes ([#73](https://github.com/tomczykhubert/porch/issues/73)) ([ddaf86e](https://github.com/tomczykhubert/porch/commit/ddaf86e8893db8cba0e81adcd265997927f71b8f))
+* **ui:** clock and weather card; locale files ([#76](https://github.com/tomczykhubert/porch/issues/76)) ([5672f0d](https://github.com/tomczykhubert/porch/commit/5672f0dfd9da4afa97029eeb054596a23994b15f))
+* **ui:** draw app logos whole, without the coloured square ([#142](https://github.com/tomczykhubert/porch/issues/142)) ([67eb427](https://github.com/tomczykhubert/porch/commit/67eb427d8cafe1d82f4319a1593a852b0391634f))
+* **ui:** render tabs, groups and tiles on the server ([#67](https://github.com/tomczykhubert/porch/issues/67)) ([13f323a](https://github.com/tomczykhubert/porch/commit/13f323a3b3a4597aecc3b0c367677cc3633093f4))
+* **ui:** shortcuts in groups and the top bar ([#69](https://github.com/tomczykhubert/porch/issues/69)) ([2db2ce5](https://github.com/tomczykhubert/porch/commit/2db2ce554dc0fbb27ba82c2915b1a9a977c5f8f5))
+* **ui:** theme switch in the top bar ([#77](https://github.com/tomczykhubert/porch/issues/77)) ([4afcd65](https://github.com/tomczykhubert/porch/commit/4afcd654071cade6166e8bb4e64c7c2344b792d4))
+* **widgets:** AdGuard Home ([#95](https://github.com/tomczykhubert/porch/issues/95)) ([dee6a94](https://github.com/tomczykhubert/porch/commit/dee6a941a092d97ae44b25b8df25496f36b6a914))
+* **widgets:** figures never in the cached page ([#115](https://github.com/tomczykhubert/porch/issues/115)) ([1885240](https://github.com/tomczykhubert/porch/commit/1885240f2ee0683dac307972d89cbefab8f830a9))
+* **widgets:** Proxmox VE, and certificate options for every widget ([#91](https://github.com/tomczykhubert/porch/issues/91)) ([130a81d](https://github.com/tomczykhubert/porch/commit/130a81dbcb25499ce6dc0f067ae610a4f8e70389))
+* **widgets:** shared store, widget interface and Immich ([#90](https://github.com/tomczykhubert/porch/issues/90)) ([c242091](https://github.com/tomczykhubert/porch/commit/c242091593ece07dcf3cb8b84339db2a98d203e9))
+
+
+### Bug fixes
+
+* **auth:** read every line of the groups header and refuse a second user line ([#160](https://github.com/tomczykhubert/porch/issues/160)) ([bbb82fe](https://github.com/tomczykhubert/porch/commit/bbb82fe5106235d93e18528bf3c6e7be4f7058a5))
+* build with Go 1.27.5 to pick up six standard-library fixes ([#168](https://github.com/tomczykhubert/porch/issues/168)) ([8777c3b](https://github.com/tomczykhubert/porch/commit/8777c3b33cf49ef6edc29d89a614656eb605f6f6))
+* **config:** report a key given twice ([#80](https://github.com/tomczykhubert/porch/issues/80)) ([d700991](https://github.com/tomczykhubert/porch/commit/d7009916507025ae421f6f2d20a911dd62ce776d))
+* **config:** True and False with a capital letter decode as the opposite ([#157](https://github.com/tomczykhubert/porch/issues/157)) ([f236d4f](https://github.com/tomczykhubert/porch/commit/f236d4f865d288d42c1b3552e115cda0e05e46a8))
+* **search:** keep text typed right after Esc ([#86](https://github.com/tomczykhubert/porch/issues/86)) ([8803dc3](https://github.com/tomczykhubert/porch/commit/8803dc3bd81479a22f4d1437341b357a1272769a))
+* **sw:** store a page's icons with the page, before the cache is marked complete ([#136](https://github.com/tomczykhubert/porch/issues/136)) ([3169577](https://github.com/tomczykhubert/porch/commit/316957790637e28e35c8c6f825daa21908ba2635))
+* **ui:** a status label beside a tile's name is only the glyph ([#143](https://github.com/tomczykhubert/porch/issues/143)) ([33e3a46](https://github.com/tomczykhubert/porch/commit/33e3a46c72c1ca286fb6ae573f463ff64bf848a0))
+* **ui:** a widget tile's name keeps room for its status label ([#138](https://github.com/tomczykhubert/porch/issues/138)) ([e9508a7](https://github.com/tomczykhubert/porch/commit/e9508a7e259f9d39dc4a9621ae214b7883b58f45))
+* **ui:** give the search palette its height in Safari ([#171](https://github.com/tomczykhubert/porch/issues/171)) ([ece3b2b](https://github.com/tomczykhubert/porch/commit/ece3b2bcf6e5c53fb51f71e21c2ba0686d389dd3))
+* **ui:** refresh the statuses when the page is restored from the back-forward cache ([#158](https://github.com/tomczykhubert/porch/issues/158)) ([4429c2a](https://github.com/tomczykhubert/porch/commit/4429c2a2cbd925c6c926c4a375e8157ba5b49c79))
+* **ui:** Space Grotesk waits for its file instead of falling back ([#141](https://github.com/tomczykhubert/porch/issues/141)) ([07282a8](https://github.com/tomczykhubert/porch/commit/07282a8f661784047eecab6dd5a6bdfb2dc030be))
+* **ui:** tab switcher as tall as the links beside it; sizes in rem ([#75](https://github.com/tomczykhubert/porch/issues/75)) ([f6ed5fd](https://github.com/tomczykhubert/porch/commit/f6ed5fd75f13034ee3924a53352ca5b71f12fd2c))
+* **widgets:** figures never run into their neighbour ([#125](https://github.com/tomczykhubert/porch/issues/125)) ([b589763](https://github.com/tomczykhubert/porch/commit/b589763f16695029e492279859c745e8ad4a13d1))
