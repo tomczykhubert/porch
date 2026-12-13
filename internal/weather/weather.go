@@ -1,7 +1,6 @@
 // Package weather fetches the current weather from Open-Meteo for the clock card. The server
-// fetches it, so the browser never contacts a third party. Readings are kept and served at once;
-// a stale one is refreshed in the background, so a viewer never waits for Open-Meteo once there is
-// a reading, and many tabs opening together cause one request, not many.
+// fetches it, so the browser never contacts a third party; readings are kept and refreshed as
+// internal/live describes.
 package weather
 
 import (

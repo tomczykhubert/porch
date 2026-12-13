@@ -66,7 +66,7 @@ func widgetsHandler(s *Widgets) scopedHandler {
 // forConfig returns the widgets of cfg (the part of the config the viewer may see) by key, as
 // /api/widgets answers them. It starts the fetches that are due and gives them up to s.wait, all
 // together, so an app that answers quickly has its figures in this answer, not in the client's
-// retry 2 s later.
+// next ask (RETRY_MS, web/src/widgetstate.ts).
 func (s *Widgets) forConfig(ctx context.Context, cfg *config.Config) map[string]api.Widget {
 	out := map[string]api.Widget{}
 	if s == nil {

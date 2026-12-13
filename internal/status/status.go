@@ -47,7 +47,7 @@ func New() *Service {
 }
 
 // States returns the latest state of each address, and starts a background check for each one
-// that is missing or older than a minute (one at a time per address).
+// that is missing or older than ttl (one at a time per address).
 func (s *Service) States(urls []string) map[string]State {
 	out := make(map[string]State, len(urls))
 	for _, u := range urls {

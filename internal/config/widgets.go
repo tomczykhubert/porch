@@ -33,6 +33,11 @@ type ImmichWidget struct {
 	SkipTLSVerify bool    `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
 }
 
+// Secrets lists the widget's secrets by name.
+func (w ImmichWidget) Secrets() map[string]Secret {
+	return map[string]Secret{"api_key": w.APIKey}
+}
+
 // ProxmoxWidget shows a Proxmox VE server or cluster: guests running of all, CPU and memory use.
 type ProxmoxWidget struct {
 	Type          string  `yaml:"type" required:"true" enum:"proxmox" doc:"Selects this widget."`
@@ -75,13 +80,8 @@ type WidgetTLS struct {
 	SkipVerify bool
 }
 
-// Secrets lists the widget's secrets by name: the widget needs all of them, and they tell two
-// widgets with different credentials apart.
-func (w ImmichWidget) Secrets() map[string]Secret {
-	return map[string]Secret{"api_key": w.APIKey}
-}
-
-// Secrets returns the secrets of whichever type the widget is.
+// Secrets returns the secrets of whichever type the widget is, by name: the widget needs all of
+// them, and they tell two widgets with different credentials apart.
 func (w Widget) Secrets() map[string]Secret {
 	switch {
 	case w.Immich != nil:

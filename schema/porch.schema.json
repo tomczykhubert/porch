@@ -1057,7 +1057,7 @@
     },
     "theme_switch": {
       "default": true,
-      "description": "Show the theme switch in the top bar; a viewer's choice is remembered in their browser. false hides it and keeps everyone on theme.",
+      "description": "Show the theme switch in the top bar; a viewer's choice is remembered in their browser. false hides it and keeps everyone on 'theme'.",
       "type": "boolean"
     },
     "version": {

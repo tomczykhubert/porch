@@ -9,8 +9,8 @@ import (
 )
 
 // The default port is written in the Dockerfile and in every example that talks to the container.
-// Nothing in CI reads EXPOSE or starts the proxy examples, and image.yml runs only when the image
-// or the quick start changes, so a mismatch would pass every other check.
+// Nothing in CI reads EXPOSE or starts the proxy examples, so a mismatch would pass every other
+// check.
 func TestShippedFilesUseTheDefaultPort(t *testing.T) {
 	_, port, err := net.SplitHostPort(defaultListen)
 	if err != nil {

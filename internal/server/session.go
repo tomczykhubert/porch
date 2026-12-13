@@ -13,7 +13,7 @@ import (
 
 // sessionHandler serves GET /api/session, which the page asks on load and on every return to the
 // tab (docs/design.md §5.2). Behind the proxy it is the question "is the session still there, and
-// whose is it?": a redirect or a 401 from the proxy means gone, another user means another account
+// whose is it?": a redirect, a 401 or a 403 from the proxy means gone, another user means another account
 // in the same browser. It is never stored, so every answer is the proxy's current one.
 func sessionHandler(store *config.Store) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {

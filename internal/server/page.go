@@ -20,7 +20,7 @@ type pageView struct {
 	Theme         string           // system, dark or light: the default theme from the config
 	ThemeSwitch   *themeSwitchView // nil when the config hides the switch
 	HasWeather    bool             // the config has a place: the clock card shows the weather
-	HasStatus     bool             // some tile has a status badge
+	HasStatus     bool             // some tile has a status label
 	HeaderLinks   []linkView
 	Tabs          []tabView
 	Search        searchView

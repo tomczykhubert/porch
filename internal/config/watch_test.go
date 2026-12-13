@@ -121,7 +121,7 @@ func TestWatcher(t *testing.T) {
 			t.Errorf("log lacks %q:\n%s", want, log)
 		}
 	}
-	// The same broken content is not reported again every poll.
+	// The same broken content is not reported again on the next check.
 	f.w.Check()
 	if f.logged() != "" {
 		t.Error("the same broken file was reported twice")

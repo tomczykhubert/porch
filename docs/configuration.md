@@ -151,7 +151,7 @@ file's directory and reads the file 150 ms after the last change, so a file repl
 | `version` | `1` | **required** | Config format version. Must be 1. |
 | `locale` | one of `en`, `pl` | `en` | Language of the user interface. |
 | `theme` | one of `system`, `dark`, `light` | `system` | Default colour theme. 'system' follows the device; viewers can change it with the theme switch unless theme_switch is false. |
-| `theme_switch` | boolean | `true` | Show the theme switch in the top bar; a viewer's choice is remembered in their browser. false hides it and keeps everyone on theme. |
+| `theme_switch` | boolean | `true` | Show the theme switch in the top bar; a viewer's choice is remembered in their browser. false hides it and keeps everyone on 'theme'. |
 | `service_worker` | boolean | `true` | Serve the page and its files from the browser's own cache (a Service Worker), so a new tab opens at once. Browsers allow it only over HTTPS or on localhost. false removes the worker from browsers that have it. |
 | `auth` | [`auth`](#auth) | — | How viewers are identified. |
 | `audiences` | map of names to [`audiences.<name>`](#audiencesname) | — | Named groups of viewers, mapped from the groups the proxy reports. A name starts with a lowercase letter, then lowercase letters, digits, - and _. 'everyone' is reserved: every viewer is in that built-in audience. |
