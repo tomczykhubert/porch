@@ -3,14 +3,19 @@ package widgets
 import (
 	"context"
 	"errors"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/tomczykhubert/porch/internal/config"
+	"github.com/tomczykhubert/porch/internal/i18n"
 )
 
 // testRecipe runs the engine's tests: three figures from two paths, one of them nested and one
@@ -241,4 +246,81 @@ func TestRecipePlaceholderHasTheChosenLabelsWithoutValues(t *testing.T) {
 	if got := w.Placeholder(); !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
+}
+
+// recipes lists every recipe by its widget type, for the checks below: a new recipe is added here.
+var recipes = map[string]recipe{
+	"seerr": seerr,
+}
+
+// Every recipe agrees with its config and the locale files: its menu is the names its fields key
+// accepts, its defaults are on that menu, every label has words, and its paths and keys are plain.
+// A widget type whose fields key has a menu is a recipe here, so no recipe skips these checks.
+func TestEveryRecipeMatchesItsConfig(t *testing.T) {
+	menus := schemaMenus(t)
+	for typ := range menus {
+		if _, ok := recipes[typ]; !ok {
+			t.Errorf("%s has a menu of fields but is not in recipes", typ)
+		}
+	}
+	for typ, r := range recipes {
+		menu, ok := menus[typ]
+		if !ok {
+			t.Errorf("%s: no widget type of that name has a fields key", typ)
+			continue
+		}
+		if got := slices.Sorted(maps.Keys(r.fields)); !slices.Equal(got, slices.Sorted(slices.Values(menu.names))) {
+			t.Errorf("%s: the recipe offers %v, the config accepts %v", typ, got, menu.names)
+		}
+		for _, name := range menu.defaults {
+			if _, ok := r.fields[name]; !ok {
+				t.Errorf("%s: the default %q is not on the recipe's menu", typ, name)
+			}
+		}
+		if r.name != typ || r.keyHeader == "" {
+			t.Errorf("%s: name %q, key header %q", typ, r.name, r.keyHeader)
+		}
+		for name, f := range r.fields {
+			if !strings.HasPrefix(f.path, "/") || strings.Contains(f.path, "{") || len(f.value) == 0 {
+				t.Errorf("%s.%s: path %q and value %v: want a fixed path and at least one key", typ, name, f.path, f.value)
+			}
+			for _, key := range []string{f.label, needsAttention} {
+				if i18n.T("en", key) == key {
+					t.Errorf("%s.%s: %q has no words in the locale files", typ, name, key)
+				}
+			}
+		}
+	}
+}
+
+type schemaMenu struct{ names, defaults []string }
+
+// schemaMenus reads, by widget type, the names and defaults of the fields key from the published
+// config schema.
+func schemaMenus(t *testing.T) map[string]schemaMenu {
+	t.Helper()
+	at := func(v any, keys ...string) any {
+		for _, k := range keys {
+			v = v.(map[string]any)[k]
+		}
+		return v
+	}
+	texts := func(v any) []string {
+		var out []string
+		for _, s := range v.([]any) {
+			out = append(out, s.(string))
+		}
+		return out
+	}
+	menus := map[string]schemaMenu{}
+	widgets := at(config.Schema(), "properties", "tabs", "items", "properties", "groups", "items",
+		"properties", "tiles", "items", "properties", "widget", "oneOf")
+	for _, w := range widgets.([]any) {
+		props := at(w, "properties").(map[string]any)
+		if fields, ok := props["fields"]; ok {
+			typ := texts(at(props, "type", "enum"))[0]
+			menus[typ] = schemaMenu{names: texts(at(fields, "items", "enum")), defaults: texts(at(fields, "default"))}
+		}
+	}
+	return menus
 }

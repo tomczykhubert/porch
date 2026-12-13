@@ -50,5 +50,12 @@
   "widget.adguard.queries_days": "queries, {n} days",
   "widget.adguard.blocked": "blocked",
   "widget.adguard.time": "avg time",
-  "widget.adguard.queries": "queries"
+  "widget.adguard.queries": "queries",
+  "widget.seerr.pending": "pending",
+  "widget.seerr.processing": "processing",
+  "widget.seerr.issues": "issues",
+  "widget.seerr.approved": "approved",
+  "widget.seerr.completed": "completed",
+  "widget.seerr.total": "requests",
+  "widget.needs_attention": "needs attention"
 }
