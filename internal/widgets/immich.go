@@ -2,11 +2,9 @@ package widgets
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"strings"
 )
 
 // immichDiskWarn is the share of the library's disk past which the figure is marked.
@@ -24,11 +22,12 @@ func (w immich) Fetch(ctx context.Context, client *http.Client, secrets map[stri
 	var storage struct {
 		Used *float64 `json:"diskUsagePercentage"`
 	}
-	if err := w.get(ctx, client, secrets["api_key"], "/api/server/statistics", &stats); err != nil {
-		return nil, err
+	header := http.Header{"X-Api-Key": {secrets["api_key"]}}
+	if err := getJSON(ctx, client, w.url, "/api/server/statistics", header, &stats); err != nil {
+		return nil, fmt.Errorf("immich: %w", err)
 	}
-	if err := w.get(ctx, client, secrets["api_key"], "/api/server/storage", &storage); err != nil {
-		return nil, err
+	if err := getJSON(ctx, client, w.url, "/api/server/storage", header, &storage); err != nil {
+		return nil, fmt.Errorf("immich: %w", err)
 	}
 	// A field missing from the answer is an error, never a zero shown as if it were true.
 	if stats.Photos == nil || stats.Videos == nil || storage.Used == nil {
@@ -48,26 +47,4 @@ func (immich) Placeholder() []Field {
 		{Label: "widget.immich.videos", Unit: Count},
 		{Label: "widget.immich.disk", Unit: Percent, Bar: true},
 	}
-}
-
-// get asks one endpoint and decodes its JSON into into. Errors name the path and the status,
-// never the key.
-func (w immich) get(ctx context.Context, client *http.Client, key, path string, into any) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimSuffix(w.url, "/")+path, nil)
-	if err != nil {
-		return fmt.Errorf("immich %s: %w", path, err)
-	}
-	req.Header.Set("x-api-key", key)
-	res, err := client.Do(req)
-	if err != nil {
-		return fmt.Errorf("immich %s: %w", path, err)
-	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("immich %s: %s", path, res.Status)
-	}
-	if err := json.NewDecoder(res.Body).Decode(into); err != nil {
-		return fmt.Errorf("immich %s: %w", path, err)
-	}
-	return nil
 }

@@ -134,6 +134,19 @@ browser's own cache, where the server takes no part. Rejected:
   reload → keep the current config and log the problems (see [§4.6](#46-config-reload)).
 - **Secrets only as references**: `{ env: NAME }` or `{ file: /run/secrets/name }`. A literal in
   a secret field is a validation error; an empty reference disables what uses it.
+- **Errors about an address never show a password.** An address that an error quotes (a tile's,
+  widget's, monitor's or status's, or a search engine's URL) has its user name and password
+  replaced by `***` (`"htps://***@photos.example.com" is not an http(s) URL`), since errors are
+  printed and logged. Other config errors (an icon, an enum value, a colour, a CIDR) quote their
+  values as before. Everything up to the last `@` goes, because a password may hold `/`, `?` or
+  `@`. In a malformed address an `@` anywhere hides everything before it, which can hide too much
+  (`***@alice`): deliberate, since hiding too much is safer than showing part of a password.
+  Rejected: Go's `URL.Redacted`, which keeps the user name (it can be a token too) and needs an
+  address that parses, which a wrong one often does not.
+- **A widget's `url` is the app's address only**: no `user:pass@`, query or fragment. Credentials
+  go in the widget's secret keys and are sent as headers, and the widget joins its own path to the
+  address. The error names the problem without quoting the value. A tile's own `url`, which the
+  page links to, may still have a query or fragment.
 
 Rejected: TOML (less familiar in this space, awkward for deep lists), JSON (no comments),
 environment variables only (unreadable for lists of tiles).
@@ -479,6 +492,11 @@ every new tab, which gives up the speed goal.
 - **Fixed figures and thresholds.** Each widget shows three chosen figures; thresholds are fixed in
   its file (Immich: disk ≥ 90%). Rejected: choosing figures and thresholds in the config, which adds
   keys to validate, document and keep stable for a choice few need; it can come later.
+- **Amber means the viewer should act.** A threshold marks only a state a reasonable viewer should
+  do something about. Immich's disk ≥ 90% passes: the library is running out of space. Proxmox's
+  memory has no threshold: with ZFS, memory is usually full by design, since ZFS keeps its cache in
+  it, so amber would be on most of the time and mean nothing. Rejected: memory ≥ 90%, and any higher
+  memory threshold, which have the same fault.
 - **One store for fetched values.** Widgets, the weather and the tile status keep their values in
   one shared store (`internal/live`): the last value is served at once, a stale one is refreshed
   by one background fetch per key, and the last good value stays through a failure. Widgets
@@ -502,9 +520,21 @@ every new tab, which gives up the speed goal.
   `ca` (a CA to trust as well, so the certificate is still checked) or `skip_tls_verify` (no check,
   logged as a warning); not both. The docs present `ca` first and `skip_tls_verify` as the
   fallback. Rejected: only `skip_tls_verify`, as most dashboards offer, because it lets anyone in
-  between read the credentials the server holds for that app. A widget's client never follows a
-  redirect, whatever its options. The warning is logged once per widget while the server runs: the
-  config watcher reloads the file, but the widgets service is not told of a reload.
+  between read the credentials the server holds for that app. A widget's request never follows a
+  redirect, whatever its options (the request helper, below). The warning is logged once per
+  widget while the server runs: the config watcher reloads the file, but the widgets service is not
+  told of a reload.
+- **One way to ask an app.** Every widget asks its app through one helper (`getJSON` in
+  `internal/widgets/request.go`). The path is fixed in the widget's code and the credentials go
+  only in headers, never in the URL, because Go's request errors (`url.Error`) print the whole URL;
+  the helper's errors name only the method and the path. Any answer but 200 is an error naming the
+  status, and its body is never copied into the error: some apps answer plain text or nothing, and
+  a body may echo what was sent. A redirect is never followed: Go would carry headers such as an API
+  key to the new host, and an address behind the forward-auth proxy redirects to its login. At most
+  1 MiB of an answer is read, so whatever answers at the address cannot make the server hold an
+  unbounded body. Rejected: a request function per widget, as the first three widgets had, whose
+  copies had already drifted apart (one widget's errors lacked the path, and only the server's
+  client stopped redirects, so a caller with a plain client would follow one).
 - **Proxmox in a cluster** shows the figures of all online nodes together; a node that is down
   shows only as its guests not running. Per-node figures are not shown: the widget has three
   figures, and they describe the cluster as a whole.

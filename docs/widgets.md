@@ -28,6 +28,8 @@ tabs:
 
 - The figures and any threshold are fixed per widget; the config holds only where the app is and
   its credentials.
+- The widget's `url` is the app's address only, without `user:pass@`, a query (`?…`) or a fragment
+  (`#…`); credentials go in the widget's secret keys.
 - If a secret cannot be read (unset variable, missing file), the tile shows as a plain tile and the
   server logs it once.
 - If the app fails, the last figures stay for 5 minutes; after that, and when there were never any,
@@ -46,9 +48,9 @@ secret.
 ## Proxmox VE
 
 Shows how many guests are running out of all of them (virtual machines and containers together;
-templates are not counted),
-CPU and memory in use; memory turns amber at 90%. CPU has no threshold, since it peaks briefly all
-the time. In a cluster the figures cover all online nodes together.
+templates are not counted), and CPU and memory in use. Neither has a threshold: CPU peaks briefly
+all the time, and memory is usually full by design (ZFS keeps its cache in it). In a cluster the
+figures cover all online nodes together.
 
 The widget needs an API token that may read the cluster's resources: the `PVEAuditor` role on `/`
 is enough. On the Proxmox host, a user for Porch and a token with privilege separation, so the token
@@ -127,18 +129,23 @@ A widget is a config struct and one file, with tests against recorded answers.
    as in the other structs. Add its name to `WidgetTypes`, its case to `Widget.unmarshalNode`
    (`types.go`), `Widget.Secrets`, `Widget.Address`, `Widget.TLS` and the schema
    (`Widget.jsonSchema`). Run `make generate`. Add error cases with positions to `config_test.go`,
-   and the type's required keys to `TestEveryWidgetTypeTakesTLSOptions`.
+   and the type's required keys to `widgetRequiredKeys`, which the tests covering every type
+   share (TLS options, and a `url` that is only an address).
 2. **Fetching.** In `internal/widgets/<type>.go`, implement `Widget`: `Fetch` returns up to three
    `Field`s (label key, value, unit, whether it shows a bar, whether it is past the threshold) and
    `Placeholder` returns them without values. Units are `Count`, `Percent` and `Ms`. A label may
    hold `{n}`, which the server fills in with the field's `LabelArg` (AdGuard's period: "queries,
-   {n} h"). Decode into pointer fields, so a missing field is an
-   error rather than a zero shown as true. Add the case to `New` (`widgets.go`).
+   {n} h"). Ask the app only through `getJSON` (`request.go`), with the path as a constant and the
+   credentials as a header, never in the path or the query. Decode into pointer fields, so a
+   missing field is an error rather than a zero shown as true. Add the case to `New`
+   (`widgets.go`).
 3. **Recorded answers.** Record real responses of the app (read-only), and anonymise them before
    committing: no deployment's names, hosts, users or clients ([design §4.8](design.md#48-neutral-examples)).
    Keep only what the widget reads if the rest names things. Put them in
    `internal/widgets/testdata/<type>/` and test `Fetch` against them with `httptest`, plus the
-   errors: a wrong key, a missing permission, an answer without the fields, a timeout.
+   app's own errors: a wrong key, a missing permission, an answer without the fields. What every
+   request shares (a status other than 200, a redirect, an answer too large or not JSON, a
+   timeout) is tested once, in `request_test.go`.
 4. **Words.** Add the labels (and the threshold's words for screen readers) to both locale files,
    `internal/i18n/locales/en.json` and `pl.json`: short nouns, read as column headers. In a label
    with `{n}`, a no-break space (U+00A0) joins the number to its unit ("{n} h"), so they never

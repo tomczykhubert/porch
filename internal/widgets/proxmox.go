@@ -2,20 +2,15 @@ package widgets
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
-	"strings"
 )
-
-// proxmoxMemoryWarn is the share of memory in use past which the figure is marked. CPU has no
-// threshold: it peaks briefly all the time, and a marked CPU would flicker.
-const proxmoxMemoryWarn = 90
 
 // proxmox shows a Proxmox VE server, or a whole cluster added up: guests running of all, CPU and
 // memory in use. One request, /api2/json/cluster/resources, gives all of it, and a token with
-// the PVEAuditor role may read it.
+// the PVEAuditor role may read it. Neither CPU nor memory has a threshold, since neither would
+// mean "act": CPU peaks briefly all the time, and with ZFS memory is full by design (its cache).
 type proxmox struct{ url string }
 
 // proxmoxResource is one entry of cluster/resources; pointers tell a missing field from a zero.
@@ -42,8 +37,7 @@ func (w proxmox) Fetch(ctx context.Context, client *http.Client, secrets map[str
 	return []Field{
 		{Label: "widget.proxmox.guests", Value: running, Total: guests, Unit: Count},
 		{Label: "widget.proxmox.cpu", Value: cpu, Unit: Percent, Bar: true},
-		{Label: "widget.proxmox.memory", Value: memory, Unit: Percent, Bar: true,
-			Warn: memory >= proxmoxMemoryWarn, WarnWords: "widget.proxmox.memory_warn"},
+		{Label: "widget.proxmox.memory", Value: memory, Unit: Percent, Bar: true},
 	}, nil
 }
 
@@ -55,26 +49,13 @@ func (proxmox) Placeholder() []Field {
 	}
 }
 
-// resources asks Proxmox for every resource of the cluster. Errors name the status, never the token.
+// resources asks Proxmox for every resource of the cluster.
 func (w proxmox) resources(ctx context.Context, client *http.Client, secrets map[string]string) ([]proxmoxResource, error) {
-	url := strings.TrimSuffix(w.url, "/") + "/api2/json/cluster/resources"
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return nil, fmt.Errorf("proxmox: %w", err)
-	}
-	req.Header.Set("Authorization", "PVEAPIToken="+secrets["token_id"]+"="+secrets["token_secret"])
-	res, err := client.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("proxmox: %w", err)
-	}
-	defer res.Body.Close()
-	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("proxmox: %s", res.Status)
-	}
+	header := http.Header{"Authorization": {"PVEAPIToken=" + secrets["token_id"] + "=" + secrets["token_secret"]}}
 	var body struct {
 		Data []proxmoxResource `json:"data"`
 	}
-	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
+	if err := getJSON(ctx, client, w.url, "/api2/json/cluster/resources", header, &body); err != nil {
 		return nil, fmt.Errorf("proxmox: %w", err)
 	}
 	return body.Data, nil

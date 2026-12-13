@@ -50,10 +50,7 @@ func proxmoxAt(t *testing.T, url string) Widget {
 
 func fetchProxmox(t *testing.T, url string, secrets map[string]string) ([]Field, error) {
 	t.Helper()
-	client := &http.Client{
-		Timeout:       Timeout,
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-	}
+	client := &http.Client{Timeout: Timeout}
 	return proxmoxAt(t, url).Fetch(context.Background(), client, secrets)
 }
 
@@ -65,11 +62,10 @@ func TestProxmoxFetch(t *testing.T) {
 		file          string
 		guests, total float64
 		cpu, memory   float64
-		memoryWarn    bool
 	}{
-		{"the recording", "cluster-resources.json", 9, 10, 10.14, 66.45, false},
-		{"memory past 90% is marked", "cluster-resources-memory-full.json", 9, 10, 10.14, 95, true},
-		{"an offline node's guests count; CPU and memory cover online nodes", "cluster-resources-offline-node.json", 9, 11, 10.14, 66.45, false},
+		{"the recording", "cluster-resources.json", 9, 10, 10.14, 66.45},
+		{"memory past 90% is not marked: ZFS fills it by design", "cluster-resources-memory-full.json", 9, 10, 10.14, 95},
+		{"an offline node's guests count; CPU and memory cover online nodes", "cluster-resources-offline-node.json", 9, 11, 10.14, 66.45},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			body, err := os.ReadFile("testdata/proxmox/" + tc.file)
@@ -88,7 +84,7 @@ func TestProxmoxFetch(t *testing.T) {
 				t.Errorf("cpu: %+v", cpu)
 			}
 			if memory.Label != "widget.proxmox.memory" || round2(memory.Value) != tc.memory || !memory.Bar ||
-				memory.Warn != tc.memoryWarn || memory.WarnWords != "widget.proxmox.memory_warn" {
+				memory.Warn || memory.WarnWords != "" {
 				t.Errorf("memory: %+v", memory)
 			}
 		})

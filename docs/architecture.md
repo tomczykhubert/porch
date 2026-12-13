@@ -29,7 +29,7 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | `internal/icons` | Serves the icon files from the icons directory next to the config file (`/icons/{name}`), with versioned URLs; read on every call, so files added or replaced while running are picked up. |
 | `internal/i18n` | The UI's strings: one JSON file per locale in `locales/`, English as the fallback (`T(locale, key)`). A test keeps every locale complete and the config's accepted locales equal to the files. |
 | `internal/live` | The shared store of fetched values (`Store[T]`): the last value at once, one background fetch per key when stale, a wait after a failure. Widgets, the weather and the tile status keep their values in it. |
-| `internal/widgets` | The widgets' fetching, one file per app (`immich.go`, `proxmox.go`, `adguard.go`); `widgets.go` holds the `Widget` interface and the raw `Field`. Tests run against recorded answers in `testdata/`. See [`widgets.md`](widgets.md). |
+| `internal/widgets` | The widgets' fetching, one file per app (`immich.go`, `proxmox.go`, `adguard.go`); `widgets.go` holds the `Widget` interface and the raw `Field`; `request.go` (`getJSON`) is the one way a widget asks its app: a path fixed in code, credentials in headers, no redirect followed, errors that name the method and path, never the address or an answer's body, and a size cap. Tests run against recorded answers in `testdata/`. See [`widgets.md`](widgets.md). |
 | `internal/weather` | Fetches the current weather from Open-Meteo for the clock card, kept in `internal/live`: a reading is served at once; a stale one (over 15 minutes) is refreshed by one background request, and after a failure it waits 2 minutes before trying again. Maps WMO codes to an icon and an i18n key. |
 | `internal/status` | Checks the tiles' addresses for the tile status labels, only when someone looks, kept in `internal/live`: a known state is served at once, a missing or minute-old one is checked by one background request per address; any answer below 500 (a login redirect too) is up. `Key` names an address without revealing it. |
 | `internal/viewer` | Who is looking: the viewer's audiences, from the groups in the forward-auth headers; in forward mode a request not from a trusted proxy, or without a user, is an error. |
@@ -165,9 +165,9 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   `data-label-*`.
 - **Widgets.** A tile's `widget:` is decoded by type into its struct (`config/widgets.go`).
   `server/widgets.go` (`Widgets`) resolves its secrets (at every fetch), builds its HTTP client from
-  its TLS options (`widgettls.go`: also trusting its CA, or checking nothing; never following a
-  redirect), keys it (`widgetKey`),
-  keeps its fields in `internal/live` and leaves it out when a secret cannot be read;
+  its TLS options (`widgettls.go`: also trusting its CA, or checking nothing), keys it
+  (`widgetKey`), keeps its fields in `internal/live` and leaves it out when a secret cannot be
+  read; each widget asks its app through `widgets/request.go`, which never follows a redirect;
   `widgetformat.go` translates the labels and formats the figures for the locale and decides the
   state (`ok`, `pending`, `unavailable`). The page renders the figures into the tile (layout "F");
   `GET /api/widgets` (through `scoped`) answers them by key for `widgets.ts`, which puts the strings

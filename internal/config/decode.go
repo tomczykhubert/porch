@@ -219,7 +219,7 @@ func describe(n *yaml.Node) string {
 	case yaml.SequenceNode:
 		return "a list"
 	default:
-		return strconv.Quote(n.Value)
+		return strconv.Quote(withoutUserinfo(n.Value)) // a value in the wrong place may be an address
 	}
 }
 

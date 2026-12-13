@@ -19,15 +19,43 @@ func (u *URL) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 	}
 	s := strings.TrimSpace(n.Value)
 	if !strings.Contains(s, "://") {
-		d.errorf(n, path, "%q is not a URL (add https://)", s)
+		d.errorf(n, path, "%q is not a URL (add https://)", withoutUserinfo(s))
 		return
 	}
 	p, err := url.Parse(s)
 	if err != nil || (p.Scheme != "http" && p.Scheme != "https") || p.Host == "" {
-		d.errorf(n, path, "%q is not an http(s) URL", s)
+		d.errorf(n, path, "%q is not an http(s) URL", withoutUserinfo(s))
 		return
 	}
 	*u = URL(s)
+}
+
+// withoutUserinfo hides an address's user name and password before it is shown in an error, which
+// is printed and logged: everything between the scheme (or the start) and the last "@" becomes
+// "***". The cut ends at the last "@" rather than at the first "/", because a password may hold
+// "/", "?", "#" or "@", and a shorter cut would show the rest of it.
+func withoutUserinfo(s string) string {
+	at := strings.LastIndex(s, "@")
+	if at < 0 {
+		return s
+	}
+	start := 0
+	if i := strings.Index(s, "://"); i >= 0 && i < at && isScheme(s[:i]) {
+		start = i + len("://")
+	}
+	return s[:start] + "***" + s[at:]
+}
+
+// isScheme reports whether s is a URL scheme (letters, digits, "+", "-" and ".", starting with a
+// letter). A "://" after the user info, as in a password's "?next=https://", is not the end of one.
+func isScheme(s string) bool {
+	for i, r := range s {
+		letter := r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z'
+		if !letter && (i == 0 || !(r >= '0' && r <= '9' || r == '+' || r == '-' || r == '.')) {
+			return false
+		}
+	}
+	return s != ""
 }
 
 func (URL) jsonSchema() map[string]any {

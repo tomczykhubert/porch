@@ -44,7 +44,7 @@ type Widgets struct {
 func NewWidgets(src config.SecretSource, logger *slog.Logger) *Widgets {
 	return &Widgets{
 		store:   live.New[[]widgets.Field](widgetTTL, widgetRetry),
-		client:  &http.Client{Timeout: widgets.Timeout, CheckRedirect: noRedirect},
+		client:  &http.Client{Timeout: widgets.Timeout},
 		secrets: src,
 		logger:  logger,
 	}
