@@ -5,6 +5,7 @@ import {
   type Page,
   test,
 } from "@playwright/test";
+import { E2E } from "./ports";
 
 // The Service Worker (docs/design.md §5.2): from the second visit a new tab is the worker's copy of
 // the page and its files, without waiting for the proxy; a cached page is never served without its
@@ -12,7 +13,7 @@ import {
 // session.spec.ts.
 
 // The stand-in's control API, on its login server (see web/playwright.config.ts).
-const CONTROL = "http://127.0.0.1:18001/_control";
+const CONTROL = `http://127.0.0.1:${E2E.loginPage}/_control`;
 
 type LoggedRequest = { path: string; status: number };
 
@@ -123,7 +124,7 @@ test("a page left in a cache that lost its files is not shown: logged out, the t
 
   const tab = await context.newPage();
   await tab.goto("/");
-  await expect(tab).toHaveURL(/:18001\//);
+  await expect(tab).toHaveURL(new RegExp(`:${E2E.loginPage}/`));
 });
 
 test.describe("without a Service Worker", () => {

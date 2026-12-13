@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { E2E } from "./ports";
 
 // The search field, the palette, what it finds, a typed address and the web search, as a viewer
 // uses them.
@@ -54,7 +55,7 @@ test("⌘/Ctrl+Enter opens the row in a new tab and keeps the page", async ({ co
   await page.keyboard.press("ControlOrMeta+Enter");
   const tab = await opened;
   await expect(tab).toHaveURL("https://music.example.com/");
-  await expect(page).toHaveURL(/127\.0\.0\.1:18000/);
+  await expect(page).toHaveURL(new RegExp(`127\\.0\\.0\\.1:${E2E.standIn}`));
 });
 
 test("Esc closes the palette, and it opens empty again", async ({ page }) => {
@@ -116,7 +117,7 @@ test("⌘/Ctrl+Enter searches the web in a new tab", async ({ context, page }) =
   const opened = context.waitForEvent("page");
   await page.keyboard.press("ControlOrMeta+Enter");
   await expect(await opened).toHaveURL("https://search.example.com/?q=zzz");
-  await expect(page).toHaveURL(/127\.0\.0\.1:18000/);
+  await expect(page).toHaveURL(new RegExp(`127\\.0\\.0\\.1:${E2E.standIn}`));
 });
 
 test("long typed text gives way to the engine's label on a phone", async ({ page }) => {

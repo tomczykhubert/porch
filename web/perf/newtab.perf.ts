@@ -6,6 +6,7 @@ import {
   type Page,
   test,
 } from "@playwright/test";
+import { PERF } from "../e2e/ports";
 import { budget } from "./budget";
 import { formatTable, type Metric, median, overBudget } from "./report";
 
@@ -22,7 +23,7 @@ const FIGURES_GIVE_UP_MS = 12_000;
 // Longer than the stand-in's 200 ms delay: no answer can still be on its way after this much quiet.
 const QUIET_MS = 400;
 // The stand-in's control API, on the login server: not proxied, so not in the request log.
-const CONTROL = "http://127.0.0.1:19001/_control";
+const CONTROL = `http://127.0.0.1:${PERF.loginPage}/_control`;
 
 /** What one new tab measured; times count from the start of its navigation. */
 type Tab = { typing: number; tiles: number; load: number; requests: number; figures: number };

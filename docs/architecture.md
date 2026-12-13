@@ -216,15 +216,19 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   the request log (see [`CONTRIBUTING.md`](../CONTRIBUTING.md#setup)).
 - `make e2e` runs the end-to-end tests (`web/e2e`, Playwright, Chromium and WebKit) against
   `bin/porch` with `web/e2e/porch.yaml` behind the stand-in, on ports 18080/18000 so they do not
-  clash with `make dev`. That config reaches nothing outside: no weather, no status checks, and
-  the tests answer every `*.example.com` address themselves. Its icons are in `web/e2e/icons`.
+  clash with `make dev`. `PORCH_TEST_PORTS` (default 18000) sets the base of every e2e and perf
+  port, so runs can go in parallel; `web/e2e/ports.ts` reads it once and both Playwright configs and
+  the specs import the addresses from there (a run on another base gets the e2e config with its
+  fake-apps address changed, written to `bin/e2e-<base>/porch.yaml` beside a link to the icons).
+  That config reaches nothing outside: no weather, no status checks, and the tests answer every
+  `*.example.com` address themselves. Its icons are in `web/e2e/icons`.
 - `make perf` measures how fast a new tab becomes usable (`web/perf`, Playwright, Chromium only:
   it presses keys over CDP), with the same config behind the stand-in at 200 ms per request, on
-  ports 19080/19000, its widgets reading its own `tools/fakeapps` on 19190 (the e2e config with
-  that address, written to `bin/perf/porch.yaml` with `web/e2e/icons` copied next to it; the start
-  fails if the e2e config no longer names 18090). `newtab.perf.ts` drives the browser, `report.ts`
-  computes the medians and prints the table (unit-tested with the client tests), `budget.ts` holds
-  the limits CI enforces.
+  ports 19080/19000 (the e2e base plus 1000), its widgets reading its own `tools/fakeapps` on 19190
+  (the e2e config with that address, written to `bin/perf-porch-<port>/porch.yaml` with
+  `web/e2e/icons` linked next to it; the start fails if the e2e config no longer names 18090).
+  `newtab.perf.ts` drives the browser, `report.ts` computes the medians and prints the table
+  (unit-tested with the client tests), `budget.ts` holds the limits CI enforces.
   Budgets are set from the CI job's measured numbers, not a laptop's (the rule is in
   [design §9](design.md#9-testing-and-measurement)); a change that makes things faster lowers them
   in the same PR.

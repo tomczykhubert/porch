@@ -5,13 +5,15 @@ import {
   type Page,
   test,
 } from "@playwright/test";
+import { E2E } from "./ports";
 
 // The session scenarios (docs/design.md §5.2 and §5.4): a page from the Service Worker's cache
 // never outlives the session, leaves through exactly one navigation (no loop), is never bare, and
 // never shows one account's page to another. Each starts with the worker installed.
 
-const CONTROL = "http://127.0.0.1:18001/_control";
-const LOGIN = /:18001\/login/;
+const CONTROL = `http://127.0.0.1:${E2E.loginPage}/_control`;
+const LOGIN = new RegExp(`:${E2E.loginPage}/login`);
+const HOME = new RegExp(`:${E2E.standIn}/$`);
 
 test.beforeEach(async ({ request }) => reset(request));
 test.afterEach(async ({ request }) => reset(request));
@@ -73,9 +75,7 @@ test("a return to the tab right after the last check is not dropped: it checks a
 
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await page.waitForTimeout(1000);
-  await expect(page, "deferred to the end of the window, not checked at once").toHaveURL(
-    /:18000\/$/,
-  );
+  await expect(page, "deferred to the end of the window, not checked at once").toHaveURL(HOME);
   await expect(page).toHaveURL(LOGIN, { timeout: 6000 });
 });
 
@@ -138,7 +138,7 @@ test("an expiry answered with 401 instead of a redirect leaves the cached page t
   );
   await tab.goto("/", { waitUntil: "commit" });
   await refused;
-  await expectSettledOn(tab, /:18000\/$/, commits, 2);
+  await expectSettledOn(tab, HOME, commits, 2);
   await expect(tab.locator(".tile-name")).toHaveCount(0);
 });
 
@@ -158,7 +158,7 @@ test("another account in the same browser gets its own page, with nothing of the
   const tab = await context.newPage();
   const commits = countCommits(tab);
   await tab.goto("/", { waitUntil: "commit" });
-  await expectSettledOn(tab, /:18000\/$/, commits, 2);
+  await expectSettledOn(tab, HOME, commits, 2);
   await expect(tab.locator(".tile-name").first()).toBeVisible();
   await expect(tab.getByRole("link", { name: "Code" })).toHaveCount(0);
 
@@ -184,7 +184,7 @@ test("after logging in again the page works in the same tab, and the next tab is
   await expect(tab).toHaveURL(LOGIN);
 
   await tab.getByRole("button", { name: /alice/ }).click();
-  await expect(tab).toHaveURL(/:18000\/$/);
+  await expect(tab).toHaveURL(HOME);
   await expectWorking(tab);
 
   // The worker restores its files in the background; once its cache is complete the next tab is
@@ -209,7 +209,7 @@ test("a proxy that refuses only the session check does not make the page reload 
   const tab = await context.newPage();
   const commits = countCommits(tab);
   await tab.goto("/", { waitUntil: "commit" });
-  await expectSettledOn(tab, /:18000\/$/, commits, 2);
+  await expectSettledOn(tab, HOME, commits, 2);
 });
 
 test("a background refresh that lands after a purge does not make the cache whole again", async ({
@@ -239,7 +239,7 @@ test("offline, the cached page stays", async ({ context }) => {
     await tab.goto("/");
     await expectWorking(tab);
     await tab.waitForTimeout(2000);
-    await expect(tab).toHaveURL(/:18000\/$/);
+    await expect(tab).toHaveURL(HOME);
   } finally {
     await context.setOffline(false);
   }
