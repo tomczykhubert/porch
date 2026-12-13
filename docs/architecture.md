@@ -45,8 +45,9 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | `docs/screenshots/` | The README's screenshots (WebP, light and dark), written by `make screenshots`; not in the image (`.dockerignore`). |
 | `docs/reverse-proxy.md` | Behind a reverse proxy: the rules for any proxy, the headers by login service and one section per example. Its code blocks are excerpts of `examples/proxies/`, checked by `TestReverseProxyPageQuotesTheExampleFiles`. |
 | `docs/configuration.md` | The configuration reference: hand-written text (secrets, addresses, audiences, reload) and a generated table of every key. |
-| `docs/releasing.md` | The release checklist: what is checked by hand before and after a release is tagged. |
+| `docs/releasing.md` | How a release happens, and the release checklist: what is checked by hand before and after a release. |
 | `.github/` | The CI workflows (see §5), the PR template and the issue forms (`ISSUE_TEMPLATE/`: a bug, a feature, a widget; blank issues stay allowed). How to contribute: [`CONTRIBUTING.md`](../CONTRIBUTING.md). |
+| `release-please-config.json`, `.release-please-manifest.json`, `CHANGELOG.md` | The release settings, the last released version and the changelog, the last two written by release-please in its release PR (see §5). |
 
 Go commands name the packages explicitly (`./cmd/... ./internal/... ./tools/...`, see the
 `Makefile`) instead of `./...`, so they never walk `web/node_modules`.
@@ -238,7 +239,9 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   for the figures, statuses and fonts, and re-encodes each capture as WebP in the browser. Not run
   in CI ([design §4.11](design.md#411-neutral-examples)).
 - `.github/workflows/ci.yml`: the job "lint, test, build" (`make lint`, `make check-generated`,
-  `make check-examples`, `make test`, `make build`), required to merge, the job "end to end"
+  `make check-examples`, `make test`, `make build`, and on the release PR only
+  `make check-release`, which fails if the quick start's image tag is not the `X.Y` of the
+  manifest's version), required to merge, the job "end to end"
   (`make e2e`; a failed test's Playwright trace is uploaded as the artifact `e2e-traces`, opened
   with `npx playwright show-trace`) and the job "speed" (`make perf PERF_BASE=HEAD^1`, with
   `fetch-depth: 2`: the PR beside the main it would merge into, or a push to `main` beside the
@@ -251,15 +254,23 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   [release checklist](releasing.md).
 - `.github/workflows/image.yml`: builds and smoke-tests the container image, runs the quick start
   against it, and publishes it to GHCR (when: [design
-  §4.10](design.md#410-distribution-image-quick-start-and-port)). The quick start runs before
+  §4.10](design.md#410-releases-image-quick-start-and-port)). The quick start runs before
   anything is pushed: the job copies `examples/quickstart` out of the checkout, tags the built
   image with the name `compose.yaml` uses, starts it with `docker compose up --pull never --wait`,
-  and checks that the page shows the mounted config's tiles and that `validate` passes. On release
-  tags it also fails if `compose.yaml` does not name the release's `X.Y` image.
+  and checks that the page shows the mounted config's tiles and that `validate` passes. A
+  published GitHub Release starts it with its tag as `GITHUB_REF`, so the version and the semver
+  tags come from the tag. `docker/metadata-action` gives a pre-release version only its own tag,
+  and the release's pre-release flag also holds back `X.Y` and `latest` (through `with:`).
 - `.github/workflows/pr-title.yml`: the job "conventional title" fails a PR whose title is not
   `type(scope)!: description` with the types AGENTS.md allows (shell only, no token; the title
   comes in through `env`). The squash title is the commit on `main` and the changelog line, so
   release-please's and Dependabot's own titles must pass too.
+- `.github/workflows/release.yml`: on every push to `main`, release-please
+  (`googleapis/release-please-action`), with a token of the GitHub App set up in
+  [`releasing.md`](releasing.md), keeps the release PR (branch `release-please--branches--main`)
+  up to date and, once it is merged, creates the tag and the GitHub Release. Its settings are in
+  `release-please-config.json`; the last released version is in `.release-please-manifest.json`
+  (`0.0.0` until the first release, which `initial-version` makes 0.1.0).
 - `Dockerfile`: Node builds the client, Go cross-compiles the binary, the final image is
   distroless with only `/porch`; its `HEALTHCHECK` runs `porch healthcheck`.
 

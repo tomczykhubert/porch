@@ -1,0 +1,36 @@
+name: Release
+
+# release-please keeps the release PR up to date and, once it is merged, creates the tag and the
+# GitHub Release, which starts image.yml (docs/releasing.md). It acts with a GitHub App's token:
+# what GITHUB_TOKEN does starts no workflow, so the release PR would get no CI and the release no
+# image.
+
+on:
+  push:
+    branches: [main]
+
+# The App's token does every write; this workflow's own token needs nothing.
+permissions: {}
+
+# One run at a time, so two quick merges cannot update the release PR at once.
+concurrency: release
+
+jobs:
+  release-please:
+    name: release PR and release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          # Only what release-please uses, even if the App is later given more.
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+
+      - uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
+        with:
+          token: ${{ steps.app-token.outputs.token }}
