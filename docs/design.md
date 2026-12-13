@@ -583,7 +583,7 @@ session check leaves.
   happens only while someone looks. Rejected: a store for widgets and the weather while the status
   kept its own copy of the same logic; a scheduler polling all the time (work when nobody looks).
 - **Data never reaches the browser unformatted, or with credentials.** The server fetches with the
-  app's credentials and formats every figure for the viewer's locale ("48,2 tys.", "48.2K");
+  app's credentials and formats every figure for the viewer's locale ("48 tys.", "48K");
   `/api/widgets` answers the formatted figures by key, and the client only puts the strings in
   place. Rejected: formatting in the browser, which needs raw numbers in the page and changes the
   figures just after they appear.
@@ -677,9 +677,33 @@ session check leaves.
 **How a widget tile looks** (mockups "F" and "P3"):
 
 - **Desktop:** the 3rem icon beside the name and description, then up to three big figures in the
-  display face with a short label under each, and a thin bar under a share of a whole. Rows are at
-  least 12.5rem, so a widget tile and a plain one share a row. Below a 12rem tile (four columns on a
-  mid-size window) the icon goes above the name and the figures wrap two to a row.
+  display face with a short label under each, and a thin bar under a share of a whole. The number
+  is big; what follows it ("%", "ms", "/10", a count's scale "tys." or "K") is small and muted. Rows
+  are at least 12.5rem, so a widget tile and a plain one share a row. Below a 12rem tile (four
+  columns on a mid-size window) the icon goes above the name.
+- **Figures never overlap** (#116). How many go to a row follows the tile's width alone: three,
+  two or one, each column at least as wide as the longest figure at that size. The figures get
+  smaller as the tile's content narrows, at the widths where three columns of the larger size stop
+  fitting. A figure never runs into its neighbour in any locale, and the placeholder takes the same
+  rows as the figures, so nothing moves when they arrive. The width rests on the format: a count is
+  in full below 10 000 and compact from there with at most three digits ("284 tys.", "284K",
+  "1,2 mln"), the rule percentages and milliseconds follow, and its scale is the small text after
+  it. Polish keeps CLDR's short forms "tys.", "mln" and "mld", with a no-break space; English has
+  "K", "M" and "B". A figure past that width (a fallback font, a count past 999 billion) is cut
+  with "…", never drawn over its neighbour; a test sweeps every width from 320 to 1600 px in both
+  locales and checks that no realistic figure is cut. Costs, accepted: on a mid-size window (about
+  640 to 860 px) the figures go one to a row and a widget tile grows taller (about 305 px instead
+  of 257), and from about 1100 to 1260 px they go two to a row. Rejected:
+  - columns sized to their content: at the narrow end the three run out of the tile, and the labels
+    move sideways when the figures arrive;
+  - wrapping a figure to the next row when its text needs it: the tile grows when the figures
+    replace the short placeholder, the move the placeholder exists to prevent;
+  - a smaller size for a long value: CSS cannot choose a size by the text's length, so the page
+    would measure the figures after they arrive and change their size on screen;
+  - a shorter Polish word ("k"): colloquial, and CLDR has nothing shorter than "tys.";
+  - three significant digits ("48,2 tys."): a wider worst case for no more meaning at a glance;
+  - the scale in the big type ("284 tys." all big): Polish would need two figures to a row at
+    1280 px, and the CSS is the same for every locale.
 - **Past a threshold:** the big figure and its bar turn amber (`#f5b754` dark, `#8f5200` light) and
   the label gets a "▲"; screen readers get words ("almost full"). Colour is never the only sign,
   and the bold figure and bar need 3:1, checked on every tile tint. Rejected: an all-amber figure
@@ -729,7 +753,9 @@ field sits at the bottom. The palette is a command palette over the page, result
   headers, and in "logged out" mode answers every request with a 302 to a login on another origin
   (or a 401). Every scenario in the table in [§5.2](#52-design) is a test. The widgets' tests
   hold back or fail `/api/widgets` to check the placeholder, a cached page without figures,
-  "Offline", "No data" after 10 s, and that no tile moves when the figures or the words come.
+  "Offline", "No data" after 10 s, and that no tile moves when the figures or the words come, at
+  every width from 320 to 1600 px; another answers the longest figures and checks that each stays
+  in its column at those widths.
   Playwright's WebKit is not Safari: a manual Safari check is on the release checklist.
 - **Speed**: a headless browser over CDP behind the stand-in; two warm-up visits, then 10 new tabs;
   medians of "typing opens the palette" (a probe presses a key every 10 ms from the first moment),

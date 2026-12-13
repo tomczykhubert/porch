@@ -141,7 +141,9 @@ A widget is a config struct and one file, with tests against recorded answers.
 2. **Fetching.** In `internal/widgets/<type>.go`, implement `Widget`: `Fetch` returns up to three
    `Field`s (label key, value, unit, whether it shows a bar, whether it is past the threshold) and
    `Placeholder` returns them without values: the page's placeholder before the first fetch.
-   Units are `Count`, `Percent` and `Ms`. A label may hold `{n}`, which the server fills in with
+   Units are `Count`, `Percent` and `Ms`; a figure the formatter could write longer than those (a
+   new unit, a total) must still fit a column, which the end-to-end test of the longest figures
+   (`web/e2e/widgets.spec.ts`) checks once it is added there. A label may hold `{n}`, which the server fills in with
    the field's `LabelArg` (AdGuard's period: "queries, {n} h"); the page's placeholder then shows
    the last known label, so prefer labels that do not depend on the data. A figure that is an age
    is computed when the answer is formatted, from the instant the app reports, never stored as a
@@ -165,4 +167,6 @@ A widget is a config struct and one file, with tests against recorded answers.
    threshold, and how to create its credentials with the least permissions.
 
 The server formats the numbers for the viewer's locale and the client puts them in place; a new
-widget needs no client code.
+widget needs no client code. Counts are compact from 10 000, with at most three digits ("284K",
+"1.2M"), and the scale is shown small, as a unit is; every figure keeps within the width the page
+gives a column, which an end-to-end test checks at every width.
