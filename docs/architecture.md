@@ -253,7 +253,7 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   `examples/proxies/**` changes. Starting the full stacks is manual: the
   [release checklist](releasing.md).
 - `.github/workflows/image.yml`: builds and smoke-tests the container image, runs the quick start
-  against it, and publishes it to GHCR (when: [design
+  against it on every pull request, and publishes it to GHCR (when: [design
   §4.10](design.md#410-releases-image-quick-start-and-port)). The quick start runs before
   anything is pushed: the job copies `examples/quickstart` out of the checkout, tags the built
   image with the name `compose.yaml` uses, starts it with `docker compose up --pull never --wait`,

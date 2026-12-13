@@ -118,13 +118,11 @@ under `bin/` and its traces to `web/test-results-<base>/`.
   run `make generate` and commit the result.
 - A bug fix starts with a test that fails without the fix.
 
-CI runs three jobs on every PR: "lint, test, build" (`make lint`, `make check-generated`,
-`make check-examples`, `make test`, `make build`), which must pass to merge, "end to end" and
-"speed". Two more run only when their files change: "validate proxy configs"
-(`.github/workflows/examples.yml`, when `examples/proxies/` changes) and "build image"
-(`.github/workflows/image.yml`, when the `Dockerfile`, `.dockerignore` or the quick start in
-`examples/quickstart/` changes), which builds the image for both platforms and runs the quick
-start against it. The job "govulncheck" (`.github/workflows/vulncheck.yml`) also runs weekly and is
+CI runs four jobs on every PR: "lint, test, build" (`make lint`, `make check-generated`,
+`make check-examples`, `make test`, `make build`), which must pass to merge, "end to end",
+"speed" and "build image" (`.github/workflows/image.yml`), which builds the image for both
+platforms and runs the quick start against it. One more runs only when its files change:
+"validate proxy configs" (`.github/workflows/examples.yml`, when `examples/proxies/` changes). The job "govulncheck" (`.github/workflows/vulncheck.yml`) also runs weekly and is
 not required: a new advisory in the standard library can fail it on a PR that did not cause it.
 
 To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
