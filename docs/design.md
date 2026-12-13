@@ -940,17 +940,22 @@ Rejected:
   - **Why paired, tab by tab**: the runner's speed differs between runs (61-142 ms typing without
     icons) and drifts within one; two tabs opened a few seconds apart see the same machine. The
     order alternates, so being the second tab of a pair weighs on both sides alike.
-  - **The threshold** is above the largest difference measured between identical builds over at
-    least 10 CI runs, with a margin of half of it, rounded up to 5 ms. Before CI, identical builds
-    measured, as the median of 30 paired differences: within ±4 ms on macOS; −15…+18 ms in a
-    Linux container with one CPU (6 runs; a bootstrap over all their pairs puts the 99.9th
-    percentile at +37 ms typing, +38 ms tiles); −12…+25 ms with two CPUs and 20 pairs.
-  - **What it catches**, measured with deliberate slowdowns in the one-CPU container: a wait of one
-    proxy round trip before the palette (typing +194…+212 ms, always); 20 ms of parser-blocking
-    script in the head (tiles +88…+90 ms: the first paint misses frames); 50 ms of blocking work
-    in `main.js` (typing +32…+48 ms, caught about half the time; +50…+65 ms on macOS and with two
-    CPUs). It reliably catches about 60-70 ms on one CPU. One frame (~20 ms) is below it:
-    `make perf BASE=origin/main` on a laptop shows that (20 ms of blocking measured +13…+23 ms).
+  - **The threshold** is at least the largest difference measured between identical builds over
+    10 or more CI runs plus half of it, rounded up to 5 ms. Identical builds measured, as the
+    median of 30 paired differences: on CI, typing −9…+20 ms and tiles −6…+16 ms over 12 runs;
+    within ±4 ms on macOS; −15…+18 ms in a Linux container with one CPU (6 runs; a bootstrap over
+    all their pairs puts the 99.9th percentile at +37 ms typing, +38 ms tiles). The rule asks for
+    at least 30 ms; 40 leaves room for the tail a dozen runs cannot show. 30 would have needed CI
+    to stay within about 15 ms.
+  - **What it catches**, measured on CI with deliberate slowdowns (one run each unless noted): a
+    wait of one proxy round trip before the palette, typing +210 ms; 20 ms of parser-blocking
+    script in the head, tiles +44 ms (the first paint misses frames); 50 ms of blocking work in
+    `main.js`, typing +43, +44 and +42 ms over three runs, failing each time but only just; 20 ms
+    of blocking work in `main.js`, typing +27 ms, which passes. So it catches a wait of a round
+    trip with a wide margin and 50 ms of blocking work only just; one or two frames pass. In the one-CPU
+    container the same slowdowns measured typing +194…+212, tiles +88…+90, and typing +32…+48 ms
+    (caught about half the time). For smaller costs, `make perf BASE=origin/main` on a laptop:
+    20 ms of blocking measured +13…+23 ms there.
   - **The statistic**: the median of the paired differences is as steady as the others at one CPU,
     where the noise is per tab, and three times steadier than the difference of the two medians
     when the machine's load drifts within a run (macOS: 2.1 against 6.9 ms standard deviation over

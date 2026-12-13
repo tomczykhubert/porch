@@ -28,11 +28,12 @@ export const budget = {
 };
 
 // How much slower than the base commit (main, in CI) a change may make a new tab: the median of the
-// differences between paired tabs, over 30 pairs measured side by side (docs/design.md §9). Set
-// above the largest difference measured between identical builds over at least 10 CI runs, with a
-// margin of half of it, rounded up to 5 ms.
-// Provisional (#145): 40 ms, from identical builds in a Linux container with one CPU (largest +18
-// over 6 runs of 30 pairs; a bootstrap's 99.9th percentile +37 typing, +38 tiles).
+// differences between paired tabs, over 30 pairs measured side by side (docs/design.md §9). At
+// least the largest difference measured between identical builds over 10 or more CI runs plus half
+// of it, rounded up to 5 ms.
+// #145: 40 ms. Identical builds in a Linux container with one CPU: largest +18 over 6 runs (a
+// bootstrap's 99.9th percentile +37 typing, +38 tiles). On CI, 12 runs: typing −9…+20, tiles
+// −6…+16, so the rule asks for at least 30; 30 would have needed them under about 15.
 export const slowerThanBase = {
   typingMs: 40,
   tilesMs: 40,
