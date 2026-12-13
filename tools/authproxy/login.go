@@ -37,6 +37,12 @@ var loginTemplate = template.Must(template.New("login").Parse(`<!doctype html>
 </body></html>`))
 
 func (s *Server) loginPage(w http.ResponseWriter, r *http.Request) {
+	s.mu.Lock()
+	s.logins = append(s.logins, r.URL.Query().Get("rd"))
+	if len(s.logins) > maxLog {
+		s.logins = s.logins[len(s.logins)-maxLog:]
+	}
+	s.mu.Unlock()
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_ = loginTemplate.Execute(w, map[string]any{"Users": s.opts.Users, "RD": r.URL.Query().Get("rd")})
 }
@@ -102,12 +108,12 @@ func checkState(st State) error {
 func (s *Server) getRequests(w http.ResponseWriter, _ *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	writeJSON(w, map[string]any{"total": s.total, "requests": s.log})
+	writeJSON(w, map[string]any{"total": s.total, "requests": s.log, "logins": s.logins})
 }
 
 func (s *Server) resetRequests(w http.ResponseWriter, _ *http.Request) {
 	s.mu.Lock()
-	s.total, s.log = 0, nil
+	s.total, s.log, s.logins = 0, nil, nil
 	s.mu.Unlock()
 	w.WriteHeader(http.StatusNoContent)
 }

@@ -44,7 +44,8 @@ type Store[T any] struct {
 type state[T any] struct {
 	entry    Entry[T]
 	fetching bool
-	tried    time.Time // the last attempt, for retry
+	done     chan struct{} // closed when the running fetch ends
+	tried    time.Time     // the last attempt, for retry
 }
 
 // New returns a store whose values are refreshed once older than ttl, and which waits retry after
@@ -91,6 +92,25 @@ func (s *Store[T]) Wait(ctx context.Context, key string, fetch Fetch[T]) (Entry[
 	}
 }
 
+// Await returns what is known about key once the fetch running for it has ended, or when ctx ends,
+// whichever comes first; with no fetch running it returns at once. It lets a caller that has just
+// started a fetch with Get give it a moment, without ever waiting longer than it chose to.
+func (s *Store[T]) Await(ctx context.Context, key string) Entry[T] {
+	s.mu.Lock()
+	var done chan struct{}
+	if st, ok := s.keys[key]; ok && st.fetching {
+		done = st.done
+	}
+	s.mu.Unlock()
+	if done != nil {
+		select {
+		case <-done:
+		case <-ctx.Done():
+		}
+	}
+	return s.Peek(key)
+}
+
 // Settle waits for the background fetches started so far (for tests).
 func (s *Store[T]) Settle() { s.bg.Wait() }
 
@@ -109,7 +129,7 @@ func (s *Store[T]) claim(key string) (Entry[T], bool) {
 	waiting := st.entry.Failed && now.Sub(st.tried) < s.retry
 	due := stale && !st.fetching && !waiting
 	if due {
-		st.fetching, st.tried = true, now
+		st.fetching, st.done, st.tried = true, make(chan struct{}), now
 	}
 	return st.entry, due
 }
@@ -121,6 +141,7 @@ func (s *Store[T]) run(ctx context.Context, key string, fetch Fetch[T]) error {
 	defer s.mu.Unlock()
 	st := s.keys[key]
 	st.fetching = false
+	defer close(st.done) // after the outcome is recorded, so Await sees it
 	if err != nil {
 		st.entry.Failed = true
 		return err

@@ -123,6 +123,42 @@ func TestWaitFetchesFirstValueInCaller(t *testing.T) {
 	s.Settle()
 }
 
+func TestAwaitReturnsWhenTheRunningFetchEnds(t *testing.T) {
+	s := newStore(&clock{t: time.Unix(1000, 0)})
+	release := make(chan struct{})
+	s.Get("k", func(context.Context) (int, error) { <-release; return 7, nil })
+	go close(release)
+	if e := s.Await(context.Background(), "k"); !e.Has || e.Value != 7 {
+		t.Errorf("got %+v, want the value the fetch brought", e)
+	}
+}
+
+func TestAwaitGivesUpWhenTheContextEnds(t *testing.T) {
+	s := newStore(&clock{t: time.Unix(1000, 0)})
+	release := make(chan struct{})
+	s.Get("k", func(context.Context) (int, error) { <-release; return 7, nil })
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	if e := s.Await(ctx, "k"); e.Has {
+		t.Errorf("got %+v, want nothing yet", e)
+	}
+	close(release)
+	s.Settle()
+}
+
+func TestAwaitWithoutARunningFetchReturnsAtOnce(t *testing.T) {
+	s := newStore(&clock{t: time.Unix(1000, 0)})
+	fetch, _ := counter()
+	s.Get("k", fetch)
+	s.Settle()
+	// A context without a deadline: waiting for anything would hang the test.
+	for _, key := range []string{"k", "never asked"} {
+		if e := s.Await(context.Background(), key); e.Has != (key == "k") {
+			t.Errorf("%s: %+v", key, e)
+		}
+	}
+}
+
 func TestPeekNeverFetches(t *testing.T) {
 	s := newStore(&clock{t: time.Unix(1000, 0)})
 	if e := s.Peek("k"); e.Has {

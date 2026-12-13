@@ -57,10 +57,11 @@ type tileView struct {
 	Lone        bool        // no partner in its row on a phone: spans both columns there
 }
 
-// widgetView is a tile's widget as the template renders it.
+// widgetView is a tile's widget as the template renders it: placeholders only, as the page never
+// carries figures (the client asks for them).
 type widgetView struct {
-	Key string
-	api.Widget
+	Key    string
+	Fields []api.WidgetField
 }
 
 // themeSwitchView holds the switch's labels in the page's locale, one per theme, and the label of
@@ -93,13 +94,16 @@ type linkView struct {
 // iconURL returns the address of an icon file, or "" if there is none (icons.Dir.URL).
 type iconURL func(name string) string
 
-func newPageView(cfg *config.Config, version string, icon iconURL, states map[string]status.State, widgets map[string]api.Widget) pageView {
+func newPageView(cfg *config.Config, version string, icon iconURL, states map[string]status.State, widgets map[string][]api.WidgetField) pageView {
 	v := pageView{
 		Boot: api.BootData{Version: version, Locale: cfg.Locale, ServiceWorker: cfg.ServiceWorker, Labels: map[string]string{
 			"status.up":      i18n.T(cfg.Locale, "status.up"),
 			"status.down":    i18n.T(cfg.Locale, "status.down"),
 			"status.unknown": i18n.T(cfg.Locale, "status.unknown"),
 			"search.visit":   i18n.T(cfg.Locale, "search.visit"),
+			// The widgets' words when they have no figures: the client decides which applies.
+			"widget.unavailable": i18n.T(cfg.Locale, "widget.unavailable"),
+			"widget.offline":     i18n.T(cfg.Locale, "widget.offline"),
 		}},
 		Theme:       cfg.Theme,
 		ThemeSwitch: newThemeSwitchView(cfg),
@@ -123,7 +127,7 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 
 // newGroupView builds a group's tiles with their statuses and widgets, and marks the tiles left
 // without a partner in their row on a phone.
-func newGroupView(tab string, g config.Group, locale string, icon iconURL, states map[string]status.State, widgets map[string]api.Widget) groupView {
+func newGroupView(tab string, g config.Group, locale string, icon iconURL, states map[string]status.State, widgets map[string][]api.WidgetField) groupView {
 	group := groupView{Name: g.Name, Links: newLinkViews(g.Links, icon)}
 	colors := groupColors(g.Tiles)
 	shown := func(t config.Tile) (string, bool) {
@@ -142,7 +146,7 @@ func newGroupView(tab string, g config.Group, locale string, icon iconURL, state
 			tv.StatusKey, tv.Status, tv.StatusLabel = status.Key(u), string(st), i18n.T(locale, "status."+string(st))
 		}
 		if key, ok := shown(tile); ok {
-			tv.Widget = &widgetView{Key: key, Widget: widgets[key]}
+			tv.Widget = &widgetView{Key: key, Fields: widgets[key]}
 		}
 		tv.Lone = lone[i]
 		group.Tiles = append(group.Tiles, tv)

@@ -136,8 +136,8 @@ make help    # all targets
 ```
 
 Before the first `make e2e`, download the browsers once: `cd web && npx playwright install chromium webkit`.
-The end-to-end tests run Porch and the stand-in on ports 18080 and 18000, and the speed measurement
-on 19080 and 19000, so they do not clash with `make dev`.
+The end-to-end tests run Porch, the stand-in and the fake apps on ports 18080, 18000 and 18090, and
+the speed measurement on 19080, 19000 and 19190, so they do not clash with `make dev`.
 
 `make dev` runs the app on `127.0.0.1:8080` and [`tools/authproxy`](tools/authproxy/main.go) in front of
 it on `localhost:8000`, which behaves like a forward-auth proxy: every request waits 200 ms (the

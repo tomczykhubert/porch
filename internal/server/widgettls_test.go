@@ -38,14 +38,14 @@ func TestWidgetTLS(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			var logs bytes.Buffer
 			srv, w := widgetServer(t, tlsConfig(app.URL, tc.options), env, files, &logs)
-			askAs(t, srv, "/", "alice", "admins")
+			askWidgets(t, srv)
 			w.store.Settle()
-			page := askAs(t, srv, "/", "alice", "admins")
+			answer := askWidgets(t, srv)
 			switch {
-			case tc.state == "" && strings.Contains(page, "data-widget-key"):
+			case tc.state == "" && (len(answer) != 0 || strings.Contains(askAs(t, srv, "/", "alice", "admins"), "data-widget-key")):
 				t.Error("want the tile shown as a plain tile")
-			case tc.state != "" && !strings.Contains(page, `data-widget-state="`+tc.state+`"`):
-				t.Errorf("want the widget %s", tc.state)
+			case tc.state != "" && onlyWidget(t, answer).State != tc.state:
+				t.Errorf("%+v, want the widget %s", answer, tc.state)
 			}
 			if tc.logged != "" && strings.Count(logs.String(), tc.logged) != 1 {
 				t.Errorf("want %q logged once:\n%s", tc.logged, logs.String())
@@ -77,7 +77,7 @@ func TestWidgetWithTLSOptionsNeverFollowsARedirect(t *testing.T) {
 	t.Cleanup(app.Close)
 
 	srv, w := widgetServer(t, tlsConfig(app.URL, "\n              skip_tls_verify: true"), map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
-	askAs(t, srv, "/", "alice", "admins")
+	askWidgets(t, srv)
 	w.store.Settle()
 	if leaked.Load() {
 		t.Error("the API key reached the host the redirect pointed to")

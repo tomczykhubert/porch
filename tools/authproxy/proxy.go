@@ -58,10 +58,11 @@ type Server struct {
 	opts  Options
 	proxy *httputil.ReverseProxy
 
-	mu    sync.Mutex
-	state State
-	log   []Request
-	total int
+	mu     sync.Mutex
+	state  State
+	log    []Request
+	total  int
+	logins []string // the rd of each visit to the login page: where the browser was sent from
 }
 
 const maxLog = 500

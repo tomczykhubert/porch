@@ -11,7 +11,7 @@
 //
 //	GET  /_control/state             current state
 //	POST /_control/state             partial update, e.g. {"logged_in": false, "denial": "401"}
-//	GET  /_control/requests          {"total": n, "requests": [...]}
+//	GET  /_control/requests          {"total": n, "requests": [...], "logins": [rd, ...]}
 //	POST /_control/requests/reset    clear the log
 package main
 
