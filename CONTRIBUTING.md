@@ -86,6 +86,13 @@ Each run has its own ports, so the tests and the speed measurement run beside `m
 | `make e2e` | 18000 | 18001 | 18080 | 18090 |
 | `make perf` | 19000 | 19001 | 19080 | 19190 |
 
+To run two at once (two clones or worktrees, or a run while another is going), give each its own
+base: `PORCH_TEST_PORTS=41000 make e2e` uses 41000, 41001, 41080 and 41090, and
+`PORCH_TEST_PORTS=41000 make perf` the base plus 1000: 42000, 42001, 42080 and, for its fake apps,
+42190. The base is a whole number from 1024 up, and two runs need bases at least 2000 apart.
+Without the variable the base is 18000. A run on another base writes its copy of the e2e config
+under `bin/` and its traces to `web/test-results-<base>/`.
+
 - The end-to-end tests use their own config, [`web/e2e/porch.yaml`](web/e2e/porch.yaml), which
   reaches nothing outside the machine. Entries a new test needs go there.
 - The speed budgets are in [`web/perf/budget.ts`](web/perf/budget.ts). A change that makes the page

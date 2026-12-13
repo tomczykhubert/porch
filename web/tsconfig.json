@@ -13,6 +13,7 @@
   },
   "include": ["src", "perf"],
   // The worker has other globals than a page (lib webworker): tsconfig.sw.json checks it. The
-  // end-to-end tests run in Node, whose types the page must not see: tsconfig.e2e.json.
-  "exclude": ["src/sw.ts"]
+  // end-to-end tests and the speed measurement (its config and test) run in Node, whose types the
+  // page must not see: tsconfig.e2e.json.
+  "exclude": ["src/sw.ts", "perf/playwright.config.ts", "perf/newtab.perf.ts"]
 }

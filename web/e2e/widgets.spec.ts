@@ -1,13 +1,14 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
 import type { WidgetField } from "../src/generated/api";
+import { E2E } from "./ports";
 
 // Widgets (docs/design.md §7) against the fake apps (tools/fakeapps): "Library" reads a recorded
 // Immich, "Archive" (admins only) one whose disk is past the threshold, "Backup" one that fails.
 // The server's store is shared by every test and both browsers: a test may find its figures fresh
 // or older than the 30 s after which the server fetches them again.
 
-const CONTROL = "http://127.0.0.1:18001/_control";
+const CONTROL = `http://127.0.0.1:${E2E.loginPage}/_control`;
 
 test.beforeEach(async ({ request }) => as(request, "alice", ["admins"]));
 test.afterEach(async ({ request }) => as(request, "alice", ["admins"]));
