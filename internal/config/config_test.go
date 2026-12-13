@@ -275,7 +275,11 @@ func TestSuggest(t *testing.T) {
 }
 
 func TestExamplesAreValid(t *testing.T) {
-	for _, pattern := range []string{"../../examples/*.yaml", "../../examples/quickstart/config/*.yaml"} {
+	for _, pattern := range []string{
+		"../../examples/*.yaml",
+		"../../examples/quickstart/config/*.yaml",
+		"../../examples/proxies/*/config/*.yaml",
+	} {
 		files, err := filepath.Glob(pattern)
 		if err != nil || len(files) == 0 {
 			t.Fatalf("no examples match %s: %v", pattern, err)
