@@ -36,8 +36,8 @@ You start logged in as `alice` (group `admins`, who sees every tab).
 <http://localhost:8001/logout> logs out, and the login page lets you pick `alice` or `bob`
 (group `users`, the Home tab only).
 
-The example's widgets take their credentials from `IMMICH_API_KEY`, `PROXMOX_TOKEN_ID` and
-`PROXMOX_TOKEN_SECRET`, which default to the ones the fake apps accept. To see your own apps'
+The example's widgets take their credentials from `IMMICH_API_KEY`, `PROXMOX_TOKEN_ID`,
+`PROXMOX_TOKEN_SECRET` and `SEERR_API_KEY`, which default to the ones the fake apps accept. To see your own apps'
 figures, set them in the environment and point the widgets' `url` at your apps.
 
 `make dev` builds the client once, at start: restart it after a change in `web/`.
@@ -175,17 +175,18 @@ that release-please keeps open. The steps are in [`docs/releasing.md`](docs/rele
 
 ## Adding a widget
 
-A widget is a config struct and one Go file, with tests against recorded answers of the app. The
-steps are in [`docs/widgets.md`](docs/widgets.md#adding-a-widget), and the decisions behind them in
-[design §7](docs/design.md#7-widgets):
+A widget is a config struct and one Go file, with tests against recorded answers of the app: a
+recipe, when every figure is a number at a fixed place in the app's JSON answers, or handwritten
+code. The steps are in [`docs/widgets.md`](docs/widgets.md#adding-a-widget), and the decisions
+behind them in [design §7](docs/design.md#7-widgets):
 
-- a widget shows up to three fixed figures;
+- a widget shows up to three figures, fixed or chosen from a menu of tested names;
 - a figure turns amber only past a threshold the viewer should act on;
 - credentials stay on the server and never reach the browser.
 
 Recorded answers are anonymised before they are committed
 ([design §4.11](docs/design.md#411-neutral-examples)). To make `make dev` show the widget, add a
-fake-app route and a tile to `examples/porch.yaml` (step 6 in `widgets.md`).
+fake-app route and a tile to `examples/porch.yaml` (step 7 in `widgets.md`).
 
 ## Adding a locale
 

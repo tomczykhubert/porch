@@ -6,9 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        A widget shows up to three fixed figures about an app; a figure turns amber only past a
-        threshold the viewer should act on; credentials stay on the server. See
-        docs/widgets.md and docs/design.md §7.
+        A widget shows up to three figures about an app, fixed or chosen from a menu; a figure
+        turns amber only past a threshold the viewer should act on; credentials stay on the server.
+        See docs/widgets.md and docs/design.md §7.
   - type: input
     id: app
     attributes:
@@ -27,8 +27,8 @@ body:
   - type: textarea
     id: figures
     attributes:
-      label: The three figures
-      description: Which three figures you would want on the tile, and why a viewer cares about each.
+      label: The figures
+      description: Which figures you would want on the tile (three by default, and any others worth a menu), and why a viewer cares about each.
     validations:
       required: true
   - type: textarea

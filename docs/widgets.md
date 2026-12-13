@@ -27,8 +27,10 @@ tabs:
               api_key: { env: IMMICH_API_KEY }  # or { file: /run/secrets/immich_api_key }
 ```
 
-- The figures and any threshold are fixed per widget; the config holds only where the app is and
-  its credentials.
+- A widget shows up to three figures. Where a widget offers a menu (Seerr), `fields` picks up to
+  three of its names, shown in the order given; without `fields`, the widget shows its defaults. A
+  name, once offered, is never removed or renamed. Each figure's threshold is fixed: the config
+  holds where the app is, its credentials and, where offered, the figures.
 - The widget's `url` and the secret forms follow the rules in the reference's
   [Addresses](configuration.md#addresses) and [Secrets](configuration.md#secrets) sections: a
   secret that cannot be read leaves the widget out.
@@ -107,6 +109,38 @@ widget:
   password: { file: /run/secrets/adguard_password }
 ```
 
+## Seerr
+
+Shows counts of the media requests and issues in a Seerr: by default, pending requests, processing
+ones and open issues. The counts cover every user's requests, whoever looks at the tile. `fields`
+picks up to three of:
+
+| Name | Counts | Amber | Default | Oldest version |
+| --- | --- | --- | --- | --- |
+| `pending` | requests waiting for an admin to approve or decline them | above 0 | yes | Seerr 3.0; Overseerr 1.30, Jellyseerr 1.1.1 |
+| `processing` | approved requests whose media is not available yet | — | yes | Seerr 3.0; Overseerr 1.30, Jellyseerr 1.1.1 |
+| `issues` | open issues (reported, not resolved) | above 0 | yes | Seerr 3.0; Overseerr 1.30, Jellyseerr 1.1.1 |
+| `approved` | approved requests, not yet completed: the processing ones and those available | — | | Seerr 3.0; Overseerr 1.30, Jellyseerr 1.1.1 |
+| `completed` | completed requests | — | | Seerr 3.0 |
+| `total` | every request, declined ones included | — | | Seerr 3.0; Overseerr 1.30, Jellyseerr 1.1.1 |
+
+The widget is for Seerr 3.0 or later, and is tested against Seerr's answers. Overseerr and
+Jellyseerr, the projects Seerr continues, answer every name but `completed` the same way from the
+versions in the table, as their source shows; they are not tested. A name the app does not answer
+leaves the widget with no data, and the server's log names the missing count.
+
+The key is Seerr's API key, in *Settings → General → API Key*. Seerr has one key, and it acts as
+the original admin account; the widget only reads the two counts. A wrong key is refused (403),
+and the log says so:
+
+```yaml
+widget:
+  type: seerr
+  url: http://seerr:5055
+  api_key: { env: SEERR_API_KEY }
+  fields: [pending, approved, issues] # leave out for pending, processing, issues
+```
+
 ## Certificates
 
 A widget checks the app's certificate like a browser does. An app with a certificate from a public
@@ -128,7 +162,11 @@ widget out, with a log line.
 
 ## Adding a widget
 
-A widget is a config struct and one file, with tests against recorded answers.
+A widget is a config struct and one file, with tests against recorded answers. First choose its
+kind ([design §7](design.md#7-widgets)): if every figure is a number at a fixed place in the JSON
+answer to a GET request, the widget is a **recipe**; anything else (a sum or a ratio, a list
+searched or filtered, a label from the data, a request that depends on another's answer) is
+**handwritten** Go.
 
 1. **Config.** In `internal/config/widgets.go`, add a struct with a `type` field, the app's keys
    (secrets as `Secret`) and the two TLS fields every widget has, `CA` and `SkipTLSVerify`, tagged
@@ -138,36 +176,57 @@ A widget is a config struct and one file, with tests against recorded answers.
    `make generate`, which writes the schema and the reference. Add error cases with positions to
    `config_test.go`, and the type's required keys to `widgetRequiredKeys`, which the tests
    covering every type share (TLS options, and a `url` that is only an address).
-2. **Fetching.** In `internal/widgets/<type>.go`, implement `Widget`: `Fetch` returns up to three
-   `Field`s (label key, value, unit, whether it shows a bar, whether it is past the threshold) and
-   `Placeholder` returns them without values: the page's placeholder before the first fetch.
-   Units are `Count`, `Percent` and `Ms`. Every figure must fit a column of the page: a widget
-   that brings a longer figure (a new unit, a count with a large total) adds it to the longest
-   figures in `web/e2e/widgets.spec.ts`, whose test checks them at every width. A label may hold
-   `{n}`, which the server fills in with the field's `LabelArg` (AdGuard's period:
-   "queries, {n} h"); the page's placeholder then shows the last known label, so prefer labels that
-   do not depend on the data. A figure that is an age
-   is computed when the answer is formatted, from the instant the app reports, never stored as a
+
+   A widget with a menu of figures (every recipe, and a handwritten widget that offers one) also
+   has a `Fields WidgetFields` key: its `enum` tag lists the names, its `default` tag the up to
+   three shown without it, and its `doc` tag says what each name counts and when it turns amber.
+   Its case in `Widget.unmarshalNode` applies the defaults before decoding (`applyDefaults`), and
+   `Widget.Fields` returns them, which puts the choice in the widget's key. List the names in
+   `publishedFields` (`config_test.go`).
+2. **Fetching, for a recipe.** In `internal/widgets/<type>.go`, a `recipe` value: the header that
+   carries the `api_key`, and for each name on the menu a `recipeField` with the request's path (a
+   constant, which may hold a fixed query), the keys from the answer down to the number, the label
+   key, the unit and the threshold (`moreThan(0)`, or none). Add it to `recipes` in
+   `recipe_test.go`, which checks it against its config and the locale files, and its case to
+   `New` (`widgets.go`), returning a `recipeWidget`. What the engine can read, and what it never
+   will, is in [design §7](design.md#7-widgets); a recipe that needs a reading the engine does not
+   have yet adds it there, within those limits, with rows in `recipe_test.go`.
+
+3. **Fetching, for a handwritten widget.** In `internal/widgets/<type>.go`, implement `Widget`:
+   `Fetch` returns up to three `Field`s (label key, value, unit, whether it shows a bar, whether it
+   is past the threshold) and `Placeholder` returns them without values: the page's placeholder
+   before the first fetch. A label may hold `{n}`, which the server fills in with the field's
+   `LabelArg` (AdGuard's period: "queries, {n} h"); the page's placeholder then shows the last
+   known label, so prefer labels that do not depend on the data. A figure that is an age is
+   computed when the answer is formatted, from the instant the app reports, never stored as a
    duration at fetch time, and a negative age (clock skew) shows as 0. Ask the app only through
    `getJSON` (`request.go`), with the path as a constant and the credentials as a header, never in
-   the path or the query. Decode into pointer fields, so a
-   missing field is an error rather than a zero shown as true. Add the case to `New`
-   (`widgets.go`).
-3. **Recorded answers.** Record real responses of the app (read-only), and anonymise them before
+   the path or the query. Decode into pointer fields, so a missing field is an error rather than a
+   zero shown as true. Add the case to `New` (`widgets.go`).
+
+   Either way, units are `Count`, `Percent` and `Ms`, and every figure must fit a column of the
+   page: a widget that brings a longer figure (a new unit, a count with a large total) adds it to
+   the longest figures in `web/e2e/widgets.spec.ts`, whose test checks them at every width.
+4. **Recorded answers.** Record real responses of the app (read-only), and anonymise them before
    committing: no deployment's names, hosts, users or clients
    ([design §4.11](design.md#411-neutral-examples)).
    Keep only what the widget reads if the rest names things. Put them in
    `internal/widgets/testdata/<type>/` and test `Fetch` against them with `httptest`, plus the
-   app's own errors: a wrong key, a missing permission, an answer without the fields. What every
-   request shares (a status other than 200, a redirect, an answer too large or not JSON, a
-   timeout) is tested once, in `request_test.go`.
-4. **Words.** Add the labels (and the threshold's words for screen readers) to every locale file
-   in `internal/i18n/locales/`: short nouns, read as column headers. In a label
-   with `{n}`, a no-break space (U+00A0) joins the number to its unit ("{n} h"), so they never
-   break apart onto two lines; every translation keeps it.
-5. **Docs.** The type's key table is generated; a section here covers the rest: what it shows, its
-   threshold, and how to create its credentials with the least permissions.
-6. **The sample.** So that `make dev` shows the widget, add routes for it to `tools/fakeapps`
+   app's own errors: a wrong key, a missing permission, an answer without the fields. A recipe's
+   test also needs an answer where every figure is 0 and one where every threshold is passed,
+   made by hand from the recording. What every request shares (a status other than 200, a
+   redirect, an answer too large or not JSON, a timeout) is tested once, in `request_test.go`;
+   what every recipe shares (also a figure missing, `null` or not a number), in `recipe_test.go`.
+5. **Words.** Add the labels (and a handwritten threshold's words for screen readers) to every
+   locale file in `internal/i18n/locales/`: short nouns, read as column headers. A recipe's amber
+   figures share the words `widget.needs_attention`. In a label with `{n}`, a no-break space
+   (U+00A0) joins the number to its unit ("{n} h"), so they never break apart onto two lines;
+   every translation keeps it.
+6. **Docs.** The type's key table is generated; a section here covers the rest: what it shows, its
+   threshold, and how to create its credentials with the least permissions. For a menu, a table of
+   its names: what each counts, when it turns amber, whether it is a default, and the oldest app
+   version that answers it.
+7. **The sample.** So that `make dev` shows the widget, add routes for it to `tools/fakeapps`
    (`apps.go`), answering from the recorded responses, with cases in `apps_test.go`, and a tile
    with the widget to `examples/porch.yaml`, pointing at them. The tile's logo is copied unchanged
    from dashboard-icons, with a row in `examples/icons/NOTICE.md` that records the commit the file
@@ -177,3 +236,8 @@ The server formats the numbers for the viewer's locale and the client puts them 
 widget needs no client code. Counts are compact from 10 000, with at most three digits ("284K",
 "1.2M"), and the scale is shown small, as a unit is; every figure keeps within the width the page
 gives a column, which an end-to-end test checks at every width.
+
+A menu's names are public from the release that first offers them: configs name them, so a name is
+never removed or renamed, and `TestPublishedFieldNamesStayInTheirMenus` fails when one disappears.
+A change of a menu's defaults changes what tiles without `fields` show, so the release notes say
+it.

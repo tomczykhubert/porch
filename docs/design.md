@@ -725,18 +725,68 @@ Each has a test in `web/e2e/session.spec.ts`:
 - **What a widget is for.** A widget shows statistics about an app and what it uses (how many
   photos, how busy, how full), not alerts. Whether the app answers is the tile status's job. The
   one signal a widget gives is a figure past a fixed threshold (a filling disk).
-- **A widget is a config struct and one Go file.** The struct is in `internal/config/widgets.go`,
-  part of the schema, with secrets as references; the file in `internal/widgets` implements `Fetch`,
-  which returns up to three raw fields (label key, value, unit, bar, past the threshold). The server
-  formats them, so no widget needs client code. How to add one: [`widgets.md`](widgets.md).
-- **Fixed figures and thresholds.** Each widget shows three chosen figures; thresholds are fixed in
-  its file (Immich: disk ≥ 90%). Rejected: choosing figures and thresholds in the config, which adds
-  keys to validate, document and keep stable for a choice few need.
+- **Two kinds of widget.** Every widget type has a config struct in `internal/config/widgets.go`,
+  part of the schema, with secrets as references, and its fetch returns up to three raw fields
+  (label key, value, unit, bar, past the threshold). The server formats them, so no widget needs
+  client code. How it fetches is one of two kinds:
+  - a **recipe**, for an app whose figures are all numbers at fixed places in the JSON answers to
+    GET requests (Seerr): a value in the app's own file, run by one engine (below);
+  - **handwritten** Go, for anything else: a ratio (AdGuard Home's blocked share), a count of the
+    items of a list that pass a condition (Proxmox's running guests), a label from the data
+    (AdGuard Home's period), requests that depend on each other.
+
+  How to add one: [`widgets.md`](widgets.md#adding-a-widget).
+- **Recipes are data in Go, run by one engine.** A recipe (`internal/widgets/seerr.go`) gives the
+  header that carries the key and, for each figure on its menu, a fixed request path, the keys down
+  to the number (a Go `[]string`, through objects only), a label, a unit and a threshold. The engine
+  (`recipe.go`) asks each path the shown figures need once, all at once within the widget's one
+  deadline, through the request helper (below), and reads each figure. A figure that is missing,
+  `null` or anything but a JSON number fails the whole widget, with an error that names the path,
+  the keys and the kind of value found, never the value: an answer may hold anything. A figure is
+  never read as 0 because it is absent.
+
+  What a recipe cannot do, on purpose: arithmetic of any kind (sums, ratios), expressions, filters,
+  dates computed at fetch time, paths built from the config, text values, a default for a missing
+  value, any method but GET, picking the viewer's own row of an answer. An app that needs one of
+  these gets a handwritten widget. The engine reads only what a recipe in the repository needs, and
+  grows only within these limits, with the recipe that needs the new reading: counting the items of
+  a list the app does not split into pages, numbers sent as plain decimal text, a fixed prefix
+  before the key in its header, a threshold in another direction.
+
+  Why an engine: near-identical handwritten widgets drift apart (a missing figure read as 0, an
+  error that quotes the answer), and one engine makes the error rules hold once for every recipe,
+  tested by one table. Rejected: handwritten Go for every app, which is the drift; recipe files
+  (YAML or JSON) embedded in the binary, a second language with its own loader and checks that
+  fail at start rather than when compiling, and a format that turns into a public contract; a
+  template language for paths, headers or values, as a templated address can carry a secret, which
+  Go's request errors print, and a reviewer has to run a template in their head; JSONPath or a
+  dotted path string, a parser or a dependency, with filters, wildcards and indices the limits
+  forbid, and keys holding a dot need escaping; an expression language (CEL, `expr`), which is what
+  the limits forbid, and `cel-go` adds megabytes to a small binary; every recipe in one file, which
+  recipes added side by side would conflict over.
+- **A menu of figures, thresholds in code.** A widget may offer more figures than a tile shows:
+  `fields` in the config picks up to three from its menu, in the order shown, and without `fields`
+  the widget shows its defaults. Each name has a tested meaning and its threshold is fixed in code
+  (Immich: disk ≥ 90%; Seerr: pending requests and open issues above 0). The names and the
+  defaults are the `enum` and `default` tags of the type's `fields` key, so the schema, the
+  configuration reference and `porch validate` know them, with positions and "did you mean"; a test
+  checks each recipe's menu against them.
+
+  Names are public: a name is never removed or renamed, since a config that names it would stop
+  loading, and a test lists every name a menu has offered. A change of defaults is said in the
+  release notes. The docs give, for each name, the oldest app version that answers it. Rejected:
+  figures chosen freely, by a path in the config (a figure without a tested meaning); more than
+  three (the columns of a tile, below); thresholds in the config (keys to validate, document and
+  keep stable for a choice few need; one belongs in the config only where its right value depends
+  on the deployment); checking the names at server start rather than in the config (no positions,
+  and `porch validate` would pass a file the server refuses); defaults known only to the widget's
+  code (the schema and the reference could not show them).
 - **Amber means the viewer should act.** A threshold marks only a state a reasonable viewer should
   do something about. Immich's disk ≥ 90% passes: the library is running out of space. Proxmox's
   memory has no threshold: with ZFS, memory is usually full by design, since ZFS keeps its cache in
   it, so amber would be on most of the time and mean nothing. Rejected: memory ≥ 90%, and any higher
-  memory threshold, which have the same fault.
+  memory threshold, which have the same fault. Seerr's pending requests pass (an admin should
+  approve or decline them), and so do its open issues (someone reported a problem to look at).
 - **One store for fetched values.** Widgets, the weather and the tile status keep their values in
   one shared store (`internal/live`): the last value is served at once, a stale one is refreshed
   by one background fetch per key, and the last good value stays through a failure. Widgets
@@ -795,9 +845,13 @@ Each has a test in `web/e2e/session.spec.ts`:
 - **Ages** (for a widget that shows one, such as a last backup's): an age is computed when the
   answer is formatted, from the instant the app reports, never stored as a duration at fetch time,
   and a negative age (clock skew) shows as 0.
-- **A widget is named by a key**, a digest of its tab, group, tile, type, address and where its
-  secrets come from (never their values). Two tiles that differ only in credentials (a token per
-  audience) never share figures. The key reveals neither the address nor the credentials.
+- **A widget is named by a key**, a digest of its tab, group, tile, type, address, where its
+  secrets come from (never their values) and, for a widget with a menu, the figures it shows in
+  their order. Two tiles that differ only in credentials (a token per audience) never share
+  figures, and a tile whose choice of figures changed never shows the old choice's figures or
+  labels after a reload; leaving `fields` out and writing the defaults give the same key. Any key
+  that changes what a widget fetches or shows joins the key with it. The key reveals neither the
+  address nor the credentials.
 - **Failure is quiet.** A secret that cannot be read leaves the widget out: the tile shows as a
   plain tile and the server logs it once. An app that fails keeps its last figures for 5 minutes;
   after that, or when it never answered, the widget says it has no data.
@@ -808,15 +862,15 @@ Each has a test in `web/e2e/session.spec.ts`:
   between read the credentials the server holds for that app. A widget's request never follows a
   redirect, whatever its options (the request helper, below).
 - **One way to ask an app.** Every widget asks its app through one helper (`getJSON` in
-  `internal/widgets/request.go`). The path is fixed in the widget's code and the credentials go
-  only in headers, never in the URL, because Go's request errors (`url.Error`) print the whole URL;
-  the helper's errors name only the method and the path. Any answer but 200 is an error naming the
-  status, and its body is never copied into the error: some apps answer plain text or nothing, and
-  a body may echo what was sent. A redirect is never followed: Go would carry headers such as an API
-  key to the new host, and an address behind the forward-auth proxy redirects to its login. At most
-  1 MiB of an answer is read, so whatever answers at the address cannot make the server hold an
-  unbounded body. Rejected: a request function per widget: the copies drift (errors without the
-  path, a redirect followed).
+  `internal/widgets/request.go`). The path is fixed in the widget's code or recipe and the
+  credentials go only in headers, never in the URL, because Go's request errors (`url.Error`) print
+  the whole URL; the helper's errors name only the method and the path. Any answer but 200 is an
+  error naming the status, and its body is never copied into the error: some apps answer plain text
+  or nothing, and a body may echo what was sent. A redirect is never followed: Go would carry
+  headers such as an API key to the new host, and an address behind the forward-auth proxy
+  redirects to its login. At most 1 MiB of an answer is read, so whatever answers at the address
+  cannot make the server hold an unbounded body. Rejected: a request function per widget: the
+  copies drift (errors without the path, a redirect followed).
 - **A label may name the data's period** (`{n}`, filled in by the server), as AdGuard Home's does
   ([widgets.md](widgets.md#adguard-home)). Rejected: a fixed label, which reads the same for a day
   and for 90 days; counting the points of the stats' series, which gives "1 days" for 36 hours.
@@ -846,10 +900,11 @@ Each has a test in `web/e2e/session.spec.ts`:
   scale ("k": colloquial, and CLDR has nothing shorter than "tys."); three significant digits
   (wider for no more meaning); the scale in the big type (fewer figures per row).
 - **Past a threshold:** the big figure and its bar turn amber (`#f5b754` dark, `#8f5200` light) and
-  the label gets a "▲"; screen readers get words ("almost full"). Colour is never the only sign,
-  and the bold figure and bar need 3:1, checked on every tile tint. Rejected: an all-amber figure
-  and label (`#704000` to pass 4.5:1 on tinted tiles), which reads as brown in the light theme, and
-  amber only on the bar, which is too quiet.
+  the label gets a "▲"; screen readers get words ("almost full"). Every recipe's figures share
+  one phrase, "needs attention", as the label already says what is counted. Colour is never the
+  only sign, and the bold figure and bar need 3:1, checked on every tile tint. Rejected: an
+  all-amber figure and label (`#704000` to pass 4.5:1 on tinted tiles), which reads as brown in the
+  light theme, and amber only on the bar, which is too quiet.
 - **Phone:** a widget tile takes the whole row, laid out as on a desktop; plain tiles stay two to a
   row. A plain tile left without a partner (the last of an odd run between widget tiles, or at the
   end of a group) takes the whole row too, low, with the icon beside the name, so no row has a hole
@@ -906,8 +961,9 @@ both (a first visit drew the fallback in 38 of 39 loads). Measurements: #129.
 
 ## 9. Testing and measurement
 
-- **Unit**: `go test` for config, auth, audiences, widgets (recorded fixtures); client tests for
-  folding, matching, ranking and the URL row.
+- **Unit**: `go test` for config, auth, audiences, widgets (recorded fixtures; the ways an answer
+  can fail, in one table for every recipe); client tests for folding, matching, ranking and the URL
+  row.
 - **End to end**: Playwright on Chromium and WebKit, against a **forward-auth stand-in**: a small
   proxy that delays every request (200 ms by default), sets the user and group headers, and when
   logged out answers with a 302 to a login on another origin, or a 401. Every row of the table in
