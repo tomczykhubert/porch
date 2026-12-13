@@ -28,6 +28,7 @@ services:
       - --email-domain=* # the provider decides who may log in; narrow this if it lets anyone register
       - --scope=openid email profile groups # the scopes your provider needs to send groups
       - --skip-provider-button=true
+      - --code-challenge-method=S256 # PKCE: only the client that started a login can redeem its code
       # Only answer Caddy's login check: Caddy stays the one proxy in front of Porch.
       - --http-address=0.0.0.0:4180
       - --upstream=static://202
