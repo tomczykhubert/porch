@@ -120,6 +120,21 @@ check-examples: ## Fail if a compose file in examples/ does not parse (needs Doc
 		echo "$$dir"; docker compose --project-directory "$$dir" -f "$$dir/compose.yaml" config -q || exit 1; \
 	done
 
+# The quick start pins the X.Y image tag (docs/design.md §4.10), so a release must not ship with it
+# naming another minor release. CI runs this on the release PR, where it blocks the merge.
+# RELEASE is the version the release PR sets in the manifest, unless given (RELEASE=v0.2.0-rc.1).
+RELEASE ?= $(shell jq -r '."."' .release-please-manifest.json)
+
+.PHONY: check-release
+check-release: ## Fail if the quick start's image tag is not the release's X.Y (RELEASE=vX.Y.Z, default: the manifest's; needs Docker)
+	@want=$$(echo '$(RELEASE)' | sed -nE 's/^v?([0-9]+\.[0-9]+)\.[0-9]+(-.+)?$$/\1/p'); \
+	have=$$(docker compose -f examples/quickstart/compose.yaml config --images); \
+	if [ -z "$$want" ]; then echo "'$(RELEASE)' is not a release version (X.Y.Z or vX.Y.Z)" >&2; exit 1; fi; \
+	case "$$have" in \
+		*":$$want") echo "the quick start uses $$have: right for $(RELEASE)" ;; \
+		*) echo "the quick start uses $$have; before releasing $(RELEASE), change the image tag to :$$want in the six places in docs/releasing.md" >&2; exit 1 ;; \
+	esac
+
 # The validators come from the images the examples use (TestMakefileValidatorsUseTheExamplesImages
 # fails if these tags differ from theirs).
 CADDY_IMAGE := caddy:2.11
