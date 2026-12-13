@@ -269,7 +269,10 @@ generated TypeScript type in `web/src`.
 `runCommand` (`cmd/porch/main.go`), and describe it in the `usage` text.
 
 **Add an end-to-end test.** Add a `*.spec.ts` to `web/e2e` (entries it needs go into
-`web/e2e/porch.yaml`, icons it needs into `web/e2e/icons/`) and run `make e2e`.
+`web/e2e/porch.yaml`, icons it needs into `web/e2e/icons/`) and run `make e2e`. Import `test` and
+`expect` from `./test`, not from `@playwright/test`: its `test` waits after each test for the Service
+Worker of every page the test opened, so an install that outlives its test cannot add requests to
+the next test's count (#148).
 
 **Test behaviour behind forward auth.** Run the app behind `tools/authproxy` (as `make dev`
 does) and drive it through `/_control/state`.

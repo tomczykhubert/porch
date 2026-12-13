@@ -1,12 +1,6 @@
-import {
-  type APIRequestContext,
-  type Browser,
-  expect,
-  type Locator,
-  type Page,
-  test,
-} from "@playwright/test";
+import type { APIRequestContext, Browser, Locator, Page } from "@playwright/test";
 import { E2E } from "./ports";
+import { expect, test } from "./test";
 
 // How an app's icon is drawn (docs/design.md §8): a logo whole and on its own on the tinted tile,
 // the initial on a square of the tile's colour. "Photos" (a plain tile) and "Library" (a widget
@@ -118,15 +112,6 @@ type Theme = "light" | "dark";
 type LoggedRequest = { path: string; status: number; dest: string };
 
 test.beforeEach(async ({ request }) => logIn(request));
-// A test's page installs the worker after its load event. WebKit finishes an install even after the
-// test closes the page, so the install's icon requests would land in the next test's request log:
-// each test waits for its worker first.
-test.afterEach(async ({ page }) => {
-  await page.evaluate(async () => {
-    const worker = navigator.serviceWorker;
-    if (worker && (await worker.getRegistration())) await worker.ready;
-  });
-});
 
 const music = (page: Page) => page.locator("a.tile", { hasText: "Music" });
 const wiki = (page: Page) => page.locator(".links a", { hasText: "Wiki" });

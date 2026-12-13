@@ -1,11 +1,6 @@
-import {
-  type APIRequestContext,
-  type BrowserContext,
-  expect,
-  type Page,
-  test,
-} from "@playwright/test";
+import type { APIRequestContext, BrowserContext, Page } from "@playwright/test";
 import { E2E } from "./ports";
+import { expect, test } from "./test";
 
 // The Service Worker (docs/design.md §5.2): from the second visit a new tab is the worker's copy of
 // the page and its files, without waiting for the proxy; a cached page is never served without its

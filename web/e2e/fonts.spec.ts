@@ -1,5 +1,6 @@
-import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 import { E2E } from "./ports";
+import { expect, test } from "./test";
 
 // The display face (docs/design.md §8): the clock and the widget figures are drawn in Space
 // Grotesk on every visit, the first and those the Service Worker serves (#129); their columns are

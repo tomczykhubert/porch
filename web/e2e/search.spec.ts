@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { E2E } from "./ports";
+import { expect, test } from "./test";
 
 // The search field, the palette, what it finds, a typed address and the web search, as a viewer
 // uses them.
