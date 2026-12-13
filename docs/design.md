@@ -4,9 +4,10 @@ Porch is a start page and new-tab page for people who self-host: one page that t
 the moment a tab opens, searches everything the household uses, shows the apps with their live
 status and numbers, and behaves correctly behind a forward-auth proxy.
 
-This document records what Porch is for, the decisions taken before any code was written, the
-alternatives that were rejected and why, and the failure modes the tests must cover. Issues link to
-its sections; change it in the same PR as a change of direction.
+This document records what Porch is for, the decisions that shape it, the alternatives that were
+rejected and why, and the failure modes the tests must cover. Issues link to its sections; change it
+in the same PR as a change of direction. Details not recorded here (endpoint names, intervals, CSS)
+belong to the code.
 
 ## Contents
 
@@ -19,7 +20,6 @@ its sections; change it in the same PR as a change of direction.
 7. [Widgets](#7-widgets)
 8. [Look](#8-look)
 9. [Testing and measurement](#9-testing-and-measurement)
-10. [Left to the implementation](#10-left-to-the-implementation)
 
 ## 1. Users and context
 
@@ -29,9 +29,8 @@ its sections; change it in the same PR as a change of direction.
 - **Viewers**: the people using the page every day, typically in **audiences** such as "admin"
   (sees servers, consoles, numbers) and everyone else — household members or colleagues — who
   see the apps they use. An audience is derived from the groups the proxy reports.
-- **Main client**: a desktop browser using Porch as its start page and the page every new tab
-  opens (Safari on macOS is the first deployment's main client, so WebKit matters as much as
-  Chromium), plus phones.
+- **Main client**: a desktop browser using Porch as its start page and new-tab page, in Safari as
+  much as in Chromium-based browsers (so WebKit is tested as much as Chromium), plus phones.
 
 ## 2. Goals, non-goals, anti-goals
 
@@ -45,7 +44,7 @@ its sections; change it in the same PR as a change of direction.
 - Data for one audience never reaches another audience's browser.
 - Everything deployment-specific is configuration: hosts, groups, apps, identity provider, search
   engine, language, place for the weather.
-- Widgets are a pluggable set with a small, documented interface.
+- Widgets are compiled in, each behind a small, documented interface ([§7](#7-widgets)).
 
 **Non-goals** (for now)
 
@@ -68,7 +67,7 @@ its sections; change it in the same PR as a change of direction.
 ```text
  Browser                          Reverse proxy                 Porch (one Go binary)
  ┌─────────────────────────┐      ┌───────────────────┐        ┌──────────────────────────┐
- │ page (TS, Preact)       │      │ forward auth      │        │ config (YAML, watched)   │
+ │ page (TypeScript)       │      │ forward auth      │        │ config (YAML, watched)   │
  │ Service Worker          │◄────►│ sets user/groups  ├───────►│ audience from headers    │
  │  └ Cache Storage:       │      │ headers, or 302/  │        │ page render per audience │
  │    page + assets        │      │ 401 when the      │        │ search index per audience│
@@ -80,8 +79,9 @@ its sections; change it in the same PR as a change of direction.
                                                                upstream services, Open-Meteo
 ```
 
-- The **server** renders HTML per audience with `html/template`, serves the search index and
-  widget data for that audience, probes status, fetches the weather, and holds every credential.
+- The **server** renders HTML per audience with `html/template`, with that audience's search list
+  in it, serves widget data for that audience, probes status, fetches the weather, and holds every
+  credential.
 - The **client** is small: the search palette, folding and matching, widget refresh, theme switch
   and the Service Worker. Its critical JS has a size budget checked in CI.
 - Client assets are built with esbuild and embedded in the binary; the image is a minimal,
@@ -91,17 +91,16 @@ its sections; change it in the same PR as a change of direction.
 
 Each decision lists the main alternatives and why they lost.
 
-### 4.1 Name and licence
+### 4.1 Licence
 
-**Porch**, MIT. "HomeDeck" was already used by several dashboard projects. MIT keeps the barrier
-low for users and widget contributors; a copyleft licence protects against closed hosted forks,
-an unlikely risk for a self-hosted start page.
+MIT: it keeps the barrier low for users and widget contributors. Rejected: a copyleft licence,
+which protects against closed hosted forks, an unlikely risk for a self-hosted start page.
 
 ### 4.2 Stack: Go server, TypeScript client
 
 - Server in **Go**: standard library `net/http` and `html/template`, assets embedded, one static
-  binary. Small memory footprint (tens of MB), instant start, ~15 MB image.
-- Client in **TypeScript** with **Preact**, bundled by esbuild.
+  binary: a small memory footprint, a small image, an instant start.
+- Client in **TypeScript**, no UI framework, bundled by esbuild.
 - Shared shapes (search index, widget data, session check) are Go structs; TypeScript types are
   generated from them and CI fails if they are stale. This is the one contract between the two
   languages.
@@ -109,11 +108,15 @@ an unlikely risk for a self-hosted start page.
 Speed is not why Go was chosen: the ~50 ms target is met by the Service Worker serving from the
 browser's own cache, where the server takes no part. Rejected:
 
-- *TypeScript on Node for both sides*: one language, but a heavier runtime; the maintainer preferred
-  Go's footprint.
+- *TypeScript on Node for both sides*: one language, but a heavier runtime and image than one
+  static Go binary.
 - *A full-stack framework (Next.js and similar)*: a large client, hydration, and many
   content-hashed chunks fetched at run time — the shape that produced a bare page once the
   browser's HTTP cache was evicted (see [§5](#5-instant-load-and-the-session)).
+- *A UI framework on the client (Preact and similar)*: the server renders the page, which works
+  without script; the client only adds behaviour to it, which plain DOM code does in a `main.js`
+  of about 5.7 KB gzipped, under its 7 KB budget ([§9](#9-testing-and-measurement)). A framework
+  would add its runtime to that budget and render again what the server already drew.
 
 ### 4.3 Configuration
 
@@ -131,7 +134,7 @@ browser's own cache, where the server takes no part. Rejected:
   unknown keys and values get a "did you mean"; a key given twice in one mapping is an error
   pointing at the first, not YAML's silent "last one wins" (a copied block with one line left
   unedited would otherwise change a value unseen). Invalid at start → refuse to start; invalid on
-  reload → keep the current config and log the problems (see [§4.6](#46-config-reload)).
+  reload → keep the current config and log the problems (see [§4.9](#49-config-reload)).
 - **Secrets only as references**: `{ env: NAME }` or `{ file: /run/secrets/name }`. A literal in
   a secret field is a validation error, and so is an empty reference (`{ env: "" }`). What disables
   the widget that uses a secret is a value that is missing at run time: an unset or empty variable,
@@ -146,15 +149,10 @@ browser's own cache, where the server takes no part. Rejected:
   alphabetical order, not the file's, and leaves secrets and widgets as anonymous `oneOf`s; a
   separate generated page, which splits the keys from the text about secrets and reload; a `porch`
   subcommand, which would ship Markdown in a binary that has no use for it.
-- **Errors about an address never show a password.** An address that an error quotes (a tile's,
-  widget's, monitor's or status's, or a search engine's URL) has its user name and password
-  replaced by `***` (`"htps://***@photos.example.com" is not an http(s) URL`), since errors are
-  printed and logged. Other config errors (an icon, an enum value, a colour, a CIDR) quote their
-  values as before. Everything up to the last `@` goes, because a password may hold `/`, `?` or
-  `@`. In a malformed address an `@` anywhere hides everything before it, which can hide too much
-  (`***@alice`): deliberate, since hiding too much is safer than showing part of a password.
-  Rejected: Go's `URL.Redacted`, which keeps the user name (it can be a token too) and needs an
-  address that parses, which a wrong one often does not.
+- **Errors never show a password.** An address an error quotes has everything up to its last `@`
+  replaced by `***`, also in a malformed address, where it may hide too much (safer than showing
+  part of a password). Rejected: Go's `URL.Redacted`, which keeps the user name (it can be a token)
+  and needs an address that parses.
 - **A widget's `url` is the app's address only**: no `user:pass@`, query or fragment. Credentials
   go in the widget's secret keys and are sent as headers, and the widget joins its own path to the
   address. The error names the problem without quoting the value. A tile's own `url`, which the
@@ -193,7 +191,7 @@ Trust is by source address, so `trusted_proxies` must name the proxy exactly: a 
 network or `127.0.0.1` also trusts every other container or local process there.
 
 How to set the proxy up, with working examples: [`reverse-proxy.md`](reverse-proxy.md), decided
-in [4.9](#49-proxy-examples).
+in [4.12](#412-proxy-examples).
 
 Rejected as the main path: *two instances split by the proxy* (one per audience). It works and
 stays possible (`auth.mode: none` behind a proxy that routes by group), but doubles the
@@ -204,7 +202,7 @@ deployment and the config for every audience.
 A Service Worker serves the last page from its own cache at once and checks the session in the
 background. Details and the rejected alternatives are in [§5](#5-instant-load-and-the-session).
 
-### 4.5a Icons
+### 4.6 Icons
 
 Icons are files the deployer puts in the `icons/` directory next to the config file
 (`icon: immich.svg`); a tile without one shows its initial on its colour. Porch serves them
@@ -212,13 +210,13 @@ itself, so the browser never fetches an icon from a third party. URLs carry a ve
 from the file (so browsers keep them for good and a replaced file shows at once), and icon
 responses forbid scripts (an SVG can carry them).
 
-Rejected for v0.1 (tracked in #70): a built-in icon set (tens of MB, its licence, a release per
-new icon) and fetching icons by name on the server (needs internet and a third-party service).
+Rejected: a built-in icon set (tens of MB, its licence, a release per new icon) and fetching icons
+by name on the server (needs internet and a third-party service); #70 explores icons by name.
 
 What icons cost a new tab, and the options rejected to lower it, is in [§9](#9-testing-and-measurement).
 Icons are never loaded lazily.
 
-**A file per theme** (#128): `icon: { light: FILE, dark: FILE }` beside the plain name. Many logos
+**A file per theme**: `icon: { light: FILE, dark: FILE }` beside the plain name. Many logos
 exist only in a dark and a light version whose owners forbid recolouring them (GitHub's
 Invertocat), and one file cannot be readable in both themes. The page renders both files as two
 `<img>` marked `light-only` and `dark-only`, and `page.css` hides the one that is not of the
@@ -252,7 +250,7 @@ Rejected:
   would fetch it (a blank frame and a request) and fail offline. Loading both costs one small file
   per pair, once per browser.
 
-### 4.5b Clock, weather and translations
+### 4.7 Clock, weather and translations
 
 - The **time** is formatted and kept current by the browser (`Intl`), not rendered by the server:
   a page from a cache must not show a stale time. A 24-hour locale pads the hour (07:43); a
@@ -263,14 +261,13 @@ Rejected:
   a failure the last reading stays and the next attempt waits 2 minutes. The page carries the last
   reading so it shows at once; the client refreshes it.
 - **Translations** live in JSON files per locale (`internal/i18n/locales`), English as the
-  fallback; a test fails if a locale misses a key. The weather descriptions are the first strings;
-  the server translates them, so the client needs no catalogue yet.
+  fallback; a test fails if a locale misses a key. The server translates every string, and the
+  words the client sets come with the page (`BootData.Labels`), so the client has no catalogue.
 
-Rejected: rendering the time on the server (wrong when cached), fetching the weather in the
-browser (a third-party request from every viewer), and creating the locale files before any
-string needed them.
+Rejected: rendering the time on the server (wrong when cached), and fetching the weather in the
+browser (a third-party request from every viewer).
 
-### 4.5c Tile status
+### 4.8 Tile status
 
 A monitored tile shows whether its app answers: the server requests the tile's address (or
 `monitor.url`; `monitor: false` turns it off) and any answer below 500 counts as up, so a login
@@ -284,10 +281,10 @@ Rejected: a scheduler probing all the time (work when nobody looks), and probing
 **How it looks**: a small circle, top right and level with the app icon, with a glyph in the
 state's colour: a check when up, a cross when down, three dots lighting up in turn (still for
 viewers who ask for less motion) while checking, until the first result, at most the 5-second
-timeout. It is the same circle on every tile and at every width (#152): a plain tile, a lone tile
-on a phone and a widget tile. The words ("Up", "Down", "Checking") are first in the link's
-accessible name and in the label's tooltip, hidden with the `visually-hidden` class. The shape
-tells the three states apart without colour. Unmonitored tiles have none, so the label also tells
+timeout. It is the same circle on every tile and at every width: a plain tile, a lone tile on a
+phone and a widget tile. The words ("Up", "Down", "Checking") are first in the link's accessible
+name and in the label's tooltip, hidden with the `visually-hidden` class. The shape tells the three
+states apart without colour. Unmonitored tiles have none, so the label also tells
 which tiles are watched.
 
 Each locale picks words that read naturally rather than translating word for word (Polish:
@@ -296,34 +293,21 @@ not that the app runs.
 
 Rejected:
 
-- a coloured dot alone: colour as the only signal fails WCAG 1.4.1 and readers with deuteranopia;
+- a coloured dot alone: colour as the only signal fails WCAG 1.4.1;
 - a solid badge with a glyph but no words: too loud on every tile;
-- words on plain tiles where there is room, the glyph elsewhere (#137's state; decided against in
-  #152): two styles in one group (a widget tile's check beside a plain tile's "Up"), the word
-  repeated on every tile when nothing needs attention, and the label changing shape at 496, 641
-  and 1070 px and on each load ("Checking" turning into "Up");
-- the glyph when up and the words for a problem (#152): the words covered names again on widget
-  tiles and on a lone tile on a phone (2,071 of 4,812 sampled layouts, up to 86 px), and every
-  load showed "Checking" pills that shrank to a check two seconds later;
-- a solid circle for Down, so it stands out without colour (#152): the states keep their shapes
-  (check, cross, dots) in the same circle; each is told apart by shape and hue;
-- the label as its own grid column beside the name on a widget tile, the name taking what it
-  leaves (#137): the words would wait for a tile of 17.25rem (windows from 1465 px), the glyph
-  shows below that anyway, and the name would change width when "Checking" turns into "Up" (126,
-  166, 115 px at 1600 px in Polish);
-- room beside the name for the longest word (about 8rem), on a widget tile: it left the name 0 px
-  wide at 1070-1104 px;
-- the full label on every tile: it ran into the app icon on tiles narrower than about 225 px
-  (windows of 760–1000 px and phones);
-- showing only problems: no way to tell a watched tile that is up from one not watched.
+- words ("Up", "Down"), on every tile, only where there is room, or only for a problem: on narrow
+  and widget tiles they covered the app's name, a group mixed two styles, and the label changed
+  shape as "Checking" turned into "Up";
+- the label as its own grid column beside the name: the name's width would change with the word;
+- a solid circle for Down: the three shapes already tell the states apart;
+- showing only problems: a watched tile that is up looks like one that is not watched.
 
-### 4.6 Config reload
+### 4.9 Config reload
 
-A changed config file applies **without a restart**, as in Glance (Dashy, Homer and mostly
-Homepage also apply changes without one). The server watches the file's **directory** with
-file-system events, so it does nothing until something changes; watching the directory rather
-than the file also catches files replaced by rename (editors, Ansible), deleted and recreated
-files, and Kubernetes' symlink swaps. It reads the file 150 ms after the last event, so one save
+A changed config file applies **without a restart**, as other start pages do (Glance, Dashy,
+Homer). The server watches the file's **directory** with file-system events, so it does nothing
+until something changes; watching the directory rather than the file also catches files replaced
+by rename (editors, Ansible), deleted and recreated files, and Kubernetes' symlink swaps. It reads the file 150 ms after the last event, so one save
 arriving as several events is read once, whole.
 
 A changed file that is **invalid is not applied**: the current config stays and every problem is
@@ -340,49 +324,27 @@ Rejected:
 - *Exit on an invalid change* (Gatus' default): the mistake shows at once, but a typo takes the
   page down.
 - *Reload on a signal or from an admin panel*: needs a command to remember or an admin-only,
-  CSRF-protected action, and gives little over a restart. An admin-visible list of config
-  problems remains a possible later feature.
+  CSRF-protected action, and gives little over a restart.
 
-### 4.7 Container image builds
+### 4.10 Distribution: image, quick start and port
 
-CI checks every pull request (lint, tests, build of the binary). The container image is built:
-on pull requests **only when the image definition or the quick start changes** (`Dockerfile`,
-`.dockerignore`, the image workflow, `examples/quickstart`), since code changes are already built
-by CI; on every push to `main` that changes anything in the image, published as `edge` and
-`sha-<short>`; and for release tags (`X.Y.Z`, `X.Y`). This saves Actions minutes while the repository is private; once it is public, every pull
-request builds the image again (tracked in the public-release issue). The image stays private
-until the repository is public.
+- The image is built on pull requests only when the image definition or the quick start changes
+  (CI already builds the code), on pushes to `main` (`edge`, `sha-<short>`) and for release tags
+  `vX.Y.Z`, published as `X.Y.Z` and `X.Y`. The workflow's steps: [architecture
+  §5](architecture.md#5-development-tools-and-ci).
+- The README's quick start is two files shown inline and kept in `examples/quickstart/`. A test
+  keeps them equal, and the image job starts them against the image it built. Rejected: `curl`
+  from raw.githubusercontent.com (tied to a branch); a `compose.yaml` in the repository root
+  (every `docker compose` run in the checkout would pick it up).
+- The quick start publishes the port on all interfaces, so a phone on the home network can open
+  the page; a comment shows how to restrict it.
+- It pins the `X.Y` tag. Rejected: `latest` (moves readers to a new minor release unasked, and is
+  not published); `edge` (a development build).
+- Porch listens on **7672** by default. Rejected: 8080 and the other common defaults (3000, 8000,
+  9000…), which many self-hosted apps already take, so a first `docker compose up` would often
+  fail. A test keeps the Dockerfile, the quick start and the proxy examples on the default.
 
-The image job also runs the quick start ([README](../README.md#quick-start)) against the image it
-just built, before anything is pushed: it copies `examples/quickstart` out of the checkout, tags
-the built image with the name `compose.yaml` uses, starts it with `docker compose up --pull never
---wait`, and checks that the page shows the mounted config's tiles and that `validate` passes.
-Nothing is pulled, so it works while the package is private. Separately, on every pull request the
-unit tests load the quick-start config and compare the README's code blocks with the two files, so
-neither can change alone.
-
-The README shows the two files inline, guarded by that test. Rejected: `curl` from
-`raw.githubusercontent.com`, which is a 404 until the repository is public and is tied to a branch.
-The files live in `examples/quickstart/`. Rejected: a `compose.yaml` in the repository root, which
-every `docker compose` run in the checkout would pick up. The port is published on all interfaces,
-so the page opens from a phone on the home network. Rejected: `127.0.0.1` only; the compose
-comment shows how to restrict it.
-
-On release tags the workflow also fails if `compose.yaml` does not name the release's `X.Y` image.
-
-The quick start pins the `X.Y` tag (`:0.1`): patch fixes arrive with a pull, and a minor release
-is a deliberate bump of the file. Rejected: `latest`, which the image workflow does not publish and
-which would move readers to a new minor release unasked; `edge`, a moving development build.
-
-Porch listens on **7672** by default ("PORC" on a phone keypad). Rejected: 8080, the most
-crowded port in self-hosted setups (qBittorrent's web UI, cAdvisor, Homer, Glance and others), so a
-first `docker compose up` would often fail or need editing; and any other common default (3000,
-5000, 8000, 8081, 8096, 8123, 8888, 9000, 9090 and so on), for the same reason. The default was
-changed before the first release, so no installation depended on 8080. `make dev` uses the same
-port; the test runs use 18xxx and 19xxx so they never clash with it. A test in `cmd/porch` keeps
-the Dockerfile's `EXPOSE`, the quick start and the proxy examples on the server's default.
-
-### 4.8 Neutral examples
+### 4.11 Neutral examples
 
 The sample config (`examples/porch.yaml`) names its tiles after real, well-known self-hosted apps
 (Immich, Jellyfin, AdGuard Home, ...), and the docs may too. Test fixtures (`web/e2e`, the Go
@@ -394,33 +356,23 @@ app's address is under `*.example.com` or a documentation address (192.0.2.0/24)
 
 The sample's logos come from sources with a published licence or published logo terms, unchanged,
 and are not part of the image. `examples/icons/NOTICE.md` records each file's source, version,
-licence or terms, and owner
-(`TestExampleIconsExistAreUsedAndAreCredited` fails an icon that is missing, unused or not
-credited). A tile whose owner's logo terms a start page cannot follow keeps its initial. Recorded
+licence or terms, and owner (`TestExampleIconsExistAreUsedAndAreCredited` fails an icon that is
+missing, unused or not credited). A tile whose owner's logo terms a start page cannot follow
+(Proxmox's) keeps its initial. Recorded
 answers of real apps (widget tests) are anonymised before they are committed, and parts the widget
 does not read are dropped when they name things.
 
-The README's screenshots (`docs/screenshots/`) are of this sample, taken by `make screenshots`: as
-alice, in English, with the fake apps' figures and a fixed clock and weather reading, so nothing
-reaches the internet and every run draws the same page. They are taken in Playwright's full
-Chromium in its new headless mode: its default headless shell draws the glass of the phone's search
-field and of the palette without the blur, which no browser shows. They are WebP, encoded by that
-Chromium, about a tenth of the PNG's size. The script is not run in CI: it writes the images, and
-pixels differ between Chromium versions. Rejected: screenshots of a real deployment (its hosts and
-data, and no way to take them again); PNG and JPEG (five to ten and three times larger, and JPEG
-leaves artefacts on the glass gradients); `cwebp` or `sharp` as the encoder (a tool or a dependency more for six
-files); taking them in CI and committing from there (binary churn and a bot committing to
-branches).
+The README's screenshots are of this sample, taken by `make screenshots` with fixed figures, clock
+and weather, so nothing reaches the internet and every run draws the same page. They are WebP
+(about a tenth of the PNG's size) and are not taken in CI (pixels differ between Chromium versions,
+and a bot would commit binaries). Rejected: screenshots of a real deployment (its hosts and data,
+and no way to take them again).
 
-Changed in #53: the rule used to forbid real apps too. Its aim was to keep one deployment's setup
-out of the repository, but invented app names made the sample and the screenshots unlike any real
-start page, and hid which app a widget reads. Rejected: invented product names; real logos without
-a recorded source and licence; redrawn or recoloured logos (some owners forbid altering them);
-Proxmox's logo (its terms ask that it always links to proxmox.com and shows less prominently than
-your own name, and that it is not used when in doubt); renaming the e2e config's tiles after
-products (the tests would gain nothing, and the specs and perf would churn).
+Real app names, not invented ones: invented names made the sample unlike any real start page and
+hid which app a widget reads. Rejected: real logos without a recorded source and licence; redrawn
+or recoloured logos (some owners forbid it).
 
-### 4.9 Proxy examples
+### 4.12 Proxy examples
 
 `examples/proxies/` has one folder per pairing: Caddy with authentik, Traefik with Authelia, Caddy
 with oauth2-proxy, Caddy without a login. Traefik is shown with Authelia, the pairing Authelia
@@ -430,25 +382,21 @@ settings (Authelia, oauth2-proxy); authentik, a stack of server, worker and data
 and joined as an external network. Rejected: copying authentik's compose file (it drifts with each
 release); leaving every login service out (Authelia would not be a working example).
 
-The proxy has a fixed address on a network only it and Porch share, and `trusted_proxies` names
-that one address. Rejected: trusting the network's subnet, which includes the gateway the host
-reaches containers from, so every host process would be trusted. Porch has a fixed address there
-too, because Docker gives a container without one a free address, which is the proxy's when Porch
-starts first. Rejected: an `ip_range` that keeps free addresses away from the proxy's (the same
-result with one more setting to understand). IPv6 is off on that network (`enable_ipv6: false`),
-since over IPv6 the proxy would arrive from an address not listed. No password or secret is
-committed: Authelia's users file is a template and the secrets are files the reader creates
-(a working login with a published password would sit on a page meant to be exposed). Third-party
-images are pinned to a minor tag, with the minimum versions that matter for security stated on the
-page; oauth2-proxy has no minor tag and is pinned to a patch version.
+The proxy and Porch have fixed addresses on a network only they share, and `trusted_proxies` names
+the proxy's one address ([rules](reverse-proxy.md#rules-for-every-setup)). Rejected: trusting the
+network's subnet, which includes the gateway the host reaches containers from; an `ip_range` that
+keeps free addresses away from the proxy's (the same result with one more setting).
 
-Checks: the Go tests run on every PR (trust, fixed addresses, IPv6 off, no published port, both
-headers copied, one image, validators from the same images, page quotes the files);
-`docker compose config` on every PR; the proxies' own validators only when
-the examples change. Rejected: starting full stacks with login services in CI (images of hundreds
-of megabytes, real TLS and DNS, an OpenID Connect provider for oauth2-proxy) while Actions
-minutes are limited. The page shows excerpts, not whole files, and a test keeps them equal to the
-files. The examples send one groups line; Porch reads only the first groups header line.
+No password or secret is committed: Authelia's users file is a template and the secrets are files
+the reader creates (a working login with a published password would sit on a page meant to be
+exposed). Third-party images are pinned to a minor tag, with the minimum versions that matter for
+security stated on the page; oauth2-proxy has no minor tag and is pinned to a patch version.
+
+Checks: Go tests and `docker compose config` on every PR ([architecture
+§1](architecture.md#1-the-parts)); the proxies' own validators when the examples change. Rejected:
+starting the full stacks with login services in CI (images of hundreds of MB, real TLS and DNS, an
+OpenID Connect provider). The page shows excerpts that a test keeps equal to the files. The
+examples send one groups line; Porch reads only the first groups header line.
 
 ## 5. Instant load and the session
 
@@ -490,7 +438,7 @@ left less than 30 s ago and hears "gone" again stays: the proxy itself serves th
 staying shows no more than it allows. A check that says the session holds clears the guard, so a
 later logout leaves at once.
 
-**How the cache is built** (choices left to the implementation, now made):
+**How the cache is built**:
 
 - **Versioned addresses**: the server hashes each client file at start and the page links
   `/assets/main.js?v=<hash>`, as icons already have. A versioned address names one exact file, so
@@ -526,28 +474,18 @@ later logout leaves at once.
   late, after a purge, it would undo the purge and serve the old account's page to the next tab.
   Rejected: unregistering the worker when leaving, which a second open Porch tab defeats (Chromium
   revives the unregistered worker on the next registration, without installing it again).
-- **A page's icons are stored with the page.** Icons are the deployer's files, not the client's,
-  so they are not in the worker's precache list. Stored only when a page the worker controls asked
-  for them, they were missing after the first visit (that page is not controlled yet), an upgrade
-  or a purge; WebKit then sent them through the proxy and the next tab's `load` waited for it.
-  So whenever the worker stores a page (on install, and on restore after a purge, before the
-  marker), it also stores the versioned `/icons/…?v=` addresses that page links, read from its
-  text (images and boot data alike; only whole quoted values, so an address written in a
-  description is not taken). A background refresh stores the icons the fresh page newly links (an
-  icon added or replaced, or a page the install could not store), only into a cache that has the
-  marker. The list comes from the stored page, so icons follow the page they came from. An icon
-  that cannot be stored (removed meanwhile, a login answered instead, a failed write) is skipped
-  and the marker is still written: the page runs without it and fetches it on use, while the
-  marker means the page is never served bare, without its scripts and styles; the page itself is
-  already optional at install.
-  Rejected: every configured icon in `sw.js`'s precache list (the script is the same for everyone,
-  so it would reveal other audiences' icon names); the list in a response header (proxies limit
-  header size, nginx's buffer is 4–8 KB by default); an endpoint listing them (one more route and
-  request); reading only the boot data's JSON (tied to its shape, while the text has every image);
-  and failing the store when an icon fails (a removed file would leave every new tab on the
-  network until the next restore).
+- **A page's icons are stored with the page.** Icons are the deployer's files and are not in the
+  worker's precache list. Without this they were missing after the first visit, an upgrade or a
+  purge, and the next tab's `load` waited for the proxy. Whenever the worker stores a page (at
+  install, and when it restores itself), it also stores the versioned `/icons/…?v=` addresses the
+  page links, read from the page's text. A background refresh adds newly linked icons only to a
+  complete cache. An icon that cannot be stored is skipped and the marker is still written, since
+  the page works without it. Rejected: every configured icon in `sw.js`'s precache list (the script
+  is the same for every audience, so it would reveal other audiences' icon names); the list in a
+  response header (proxies limit header size); an endpoint listing them (one more request); failing
+  the store when an icon fails (a removed file would keep every new tab on the network).
 
-**How the session check is built** (choices left to the implementation, now made):
+**How the session check is built**:
 
 - **`GET /api/session`** answers `{"user": "<id>"}`, `no-store`, behind the proxy like every route.
   The id is the first 16 hex characters of SHA-256 of `porch-user:<name>`, so the name is never in
@@ -596,36 +534,43 @@ session check leaves.
 - **Network-first navigations (with or without a timeout)**: every new tab waits 100–300 ms for the
   proxy; the speed goal is lost.
 - **HTTP caching only** (`Cache-Control` on assets): every navigation still goes through the proxy,
-  and the cache is evicted; measured on a previous setup at ~250 ms to typing.
+  and the cache is evicted.
 - **Messages from the Service Worker telling the page to reload**: lost when sent before the page
   listened (Chromium) and looped in Safari.
 - **A periodic timer for the session check**: wastes requests and still misses the first quick
-  return to the tab; a 30 s throttle did exactly that. Checking on focus/visibility with a ~5 s
-  minimum covers it.
+  return to the tab. Checking on focus/visibility with a ~5 s minimum covers it.
 - **Exempting static files from auth** to make them load faster: unsafe once the host is exposed.
 
-### 5.4 Failures seen before, to test from day one
+### 5.4 Failure modes the tests cover
 
-1. A reload loop after logout: the reload's own redirect triggered another reload.
+Each has a test in `web/e2e/session.spec.ts`:
+
+1. A reload loop after logout: the reload's own redirect triggered another reload ("logged out, a
+   reload ends on the login after one navigation").
 2. A bare, unstyled page after an overnight expiry: cached HTML, scripts evicted from the HTTP
-   cache, re-fetched, redirected to the login, so nothing ran and no login was shown.
-3. A throttled session check skipping the first quick return to the tab.
-4. A browser shared by two accounts showing one account's cached page to the other.
+   cache, re-fetched, redirected to the login, so nothing ran and no login was shown ("logged out
+   with the HTTP cache cleared, the page is never bare…").
+3. A throttled session check skipping the first quick return to the tab ("a return to the tab
+   right after the last check is not dropped…").
+4. A browser shared by two accounts showing one account's cached page to the other ("another
+   account in the same browser gets its own page…").
+5. A proxy that lets the page through but refuses the check, so the page reloads forever ("a proxy
+   that refuses only the session check does not make the page reload forever").
 
 ## 6. Search behaviour
 
-- **A search field is always visible** (mockups D2, D4): in the top bar from 40em, at the bottom
-  under the thumb on a phone. It looks like a field but is a button that opens the palette. Its
-  placeholder says how to search where the viewer is: "Type to search" where there is a keyboard,
-  "Search or type a URL" on a touch screen. The choice follows the primary pointer
+- **A search field is always visible**: in the top bar from 40em, at the bottom under the thumb
+  on a phone. It looks like a field but is a button that opens the palette. Its placeholder says
+  how to search where the viewer is: "Type to search" where there is a keyboard, "Search or type a
+  URL" on a touch screen. The choice follows the primary pointer
   (`pointer: coarse`), not the width: a narrow window still has a keyboard, a wide tablet has
   none. It is made in CSS, so the wrong text never flashes. Rejected: no field at all, only typing
   (cleaner, but nobody who does not know finds the search), and a longer "Start typing to search"
   (no clearer, and less room at narrow widths and in longer languages).
-- **Typing-first**: a click on the field, or a keystroke anywhere, opens the palette (mockup D3)
-  over the dimmed, blurred page; a typed character lands in the palette's input. There is no
-  autofocused input (browsers give a new-tab page keyboard focus, and an autofocused field can take
-  it from the address bar or behave differently per browser). Keys with Ctrl/⌘ stay with the
+- **Typing-first**: a click on the field, or a keystroke anywhere, opens the palette over the
+  dimmed, blurred page; a typed character lands in the palette's input. There is no autofocused
+  input (browsers give a new-tab page keyboard focus, and an autofocused field can take it from the
+  address bar or behave differently per browser). Keys with Ctrl/⌘ stay with the
   browser, the space bar scrolls, and Tab, Enter and Space on a focused tile keep their meaning.
   Opened by a click with nothing typed, the palette shows only its input: everything is on the
   page beneath. On a phone the palette fills the top of the screen, input first: results above
@@ -657,7 +602,7 @@ session check leaves.
   same tab by default, ⌘/Ctrl+Enter for a new tab. The row shows the typed text and "Search with
   <engine>"; its name and icon follow the engine, and `search.name` and `search.icon` override them
   for any engine. Without a configured icon the row shows the engine's initial, as a tile does:
-  Porch ships no engine logos, for the reasons a built-in icon set was rejected (§4.5a), and
+  Porch ships no engine logos, for the reasons a built-in icon set was rejected (§4.6), and
   fetching an engine's favicon would send every page view to that engine.
 - **No helper text** in the palette, and nothing hidden that a user could match by accident (a
   visible label listing folded words once matched almost everything). The field's placeholder is
@@ -674,7 +619,7 @@ session check leaves.
   formats them, so no widget needs client code. How to add one: [`widgets.md`](widgets.md).
 - **Fixed figures and thresholds.** Each widget shows three chosen figures; thresholds are fixed in
   its file (Immich: disk ≥ 90%). Rejected: choosing figures and thresholds in the config, which adds
-  keys to validate, document and keep stable for a choice few need; it can come later.
+  keys to validate, document and keep stable for a choice few need.
 - **Amber means the viewer should act.** A threshold marks only a state a reasonable viewer should
   do something about. Immich's disk ≥ 90% passes: the library is running out of space. Proxmox's
   memory has no threshold: with ZFS, memory is usually full by design, since ZFS keeps its cache in
@@ -691,9 +636,8 @@ session check leaves.
   `/api/widgets` answers the formatted figures by key, and the client only puts the strings in
   place. Rejected: formatting in the browser, which needs raw numbers in the page and changes the
   figures just after they appear.
-- **Figures are never in the page.** This replaces the earlier decision that a cached page shows
-  the right figures at once. The page, which the Service Worker keeps, renders each widget as a
-  placeholder: its labels, a dash for each value and an empty bar where a figure has one. The
+- **Figures are never in the page.** The page, which the Service Worker keeps, renders each widget
+  as a placeholder: its labels, a dash for each value and an empty bar where a figure has one. The
   client asks `/api/widgets` right after load. Why:
   - speed means typing at once, not figures at once;
   - a cached page's figures came from the previous visit, possibly days old, yet looked current;
@@ -722,9 +666,10 @@ session check leaves.
   blanks them; older ones give way to the placeholder or to the words, and to the placeholder
   already as a round starts, so a tab shown again after hours never shows its old figures while it
   waits for the answer. "No data" and "Offline" stand where the figures were, which stay in the
-  layout unseen, so the tile keeps its height. The words come with the page (`BootData.Labels`). Rejected: "Offline" over figures received seconds
-  before, which flashes on every lost connection; keeping figures as long as the server does (5
-  minutes), which shows them long after the page lost touch.
+  layout unseen, so the tile keeps its height. The words come with the page (`BootData.Labels`).
+  Rejected: "Offline" over figures received seconds before, which flashes on every lost connection;
+  keeping figures as long as the server does (5 minutes), which shows them long after the page lost
+  touch.
 - **Labels before figures.** The placeholder's labels are the last known ones, so a label that
   depends on the data (AdGuard's period) does not change when the figures come. With none known
   since the server started, the widget's placeholder labels are used. Rejected: guessing a default
@@ -749,9 +694,7 @@ session check leaves.
   logged as a warning); not both. The docs present `ca` first and `skip_tls_verify` as the
   fallback. Rejected: only `skip_tls_verify`, as most dashboards offer, because it lets anyone in
   between read the credentials the server holds for that app. A widget's request never follows a
-  redirect, whatever its options (the request helper, below). The warning is logged once per
-  widget while the server runs: the config watcher reloads the file, but the widgets service is not
-  told of a reload.
+  redirect, whatever its options (the request helper, below).
 - **One way to ask an app.** Every widget asks its app through one helper (`getJSON` in
   `internal/widgets/request.go`). The path is fixed in the widget's code and the credentials go
   only in headers, never in the URL, because Go's request errors (`url.Error`) print the whole URL;
@@ -760,70 +703,36 @@ session check leaves.
   a body may echo what was sent. A redirect is never followed: Go would carry headers such as an API
   key to the new host, and an address behind the forward-auth proxy redirects to its login. At most
   1 MiB of an answer is read, so whatever answers at the address cannot make the server hold an
-  unbounded body. Rejected: a request function per widget, as the first three widgets had, whose
-  copies had already drifted apart (one widget's errors lacked the path, and only the server's
-  client stopped redirects, so a caller with a plain client would follow one).
-- **Proxmox in a cluster** shows the figures of all online nodes together; a node that is down
-  shows only as its guests not running. Per-node figures are not shown: the widget has three
-  figures, and they describe the cluster as a whole.
-- **AdGuard Home's credentials are optional**, both or neither: AdGuard has no read-only users, and
-  one behind an SSO proxy usually has its own login off. Its query count covers AdGuard's own stats
-  period (a day, 7, 30 or 90 days, or a custom number of hours), so the label names the period
-  ("queries, 24 h", "queries, 7 days", "queries, 36 h"): a field's label may hold `{n}`, filled in by
-  the server. The period comes from `/control/stats/config`, a second request in each fetch; the
-  page's placeholder uses the last known period, and with none since the server started it names
-  none. Rejected: a fixed label, which reads the same for a day and for 90 days; and counting the
-  points of the stats' series, which gives "1 days" for a custom 36 hours.
+  unbounded body. Rejected: a request function per widget: the copies drift (errors without the
+  path, a redirect followed).
+- **A label may name the data's period** (`{n}`, filled in by the server), as AdGuard Home's does
+  ([widgets.md](widgets.md#adguard-home)). Rejected: a fixed label, which reads the same for a day
+  and for 90 days; counting the points of the stats' series, which gives "1 days" for 36 hours.
 - **Widgets are compiled in and arrive by PR.** Rejected: runtime plugins (Go's `plugin` package is
-  fragile across versions and platforms) and client-side fetching (would expose credentials). A
-  generic JSON widget configured in YAML (#44) covers services without a dedicated one.
+  fragile across versions and platforms) and client-side fetching (would expose credentials).
 
-**How a widget tile looks** (mockups "F" and "P3"):
+**How a widget tile looks**:
 
 - **Desktop:** the 3rem icon beside the name and description, then up to three big figures in the
-  display face with a short label under each, and a thin bar under a share of a whole. The number
-  is big; what follows it ("%", "ms", "/10", a count's scale "tys." or "K") is small and muted. Rows
-  are at least 12.5rem, so a widget tile and a plain one share a row. Below a 12rem tile (four
-  columns on a mid-size window) the icon goes above the name. The status label is the glyph alone,
-  as on every tile (§4.5c), and the name keeps 2rem for it: 1.5rem for the glyph and a 0.5rem gap;
-  below a 12rem slot (icon above the name) it needs none. The icon's switch and the room's follow the tile's slot in the grid (the list item).
-  Rejected: room for the words (4.5rem, the first idea), which the longest words overran, and
-  more room for them, which left no name; the label as a third grid column (see §4.5c, #137). A
-  long name is cut with "…", never wrapped, so rows keep their heights. A test checks at every
-  band edge, for every status word of every locale (read from the locale files), that every label
-  is only its glyph and no tile's name, drawn text, runs under it, the name at least 2.5rem wide,
-  on a plain tile, a widget tile and a lone tile on a phone.
-- **Figures never overlap** (#116). How many go to a row follows the tile's width alone: three,
-  two or one, each column at least as wide as the longest figure at that size in the display face,
-  Space Grotesk ("8888ms": 4.25rem at 1.125rem, 4.5rem at 1.25rem, 5rem at 1.5rem, where it has
-  2–3 px to spare). The figures get smaller as the tile's content narrows: below 16.5rem, where
-  three 5rem columns stop fitting, and below 12rem. A figure never runs into its neighbour in any
-  locale, and the placeholder takes the same rows as the figures, so nothing moves when they
-  arrive. The width rests on the format: a count is in full below 10 000 and compact from there
-  with at most three digits ("284 tys.", "284K", "1,2 mln"), the rule percentages follow, and its
-  scale is the small text after it; milliseconds keep three digits below 1000 and show four from
-  there ("1250ms"), with no seconds until a widget needs them. Polish keeps CLDR's short forms
-  "tys.", "mln" and "mld", with a no-break space; English has "K", "M" and "B". A figure past that
-  width (a fallback face, a count past 999 billion, a count with a compact total such as
-  "12 tys./12 tys.", which only Proxmox could show and its guests never reach) is cut with "…",
-  never drawn over its neighbour. A test finds every band of the layout from 320 to 1920 px and
-  checks, in every locale, that no realistic figure is cut at either edge of a band, with the
-  figures drawn in Space Grotesk (it waits for its file, §8). Costs, accepted: on a mid-size
-  window (641 to 895 px) the figures go one to a row and a widget tile grows taller (about 300 px
-  instead of about 250), and from 1105 to 1313 px they go two to a row.
-  Rejected:
-  - columns sized for the fallback faces too: they differ per system, and DejaVu Sans, Linux's
-    usual fallback, is 10–20% wider than Space Grotesk;
-  - columns sized to their content: at the narrow end the three run out of the tile, and the labels
-    move sideways when the figures arrive;
-  - wrapping a figure to the next row when its text needs it: the tile grows when the figures
-    replace the short placeholder, the move the placeholder exists to prevent;
-  - a smaller size for a long value: CSS cannot choose a size by the text's length, so the page
-    would measure the figures after they arrive and change their size on screen;
-  - a shorter Polish word ("k"): colloquial, and CLDR has nothing shorter than "tys.";
-  - three significant digits ("48,2 tys."): a wider worst case for no more meaning at a glance;
-  - the scale in the big type ("284 tys." all big): Polish would need two figures to a row at
-    1280 px, and the CSS is the same for every locale.
+  display face, each with a short label under it, and a thin bar under a share of a whole. A unit
+  or scale after a number is small and muted. Rows are at least 12.5rem, so widget and plain tiles
+  share a row; on a narrow tile the icon goes above the name. The status label is the glyph alone
+  ([§4.8](#48-tile-status)), with room kept for it beside the name. A long name is cut with "…",
+  never wrapped, so rows keep their heights. A test checks at every band edge, in every locale,
+  that no status label covers a tile's name.
+- **Figures never overlap.** How many figures go to a row (three, two or one) follows the tile's
+  width alone, each column as wide as the longest figure the format allows in Space Grotesk, and
+  figures get smaller as the tile narrows. The format bounds the width: a count is in full below
+  10 000 and compact above it with at most three digits ("284 tys.", "284K"), and milliseconds
+  have at most four digits. Anything wider (a fallback face, an extreme value) is cut with "…",
+  never drawn over its neighbour. The placeholder takes the same rows, so nothing moves when the
+  figures arrive. An e2e test checks the longest figures of every locale at both edges of every
+  band from 320 to 1920 px. Cost accepted: at some mid-size widths a widget tile has one figure
+  per row and grows taller. Rejected: columns sized for fallback faces (they differ per system);
+  columns sized to their content (labels move when figures arrive); wrapping a long figure (the
+  tile grows); a smaller size for a long value (CSS cannot size by text length); a shorter Polish
+  scale ("k": colloquial, and CLDR has nothing shorter than "tys."); three significant digits
+  (wider for no more meaning); the scale in the big type (fewer figures per row).
 - **Past a threshold:** the big figure and its bar turn amber (`#f5b754` dark, `#8f5200` light) and
   the label gets a "▲"; screen readers get words ("almost full"). Colour is never the only sign,
   and the bold figure and bar need 3:1, checked on every tile tint. Rejected: an all-amber figure
@@ -840,12 +749,11 @@ session check leaves.
 ## 8. Look
 
 **Porch's own identity** is the default; deployers configure only a tile's `color` and the default
-`theme` (an accent and backgrounds may follow, #50; a full custom theme is not planned).
+`theme` (a full custom theme is a non-goal).
 
-- Ground: near-black graphite (`#0b0c10`) in dark, soft off-white (`#eef0f4`) in light, with
-  faint violet and blue light in two corners.
-- Text: `#e6e9ef` / muted `#a9afbc` in dark, `#12141a` / `#4a5060` in light. Accent (focus
-  rings): violet, `#a99cff` dark, `#5b4bd6` light.
+- Ground: near-black graphite in dark, soft off-white in light, with faint violet and blue light
+  in two corners. Text in off-white or near-black with a muted grey for secondary text; a violet
+  accent for focus rings. The values are in `web/src/page.css`.
 - **Tile palette**: twelve hues (blue, indigo, violet, fuchsia, pink, red, orange, amber, green,
   teal, cyan, sky) that all keep white initials readable. A tile without `color` gets one by its
   name; within a group, colours already used are skipped while any are left, so neighbours differ
@@ -856,212 +764,84 @@ session check leaves.
   coloured square (the colour showed through transparent areas and the corners were clipped), a
   neutral backing square for every logo (consistent, but smaller logos and one more shape), and no
   tint on tiles with a logo (loses the colour cue between tiles). A logo that vanishes on one
-  theme gets a file per theme (#128), not a filter, which would recolour marks whose owners forbid
-  it.
-- Every clickable area (tabs, links, icon links) is at least 3rem × 3rem (48 px at the default
-  size); a shape may look smaller when its clickable area extends around it, as the tab buttons
-  inside the switcher do.
+  theme gets a file per theme, not a filter, which would recolour marks whose owners forbid it.
+- Touch targets follow AGENTS.md.
 - Tokens live in `web/src/page.css`; a test checks text contrast on cards in both themes,
   including cards tinted by every palette colour, and that the two dark-theme blocks agree.
 
 "Bento Glass": cards of different sizes on a 4-column grid (2 on a phone), restrained glass
-(translucent cards, ~1px light border, thin top highlight, background blur, a light tint per app
-colour), big figures in a geometric display face over a neutral UI sans, all fonts self-hosted.
-Dark and light themes are both first-class: the system preference by default, a default in config
+(translucent cards, ~1px light border, thin top highlight, a light tint per app colour), big figures
+in a geometric display face over a neutral UI sans, all fonts self-hosted. Dark and light themes are both first-class: the system preference by default, a default in config
 (`theme`) and a switch in the top bar (one icon button cycling system → light → dark, remembered
-per browser, applied before the first paint so nothing flashes; icons with a file per theme follow
-the same choice from the first paint, with no script (§4.5a); `theme_switch: false` hides it and
-keeps everyone on `theme`); text contrast ≥ 4.5:1 in both, checked by a test. On a phone the search
-field sits at the bottom. The palette is a command palette over the page, results grouped by type.
+per browser, applied before the first paint so nothing flashes; `theme_switch: false` hides it and
+keeps everyone on `theme`); text contrast ≥ 4.5:1 in both, checked by a test.
 
-**Fonts load without moving the page** (#129). The font files are in the Service Worker's install
-set, so from the second visit the worker answers them in a few milliseconds; a first visit asks for
-them only once the stylesheet has arrived, and they come one proxy round trip after it.
-- **Inter** (`font-display: optional`) is drawn only if it is ready at once; otherwise the view
-  keeps the system sans. Measured: every first visit keeps it, and so do Chromium's cached tabs
-  from about one in ten to every one, depending on timing (Chromium decides at its first frame,
-  sometimes before the worker's copy arrives).
-  Accepted: it looks close, nothing is sized for Inter's widths, and nothing moves.
-- **Space Grotesk** (`font-display: block`), the clock and the widget figures, waits for its file:
-  the text is laid out but not drawn until the face is there, for up to about 3 s, then drawn in
-  it, in every engine, so the figures' columns (§7) hold. A file slower than that is drawn in the
-  fallback and swapped in when it comes; a failed request ends the wait at once. Only the clock
-  and the figures (with their placeholder dashes, in the page from the server) use it, never the
-  tiles' names, so the tiles paint as before; the clock and figures are hidden a few milliseconds
-  on a cached tab and about one round trip after the tiles on a first visit.
+**Fonts load without moving the page.** The font files are in the Service Worker's install set.
 
-Rejected:
-- preloading the files (`<link rel="preload">`): Chromium then waits for them before the first
-  paint, so the tiles of every cached tab paint about 45 ms later (78–82 ms instead of about 35),
-  even with only Space Grotesk preloaded;
-- `font-display: swap` for Space Grotesk: the clock is drawn in the fallback and changes face in
-  view, its text moving 3–4 px;
-- fallback faces adjusted to Space Grotesk's metrics (`size-adjust`, `ascent-override`): the
-  fallback differs per system (SF, Segoe UI, DejaVu Sans, Roboto) and `local()` cannot name SF, so
-  one set of values cannot match them; it would bring widths closer, not the look;
-- `font-display: optional` for both, as before: measured, a first visit drew the fallback nearly
-  always (38 of 39, in Chromium, WebKit and Firefox), and so did Chromium's cached tabs, from about
-  one in ten to every one, depending on timing.
+- **Inter** (`font-display: optional`) is drawn only if it is ready at once; otherwise the system
+  sans stays. It looks close, and nothing is sized for Inter's widths.
+- **Space Grotesk** (`font-display: block`), used for the clock and the widget figures, waits for
+  its file (up to about 3 s), because the figures' columns ([§7](#7-widgets)) are sized for it.
+  Only those use it, so the tiles paint as before.
+
+Rejected: preloading the files (Chromium then delays the first paint of every cached tab by about
+45 ms); `swap` for Space Grotesk (the clock changes face in view and moves); fallback faces adjusted
+with `size-adjust` (the fallback differs per system, and `local()` cannot name SF); `optional` for
+both (a first visit drew the fallback in 38 of 39 loads). Measurements: #129.
 
 ## 9. Testing and measurement
 
 - **Unit**: `go test` for config, auth, audiences, widgets (recorded fixtures); client tests for
   folding, matching, ranking and the URL row.
-- **End to end**: Playwright on Chromium and WebKit, against the app behind a **forward-auth
-  stand-in** — a small proxy that adds a delay per request (default 200 ms), sets user/group
-  headers, and in "logged out" mode answers every request with a 302 to a login on another origin
-  (or a 401). Every scenario in the table in [§5.2](#52-design) is a test. The widgets' tests
-  hold back or fail `/api/widgets` to check the placeholder, a cached page without figures,
-  "Offline", "No data" after 10 s, and that no tile moves when the figures or the words come, at
-  both edges of every band of the layout from 320 to 1920 px (found on the page: read every 8 px,
-  then halved down to the exact width); another answers the longest figures in every locale and
-  checks that each stays in its column at those widths. A test checks the clock and figures are
-  drawn in Space Grotesk on a first visit and on tabs the worker serves. A face is checked by the
-  width it draws against each candidate face, not with `document.fonts.check`, which is true in
-  Chromium and WebKit while the page draws a fallback; and `page.route` turns off the browser's
-  HTTP cache, so in a test that routes requests every file is fetched as on a first visit. Another
-  holds the Space Grotesk file back and checks that nothing moves when it arrives, at 1280, 700 and
-  390 px: the clock card and the tiles keep their boxes (which guards only their sizes: their line
-  heights fix them), and in Chromium the page has no layout shift, which is what catches text drawn
-  in a fallback and then moved by the face. WebKit has no layout-shift API, so there the test cannot
-  tell `swap` from `block`.
-  Playwright's WebKit is not Safari: a manual Safari check is on the release checklist.
-- **Speed**: a headless browser over CDP behind the stand-in; two warm-up visits, then new tabs;
-  medians of "typing opens the palette" (a probe presses a key every 10 ms from the first moment),
-  "tiles on screen", load event and requests to the server. CI prints the table on every run, in
-  the log and in the job's summary, and fails on a clear regression; the critical client JS has a
-  size budget. "Tiles on screen" is the first contentful paint: the tiles are in the
-  server-rendered HTML and paint with the page. Rejected: Element Timing on the tiles, which would
-  add markup only for the measurement. CI machines are slower and noisier than a laptop, so the
-  targets (typing ≤ 50 ms, tiles ≤ 100 ms) are printed beside the numbers rather than enforced.
-  The measured page has the e2e icons (each tab checks that one is drawn) and widgets, the widgets
-  reading the measurement's own fake apps, and "figures on screen" (every widget showing figures
-  or saying why not) is printed without a budget: the figures come after the page by design (§7).
-  Requests are counted when the page is quiet, before the figures, so the budget holds the first
-  answer of `/api/widgets`, not a retry for a slow app. What comes after a tab is closed is
-  counted with the next tab of the same build, so a late request (the browser's check for a new
-  worker comes about a second after a tab's own requests) is counted once wherever it lands, and
-  nothing is dropped unseen while the other build's tab runs. The request count is held to its
-  upper median (the higher of the middle two for an even number of tabs): tabs that alternate 3, 5,
-  3, 5 fail a budget of 4, as they would not with the plain median, and one odd tab does not.
-- **A clear regression is measured against main, side by side** (#145). The CI job builds the
-  commit it is compared with next to the one it measures and opens their tabs in one browser,
-  tab by tab: main, PR; PR, main; … for 30 pairs. It fails when typing or tiles are slower than
-  main by more than 40 ms, as the median of the 30 paired differences (the PR's tab minus main's
-  tab), and on the absolute budgets below.
-  - **Which main**: the checked-out commit's first parent. On a pull request that is the merge
-    commit's, so the comparison is "main as it is" against "main with the PR". On a push to
-    `main` it is the previous `main`, which records what each merge cost on its own. It does not
-    catch two PRs that pass on their own but add up: each merge is compared only with the main
-    just before it. What adds up over merges is the absolute budgets' job, held on `main`. A push
-    of several commits is compared with its last commit's parent only; with squash merges every
-    push to `main` is one commit.
-  - **One instrument**: only the base's `bin/porch`, with its own e2e config and icons, comes from
-    the base (a `git archive` copy built with `make build`). The stand-in, the fake apps and the
-    measurement are the measured checkout's, so a change to the instrument cannot show up as a
-    difference, and the base needs nothing new: the PR that added the check was measured against
-    a main without it.
-  - **Why paired, tab by tab**: the runner's speed differs between runs (61-142 ms typing without
-    icons) and drifts within one; two tabs opened a few seconds apart see the same machine. The
-    order alternates, so being the second tab of a pair weighs on both sides alike.
-  - **The threshold** is at least the largest difference measured between identical builds over
-    10 or more CI runs plus half of it, rounded up to 5 ms. Identical builds measured, as the
-    median of 30 paired differences: on CI, typing −9…+20 ms and tiles −6…+16 ms over 12 runs;
-    within ±4 ms on macOS; −15…+18 ms in a Linux container with one CPU (6 runs; a bootstrap over
-    all their pairs puts the 99.9th percentile at +37 ms typing, +38 ms tiles). The rule asks for
-    at least 30 ms; 40 leaves room for the tail a dozen runs cannot show. 30 would have needed CI
-    to stay within about 15 ms.
-  - **What it catches**, measured on CI with deliberate slowdowns (one run each unless noted): a
-    wait of one proxy round trip before the palette, typing +210 ms; 20 ms of parser-blocking
-    script in the head, tiles +44 ms (the first paint misses frames); 50 ms of blocking work in
-    `main.js`, typing +43, +44 and +42 ms over three runs, failing each time but only just; 20 ms
-    of blocking work in `main.js`, typing +27 ms, which passes. So it catches a wait of a round
-    trip with a wide margin and 50 ms of blocking work only just; one or two frames pass. In the one-CPU
-    container the same slowdowns measured typing +194…+212, tiles +88…+90, and typing +32…+48 ms
-    (caught about half the time). For smaller costs, `make perf PERF_BASE=origin/main` on a laptop:
-    20 ms of blocking measured +13…+23 ms there.
-  - **The statistic**: the median of the paired differences is as steady as the others at one CPU,
-    where the noise is per tab, and three times steadier than the difference of the two medians
-    when the machine's load drifts within a run (macOS: 2.1 against 6.9 ms standard deviation over
-    12 runs). The table prints both medians beside it, with a line saying the difference is not
-    theirs. Times are checked as printed, in whole milliseconds: +40.4 ms prints as +40 and
-    passes an allowance of 40, so a failure line never shows a value equal to its limit.
-  - **Only typing and tiles are paired**: the load event waits for `main.js`, so what slows it slows
-    typing too, and it is printed with its difference; requests and the size of `main.js` do not
-    vary from tab to tab, so they keep exact budgets, with main's printed beside.
-  - **"speed" is not required to merge**: a PR that costs time on purpose fails it, says by how
-    much, and is merged with the reason in its description; main is then the new baseline. There
-    is no label or file to skip the comparison.
-  - **Absolute budgets, the backstop** against slow creep that each PR's allowance lets through:
-    set from the CI runner's own first measurement, times at the baseline + 100 ms (less than one
-    200 ms proxy round trip, so an extra serial request or a wait of that size fails), requests at
-    the baseline, JS size at 1.25×. Rejected: times at 1.5× the baseline, which lets a whole extra
-    round trip through at ~470 ms and leaves only CI noise as margin near 50 ms.
-    - **On a PR, a time over its budget fails only when main, measured beside it, is within that
-      budget.** When both are over, the runner was slow: the run prints "runner over budget on
-      both sides (main X ms, PR Y ms, budget Z ms)" and does not fail on it; the comparison with
-      main still applies. One runner measured main's own typing at 186 ms against 180. Requests
-      and the size of `main.js` do not depend on the runner and fail on both sides alike.
-    - **On `main`, the budgets hold whatever the previous main measured**
-      (`PERF_STRICT_BUDGETS=1`): that is where slow creep over many merges shows.
-  - Rejected:
-    - more tabs on one build alone: narrows the median by √n but does nothing when the whole
-      runner is slow, which is most of the spread;
-    - a lower percentile (or Hodges–Lehmann): no steadier at one CPU, and a lower percentile hides
-      a cost in half of the tabs (the probe's one-frame effect below) and still moves with the
-      runner;
-    - retrying on failure: turns a real regression into a coin toss and doubles the time of the
-      runs that fail;
-    - raising the budgets: the margin to a flake grows, and so does the regression that passes;
-    - dropping timing from CI: loses the only check on the product's main promise;
-    - a round of each build (10 tabs of one, then 10 of the other): the runner drifts within a
-      job;
-    - two jobs on two runners, or a number stored from earlier runs: a different machine each
-      time, the very noise this removes;
-    - 20 pairs: identical builds measured up to 54 ms apart on one CPU; 40 pairs: little steadier
-      than 30, for about 35 s more;
-    - the base's whole stack (its own stand-in, fake apps and measurement): two instruments, and
-      main would have needed the new measurement first;
-    - a "script ready" time measured without key presses as the checked metric: steadier, but not
-      what a person feels.
-- **What icons cost the speed measurement** (#135). With the e2e SVG icons, locally (macOS,
-  Chromium) typing and load medians are about 13 ms higher than with the same icons as PNG or
-  without icons (typing 46-55 ms against 37-41 ms). It is one frame, not a cost per icon:
-  - An SVG icon costs about 1 ms of main-thread time (Chromium builds an isolated document for
-    it); rasterising runs on worker threads and costs the same as PNG. There is no decode on the
-    main thread to move away.
-  - The probe presses a key every 10 ms from the start. After a key, Chromium draws a frame before
-    it handles the remaining loaded files, so an SVG icon's body and `main.js` after it arrive one
-    frame later, in about half the tabs (bimodal, ~37 or ~52 ms). Without key presses `main.js` is
-    ready at the same time with SVG and PNG icons (median 16 against 17 ms over 20 tabs each).
-  - On Linux, in a container with one or two CPUs, SVG, PNG and no icons are the same within the
-    noise. The CI runner's runs spread 61-142 ms without icons, so a single run cannot show a
-    difference of this size. The comparison with main above (#145) narrows the spread to
-    tens of milliseconds, but one frame is still below its threshold.
-  - Keeping keys typed before `main.js` runs would make typing independent of icons and of when
-    `main.js` runs: #144.
-
-  Rejected, with the measured typing median locally (SVG today 49 ms, PNG 38 ms):
-  - `decoding="async"` (46 ms): no reliable gain; an SVG has no decode step to defer.
-  - `fetchpriority="low"` (43 ms; worse than SVG on Linux with two CPUs): inconsistent, and on a
-    first visit low-priority images wait behind other requests, so icons would come later where
-    they matter.
-  - `contain: strict` on the icon (46 ms): no effect; the cost is not layout.
-  - `loading="lazy"` (50 ms, load +9 ms): the icons are painted after the first paint in 8 of 8
-    tabs. **Icons are never loaded lazily**; `TestPageIconsAreNeverLoadedLazily` checks that no
-    icon `<img>` carries a `loading` attribute.
-  - Setting `src` from `main.js` (38 ms, load 54 ms): the icons are painted after the first paint
-    whenever `main.js` runs after it, a tab without script has none, and it is code with no other
-    use.
-  - PNG only, rasterising SVG on the server, inlining the SVG into the page: the config accepts
-    SVG; rasterising needs a dependency, and inlining needs a sanitiser (an icon file can carry
-    scripts, §4.5a) and makes the cached page bigger for every viewer.
-  - Simpler SVG files: real dashboard icons and the e2e icons with and without `<title>` measure
-    the same.
-- Bugs are reproduced by a failing test before they are fixed.
-
-## 10. Left to the implementation
-
-Endpoint paths and names, exact ranking weights, the config's key names beyond those quoted here,
-the cache and probe intervals, the CSS details of the look, and the generated-types tool. Choices
-made there go into the PR description, and into this document when they change a decision above.
+- **End to end**: Playwright on Chromium and WebKit, against a **forward-auth stand-in**: a small
+  proxy that delays every request (200 ms by default), sets the user and group headers, and when
+  logged out answers with a 302 to a login on another origin, or a 401. Every row of the table in
+  [§5.2](#52-design) and every failure in [§5.4](#54-failure-modes-the-tests-cover) is a test.
+  Widget tests cover the placeholder, "Offline", "No data", and that nothing moves when figures,
+  words or the Space Grotesk file arrive, at every band from 320 to 1920 px. How each check works
+  is in the specs' comments.
+  - **A face is checked by the width it draws**, not with `document.fonts.check`, which is true in
+    Chromium and WebKit while the page draws a fallback (#129).
+  - Playwright's WebKit is not Safari: a manual Safari check is on the
+    [release checklist](releasing.md).
+- **Speed**: a headless Chromium behind the stand-in opens new tabs after two warm-up visits. It
+  prints the medians of "typing opens the palette" (a probe presses a key every 10 ms), "tiles on
+  screen" (the first contentful paint; the tiles are in the server's HTML), the load event,
+  requests to the server, the gzip size of `main.js`, and "figures on screen" (no budget: figures
+  come after the page by design, [§7](#7-widgets)). The targets (typing ≤ 50 ms, tiles ≤ 100 ms)
+  are printed, not enforced: CI runners are slower and noisier than a laptop.
+  - **A regression is measured against main, side by side.** CI builds the commit's first parent
+    (on a PR, main as it is; on `main`, the previous main) and opens tabs of both in one browser,
+    alternating, for 30 pairs. It fails when typing or tiles are slower by more than **40 ms**, as
+    the median of the paired differences. Only the base's binary and e2e config come from the base;
+    the stand-in, fake apps and measurement are the checkout's, so a change to the instrument
+    cannot show up as a difference. Measurements: #145, PR #149.
+    - Why paired: the runner's speed differs between runs (typing 61–142 ms) and drifts within
+      one; tabs a few seconds apart see the same machine.
+    - The threshold is at least the largest difference measured between identical builds over 10
+      or more CI runs, plus half of it, rounded up to 5 ms. Identical builds differed by up to
+      20 ms on CI over 12 runs.
+    - It catches a wait of one proxy round trip with a wide margin, and about 50 ms of blocking
+      work only just; a frame or two pass. For smaller costs, run `make perf PERF_BASE=origin/main`
+      on a laptop.
+    - It does not catch costs that add up over several merges: that is the absolute budgets' job.
+  - **Requests and the size of `main.js` are exact**: they do not vary from tab to tab, so they are
+    held to their budgets on both sides, not compared.
+  - **Absolute budgets** are the backstop against slow creep. They are set from the CI runner's own
+    first measurement: times at the baseline + 100 ms (less than one proxy round trip), requests at
+    the baseline, JS size at 1.25×. On a PR, a time over its budget fails only when main, measured
+    beside it, is within the budget (otherwise the runner was slow). On `main` the budgets always
+    hold.
+  - Rejected: more tabs on one build (does nothing when the whole runner is slow); a lower
+    percentile or Hodges–Lehmann (no steadier, and hides a cost in half of the tabs); retrying on
+    failure (a real regression becomes a coin toss); raising the budgets; dropping timing from CI
+    (the only check on the product's main promise); a round of each build (the runner drifts
+    within a job); two jobs, or numbers stored from earlier runs (a different machine each time);
+    fewer pairs (identical builds were up to 54 ms apart with 20); the base's whole stack (two
+    instruments).
+- **Icons and the measurement.** In Chromium on a laptop, SVG icons can delay typing by one frame
+  in about half the tabs: an effect of the probe's own key presses, not a cost per icon. None of
+  `decoding="async"`, `fetchpriority="low"`, `contain`, setting `src` from script, PNG only,
+  rasterising on the server or inlining the SVG helped without a worse cost (measurements: #135,
+  PR #146). **Icons are never loaded lazily**: `loading="lazy"` painted them after the first paint.
+  `TestPageIconsAreNeverLoadedLazily` checks it.

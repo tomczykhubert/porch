@@ -183,7 +183,7 @@ steps are in [`docs/widgets.md`](docs/widgets.md#adding-a-widget), and the decis
 - credentials stay on the server and never reach the browser.
 
 Recorded answers are anonymised before they are committed
-([design §4.8](docs/design.md#48-neutral-examples)). To make `make dev` show the widget, add a
+([design §4.11](docs/design.md#411-neutral-examples)). To make `make dev` show the widget, add a
 fake-app route and a tile to `examples/porch.yaml` (step 6 in `widgets.md`).
 
 ## Adding a locale

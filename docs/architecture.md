@@ -250,7 +250,7 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   with its fake apps on 20190, and with `HTTPS_PROXY` naming a dead port so the weather never
   leaves the machine. `readme.shot.ts` fixes the clock and answers the page's weather request, waits
   for the figures, statuses and fonts, and re-encodes each capture as WebP in the browser. Not run
-  in CI ([design §4.8](design.md#48-neutral-examples)).
+  in CI ([design §4.11](design.md#411-neutral-examples)).
 - `.github/workflows/ci.yml`: the job "lint, test, build" (`make lint`, `make check-generated`,
   `make test`, `make build`), required to merge, the job "end to end" (`make e2e`; a failed test's Playwright trace is uploaded as the artifact
   `e2e-traces`, opened with `npx playwright show-trace`) and the job
@@ -264,7 +264,7 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   added them, and the release checklist).
 - `.github/workflows/image.yml`: builds and smoke-tests the container image, runs the quick start
   (`examples/quickstart`, from a copy outside the checkout) against it, and publishes it to GHCR
-  (when, see [design §4.7](design.md#47-container-image-builds)).
+  (when, see [design §4.10](design.md#410-distribution-image-quick-start-and-port)).
 - `Dockerfile`: Node builds the client, Go cross-compiles the binary, the final image is
   distroless with only `/porch`; its `HEALTHCHECK` runs `porch healthcheck`.
 

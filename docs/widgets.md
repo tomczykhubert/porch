@@ -153,7 +153,7 @@ A widget is a config struct and one file, with tests against recorded answers.
    missing field is an error rather than a zero shown as true. Add the case to `New`
    (`widgets.go`).
 3. **Recorded answers.** Record real responses of the app (read-only), and anonymise them before
-   committing: no deployment's names, hosts, users or clients ([design §4.8](design.md#48-neutral-examples)).
+   committing: no deployment's names, hosts, users or clients ([design §4.11](design.md#411-neutral-examples)).
    Keep only what the widget reads if the rest names things. Put them in
    `internal/widgets/testdata/<type>/` and test `Fetch` against them with `httptest`, plus the
    app's own errors: a wrong key, a missing permission, an answer without the fields. What every
@@ -169,7 +169,7 @@ A widget is a config struct and one file, with tests against recorded answers.
    (`apps.go`), answering from the recorded responses, with cases in `apps_test.go`, and a tile
    with the widget to `examples/porch.yaml`, pointing at them. The tile's logo is copied unchanged
    from dashboard-icons, with a row in `examples/icons/NOTICE.md` that records the commit the file
-   came from; the other logos keep theirs ([design §4.8](design.md#48-neutral-examples)).
+   came from; the other logos keep theirs ([design §4.11](design.md#411-neutral-examples)).
 
 The server formats the numbers for the viewer's locale and the client puts them in place; a new
 widget needs no client code. Counts are compact from 10 000, with at most three digits ("284K",
