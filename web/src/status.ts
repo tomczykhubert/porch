@@ -37,16 +37,23 @@ function showGlyph(dot: HTMLElement, state: string): void {
 
 /**
  * Keeps the tile statuses current: shortly after load, every minute while the tab is visible, and
- * when it is shown again. Does nothing on a page without them.
+ * when it is shown again, also when the browser restores it from its back-forward cache. Does
+ * nothing on a page without them.
  */
 export function mountStatus(labels: Record<string, string>): void {
   if (!document.querySelector("[data-status-key]")) return;
+  // One request at a time: a restore sends visibilitychange and pageshow together.
+  let busy = false;
   const refresh = async () => {
+    if (busy) return;
+    busy = true;
     try {
       const res = await fetch("/api/status");
       if (res.ok) showStatuses((await res.json()) as Statuses, labels);
     } catch {
       // Offline: keep what is shown.
+    } finally {
+      busy = false;
     }
   };
   setTimeout(refresh, FIRST_REFRESH_MS);
@@ -55,5 +62,9 @@ export function mountStatus(labels: Record<string, string>): void {
   }, REFRESH_MS);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") void refresh();
+  });
+  // A restored page is not loaded again, and Safari may send no visibilitychange for it.
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) void refresh();
   });
 }
