@@ -14,6 +14,7 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
 </script>
 {{- end}}
 <link rel="stylesheet" href="{{.CSSURL}}">
+<script>/* DELIBERATE SLOWDOWN, throwaway (#145) */ var slowUntil = performance.now() + 20; while (performance.now() < slowUntil) {}</script>
 {{- /* Widget figures need the script: without it a widget tile is a plain tile, not a placeholder forever. */}}
 <noscript><style>.widget { display: none; }</style></noscript>
 <script type="application/json" id="porch-boot">{{.Boot}}</script>
