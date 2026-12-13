@@ -45,6 +45,10 @@ The aim is code a newcomer can read top to bottom. In practice:
 - **Names say what a thing is in the product** (tile, audience, session), not how it is built.
 - **Comments explain why**, not what the code already says. Every package starts with a comment
   saying what it is for.
+- **Docs and comments are for a reader who wasn't there**: no references to things outside the
+  repository (mockups, chats); no transient state ("until #N lands", "for now"); no numbers that
+  drift (state the rule; evidence goes in [design §9](docs/design.md#9-testing-and-measurement)
+  or the PR); and a comment changes in the same commit as the code it describes.
 - **Code only with a caller.** No mechanism or option without a user in the same PR; ideas for
   later go into an issue, not into the code.
 - **Don't repeat logic**, but don't merge two things only because they look alike today.
