@@ -58,7 +58,7 @@ curl -s localhost:8001/_control/requests                                  # requ
 | `make dev` | The app with `examples/porch.yaml` behind the stand-in, as above |
 | `make test` | Go tests (with `-race`) and the client tests (Vitest) |
 | `make e2e` | End-to-end tests in Chromium and WebKit (Playwright, `web/e2e`) |
-| `make perf` | New-tab speed behind the stand-in: a table of medians (Chromium, `web/perf`) |
+| `make perf` | New-tab speed behind the stand-in: a table of medians (Chromium, `web/perf`); `make perf PERF_BASE=<commit>` measures that commit beside it |
 | `make lint` | gofmt, go vet, staticcheck, Biome and the TypeScript type check |
 | `make fmt` | Format Go and client code |
 | `make generate` | Regenerate the TypeScript types, the config schema and `docs/configuration.md` |
@@ -85,11 +85,12 @@ Each run has its own ports, so the tests and the speed measurement run beside `m
 | `make dev` | 8000 | 8001 | 7672 | 8090 |
 | `make e2e` | 18000 | 18001 | 18080 | 18090 |
 | `make perf` | 19000 | 19001 | 19080 | 19190 |
+| `make perf PERF_BASE=…`, the base's side | 19500 | 19501 | 19580 | (shared) |
 
 To run two at once (two clones or worktrees, or a run while another is going), give each its own
 base: `PORCH_TEST_PORTS=41000 make e2e` uses 41000, 41001, 41080 and 41090, and
 `PORCH_TEST_PORTS=41000 make perf` the base plus 1000: 42000, 42001, 42080 and, for its fake apps,
-42190. The base is a whole number from 1024 up, and two runs need bases at least 2000 apart.
+42190 (with `PERF_BASE=`, also 42500, 42501 and 42580). The base is a whole number from 1024 up, and two runs need bases at least 2000 apart.
 Without the variable the base is 18000. A run on another base writes its copy of the e2e config
 under `bin/` and its traces to `web/test-results-<base>/`.
 
@@ -98,6 +99,11 @@ under `bin/` and its traces to `web/test-results-<base>/`.
 - The speed budgets are in [`web/perf/budget.ts`](web/perf/budget.ts). A change that makes the page
   faster lowers them in the same PR
   ([design §9](docs/design.md#9-testing-and-measurement)).
+- `make perf PERF_BASE=origin/main` (any commit) builds that commit into `bin/perf-base` and
+  measures it tab by tab beside your checkout, the way CI does. A laptop is quieter than a CI
+  runner, so it shows smaller costs than CI can: use it to see what a change costs before you
+  push. `bin/perf-base` is one per checkout, so two runs with different `PERF_BASE`s need two
+  checkouts.
 - Generated files (`web/src/generated`, `schema/`, `docs/configuration.md`) come from the Go types:
   run `make generate` and commit the result.
 - A bug fix starts with a test that fails without the fix.
@@ -109,6 +115,35 @@ CI runs three jobs on every PR: "lint, test, build" (`make lint`, `make check-ge
 (`.github/workflows/image.yml`, when the `Dockerfile`, `.dockerignore` or the quick start in
 `examples/quickstart/` changes), which builds the image for both platforms and runs the quick
 start against it.
+
+### Reading the speed check
+
+The "speed" job measures the PR beside the `main` it would merge into, in one browser on one
+runner, tab by tab (30 pairs), and prints a table in its log and on the run's summary page:
+
+| metric | main | PR | PR − main | allowed | budget |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| typing opens the palette | 92 ms | 96 ms | +3 ms | +40 ms | 180 ms |
+
+- **main** and **PR**: each side's median over its tabs.
+- **PR − main**: for times, the median of the differences between paired tabs, which is not the
+  difference of the two medians beside it (those move more with the runner); for requests and
+  `main.js`, the plain difference.
+- **allowed**: how much slower than main typing and tiles may get; **budget**: the absolute
+  limits, a backstop. Both are in [`web/perf/budget.ts`](web/perf/budget.ts). Times are checked as
+  printed, in whole milliseconds; requests are the upper median over the tabs.
+- A time over its budget fails a PR only when main's side, measured beside it, is within that
+  budget. When both are over, the line under the table says "runner over budget on both sides"
+  and the run does not fail on it. Requests and `main.js` fail on either side.
+- When it fails, the log and the summary end with one line per metric that failed, and by how
+  much (or with the side and tab whose measurement failed). Look at
+  which metric moved and why before anything else: the allowance is above what identical builds
+  differ by on CI, so rerunning until it passes hides a real cost. A change that costs time on
+  purpose says so, with the numbers, in its PR description; the job is not required to merge.
+- A push to `main` is compared the same way with the previous `main`, which shows what that merge
+  cost on its own, and there the time budgets hold even when the previous `main` is over them:
+  each PR is compared only with the main before it, so costs that add up over several merges show
+  only against the budgets on `main`.
 
 ## Workflow
 

@@ -909,24 +909,104 @@ Rejected:
   in a fallback and then moved by the face. WebKit has no layout-shift API, so there the test cannot
   tell `swap` from `block`.
   Playwright's WebKit is not Safari: a manual Safari check is on the release checklist.
-- **Speed**: a headless browser over CDP behind the stand-in; two warm-up visits, then 10 new tabs;
+- **Speed**: a headless browser over CDP behind the stand-in; two warm-up visits, then new tabs;
   medians of "typing opens the palette" (a probe presses a key every 10 ms from the first moment),
-  "tiles on screen", load event and requests to the server. CI prints the table on every run and
-  fails on a clear regression; the critical client JS has a size budget. "Tiles on screen" is the
-  first contentful paint: the tiles are in the server-rendered HTML and paint with the page.
-  Rejected: Element Timing on the tiles, which would add markup only for the measurement. A clear
-  regression means over a budget set from the CI runner's own first measurement: times at the
-  baseline + 100 ms (less than one 200 ms proxy round trip, so an extra serial request or a wait of
-  that size fails; well above the few milliseconds runs differ by), requests at the baseline, JS
-  size at 1.25×. Rejected: times at 1.5× the baseline, which lets a whole extra round trip through
-  at today's ~470 ms and leaves only CI noise as margin once the Service Worker brings it near
-  50 ms. CI machines are slower and noisier than a laptop, so the targets (typing ≤ 50 ms, tiles
-  ≤ 100 ms) are printed beside the numbers rather than enforced. The measured page has the e2e
-  icons (each tab checks that one is drawn) and widgets, the widgets reading the measurement's
-  own fake apps, and "figures on screen" (every widget showing figures or saying why not) is
-  printed without a budget: the figures come after the page by design (§7). Requests are counted
-  when the page is quiet, before the figures, so the budget holds the first answer of
-  `/api/widgets`, not a retry for a slow app.
+  "tiles on screen", load event and requests to the server. CI prints the table on every run, in
+  the log and in the job's summary, and fails on a clear regression; the critical client JS has a
+  size budget. "Tiles on screen" is the first contentful paint: the tiles are in the
+  server-rendered HTML and paint with the page. Rejected: Element Timing on the tiles, which would
+  add markup only for the measurement. CI machines are slower and noisier than a laptop, so the
+  targets (typing ≤ 50 ms, tiles ≤ 100 ms) are printed beside the numbers rather than enforced.
+  The measured page has the e2e icons (each tab checks that one is drawn) and widgets, the widgets
+  reading the measurement's own fake apps, and "figures on screen" (every widget showing figures
+  or saying why not) is printed without a budget: the figures come after the page by design (§7).
+  Requests are counted when the page is quiet, before the figures, so the budget holds the first
+  answer of `/api/widgets`, not a retry for a slow app. What comes after a tab is closed is
+  counted with the next tab of the same build, so a late request (the browser's check for a new
+  worker comes about a second after a tab's own requests) is counted once wherever it lands, and
+  nothing is dropped unseen while the other build's tab runs. The request count is held to its
+  upper median (the higher of the middle two for an even number of tabs): tabs that alternate 3, 5,
+  3, 5 fail a budget of 4, as they would not with the plain median, and one odd tab does not.
+- **A clear regression is measured against main, side by side** (#145). The CI job builds the
+  commit it is compared with next to the one it measures and opens their tabs in one browser,
+  tab by tab: main, PR; PR, main; … for 30 pairs. It fails when typing or tiles are slower than
+  main by more than 40 ms, as the median of the 30 paired differences (the PR's tab minus main's
+  tab), and on the absolute budgets below.
+  - **Which main**: the checked-out commit's first parent. On a pull request that is the merge
+    commit's, so the comparison is "main as it is" against "main with the PR". On a push to
+    `main` it is the previous `main`, which records what each merge cost on its own. It does not
+    catch two PRs that pass on their own but add up: each merge is compared only with the main
+    just before it. What adds up over merges is the absolute budgets' job, held on `main`. A push
+    of several commits is compared with its last commit's parent only; with squash merges every
+    push to `main` is one commit.
+  - **One instrument**: only the base's `bin/porch`, with its own e2e config and icons, comes from
+    the base (a `git archive` copy built with `make build`). The stand-in, the fake apps and the
+    measurement are the measured checkout's, so a change to the instrument cannot show up as a
+    difference, and the base needs nothing new: the PR that added the check was measured against
+    a main without it.
+  - **Why paired, tab by tab**: the runner's speed differs between runs (61-142 ms typing without
+    icons) and drifts within one; two tabs opened a few seconds apart see the same machine. The
+    order alternates, so being the second tab of a pair weighs on both sides alike.
+  - **The threshold** is at least the largest difference measured between identical builds over
+    10 or more CI runs plus half of it, rounded up to 5 ms. Identical builds measured, as the
+    median of 30 paired differences: on CI, typing −9…+20 ms and tiles −6…+16 ms over 12 runs;
+    within ±4 ms on macOS; −15…+18 ms in a Linux container with one CPU (6 runs; a bootstrap over
+    all their pairs puts the 99.9th percentile at +37 ms typing, +38 ms tiles). The rule asks for
+    at least 30 ms; 40 leaves room for the tail a dozen runs cannot show. 30 would have needed CI
+    to stay within about 15 ms.
+  - **What it catches**, measured on CI with deliberate slowdowns (one run each unless noted): a
+    wait of one proxy round trip before the palette, typing +210 ms; 20 ms of parser-blocking
+    script in the head, tiles +44 ms (the first paint misses frames); 50 ms of blocking work in
+    `main.js`, typing +43, +44 and +42 ms over three runs, failing each time but only just; 20 ms
+    of blocking work in `main.js`, typing +27 ms, which passes. So it catches a wait of a round
+    trip with a wide margin and 50 ms of blocking work only just; one or two frames pass. In the one-CPU
+    container the same slowdowns measured typing +194…+212, tiles +88…+90, and typing +32…+48 ms
+    (caught about half the time). For smaller costs, `make perf PERF_BASE=origin/main` on a laptop:
+    20 ms of blocking measured +13…+23 ms there.
+  - **The statistic**: the median of the paired differences is as steady as the others at one CPU,
+    where the noise is per tab, and three times steadier than the difference of the two medians
+    when the machine's load drifts within a run (macOS: 2.1 against 6.9 ms standard deviation over
+    12 runs). The table prints both medians beside it, with a line saying the difference is not
+    theirs. Times are checked as printed, in whole milliseconds: +40.4 ms prints as +40 and
+    passes an allowance of 40, so a failure line never shows a value equal to its limit.
+  - **Only typing and tiles are paired**: the load event waits for `main.js`, so what slows it slows
+    typing too, and it is printed with its difference; requests and the size of `main.js` do not
+    vary from tab to tab, so they keep exact budgets, with main's printed beside.
+  - **"speed" is not required to merge**: a PR that costs time on purpose fails it, says by how
+    much, and is merged with the reason in its description; main is then the new baseline. There
+    is no label or file to skip the comparison.
+  - **Absolute budgets, the backstop** against slow creep that each PR's allowance lets through:
+    set from the CI runner's own first measurement, times at the baseline + 100 ms (less than one
+    200 ms proxy round trip, so an extra serial request or a wait of that size fails), requests at
+    the baseline, JS size at 1.25×. Rejected: times at 1.5× the baseline, which lets a whole extra
+    round trip through at ~470 ms and leaves only CI noise as margin near 50 ms.
+    - **On a PR, a time over its budget fails only when main, measured beside it, is within that
+      budget.** When both are over, the runner was slow: the run prints "runner over budget on
+      both sides (main X ms, PR Y ms, budget Z ms)" and does not fail on it; the comparison with
+      main still applies. One runner measured main's own typing at 186 ms against 180. Requests
+      and the size of `main.js` do not depend on the runner and fail on both sides alike.
+    - **On `main`, the budgets hold whatever the previous main measured**
+      (`PERF_STRICT_BUDGETS=1`): that is where slow creep over many merges shows.
+  - Rejected:
+    - more tabs on one build alone: narrows the median by √n but does nothing when the whole
+      runner is slow, which is most of the spread;
+    - a lower percentile (or Hodges–Lehmann): no steadier at one CPU, and a lower percentile hides
+      a cost in half of the tabs (the probe's one-frame effect below) and still moves with the
+      runner;
+    - retrying on failure: turns a real regression into a coin toss and doubles the time of the
+      runs that fail;
+    - raising the budgets: the margin to a flake grows, and so does the regression that passes;
+    - dropping timing from CI: loses the only check on the product's main promise;
+    - a round of each build (10 tabs of one, then 10 of the other): the runner drifts within a
+      job;
+    - two jobs on two runners, or a number stored from earlier runs: a different machine each
+      time, the very noise this removes;
+    - 20 pairs: identical builds measured up to 54 ms apart on one CPU; 40 pairs: little steadier
+      than 30, for about 35 s more;
+    - the base's whole stack (its own stand-in, fake apps and measurement): two instruments, and
+      main would have needed the new measurement first;
+    - a "script ready" time measured without key presses as the checked metric: steadier, but not
+      what a person feels.
 - **What icons cost the speed measurement** (#135). With the e2e SVG icons, locally (macOS,
   Chromium) typing and load medians are about 13 ms higher than with the same icons as PNG or
   without icons (typing 46-55 ms against 37-41 ms). It is one frame, not a cost per icon:
@@ -939,7 +1019,8 @@ Rejected:
     ready at the same time with SVG and PNG icons (median 16 against 17 ms over 20 tabs each).
   - On Linux, in a container with one or two CPUs, SVG, PNG and no icons are the same within the
     noise. The CI runner's runs spread 61-142 ms without icons, so a single run cannot show a
-    difference of this size; the budgets stay as they are. A steadier CI check is #145.
+    difference of this size. The comparison with main above (#145) narrows the spread to
+    tens of milliseconds, but one frame is still below its threshold.
   - Keeping keys typed before `main.js` runs would make typing independent of icons and of when
     `main.js` runs: #144.
 

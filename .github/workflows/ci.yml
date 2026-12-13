@@ -87,7 +87,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # Two commits: the one measured and its first parent, which it is compared with. On a pull
+      # request that is the main the PR would merge into (the merge commit's first parent); on a
+      # push to main, the previous main.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -105,5 +110,10 @@ jobs:
       - name: Install the browser
         run: cd web && npx playwright install --with-deps chromium
 
-      - name: New-tab speed
-        run: make perf
+      # On main the time budgets hold even when the previous main is over them too: that is what
+      # catches slow creep, which each PR's comparison lets through.
+      - name: New-tab speed, beside the commit before
+        run: >-
+          make perf PERF_BASE=HEAD^1
+          PERF_BASE_NAME="${{ github.event_name == 'push' && 'previous main' || 'main' }}"
+          PERF_STRICT_BUDGETS="${{ github.event_name == 'push' && '1' || '' }}"

@@ -57,9 +57,29 @@ test: web/node_modules ## Run Go and client tests
 e2e: build authproxy fakeapps ## Run the end-to-end tests in Chromium and WebKit (first: cd web && npx playwright install chromium webkit)
 	cd web && npx playwright test
 
+# `make perf PERF_BASE=<commit>` also measures that commit, tab by tab beside this checkout, and
+# fails when this checkout is slower by more than allowed (docs/design.md §9). PERF_BASE_NAME is
+# what the table calls it: the commit as given, unless set. PERF_STRICT_BUDGETS=1 (CI, on main)
+# holds the time budgets even when the base is over them too.
+PERF_BASE_NAME ?= $(PERF_BASE)
+
 .PHONY: perf
-perf: build authproxy fakeapps ## Measure new-tab speed behind the stand-in (Chromium; first: cd web && npx playwright install chromium)
-	cd web && npx playwright test --config perf/playwright.config.ts
+perf: build authproxy fakeapps $(if $(PERF_BASE),perf-base) ## Measure new-tab speed behind the stand-in; PERF_BASE=<commit> compares with that commit (Chromium; first: cd web && npx playwright install chromium)
+	cd web && PERF_BASE_NAME='$(if $(PERF_BASE),$(PERF_BASE_NAME))' \
+		PERF_STRICT_BUDGETS='$(PERF_STRICT_BUDGETS)' \
+		npx playwright test --config perf/playwright.config.ts
+
+# The commit `make perf PERF_BASE=…` compares with, built into bin/perf-base: a plain copy of its
+# tree, fresh each time (a file left from an earlier base would change the build), not a worktree,
+# so nothing is left to prune when bin/ is removed. Its own `make build` gets none of this run's
+# variables.
+.PHONY: perf-base
+perf-base:
+	@git rev-parse --verify --quiet '$(PERF_BASE)^{commit}' >/dev/null || \
+		{ echo "PERF_BASE=$(PERF_BASE) is not a commit in this repository" >&2; exit 1; }
+	rm -rf bin/perf-base && mkdir -p bin/perf-base
+	git archive '$(PERF_BASE)' | tar -x -C bin/perf-base
+	env -u MAKEFLAGS -u PERF_BASE -u PERF_BASE_NAME -u PERF_STRICT_BUDGETS $(MAKE) -C bin/perf-base build
 
 .PHONY: authproxy
 authproxy: ## Build bin/authproxy, the forward-auth stand-in used by e2e and perf
