@@ -176,14 +176,24 @@ func (d *decoder) decodeScalar(v reflect.Value, n *yaml.Node, path string) {
 		}
 		v.SetFloat(f)
 	case reflect.Bool:
-		if n.Kind != yaml.ScalarNode || n.Tag != "!!bool" {
+		b, ok := boolValue(n)
+		if !ok {
 			d.errorf(n, path, "expected true or false, got %s", describe(n))
 			return
 		}
-		v.SetBool(n.Value == "true")
+		v.SetBool(b)
 	default:
 		panic(fmt.Sprintf("config: unsupported field type %s at %s", v.Type(), path))
 	}
+}
+
+// boolValue reads n as a boolean if YAML resolves it to one. The YAML library decides which
+// spellings count (true, True, TRUE and the false forms); yes, no, on and off stay text.
+func boolValue(n *yaml.Node) (value, ok bool) {
+	if n.Kind != yaml.ScalarNode || n.Tag != "!!bool" || n.Decode(&value) != nil {
+		return false, false
+	}
+	return value, true
 }
 
 func (d *decoder) errorf(n *yaml.Node, path, format string, args ...any) {

@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -67,6 +68,43 @@ func TestDefaults(t *testing.T) {
 	c := mustParse(t, "version: 1\nweather: { latitude: 0, longitude: 0 }\n")
 	if c.Weather == nil || c.Weather.Units != "metric" {
 		t.Errorf("weather defaults: %+v", c.Weather)
+	}
+}
+
+// Every boolean key reads true, True and TRUE as on and false, False and FALSE as off, the
+// spellings YAML gives the boolean tag. yes, no, on and off stay text, so they are errors.
+func TestBooleanKeysAcceptEveryYAMLSpelling(t *testing.T) {
+	const tile = "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - { name: A, url: \"https://a.example\", %s }\n"
+	keys := []struct {
+		name string
+		src  string // with one %s for the value
+		read func(*Config) bool
+	}{
+		{"theme_switch", "version: 1\ntheme_switch: %s\n", func(c *Config) bool { return c.ThemeSwitch }},
+		{"service_worker", "version: 1\nservice_worker: %s\n", func(c *Config) bool { return c.ServiceWorker }},
+		{"monitor", fmt.Sprintf(tile, "monitor: %s"), func(c *Config) bool { return !c.Tabs[0].Groups[0].Tiles[0].Monitor.Disabled }},
+		{"icon_only", "version: 1\nheader:\n  links:\n    - { name: Docs, url: \"https://docs.example.com\", icon: docs.svg, icon_only: %s }\n",
+			func(c *Config) bool { return c.Header.Links[0].IconOnly }},
+		{"skip_tls_verify", strings.Replace(widgetTileSrc(t, "immich", "https://app.example", "skip_tls_verify: VALUE"), "VALUE", "%s", 1),
+			func(c *Config) bool { return c.Tabs[0].Groups[0].Tiles[0].Widget.TLS().SkipVerify }},
+	}
+	spellings := map[string]bool{"true": true, "True": true, "TRUE": true, "false": false, "False": false, "FALSE": false}
+	for _, key := range keys {
+		for spelling, want := range spellings {
+			c, err := Parse("test.yaml", []byte(fmt.Sprintf(key.src, spelling)))
+			if err != nil {
+				t.Errorf("%s: %s: %v", key.name, spelling, err)
+				continue
+			}
+			if got := key.read(c); got != want {
+				t.Errorf("%s: %s reads as %v, want %v", key.name, spelling, got, want)
+			}
+		}
+		for _, spelling := range []string{"yes", "no", "on", "off"} {
+			if _, err := Parse("test.yaml", []byte(fmt.Sprintf(key.src, spelling))); err == nil {
+				t.Errorf("%s: %s is accepted, want an error", key.name, spelling)
+			}
+		}
 	}
 }
 
