@@ -281,15 +281,14 @@ per tile, never the checked address, since a monitor URL may be an internal host
 Rejected: a scheduler probing all the time (work when nobody looks), and probing from the browser
 (it cannot reach internal hosts, and would leak them).
 
-**How it looks**: a small label, top right and level with the app icon, with a glyph and words in
-the state's colour: "Up" with a check, "Down" with a cross, "Checking" with three dots lighting up
-in turn (still for viewers who ask for less motion) until the first result, at most the 5-second
-timeout. Unmonitored tiles have none, so the label also tells which tiles are watched. On a tile
-too narrow for the longest label (a container query on the tile, measured: 11.5rem of content) only
-the glyph shows, in a circle; the words stay for screen readers and the browser's tooltip. A label
-beside the name is only the glyph too, at every width: on a widget tile, and on a plain tile alone
-in its row on a phone (#137). The longest words ("Nie odpowiada" is 118 px) need more than any
-room beside a name leaves, and a rule that fits today's words fails for the next locale's.
+**How it looks**: a small circle, top right and level with the app icon, with a glyph in the
+state's colour: a check when up, a cross when down, three dots lighting up in turn (still for
+viewers who ask for less motion) while checking, until the first result, at most the 5-second
+timeout. It is the same circle on every tile and at every width (#152): a plain tile, a lone tile
+on a phone and a widget tile. The words ("Up", "Down", "Checking") are first in the link's
+accessible name and in the label's tooltip, hidden with the `visually-hidden` class. The shape
+tells the three states apart without colour. Unmonitored tiles have none, so the label also tells
+which tiles are watched.
 
 Each locale picks words that read naturally rather than translating word for word (Polish:
 "Działa" / "Nie odpowiada"). "Running" was rejected: Porch knows only that the address answered,
@@ -299,9 +298,15 @@ Rejected:
 
 - a coloured dot alone: colour as the only signal fails WCAG 1.4.1 and readers with deuteranopia;
 - a solid badge with a glyph but no words: too loud on every tile;
-- the glyph alone on every plain tile: the wide tiles looked empty, and the words were only in a
-  tooltip that shows after a second of stillness (a widget tile is full of figures, so there the
-  glyph alone does not look empty, and the words covered the name);
+- words on plain tiles where there is room, the glyph elsewhere (#137's state; decided against in
+  #152): two styles in one group (a widget tile's check beside a plain tile's "Up"), the word
+  repeated on every tile when nothing needs attention, and the label changing shape at 496, 641
+  and 1070 px and on each load ("Checking" turning into "Up");
+- the glyph when up and the words for a problem (#152): the words covered names again on widget
+  tiles and on a lone tile on a phone (2,071 of 4,812 sampled layouts, up to 86 px), and every
+  load showed "Checking" pills that shrank to a check two seconds later;
+- a solid circle for Down, so it stands out without colour (#152): the states keep their shapes
+  (check, cross, dots) in the same circle; each is told apart by shape and hue;
 - the label as its own grid column beside the name on a widget tile, the name taking what it
   leaves (#137): the words would wait for a tile of 17.25rem (windows from 1465 px), the glyph
   shows below that anyway, and the name would change width when "Checking" turns into "Up" (126,
@@ -767,15 +772,15 @@ session check leaves.
   display face with a short label under each, and a thin bar under a share of a whole. The number
   is big; what follows it ("%", "ms", "/10", a count's scale "tys." or "K") is small and muted. Rows
   are at least 12.5rem, so a widget tile and a plain one share a row. Below a 12rem tile (four
-  columns on a mid-size window) the icon goes above the name. The status label on a widget tile is
-  the glyph alone (the words stay for screen readers and the tooltip), and the name keeps 2rem for
-  it: 1.5rem for the glyph and a 0.5rem gap; below a 12rem slot (icon above the name) it needs
-  none. The icon's switch and the room's follow the tile's slot in the grid (the list item).
+  columns on a mid-size window) the icon goes above the name. The status label is the glyph alone,
+  as on every tile (§4.5c), and the name keeps 2rem for it: 1.5rem for the glyph and a 0.5rem gap;
+  below a 12rem slot (icon above the name) it needs none. The icon's switch and the room's follow the tile's slot in the grid (the list item).
   Rejected: room for the words (4.5rem, the first idea), which the longest words overran, and
   more room for them, which left no name; the label as a third grid column (see §4.5c, #137). A
   long name is cut with "…", never wrapped, so rows keep their heights. A test checks at every
-  band edge, for every status word of every locale (read from the locale files), that no tile's
-  name, drawn text, runs under its label and that the name stays at least 2.5rem wide.
+  band edge, for every status word of every locale (read from the locale files), that every label
+  is only its glyph and no tile's name, drawn text, runs under it, the name at least 2.5rem wide,
+  on a plain tile, a widget tile and a lone tile on a phone.
 - **Figures never overlap** (#116). How many go to a row follows the tile's width alone: three,
   two or one, each column at least as wide as the longest figure at that size in the display face,
   Space Grotesk ("8888ms": 4.25rem at 1.125rem, 4.5rem at 1.25rem, 5rem at 1.5rem, where it has
@@ -815,7 +820,7 @@ session check leaves.
 - **Phone:** a widget tile takes the whole row, laid out as on a desktop; plain tiles stay two to a
   row. A plain tile left without a partner (the last of an odd run between widget tiles, or at the
   end of a group) takes the whole row too, low, with the icon beside the name, so no row has a hole
-  and the order stays the config's; its status label, beside the name, is only the glyph (#137).
+  and the order stays the config's; its status label sits beside the name, which keeps 2rem for it.
   This applies to every group, with or without widgets. Rejected: letting the grid fill holes by
   moving later tiles up (`grid-auto-flow: dense`), which changes the order and still leaves a hole
   at the end of a group.

@@ -85,7 +85,9 @@ tabs:
             widget:
               { type: immich, url: "http://127.0.0.1:18090/down", api_key: { env: E2E_IMMICH_KEY } }
           - { name: Tasks, url: "https://tasks.example.com", monitor: false }
-          - { name: Mail, url: "https://mail.example.com", monitor: false }
+          - name: Mail # monitored, and paired with Tasks on a phone
+            url: "https://mail.example.com"
+            monitor: { url: "http://127.0.0.1:18090/ok/" }
           - name: Hypervisor cluster # long and monitored: its status label sits beside the name
             url: "https://pve.example.com"
             monitor: { url: "http://127.0.0.1:18090/pve/api2/json/cluster/resources" }
