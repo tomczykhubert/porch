@@ -11,8 +11,7 @@ import { mountWidgets } from "./widgets";
 
 // The page itself is rendered on the server. The client marks the current tab, wires the theme
 // switch and the search palette, keeps the clock, the weather, the tile statuses and the widgets
-// current, and
-// registers the Service Worker and checks the session.
+// current, registers the Service Worker and checks the session.
 const boot = parseBootData(document.getElementById(BOOT_ELEMENT_ID)?.textContent);
 markCurrentTab();
 mountThemeSwitch();
