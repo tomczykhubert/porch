@@ -12,24 +12,27 @@ import {
 import { PERF, PERF_BASE_SIDE } from "../e2e/ports";
 import { budget, slowerThanBase } from "./budget";
 import {
-  describeFailures,
   formatComparison,
   formatTable,
+  formatVerdict,
   type Metric,
   median,
   pairedDifference,
+  upperMedian,
+  verdict,
 } from "./report";
 
 // How fast a new tab becomes usable on a warm browser behind a forward-auth proxy that costs
 // 200 ms per request (docs/design.md §9): two warm-up visits, then new tabs, each probed with a
 // key press every 10 ms from its first moment. Prints the medians; fails above the budgets. When
 // the widgets' figures are on screen is printed too: they come after the page, by design.
-// With a base commit (`make perf BASE=…`, playwright.config.ts) both are measured in one browser,
-// tab by tab, and it fails too when this checkout is slower than the base by more than allowed.
+// With a base commit (`make perf PERF_BASE=…`, playwright.config.ts) both are measured in one
+// browser, tab by tab, and it fails too when this checkout is slower than the base by more than
+// allowed.
 
 const TABS = 10;
-// Fewer pairs leave too much noise on a CI runner: identical builds measured up to 54 ms apart
-// with 20 pairs, 18 ms with 30 (docs/design.md §9).
+// Fewer pairs leave too much noise: in a Linux container with one CPU, identical builds measured up
+// to 54 ms apart with 20 pairs and 18 ms with 30; on CI, with 30, up to 20 ms (docs/design.md §9).
 const PAIRS = 30;
 const PROBE_EVERY_MS = 10;
 const PROBE_GIVE_UP_MS = 5000;
@@ -37,8 +40,10 @@ const PROBE_GIVE_UP_MS = 5000;
 const FIGURES_GIVE_UP_MS = 12_000;
 // Longer than the stand-in's 200 ms delay: no answer can still be on its way after this much quiet.
 const QUIET_MS = 400;
-// What the table calls the base commit, when there is one (the Makefile's BASE_NAME).
-const BASE_NAME = process.env.PERF_BASE_DIR ? process.env.PERF_BASE_NAME || "base" : undefined;
+// What the table calls the base commit; set by the Makefile only when there is one.
+const BASE_NAME = process.env.PERF_BASE_NAME || undefined;
+// On main, the time budgets hold even when the base is over them too (report.ts, verdict).
+const STRICT_BUDGETS = process.env.PERF_STRICT_BUDGETS === "1";
 
 /** What one new tab measured; times count from the start of its navigation. */
 type Tab = { typing: number; tiles: number; load: number; requests: number; figures: number };
@@ -71,17 +76,34 @@ test("a new tab behind a 200 ms proxy: typing, tiles, load, requests, figures", 
   // tab of a pair weighs on both alike.
   for (let n = 1; n <= (base ? PAIRS : TABS); n++) {
     const order = n % 2 === 1 ? sides : [...sides].reverse();
-    for (const side of order) side.tabs.push(await measureTab(side, request, n));
+    for (const side of order) side.tabs.push(await measureTabSayingWhich(side, request, n));
   }
 
   const metrics = toMetrics(await measured(pr, request), base && (await measured(base, request)));
   const table = base ? formatComparison(metrics, base.name) : formatTable(metrics);
-  console.log(`\n${table}\n`);
-  writeJobSummary(table);
-  expect(describeFailures(metrics, base?.name ?? ""), "over budget or slower than allowed").toEqual(
-    [],
-  );
+  const result = verdict(metrics, base?.name ?? "", STRICT_BUDGETS);
+  const report = `${table}${formatVerdict(result)}`;
+  console.log(`\n${report}\n`);
+  writeJobSummary(report);
+  expect(result.failures, "over budget or slower than allowed").toEqual([]);
 });
+
+/** Measures one tab; when it fails, the job summary says which side and tab before the run ends. */
+async function measureTabSayingWhich(
+  side: Side,
+  request: APIRequestContext,
+  n: number,
+): Promise<Tab> {
+  try {
+    return await measureTab(side, request, n);
+  } catch (error) {
+    const tab = `${side.name}, tab ${n}`;
+    const firstLine = (error instanceof Error ? error.message : String(error)).split("\n")[0] ?? "";
+    // The tab's own checks already name it.
+    writeJobSummary(`Failed: ${firstLine.startsWith(tab) ? firstLine : `${tab}: ${firstLine}`}`);
+    throw error;
+  }
+}
 
 /**
  * One side, in a fresh browser context with the config project's device, watching when the
@@ -155,7 +177,7 @@ async function watchFigures(context: BrowserContext): Promise<Map<Page, number>>
 
 /**
  * Two visits, so the browser is warm: what it caches between tabs is cached. The log is reset
- * after them, as after a tab's count (measureTab).
+ * after them, as after a tab (measureTab).
  */
 async function warmUp(side: Side, request: APIRequestContext): Promise<void> {
   for (let i = 0; i < 2; i++) {
@@ -168,14 +190,16 @@ async function warmUp(side: Side, request: APIRequestContext): Promise<void> {
 }
 
 /**
- * Opens one new tab and measures it. The log is reset once the previous tab's requests are over,
- * and again once this tab's are counted. Requests are counted once the page is quiet, before
- * waiting for the figures: a retry while an app is slow is in the figures' time, not in the
- * request budget. The browser's late check for a new worker is the exception (below).
+ * Opens one new tab and measures it. Requests are counted once the page is quiet, before waiting
+ * for the figures: a retry while an app is slow is in the figures' time, not in the request budget,
+ * so the log is reset once the tab is closed. What comes after that is counted with the side's next
+ * tab: a request that comes late, such as the browser's check for a new worker about a second after
+ * a tab's own requests, lands there whether the next tab follows at once (one side) or after the
+ * other side's tab (side by side), and nothing is dropped unseen in between.
  */
 async function measureTab(side: Side, request: APIRequestContext, n: number): Promise<Tab> {
   const tab = `${side.name}, tab ${n}`;
-  const previousWorkerCheck = await workerChecksSinceLastCount(request, side.control);
+  const sincePreviousTab = await quietRequestTotal(request, side.control);
   await request.post(`${side.control}/requests/reset`);
   const page = await side.context.newPage();
   const cdp = await side.context.newCDPSession(page);
@@ -187,8 +211,7 @@ async function measureTab(side: Side, request: APIRequestContext, n: number): Pr
   expect(tiles, `${tab} painted`).toBeDefined();
   // Without the icons directory beside the config, tiles show initials: a lighter page measured.
   expect(await drawnIcons(page), `${tab}: tile icons drawn`).toBeGreaterThan(0);
-  const requests = previousWorkerCheck + (await quietRequestTotal(request, side.control));
-  await request.post(`${side.control}/requests/reset`);
+  const requests = sincePreviousTab + (await quietRequestTotal(request, side.control));
   await expect
     .poll(() => side.seen.figuresAt.has(page), {
       message: `figures on screen in ${tab}`,
@@ -201,6 +224,7 @@ async function measureTab(side: Side, request: APIRequestContext, n: number): Pr
     `${tab}: widgets with figures`,
   ).toBeGreaterThan(0);
   await page.close();
+  await request.post(`${side.control}/requests/reset`);
   return {
     typing,
     tiles: tiles as number,
@@ -208,25 +232,6 @@ async function measureTab(side: Side, request: APIRequestContext, n: number): Pr
     requests,
     figures: side.seen.figuresAt.get(page) as number,
   };
-}
-
-/**
- * The browser's checks for a new worker logged since the side's last count, once the log is quiet.
- * Chromium checks about a second after a tab's own requests, so the check of the side's previous
- * tab can come after that tab was counted. It is counted with the next tab, as it was when one
- * side's tabs followed each other at once: side by side, the other side's tab comes in between,
- * and the check comes during it.
- */
-async function workerChecksSinceLastCount(
-  request: APIRequestContext,
-  control: string,
-): Promise<number> {
-  await quietRequestTotal(request, control);
-  // An empty log has no list (null).
-  const log = (await (await request.get(`${control}/requests`)).json()) as {
-    requests: { dest: string }[] | null;
-  };
-  return (log.requests ?? []).filter((r) => r.dest === "serviceworker").length;
 }
 
 /**
@@ -334,7 +339,7 @@ async function gzipSize(bytes: Uint8Array): Promise<number> {
 function toMetrics(pr: Measured, base: Measured | undefined): Metric[] {
   const time = (pick: (t: Tab) => number, allowed?: number) =>
     compareTimes(pr.tabs.map(pick), base?.tabs.map(pick), allowed);
-  const requests = (m: Measured) => median(m.tabs.map((t) => t.requests));
+  const requests = (m: Measured) => upperMedian(m.tabs.map((t) => t.requests));
   return [
     {
       name: "typing opens the palette",
@@ -391,8 +396,8 @@ function compareValues(
   return { median: value, base: { median: baseValue, difference: value - baseValue } };
 }
 
-/** In CI, adds the table to the job's summary, so it shows on the run's page without the log. */
-function writeJobSummary(table: string): void {
+/** In CI, adds the text to the job's summary, so it shows on the run's page without the log. */
+function writeJobSummary(text: string): void {
   const summary = process.env.GITHUB_STEP_SUMMARY;
-  if (summary) appendFileSync(summary, `## New-tab speed\n\n${table}\n`);
+  if (summary) appendFileSync(summary, `## New-tab speed\n\n${text}\n`);
 }

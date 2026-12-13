@@ -1,6 +1,8 @@
 // What the new-tab measurement (newtab.perf.ts) must stay within; CI fails above any of these.
 // CI compares each change with main first (slowerThanBase below); these absolute budgets are the
-// backstop against slow creep that each change's allowance lets through.
+// backstop against slow creep that each change's allowance lets through. On a PR a time over its
+// budget is put down to the runner when main, measured beside it, is over too; on main the budgets
+// hold regardless (report.ts, verdict).
 // Set from the CI runner's own numbers (docs/design.md §9): times at its median + 100 ms rounded up
 // to 10 ms, requests at its median, the gzip size of main.js at 1.25× rounded up to 1 KB. A change
 // that makes things faster lowers them in the same PR.

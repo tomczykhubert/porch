@@ -12,11 +12,13 @@ import { OUTPUT_DIR, PERF, PERF_BASE_SIDE, writeConfigWithFakeApps } from "../e2
 // its icons next to its config. PORCH_TEST_PORTS moves the ports (e2e/ports.ts).
 const CONFIG = `../../bin/perf-porch-${PERF.standIn}/porch.yaml`;
 
-// `make perf BASE=<commit>` builds that commit into PERF_BASE_DIR and measures it beside this
-// checkout. Only its Porch, with its own e2e config and icons (an older Porch may not read a newer
-// config), comes from there: the stand-in, the fake apps and this measurement are this checkout's,
-// so both sides are measured by the same instrument and the base needs nothing but `make build`.
-const BASE_DIR = process.env.PERF_BASE_DIR || undefined;
+// `make perf PERF_BASE=<commit>` builds that commit into bin/perf-base, sets PERF_BASE_NAME, and
+// measures it beside this checkout. Only its Porch, with its own e2e config and icons (an older
+// Porch may not read a newer config), comes from there: the stand-in, the fake apps and this
+// measurement are this checkout's, so both sides are measured by the same instrument and the base
+// needs nothing but `make build`. Relative, like the other paths here: a checkout's path may have
+// spaces.
+const BASE_DIR = process.env.PERF_BASE_NAME ? "../../bin/perf-base" : undefined;
 const BASE_CONFIG = `../../bin/perf-base-porch-${PERF_BASE_SIDE.standIn}/porch.yaml`;
 
 const WIDGET_CREDENTIALS = {
