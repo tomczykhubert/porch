@@ -42,6 +42,7 @@
   "number.decimal": ".",
   "number.thousand": "K",
   "number.million": "M",
+  "number.billion": "B",
   "widget.proxmox.guests": "guests",
   "widget.proxmox.cpu": "CPU",
   "widget.proxmox.memory": "memory",

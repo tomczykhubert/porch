@@ -105,8 +105,8 @@ export interface Widget {
  */
 export interface WidgetField {
   label: string; // e.g. "zdjęcia"
-  value: string; // e.g. "48,2 tys."; "–" in the page's placeholder
-  unit: string; // "%" or ""
+  value: string; // e.g. "48", "2,4"; "–" in the page's placeholder
+  unit: string; // after the value, small: "%", "ms", "/10", a count's scale ("tys.", "K") or ""
   /**
    * Bar is the share of a whole (0–1) shown as a bar under the figure, for percentages.
    */

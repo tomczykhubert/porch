@@ -1,4 +1,7 @@
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
+import en from "../../internal/i18n/locales/en.json" with { type: "json" };
+import pl from "../../internal/i18n/locales/pl.json" with { type: "json" };
+import type { WidgetField } from "../src/generated/api";
 
 // Widgets (docs/design.md §7) against the fake apps (tools/fakeapps): "Library" reads a recorded
 // Immich, "Archive" (admins only) one whose disk is past the threshold, "Backup" one that fails.
@@ -14,6 +17,34 @@ async function as(request: APIRequestContext, user: string, groups: string[]): P
   await request.post(`${CONTROL}/state`, {
     data: { logged_in: true, user, groups, denial: "redirect", delay_ms: 200, refused_paths: [] },
   });
+}
+
+// Every width from a small phone to a wide window, 2 px apart: the layout's breakpoints come from
+// the page's padding and gaps, so a list of them would drift when the CSS changes.
+const WIDTHS = [...Array.from({ length: 641 }, (_, i) => 320 + 2 * i), 1920];
+
+const LOCALES = { pl, en };
+
+type Forms = typeof en;
+type Figure = Omit<WidgetField, "label">;
+
+/**
+ * The longest figures the server writes (docs/design.md §7), three per widget, in a locale's forms:
+ * a count in full below 10 000, a compact one with at most three digits and its scale, a
+ * percentage or milliseconds with at most three digits, a count with its total.
+ */
+function longestFigures(forms: Forms): Figure[][] {
+  const tenths = `8${forms["number.decimal"]}8`;
+  const count = (value: string, unit = ""): Figure => ({ value, unit });
+  const percent = (value: string): Figure => ({ value, unit: "%", bar: 1 });
+  const ms = (value: string): Figure => ({ value, unit: "ms" });
+  return [
+    [count("888", forms["number.thousand"]), count("888", forms["number.million"]), percent("100")],
+    [count("888", forms["number.billion"]), percent(tenths), ms("888")],
+    [count("8888"), percent("100"), ms(tenths)],
+    [count("128", "/128"), percent("100"), percent("100")],
+    [count(tenths, forms["number.million"]), count("888", forms["number.thousand"]), ms("888")],
+  ];
 }
 
 const tile = (page: Page, name: string) =>
@@ -131,31 +162,37 @@ test.describe("with the answer held back", () => {
     await expect(page.locator(".widget-message")).toHaveText(Array(5).fill("No data"));
   });
 
-  for (const width of [1280, 390]) {
-    for (const outcome of ["figures", "offline"] as const) {
-      const what = outcome === "figures" ? "the figures arrive" : "the widgets say offline";
-      test(`nothing moves when ${what}, ${width} px wide`, async ({ page, request }) => {
-        await warmStore(request); // so AdGuard's label in the page already names its period
-        await page.setViewportSize({ width, height: 900 });
-        const release = await holdWidgets(page);
-        await page.goto("/");
-        await page.evaluate(() => document.fonts.ready.then(() => undefined));
-        const before = await tileBoxes(page);
+  for (const outcome of ["figures", "offline"] as const) {
+    const what = outcome === "figures" ? "the figures arrive" : "the widgets say offline";
+    test(`nothing moves when ${what}, at any width`, async ({ page, request }) => {
+      await warmStore(request); // so AdGuard's label in the page already names its period
+      // The page's clock stands still, so the sweep can outlast the 10 s after which the
+      // placeholder would give way to "No data".
+      await page.clock.install();
+      const release = await holdWidgets(page);
+      await page.goto("/");
+      await page.clock.pauseAt(Date.now() + 1000);
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      const before = await tileBoxesAt(page, WIDTHS);
+      await expect(page.locator(".widget[data-widget-state='pending']")).toHaveCount(5);
 
-        release(outcome === "figures" ? "continue" : "abort");
-        await expect(page.locator(".widget[data-widget-state='pending']")).toHaveCount(0, {
-          timeout: 5000,
-        });
-        // Figures, "No data" (Backup) and "Offline" each keep the placeholder's room.
-        const settled = outcome === "figures" ? ["ok", "unavailable"] : ["offline"];
-        for (const state of await page
-          .locator(".widget")
-          .evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.widgetState))) {
-          expect(settled).toContain(state);
-        }
-        expect(await tileBoxes(page)).toEqual(before);
+      release(outcome === "figures" ? "continue" : "abort");
+      await expect(page.locator(".widget[data-widget-state='pending']")).toHaveCount(0, {
+        timeout: 5000,
       });
-    }
+      // Figures, "No data" (Backup) and "Offline" each keep the placeholder's room.
+      const settled = outcome === "figures" ? ["ok", "unavailable"] : ["offline"];
+      for (const state of await page
+        .locator(".widget")
+        .evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.widgetState))) {
+        expect(settled).toContain(state);
+      }
+      const after = await tileBoxesAt(page, WIDTHS);
+      const moved = WIDTHS.filter(
+        (w) => JSON.stringify(after.get(w)) !== JSON.stringify(before.get(w)),
+      );
+      expect(moved, "widths at which a tile moved").toEqual([]);
+    });
   }
 
   test("the placeholder pulses, and is a calm dash for those who reduce motion", async ({
@@ -171,6 +208,63 @@ test.describe("with the answer held back", () => {
     await expect(value).toHaveText("–");
     await expect(value).not.toHaveCSS("color", "rgba(0, 0, 0, 0)");
   });
+});
+
+// The test answers /api/widgets itself, so the Service Worker is kept out as above.
+test.describe("with the figures given by the test", () => {
+  test.use({ serviceWorkers: "block" });
+
+  // Every figure in its column, at every width (#116). The answer holds the longest figures the
+  // server writes (docs/design.md §7) in each locale's forms; the scales come from the locale files.
+  for (const [name, forms] of Object.entries(LOCALES)) {
+    test(`no figure runs into another or out of its tile, at any width, in ${name}`, async ({
+      page,
+    }) => {
+      await page.goto("/");
+      const widgets = await page.locator("[data-widget-key]").evaluateAll((els) =>
+        els.map((el) => ({
+          key: (el as HTMLElement).dataset.widgetKey ?? "",
+          labels: [...el.querySelectorAll(".widget-label")].map((l) => l.textContent ?? ""),
+        })),
+      );
+      const figures = longestFigures(forms);
+      await page.route("**/api/widgets", (route) =>
+        route.fulfill({
+          json: Object.fromEntries(
+            widgets.map(({ key, labels }, i) => [
+              key,
+              {
+                state: "ok",
+                fields: (figures[i % figures.length] ?? []).map((f, j) => ({
+                  ...f,
+                  label: labels[j] ?? "",
+                })),
+              },
+            ]),
+          ),
+          headers: { "Cache-Control": "no-store" },
+        }),
+      );
+      // Again, so the page is drawn in the display face, which the first load may have missed
+      // (font-display: optional). A fallback face is the guard's to catch (§7).
+      await page.reload();
+      expect(
+        await page.evaluate(() =>
+          document.fonts.ready.then(() =>
+            document.fonts.check('600 24px "Space Grotesk Variable"'),
+          ),
+        ),
+      ).toBe(true);
+      await expect(page.locator(".widget[data-widget-state='ok']")).toHaveCount(widgets.length);
+
+      const problems: string[] = [];
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: 900 });
+        problems.push(...(await figureProblems(page)).map((p) => `${width} px: ${p}`));
+      }
+      expect(problems).toEqual([]);
+    });
+  }
 });
 
 test("a value past its threshold is marked, with words for screen readers", async ({ page }) => {
@@ -203,7 +297,7 @@ test("AdGuard shows queries over its period, the blocked share and the average t
 }) => {
   await page.goto("/");
   const dns = tile(page, "AdGuard");
-  await expect(dns.locator(".widget-value")).toHaveText(["283.7K", "2.4%", "4.4ms"], {
+  await expect(dns.locator(".widget-value")).toHaveText(["284K", "2.4%", "4.4ms"], {
     timeout: 5000,
   });
   await expect(dns.locator(".widget-label")).toHaveText(["queries, 24 h", "blocked", "avg time"]);
@@ -281,6 +375,58 @@ async function warmStore(request: APIRequestContext): Promise<void> {
       { timeout: 10_000 },
     )
     .toBe(false);
+}
+
+/** Where every tile is at each of the widths, the page resized to each in turn. */
+async function tileBoxesAt(page: Page, widths: number[]): Promise<Map<number, Box[]>> {
+  const boxes = new Map<number, Box[]>();
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    boxes.set(width, await tileBoxes(page));
+  }
+  return boxes;
+}
+
+/**
+ * What is wrong with the figures as drawn: a value whose text runs past its column (into the next
+ * figure or out of the tile) or is cut short, figures whose columns overlap, a column outside the
+ * tile's content box. Half a pixel is allowed for rounding.
+ */
+async function figureProblems(page: Page): Promise<string[]> {
+  return page.locator(".widget").evaluateAll((widgets) => {
+    const problems: string[] = [];
+    for (const widget of widgets) {
+      const tile = widget.closest(".tile") as HTMLElement;
+      const style = getComputedStyle(tile);
+      const t = tile.getBoundingClientRect();
+      const left = t.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+      const right = t.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+      const figures = [...widget.querySelectorAll<HTMLElement>(".widget-figure")];
+      const boxes = figures.map((f) => f.getBoundingClientRect());
+      figures.forEach((figure, i) => {
+        const box = boxes[i] as DOMRect;
+        // The value fills its column, so a text wider than the value runs past the column (cut
+        // short by the guard, or drawn over the next figure without it).
+        const value = figure.querySelector(".widget-value") as HTMLElement;
+        const what = `${tile.querySelector(".tile-name")?.textContent} "${value.textContent}"`;
+        const over = value.scrollWidth - value.clientWidth;
+        if (over > 0) problems.push(`${what} needs ${over} px more than its column`);
+        if (box.left < left - 0.5 || box.right > right + 0.5) {
+          problems.push(`${what} leaves the tile`);
+        }
+        for (const [j, other] of boxes.entries()) {
+          if (j <= i) continue;
+          const apart =
+            box.right <= other.left ||
+            other.right <= box.left ||
+            box.bottom <= other.top ||
+            other.bottom <= box.top;
+          if (!apart) problems.push(`${what} overlaps figure ${j + 1}`);
+        }
+      });
+    }
+    return problems;
+  });
 }
 
 /** Where every tile is, to the half pixel. */
