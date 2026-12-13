@@ -27,7 +27,7 @@ var WidgetTypes = func() []string {
 type ImmichWidget struct {
 	Type   string `yaml:"type" required:"true" enum:"immich" doc:"Selects this widget."`
 	URL    URL    `yaml:"url" required:"true" doc:"Immich's address as the Porch server reaches it." example:"http://immich:2283"`
-	APIKey Secret `yaml:"api_key" required:"true" doc:"An API key of an admin account with the permissions server.statistics, server.storage and server.about." example:"{ env: IMMICH_API_KEY }"`
+	APIKey Secret `yaml:"api_key" required:"true" doc:"An API key of an admin account with the permissions server.statistics and server.storage." example:"{ env: IMMICH_API_KEY }"`
 	// TLS options, the same on every widget type (see WidgetTLS).
 	CA            *Secret `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
 	SkipTLSVerify bool    `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`

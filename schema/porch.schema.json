@@ -618,7 +618,7 @@
                             "additionalProperties": false,
                             "properties": {
                               "api_key": {
-                                "description": "An API key of an admin account with the permissions server.statistics, server.storage and server.about.",
+                                "description": "An API key of an admin account with the permissions server.statistics and server.storage.",
                                 "examples": [
                                   {
                                     "env": "IMMICH_API_KEY"

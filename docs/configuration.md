@@ -295,7 +295,7 @@ A tile's `widget` is an object whose `type` selects one of the types below; the 
 | --- | --- | --- | --- |
 | `type` | `immich` | **required** | Selects this widget. |
 | `url` | [URL](#addresses) | **required** | Immich's address as the Porch server reaches it. Example: `http://immich:2283` |
-| `api_key` | [secret](#secrets) | **required** | An API key of an admin account with the permissions server.statistics, server.storage and server.about. Example: `{ env: IMMICH_API_KEY }` |
+| `api_key` | [secret](#secrets) | **required** | An API key of an admin account with the permissions server.statistics and server.storage. Example: `{ env: IMMICH_API_KEY }` |
 | `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
 | `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
 

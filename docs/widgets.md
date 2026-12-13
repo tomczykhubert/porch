@@ -47,9 +47,8 @@ tabs:
 Shows photos, videos and how full the library's disk is; the disk turns amber at 90%.
 
 The key must belong to an **admin** account (Immich serves the statistics to admins only) and hold
-three permissions: `server.statistics`, `server.storage` and `server.about`. In Immich: *Account
-settings → API keys → New API key*, choose those three permissions, and give the key to Porch as a
-secret.
+two permissions: `server.statistics` and `server.storage`. In Immich: *Account settings → API keys
+→ New API key*, choose those two permissions, and give the key to Porch as a secret.
 
 ## Proxmox VE
 
