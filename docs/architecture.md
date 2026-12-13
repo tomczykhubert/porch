@@ -44,6 +44,7 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | `schema/` | The generated JSON Schema of the config file. |
 | `docs/reverse-proxy.md` | Behind a reverse proxy: the rules for any proxy, the headers by login service and one section per example. Its code blocks are excerpts of `examples/proxies/`, checked by `TestReverseProxyPageQuotesTheExampleFiles`. |
 | `docs/configuration.md` | The configuration reference: hand-written text (secrets, addresses, audiences, reload) and a generated table of every key. |
+| `.github/` | The CI workflows (see §5), the PR template and the issue forms (`ISSUE_TEMPLATE/`: a bug, a feature, a widget; blank issues stay allowed). How to contribute: [`CONTRIBUTING.md`](../CONTRIBUTING.md). |
 
 Go commands name the packages explicitly (`./cmd/... ./internal/... ./tools/...`, see the
 `Makefile`) instead of `./...`, so they never walk `web/node_modules`.
@@ -205,10 +206,10 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
 
 - `make dev` runs the app with `examples/porch.yaml` on `127.0.0.1:7672` behind
   `tools/authproxy` on `localhost:8000`, and `tools/fakeapps` on `127.0.0.1:8090`, which the
-  example's widget tiles read. The stand-in delays each request, sets
+  example's widget tiles and "Up" checks read. The stand-in delays each request, sets
   `Remote-User`/`Remote-Groups`, and when logged out redirects to its login page on
   `localhost:8001` (or answers 401). Its `/_control/` API lets tests switch user, log out and read
-  the request log (see the README).
+  the request log (see [`CONTRIBUTING.md`](../CONTRIBUTING.md#setup)).
 - `make e2e` runs the end-to-end tests (`web/e2e`, Playwright, Chromium and WebKit) against
   `bin/porch` with `web/e2e/porch.yaml` behind the stand-in, on ports 18080/18000 so they do not
   clash with `make dev`. That config reaches nothing outside: no weather, no status checks, and

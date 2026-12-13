@@ -13,7 +13,7 @@ Read first:
   rejected and why, and the failure modes the tests cover. Read it before changing behaviour.
 - [`docs/architecture.md`](docs/architecture.md): where the code is, how the parts connect, and
   how to add a config key, a command or a test.
-- [`README.md`](README.md): how to build, run (`make dev`) and test.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): how to build, run (`make dev`) and test.
 
 ## Product rules
 
