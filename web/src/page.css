@@ -1043,6 +1043,15 @@ a.icon-link:hover {
     inset 0 1px 0 var(--card-highlight),
     0 40px 100px var(--palette-shadow);
 }
+/* Open, the palette is a column, so the box inside shrinks to the palette's max-height and the
+   results scroll under the input (the box's min-height of 0 lets it shrink). A percentage
+   max-height on the box would not do: it refers to the dialog's height, which is fit-content, so
+   Chromium ignores it and Safari 26 resolves it against 0, leaving only the border (#170). Only
+   when open: a display here would show the closed dialog. */
+.palette[open] {
+  display: flex;
+  flex-direction: column;
+}
 .palette::backdrop {
   background: var(--backdrop);
   backdrop-filter: blur(3px);
@@ -1050,7 +1059,7 @@ a.icon-link:hover {
 .palette-box {
   display: flex;
   flex-direction: column;
-  max-height: inherit;
+  min-height: 0;
 }
 .palette-input {
   display: flex;
