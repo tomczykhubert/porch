@@ -36,7 +36,12 @@ test("from the second visit, a new tab is the worker's page and files, without w
   expect(document?.fromServiceWorker(), "the page").toBe(true);
   await expectWorking(page, 1500);
   expect(files).toEqual({ "page.css": true, "main.js": true });
-  expect((await requests(request)).filter((r) => r.path.startsWith("/assets/"))).toEqual([]);
+  // Nor its icons: the worker stored the ones the page links with the page.
+  expect(
+    (await requests(request)).filter(
+      (r) => r.path.startsWith("/assets/") || r.path.startsWith("/icons/"),
+    ),
+  ).toEqual([]);
 });
 
 test("the page links its icons: images the server lets browsers keep, answered by the worker from then on", async ({

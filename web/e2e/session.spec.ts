@@ -146,7 +146,9 @@ test("another account in the same browser gets its own page, with nothing of the
   context,
   request,
 }) => {
-  await warm(context);
+  const first = await warm(context);
+  // Stored with alice's page before any tab asks for them, the admins-only link's icon among them.
+  expect(await cachedIcons(first)).toEqual(["/icons/code.svg", "/icons/logo.svg"]);
   await setState(request, { user: "bob", groups: ["users"] });
 
   const tab = await context.newPage();
@@ -163,6 +165,8 @@ test("another account in the same browser gets its own page, with nothing of the
   await next.goto("/", { timeout: 1500 });
   await expect(next.locator(".tile-name").first()).toBeVisible({ timeout: 1500 });
   await expect(next.getByRole("link", { name: "Code" })).toHaveCount(0);
+  // Only bob's icons: the admins-only link's icon left with alice's page.
+  expect(await cachedIcons(next)).toEqual(["/icons/logo.svg"]);
 });
 
 test("after logging in again the page works in the same tab, and the next tab is instant again", async ({
@@ -282,6 +286,20 @@ async function hasCompleteCache(page: Page): Promise<boolean> {
       if (await (await caches.open(name)).match("/porch-cache-complete")) return true;
     }
     return false;
+  });
+}
+
+/** The icon paths the worker's caches hold, sorted. */
+async function cachedIcons(page: Page): Promise<string[]> {
+  return page.evaluate(async () => {
+    const paths: string[] = [];
+    for (const name of await caches.keys()) {
+      for (const entry of await (await caches.open(name)).keys()) {
+        const path = new URL(entry.url).pathname;
+        if (path.startsWith("/icons/")) paths.push(path);
+      }
+    }
+    return paths.sort();
   });
 }
 

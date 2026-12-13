@@ -1,6 +1,7 @@
 # Configuration for the end-to-end tests (web/e2e). Nothing here reaches the internet: no weather,
 # one status check, of a fake app, and the tests answer every *.example.com address themselves.
 # The speed measurement (web/perf) uses it too: a change here can move its numbers.
+# Its icons are in icons/, next to it.
 version: 1
 locale: en
 
@@ -20,7 +21,7 @@ audiences:
 
 header:
   links:
-    - { name: Code, url: "https://code.example.com", audiences: [admin] }
+    - { name: Code, url: "https://code.example.com", icon: code.svg, audiences: [admin] }
 
 tabs:
   - name: Home
@@ -37,6 +38,7 @@ tabs:
               name: Photos,
               description: Photos and films of the family,
               url: "https://photos.example.com",
+              icon: logo.svg,
               monitor: false,
             }
           - {
@@ -53,6 +55,7 @@ tabs:
         tiles:
           - name: Library
             url: "https://library.example.com"
+            icon: logo.svg
             monitor: false
             widget:
               { type: immich, url: "http://127.0.0.1:18090/ok", api_key: { env: E2E_IMMICH_KEY } }
