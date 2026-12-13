@@ -411,7 +411,7 @@
                         "type": "string"
                       },
                       "icon": {
-                        "description": "Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico).",
+                        "description": "Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico). Drawn whole on the tile, without a background; a square image fits best.",
                         "examples": [
                           "photos.svg"
                         ],

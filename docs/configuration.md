@@ -246,7 +246,7 @@ Apps shown as tiles.
 | `name` | string | **required** | Name of the app. Example: `Photos` |
 | `description` | string | — | Short description, also matched by search. Example: `Photo library` |
 | `url` | [URL](#addresses) | **required** | Address the tile opens. Example: `https://photos.example.com` |
-| `icon` | string | — | Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico). Example: `photos.svg` |
+| `icon` | string | — | Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico). Drawn whole on the tile, without a background; a square image fits best. Example: `photos.svg` |
 | `color` | string | — | Tint of the tile, '#rgb' or '#rrggbb' (quote it: a bare # starts a YAML comment). Example: `"#4250af"` |
 | `audiences` | list of strings | — | Only these audiences see the tile. Default: everyone. Example: `[admin]` |
 | `monitor` | `false` or [`tabs[].groups[].tiles[].monitor`](#tabsgroupstilesmonitor) | — | Status check. Default: probe 'url' (any answer below 500 is up). false turns it off; {url: ...} probes another address. |
