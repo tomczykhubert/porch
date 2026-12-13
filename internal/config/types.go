@@ -104,26 +104,25 @@ func (s *Secret) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 }
 
 func (Secret) jsonSchema() map[string]any {
-	ref := func(key, doc string) map[string]any {
-		return map[string]any{
+	// Each branch is built by hand, so its key's doc is added here, as schemaFor does.
+	var refs []any
+	for _, f := range fieldsOf(reflect.TypeOf(Secret{})) {
+		refs = append(refs, map[string]any{
 			"type":                 "object",
-			"properties":           map[string]any{key: map[string]any{"type": "string", "minLength": 1, "description": doc}},
-			"required":             []string{key},
+			"properties":           map[string]any{f.name: map[string]any{"type": "string", "minLength": 1, "description": f.doc}},
+			"required":             []string{f.name},
 			"additionalProperties": false,
-		}
+		})
 	}
 	return map[string]any{
 		"description": "A secret, referenced and never written here: { env: NAME } or { file: PATH }.",
-		"oneOf": []any{
-			ref("env", "Name of the environment variable holding the secret."),
-			ref("file", "Path of the file holding the secret (e.g. a Docker secret)."),
-		},
+		"oneOf":       refs,
 	}
 }
 
 // Icon is an icon file from the icons directory: a plain name for one file in both themes, or
 // { light: FILE, dark: FILE } for one per theme. The keys name Porch's theme, not the logo's
-// colour. Dark is "" when one file serves both themes; a pair needs both keys (docs/design.md §4.5a).
+// colour. Dark is "" when one file serves both themes; a pair needs both keys (docs/design.md §4.6).
 type Icon struct {
 	Light string `yaml:"light" required:"true" doc:"File shown in Porch's light theme." example:"github-black.svg"`
 	Dark  string `yaml:"dark" required:"true" doc:"File shown in Porch's dark theme." example:"github-white.svg"`

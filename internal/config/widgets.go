@@ -27,10 +27,15 @@ var WidgetTypes = func() []string {
 type ImmichWidget struct {
 	Type   string `yaml:"type" required:"true" enum:"immich" doc:"Selects this widget."`
 	URL    URL    `yaml:"url" required:"true" doc:"Immich's address as the Porch server reaches it." example:"http://immich:2283"`
-	APIKey Secret `yaml:"api_key" required:"true" doc:"An API key of an admin account with the permissions server.statistics, server.storage and server.about." example:"{ env: IMMICH_API_KEY }"`
+	APIKey Secret `yaml:"api_key" required:"true" doc:"An API key of an admin account with the permissions server.statistics and server.storage." example:"{ env: IMMICH_API_KEY }"`
 	// TLS options, the same on every widget type (see WidgetTLS).
 	CA            *Secret `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
 	SkipTLSVerify bool    `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+}
+
+// Secrets lists the widget's secrets by name.
+func (w ImmichWidget) Secrets() map[string]Secret {
+	return map[string]Secret{"api_key": w.APIKey}
 }
 
 // ProxmoxWidget shows a Proxmox VE server or cluster: guests running of all, CPU and memory use.
@@ -75,13 +80,8 @@ type WidgetTLS struct {
 	SkipVerify bool
 }
 
-// Secrets lists the widget's secrets by name: the widget needs all of them, and they tell two
-// widgets with different credentials apart.
-func (w ImmichWidget) Secrets() map[string]Secret {
-	return map[string]Secret{"api_key": w.APIKey}
-}
-
-// Secrets returns the secrets of whichever type the widget is.
+// Secrets returns the secrets of whichever type the widget is, by name: the widget needs all of
+// them, and they tell two widgets with different credentials apart.
 func (w Widget) Secrets() map[string]Secret {
 	switch {
 	case w.Immich != nil:

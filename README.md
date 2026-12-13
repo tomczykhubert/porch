@@ -119,10 +119,10 @@ tabs:
             monitor: false
 ```
 
-Every key is described in [`examples/porch.yaml`](examples/porch.yaml) and the JSON Schema
-[`schema/porch.schema.json`](schema/porch.schema.json). Icons go in `config/icons/`; a tile names
-one with `icon: photos.svg`, or one per theme with `icon: { light: FILE, dark: FILE }`
-([icons](docs/configuration.md#icons)).
+Every key is in the [configuration reference](docs/configuration.md) and the JSON Schema
+[`schema/porch.schema.json`](schema/porch.schema.json); [`examples/porch.yaml`](examples/porch.yaml)
+is a fuller example. Icons go in `config/icons/`; a tile names one with `icon: photos.svg`, or one
+per theme with `icon: { light: FILE, dark: FILE }` ([icons](docs/configuration.md#icons)).
 
 Start it and open <http://localhost:7672>:
 

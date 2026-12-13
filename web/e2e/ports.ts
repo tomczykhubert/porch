@@ -1,8 +1,7 @@
 // The ports of everything the end-to-end tests, the speed measurement and the screenshots start,
 // derived from one base so several runs can go at once on one machine (docs/architecture.md §5).
-// Without PORCH_TEST_PORTS the base is 18000: `make e2e` uses 18000/18001/18080/18090, `make perf`
-// 19000/19001/19080/19190 (and 19500/19501/19580 with `PERF_BASE=…`) and `make screenshots`
-// 20000/20001/20080/20190. Two runs on one machine need bases at least 3000 apart.
+// Without PORCH_TEST_PORTS the base is 18000. Each run uses ports up to LARGEST_OFFSET above its
+// base, so two runs on one machine need bases at least 3000 apart.
 
 const DEFAULT_BASE = 18000;
 const LARGEST_OFFSET = 2190; // the highest port a run uses (the screenshots' fake apps), above the base

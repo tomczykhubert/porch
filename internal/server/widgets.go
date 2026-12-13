@@ -66,7 +66,7 @@ func widgetsHandler(s *Widgets) scopedHandler {
 // forConfig returns the widgets of cfg (the part of the config the viewer may see) by key, as
 // /api/widgets answers them. It starts the fetches that are due and gives them up to s.wait, all
 // together, so an app that answers quickly has its figures in this answer, not in the client's
-// retry 2 s later.
+// next ask (RETRY_MS, web/src/widgetstate.ts).
 func (s *Widgets) forConfig(ctx context.Context, cfg *config.Config) map[string]api.Widget {
 	out := map[string]api.Widget{}
 	if s == nil {
@@ -170,7 +170,8 @@ func (s *Widgets) fetch(ctx context.Context, w widgets.Widget, cw config.Widget)
 
 // usable reports whether the widget's secrets and CA can be read; the first time they cannot, it
 // logs which one and why (never a value). It also says, once, when the widget checks no
-// certificate.
+// certificate. Each is said once per widget while the server runs: the widgets service is not told
+// of a config reload.
 func (s *Widgets) usable(key, tile string, cw config.Widget) bool {
 	_, err := s.resolve(cw)
 	if ca := cw.TLS().CA; err == nil && ca != nil {

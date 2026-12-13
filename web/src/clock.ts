@@ -1,7 +1,7 @@
 /**
  * The clock card's text, formatted for the page's locale: the date, the time, and the day period
  * ("AM"/"PM") of a 12-hour locale, shown smaller beside the digits; "" in a 24-hour locale. A
- * 24-hour locale pads the hour ("07:43", as the mockups show); a 12-hour one does not ("7:43").
+ * 24-hour locale pads the hour ("07:43"); a 12-hour one does not ("7:43").
  */
 export function formatClock(
   now: Date,

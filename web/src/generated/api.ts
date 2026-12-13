@@ -95,8 +95,8 @@ export interface WebSearch {
 export interface Widget {
   /**
    * State is "ok" (fresh figures), "pending" (none fresh: the server is fetching them, ask again
-   * shortly) or "unavailable" (the app failed and the last figures are over 5 minutes old, or
-   * there never were any).
+   * shortly) or "unavailable" (the app failed and the last figures are older than staleAfter in
+   * internal/server, or there never were any).
    */
   state: string;
   /**

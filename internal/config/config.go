@@ -33,7 +33,7 @@ type Config struct {
 	Version       int                 `yaml:"version" required:"true" enum:"1" doc:"Config format version. Must be 1."`
 	Locale        string              `yaml:"locale" default:"en" enum:"en,pl" doc:"Language of the user interface."`
 	Theme         string              `yaml:"theme" default:"system" enum:"system,dark,light" doc:"Default colour theme. 'system' follows the device; viewers can change it with the theme switch unless theme_switch is false."`
-	ThemeSwitch   bool                `yaml:"theme_switch" default:"true" doc:"Show the theme switch in the top bar; a viewer's choice is remembered in their browser. false hides it and keeps everyone on theme."`
+	ThemeSwitch   bool                `yaml:"theme_switch" default:"true" doc:"Show the theme switch in the top bar; a viewer's choice is remembered in their browser. false hides it and keeps everyone on 'theme'."`
 	ServiceWorker bool                `yaml:"service_worker" default:"true" doc:"Serve the page and its files from the browser's own cache (a Service Worker), so a new tab opens at once. Browsers allow it only over HTTPS or on localhost. false removes the worker from browsers that have it."`
 	Auth          Auth                `yaml:"auth" doc:"How viewers are identified."`
 	Audiences     map[string]Audience `yaml:"audiences" doc:"Named groups of viewers, mapped from the groups the proxy reports. A name starts with a lowercase letter, then lowercase letters, digits, - and _. 'everyone' is reserved: every viewer is in that built-in audience."`

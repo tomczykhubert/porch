@@ -47,16 +47,16 @@ tabs:
 Shows photos, videos and how full the library's disk is; the disk turns amber at 90%.
 
 The key must belong to an **admin** account (Immich serves the statistics to admins only) and hold
-three permissions: `server.statistics`, `server.storage` and `server.about`. In Immich: *Account
-settings → API keys → New API key*, choose those three permissions, and give the key to Porch as a
-secret.
+two permissions: `server.statistics` and `server.storage`. In Immich: *Account settings → API keys
+→ New API key*, choose those two permissions, and give the key to Porch as a secret.
 
 ## Proxmox VE
 
 Shows how many guests are running out of all of them (virtual machines and containers together;
 templates are not counted), and CPU and memory in use. Neither has a threshold: CPU peaks briefly
 all the time, and memory is usually full by design (ZFS keeps its cache in it). In a cluster the
-figures cover all online nodes together.
+figures cover all online nodes together. Per-node figures are not shown: the three figures describe
+the cluster as a whole; a node that is down shows only as its guests not running.
 
 The widget needs an API token that may read the cluster's resources: the `PVEAuditor` role on `/`
 is enough. On the Proxmox host, a user for Porch and a token with privilege separation, so the token
@@ -154,14 +154,15 @@ A widget is a config struct and one file, with tests against recorded answers.
    missing field is an error rather than a zero shown as true. Add the case to `New`
    (`widgets.go`).
 3. **Recorded answers.** Record real responses of the app (read-only), and anonymise them before
-   committing: no deployment's names, hosts, users or clients ([design §4.8](design.md#48-neutral-examples)).
+   committing: no deployment's names, hosts, users or clients
+   ([design §4.11](design.md#411-neutral-examples)).
    Keep only what the widget reads if the rest names things. Put them in
    `internal/widgets/testdata/<type>/` and test `Fetch` against them with `httptest`, plus the
    app's own errors: a wrong key, a missing permission, an answer without the fields. What every
    request shares (a status other than 200, a redirect, an answer too large or not JSON, a
    timeout) is tested once, in `request_test.go`.
-4. **Words.** Add the labels (and the threshold's words for screen readers) to both locale files,
-   `internal/i18n/locales/en.json` and `pl.json`: short nouns, read as column headers. In a label
+4. **Words.** Add the labels (and the threshold's words for screen readers) to every locale file
+   in `internal/i18n/locales/`: short nouns, read as column headers. In a label
    with `{n}`, a no-break space (U+00A0) joins the number to its unit ("{n} h"), so they never
    break apart onto two lines; every translation keeps it.
 5. **Docs.** The type's key table is generated; a section here covers the rest: what it shows, its
@@ -170,7 +171,7 @@ A widget is a config struct and one file, with tests against recorded answers.
    (`apps.go`), answering from the recorded responses, with cases in `apps_test.go`, and a tile
    with the widget to `examples/porch.yaml`, pointing at them. The tile's logo is copied unchanged
    from dashboard-icons, with a row in `examples/icons/NOTICE.md` that records the commit the file
-   came from; the other logos keep theirs ([design §4.8](design.md#48-neutral-examples)).
+   came from; the other logos keep theirs ([design §4.11](design.md#411-neutral-examples)).
 
 The server formats the numbers for the viewer's locale and the client puts them in place; a new
 widget needs no client code. Counts are compact from 10 000, with at most three digits ("284K",

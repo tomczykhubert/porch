@@ -55,6 +55,8 @@ The aim is code a newcomer can read top to bottom. In practice:
   CLI command (`validate`, `schema`).
 - **Tests** check behaviour through the package's API; cases in tables; test names describe the
   behaviour.
+- **Issue numbers in test comments** take one form: "Regression test for #N: <what>" above the
+  test that guards that bug, or a trailing "(#N)" where the issue is a reference; never as history.
 - **Interfaces** are small and declared where they are used ("accept interfaces, return
   structs").
 - **Touch targets**: the clickable area of a link, button or tab is at least 3rem × 3rem (48 px at
@@ -65,7 +67,7 @@ The aim is code a newcomer can read top to bottom. In practice:
 - **TypeScript**: the same rules; logic (search, folding, ranking) in pure functions, separate
   from code that touches the page.
 - **Before opening a PR**, reread the whole diff as a reviewer would and run a simplification pass
-  (e.g. the `/simplify` command); fix what it finds before asking for review.
+  (agents: `/simplify`); fix what it finds before asking for review.
 
 ## Workflow
 
@@ -73,13 +75,14 @@ The aim is code a newcomer can read top to bottom. In practice:
 2. Branch from `main` as `<type>/<issue>-<short-description>`, e.g. `feat/23-diacritic-folding`.
 3. Commits follow [Conventional Commits](https://www.conventionalcommits.org/)
    (`feat`, `fix`, `docs`, `test`, `ci`, `chore`, `refactor`, `perf`), with an optional scope:
-   `feat(search): fold diacritics with per-locale tables`.
+   `feat(search): fold diacritics with one table for all locales`.
 4. Open a PR that closes the issue and says **what was verified and how** (commands run, their
    output, screenshots for visual changes, measurements for speed changes).
 5. Never push to `main`; never merge your own PR. The maintainer reviews and merges.
 6. **Keep the docs current in the same PR**: a change of structure updates
    `docs/architecture.md`; a decision (a choice between alternatives) is recorded in
-   `docs/design.md` with what was rejected and why.
+   `docs/design.md` with what was rejected and why; not history, who asked, one deployment's setup
+   or measurement logs, which go in the PR.
 7. **Turn corrections into rules**: when a review corrects how something was done and the lesson
    applies to anyone working here, add it to this file as one line (details go to `docs/`, with
    a link). Remove rules that no longer apply.

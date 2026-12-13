@@ -22,8 +22,8 @@ client: web/node_modules ## Build the client into internal/assets/dist
 build: client ## Build bin/porch with the client embedded
 	go build -trimpath -ldflags "$(LDFLAGS)" -o bin/porch ./cmd/porch
 
-# The example's widget credentials: your own when set in the environment (to point the example at
-# your apps), else the ones the fake apps accept.
+# The example's widget credentials: your own when set in the environment (after pointing a widget
+# in examples/porch.yaml at your app), else the ones the fake apps accept.
 IMMICH_API_KEY ?= dev-key
 PROXMOX_TOKEN_ID ?= porch@pve!dev
 PROXMOX_TOKEN_SECRET ?= dev-key

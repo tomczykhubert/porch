@@ -42,13 +42,11 @@
 }
 
 /*
- * Space Grotesk for the big figures (the time, the temperature): digits and Latin letters only.
- * font-display: block, unlike Inter: the figures' columns are sized for this face (docs/design.md
- * §7), so the browser waits for the file (up to about 3 s) instead of drawing a fallback; a file
- * slower than that is drawn in the fallback and swapped in. Only the clock and the figures (and
- * their placeholder dashes) use it, never the tiles' names, so waiting hides none of the tiles.
- * The clock and figures stay hidden a few milliseconds with the worker's copy, about one round
- * trip on a first visit (docs/design.md §8).
+ * Space Grotesk for the big figures (clock, temperature, widget values). font-display: block,
+ * unlike Inter: their columns are sized for this face (docs/design.md §7), so the browser waits for
+ * the file (up to about 3 s) rather than draw a fallback that may not fit. Only those figures use
+ * it, so no tile waits; the cost is a few ms with the worker's copy, about one round trip on a
+ * first visit (§8).
  */
 @font-face {
   font-family: "Space Grotesk Variable";
@@ -151,9 +149,7 @@
 }
 
 /*
- * Page. Text sizes are rem, in steps of 0.125rem (2 px at the default 16 px), so they stay whole
- * pixels and still follow the reader's font-size setting. So are sizes and spacing around text
- * (TestRemSteps checks the steps); borders, shadows and radii of cards stay in px.
+ * Page. Sizes around text are rem in 0.125rem steps (AGENTS.md; TestRemSteps checks them).
  */
 html {
   font-size: 1rem;
@@ -294,8 +290,8 @@ a {
 
 /*
  * Every clickable area in the top bar and in link lists is at least 3rem × 3rem (AGENTS.md). The
- * tab switcher is 3rem tall; the buttons inside look smaller (the inset pill of the mockups), and
- * each one's clickable area reaches the switcher's edges.
+ * tab switcher is 3rem tall; the buttons inside look smaller (an inset pill), and each one's
+ * clickable area reaches the switcher's edges.
  */
 .tab-links {
   display: flex;
@@ -448,8 +444,9 @@ a.icon-link:hover {
 }
 
 /*
- * The bento grid, sized as in the mockups: four columns of rows at least 12.5rem (200 px) tall, two
- * columns of rows at least 7.5rem (120 px) tall on a phone (below 40em: earlier when the reader's text is larger). A card may span more (grid-column / grid-row: span 2).
+ * The bento grid: four columns of rows at least 12.5rem (200 px) tall, two columns of rows at least
+ * 7.5rem (120 px) tall on a phone (below 40em: earlier when the reader's text is larger). A card
+ * may span more columns (grid-column).
  */
 .bento {
   list-style: none;
@@ -457,10 +454,7 @@ a.icon-link:hover {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: minmax(
-    12.5rem,
-    auto
-  ); /* at least as in the mockups; taller only if a tile needs it */
+  grid-auto-rows: minmax(12.5rem, auto); /* taller only if a tile needs it */
   gap: 1rem;
 }
 @media (max-width: 40em) {
@@ -476,9 +470,9 @@ a.icon-link:hover {
 }
 
 /*
- * A card: the glass every bento box shares (tiles now; the clock and widgets later). No backdrop
- * blur: over the smooth page gradient it changes almost nothing and costs a compositing layer
- * per card; it becomes worth it only with background images (#50).
+ * A card: the glass every bento box shares (tiles and the clock). No backdrop blur: over the
+ * smooth page gradient it changes almost nothing and costs a compositing layer per card; it
+ * becomes worth it only with background images (#50).
  */
 .card {
   box-sizing: border-box;
@@ -587,7 +581,7 @@ a.icon-link:hover {
   outline-offset: 2px;
 }
 
-/* Phone, as in the mockup: smaller icon and name; the description stays in search. */
+/* Phone: smaller icon and name; the description stays in search. */
 @media (max-width: 40em) {
   .tile-icon {
     width: 2.5rem;
@@ -606,7 +600,7 @@ a.icon-link:hover {
 }
 
 /*
- * A tile with a widget (docs/design.md §7, mockup "F"): the icon beside the name and description,
+ * A tile with a widget (docs/design.md §7): the icon beside the name and description,
  * up to three big figures below, a thin bar under a share of a whole. A figure past its threshold
  * turns amber with a ▲ by its label; the words are there for screen readers too, so colour is never
  * the only sign.
@@ -805,7 +799,7 @@ a.icon-link:hover {
 }
 
 /*
- * Phone (mockup "P3"): a tile with a widget takes the whole row, laid out as on a desktop. A plain
+ * Phone: a tile with a widget takes the whole row, laid out as on a desktop. A plain
  * tile left without a partner in its row (the server marks it) takes the whole row too, low, with
  * the icon beside the name, so no row has a hole and the order stays the config's.
  */
@@ -853,7 +847,7 @@ a.icon-link:hover {
 
 /*
  * The clock card: above the tabs, two columns wide; date and time on the left, the weather
- * on the right, as in the mockups. Big figures in Space Grotesk.
+ * on the right. Big figures in Space Grotesk.
  */
 .clock {
   grid-column: span 2;
@@ -902,7 +896,7 @@ a.icon-link:hover {
  * Smaller figures only where they would not fit. Measured worst case: "12:59 PM" plus a gap and
  * "-12,5°" needs 22.5rem of the card's width at full size and 16.25rem at the next size (the
  * weather text may wrap). On a phone the rows are 7.5rem tall, so the figures are smaller whatever
- * the width (the mockup's 56 px).
+ * the width.
  */
 @media (max-width: 40em) {
   .clock-time {
@@ -962,7 +956,7 @@ a.icon-link:hover {
 /*
  * A monitored tile's status, top right, in a circle of the state's colour: a check when up, dots
  * while checking (until the first check, at most a few seconds), a cross when down. The shape tells
- * the state without colour; the words are for screen readers and the tooltip (docs/design.md §4.5c),
+ * the state without colour; the words are for screen readers and the tooltip (docs/design.md §4.8),
  * so the label is the same small circle on every tile and at every width.
  */
 .tile-status {
@@ -1031,7 +1025,7 @@ a.icon-link:hover {
   }
 }
 
-/* The palette: over the dimmed, blurred page, results grouped under the input (mockup D3). */
+/* The palette: over the dimmed, blurred page, results grouped under the input. */
 .palette {
   box-sizing: border-box;
   width: min(40rem, calc(100% - 2rem));

@@ -1,13 +1,14 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { E2E } from "./ports";
 import { expect, test } from "./test";
+import { hasCompleteCache } from "./worker";
 
-// The display face (docs/design.md §8): the clock and the widget figures are drawn in Space
-// Grotesk on every visit, the first and those the Service Worker serves (#129); their columns are
-// sized for it (§7). A face is told by the width it draws: document.fonts.check is true in
-// Chromium and WebKit while the page draws a fallback. page.route turns off the browser's HTTP
-// cache, so only the tests that hold the file back use it, on a first visit anyway. Inter is not
-// checked: it may fall back to the system face on a first visit (font-display: optional), and
+// The display face (docs/design.md §8). Regression test for #129: the clock and the widget figures
+// are drawn in Space Grotesk on every visit, the first and those the Service Worker serves; their
+// columns are sized for it (§7). A face is told by the width it draws: document.fonts.check is
+// true in Chromium and WebKit while the page draws a fallback. page.route turns off the browser's
+// HTTP cache, so only the tests that hold the file back use it, on a first visit anyway. Inter is
+// not checked: it may fall back to the system face on a first visit (font-display: optional), and
 // nothing is sized for its widths.
 
 // The stand-in's control API, on its login server (see web/playwright.config.ts).
@@ -168,16 +169,6 @@ async function drawnFaces(
     },
     { selector, families },
   );
-}
-
-/** Whether a worker cache holds the marker its precache writes last (all files stored). */
-async function hasCompleteCache(page: Page): Promise<boolean> {
-  return page.evaluate(async () => {
-    for (const name of await caches.keys()) {
-      if (await (await caches.open(name)).match("/porch-cache-complete")) return true;
-    }
-    return false;
-  });
 }
 
 /** Holds the page's request for the Space Grotesk file until the returned function lets it go. */

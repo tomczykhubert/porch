@@ -26,6 +26,8 @@ async function serveStatuses(page: Page, keys: string[]): Promise<(state: string
   };
 }
 
+// Regression test for #156: a status shows its new state when the page is restored from the
+// back-forward cache.
 test("a status shows its new state when the page is restored from the back-forward cache", async ({
   page,
   request,

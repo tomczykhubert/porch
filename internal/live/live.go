@@ -5,7 +5,7 @@
 // good value stays and the next attempt waits.
 //
 // The store is generic because three kinds of value (widget fields, a weather reading, a tile
-// state) share exactly this algorithm; a copy per kind is what it replaces.
+// state) share exactly this algorithm.
 package live
 
 import (

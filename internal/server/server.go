@@ -1,4 +1,6 @@
-// Package server wires the HTTP routes: the page, the client assets and the health check.
+// Package server serves Porch over HTTP: the page, the JSON API the page calls, the Service Worker
+// and the static files. Every route that shows config items gets only the viewer's part of the
+// config (scoped).
 package server
 
 import (
@@ -34,7 +36,7 @@ type Options struct {
 	Config  *config.Store // read on every request, so a reload applies at once
 	Icons   icons.Dir
 	Weather *weather.Service // nil: no weather
-	Status  *status.Service  // nil: no status dots
+	Status  *status.Service  // nil: no status labels
 	Widgets *Widgets         // nil: no widgets
 	Assets  fs.FS
 	Logger  *slog.Logger
