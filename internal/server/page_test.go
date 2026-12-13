@@ -429,3 +429,71 @@ tabs:
 		})
 	}
 }
+
+// An icon with a file per theme is two images, one per theme, which page.css shows by the page's
+// theme; a pair whose file is missing falls back to the other file, then to the initial.
+func TestPageShowsAnIconFilePerTheme(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"light.svg", "dark.svg"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var log bytes.Buffer
+	cfg := mustConfig(t, `version: 1
+header:
+  links:
+    - { name: Repo, url: "https://git.example.com", icon: { light: light.svg, dark: dark.svg } }
+    - { name: Docs, url: "https://docs.example.com", icon: { light: light.svg, dark: dark.svg }, icon_only: true }
+tabs:
+  - name: Home
+    groups:
+      - tiles:
+          - { name: Photos, url: "https://photos.example.com", icon: { light: light.svg, dark: dark.svg }, color: "#4250af" }
+          - { name: Films, url: "https://films.example.com", icon: { light: light.svg, dark: gone.svg }, color: "#4250af" }
+          - { name: Music, url: "https://music.example.com", icon: { light: lost.svg, dark: gone.svg } }
+`)
+	srv := httptest.NewServer(New(Options{Config: config.NewStore(cfg), Icons: icons.Dir(dir), Logger: slog.New(slog.NewTextHandler(&log, nil))}))
+	defer srv.Close()
+
+	_, body := get(t, srv, "/")
+	get(t, srv, "/") // a second render must not log the missing files again
+	light := regexp.MustCompile(`/icons/light\.svg\?v=[0-9a-f]+`).FindString(body)
+	dark := regexp.MustCompile(`/icons/dark\.svg\?v=[0-9a-f]+`).FindString(body)
+	if light == "" || dark == "" {
+		t.Fatalf("the page lacks the versioned light and dark files:\n%s", body)
+	}
+	for _, want := range []string{
+		// Photos: both files, each marked with its theme.
+		`href="https://photos.example.com" style="--tile-color: #4250af">` + "\n" +
+			`            <img class="tile-icon tile-logo light-only" src="` + light + `" alt="" width="48" height="48">` + "\n" +
+			`            <img class="tile-icon tile-logo dark-only" src="` + dark + `" alt="" width="48" height="48">`,
+		// Films: the dark file is missing, so the light one shows in both themes.
+		`href="https://films.example.com" style="--tile-color: #4250af">` + "\n" +
+			`            <img class="tile-icon tile-logo" src="` + light + `" alt="" width="48" height="48">`,
+		// Music: both missing, so the initial.
+		`<span class="tile-icon tile-initial" aria-hidden="true">M</span>`,
+		`<a href="https://git.example.com"><img class="light-only" src="` + light + `" alt="" width="16" height="16"><img class="dark-only" src="` + dark + `" alt="" width="16" height="16"> Repo</a>`,
+		`<a class="icon-link" href="https://docs.example.com" title="Docs" aria-label="Docs"><img class="light-only" src="` + light + `" alt=""><img class="dark-only" src="` + dark + `" alt=""></a>`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page lacks %s", want)
+		}
+	}
+	// Both files load with the page, the hidden one too (TestPageIconsAreNeverLoadedLazily).
+	if strings.Contains(body, "loading=") {
+		t.Error("an icon of a pair is loaded lazily")
+	}
+	for _, missing := range []string{"gone.svg", "lost.svg"} {
+		if n := strings.Count(log.String(), "icon="+missing); n != 1 {
+			t.Errorf("%s logged %d times, want once:\n%s", missing, n, log.String())
+		}
+	}
+	boot := bootData(t, body)
+	if photos := boot.Search[0]; photos.IconURL != light || photos.IconDarkURL != dark {
+		t.Errorf("search item Photos: %+v, want both files", photos)
+	}
+	if films := boot.Search[1]; films.IconURL != light || films.IconDarkURL != "" {
+		t.Errorf("search item Films: %+v, want the light file alone", films)
+	}
+}

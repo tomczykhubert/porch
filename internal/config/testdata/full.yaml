@@ -26,7 +26,7 @@ header:
   links:
     - name: Source code
       url: https://git.example.com/me/infra
-      icon: git.svg
+      icon: { light: git-black.svg, dark: git-white.svg }
       audiences: [admin]
 
 tabs:

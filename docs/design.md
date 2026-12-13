@@ -218,6 +218,40 @@ new icon) and fetching icons by name on the server (needs internet and a third-p
 What icons cost a new tab, and the options rejected to lower it, is in [§9](#9-testing-and-measurement).
 Icons are never loaded lazily.
 
+**A file per theme** (#128): `icon: { light: FILE, dark: FILE }` beside the plain name. Many logos
+exist only in a dark and a light version whose owners forbid recolouring them (GitHub's
+Invertocat), and one file cannot be readable in both themes. The page renders both files as two
+`<img>` marked `light-only` and `dark-only`, and `page.css` hides the one that is not of the
+page's theme, read from `data-theme` (and from `prefers-color-scheme` when it is `system`). That
+attribute is set before the stylesheet applies (§8), so the right file shows from the first paint
+with no script, a cached page included; both files are versioned and kept like any icon, so a
+switch needs no request, offline included.
+
+- The keys name Porch's theme, not the logo's colour: the logo sits on a background that follows
+  the theme (the tile, the link's pill, the page).
+- A pair needs both keys: a lone `light` says no more than the plain name, and a lone `dark` leaves
+  unclear what the light theme shows (nothing, or the initial). The plain name is the form for one
+  file.
+- The same file under both keys is accepted: one address, one request; a rule against it would
+  guard nothing.
+- When one file of a pair is missing, the other shows in both themes and the server logs the
+  missing one once, as for a plain icon: a logo in one theme's colours beats the initial in both.
+
+Rejected:
+
+- `<picture>` with `<source media="(prefers-color-scheme: dark)">`: follows the device's setting
+  only, not the switch or `theme`. A media query cannot read `data-theme`, and rewriting `media`
+  from a script would flash and would not cover a cached page before the script runs.
+- One `<img>` whose `src` a script swaps: the wrong file shows until the script runs, the head
+  script would have to rewrite every icon, and a switch fetches a file, which fails offline.
+- A CSS `background-image` from two custom properties: only the visible file loads, so the first
+  switch shows a blank square (a broken one offline), and the markup would differ from plain icons.
+- An SVG that carries its own `prefers-color-scheme`: follows the device's setting only, works for
+  SVG only, and means editing the owner's file, which many logo terms forbid.
+- `loading="lazy"` on the hidden file: a hidden lazy image is never fetched, so the first switch
+  would fetch it (a blank frame and a request) and fail offline. Loading both costs one small file
+  per pair, once per browser.
+
 ### 4.5b Clock, weather and translations
 
 - The **time** is formatted and kept current by the browser (`Intl`), not rendered by the server:
@@ -353,8 +387,9 @@ app's address is under `*.example.com` or a documentation address (192.0.2.0/24)
 `sites` are public web sites rather than apps, so they may show generic public-style addresses
 (`tax.example.gov`, a router at `192.168.1.1`) that belong to no one deployment.
 
-The sample's logos come from sources with a published licence, unchanged, and are not part of the
-image. `examples/icons/NOTICE.md` records each file's source, commit, licence and owner
+The sample's logos come from sources with a published licence or published logo terms, unchanged,
+and are not part of the image. `examples/icons/NOTICE.md` records each file's source, version,
+licence or terms, and owner
 (`TestExampleIconsExistAreUsedAndAreCredited` fails an icon that is missing, unused or not
 credited). A tile whose owner's logo terms a start page cannot follow keeps its initial. Recorded
 answers of real apps (widget tests) are anonymised before they are committed, and parts the widget
@@ -817,7 +852,8 @@ session check leaves.
 colour), big figures in a geometric display face over a neutral UI sans, all fonts self-hosted.
 Dark and light themes are both first-class: the system preference by default, a default in config
 (`theme`) and a switch in the top bar (one icon button cycling system → light → dark, remembered
-per browser, applied before the first paint so nothing flashes; `theme_switch: false` hides it and
+per browser, applied before the first paint so nothing flashes; icons with a file per theme follow
+the same choice from the first paint, with no script (§4.5a); `theme_switch: false` hides it and
 keeps everyone on `theme`); text contrast ≥ 4.5:1 in both, checked by a test. On a phone the search
 field sits at the bottom. The palette is a command palette over the page, results grouped by type.
 

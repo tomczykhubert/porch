@@ -144,14 +144,14 @@ class ResultList {
     this.firstMatch ??= this.rows.length;
     const name = text("palette-name", m.item.name, m.field === "name" ? m : undefined);
     const detail = m.field === "address" ? shownAddress(m.item.url) : (m.item.description ?? "");
-    const content = [icon(m.item), name];
+    const content = [...icon(m.item), name];
     if (detail) content.push(text("palette-detail", detail, m.field === "name" ? undefined : m));
     return this.row(m.item.url, ...content);
   }
 
   /** The typed address's row: a globe, the address it opens, and "Visit URL". */
   private urlRow(address: string): HTMLAnchorElement {
-    return this.typedRow(address, urlIcon(), address, this.visitLabel);
+    return this.typedRow(address, [urlIcon()], address, this.visitLabel);
   }
 
   /** The web search row: the engine's icon, the typed text, and "Search with <engine>". */
@@ -160,8 +160,18 @@ class ResultList {
   }
 
   /** A row that shows the typed text beside a fixed label; the text gives way to the label. */
-  private typedRow(url: string, rowIcon: Element, typed: string, label: string): HTMLAnchorElement {
-    const row = this.row(url, rowIcon, text("palette-name", typed), text("palette-detail", label));
+  private typedRow(
+    url: string,
+    rowIcons: Element[],
+    typed: string,
+    label: string,
+  ): HTMLAnchorElement {
+    const row = this.row(
+      url,
+      ...rowIcons,
+      text("palette-name", typed),
+      text("palette-detail", label),
+    );
     row.classList.add("palette-row-typed");
     return row;
   }
@@ -194,19 +204,32 @@ function urlIcon(): SVGSVGElement {
   return svg;
 }
 
-/** The icon of a row, or the initial on its colour. */
-function icon(item: Pick<SearchItem, "iconUrl" | "initial" | "color">): HTMLElement {
-  if (item.iconUrl) {
-    const img = element("img", "palette-icon palette-logo");
-    img.src = item.iconUrl;
-    img.alt = "";
-    return img;
+/**
+ * The icon of a row, or the initial on its colour. An icon with a file per theme is two images,
+ * of which page.css shows the one of the page's theme, as on the page.
+ */
+function icon(
+  item: Pick<SearchItem, "iconUrl" | "iconDarkUrl" | "initial" | "color">,
+): HTMLElement[] {
+  if (item.iconUrl && item.iconDarkUrl) {
+    return [
+      image(item.iconUrl, "palette-icon palette-logo light-only"),
+      image(item.iconDarkUrl, "palette-icon palette-logo dark-only"),
+    ];
   }
+  if (item.iconUrl) return [image(item.iconUrl)];
   const initial = element("span", "palette-icon palette-initial");
   initial.textContent = item.initial;
   initial.style.background = item.color;
   initial.setAttribute("aria-hidden", "true");
-  return initial;
+  return [initial];
+}
+
+function image(url: string, className = "palette-icon palette-logo"): HTMLImageElement {
+  const img = element("img", className);
+  img.src = url;
+  img.alt = "";
+  return img;
 }
 
 /** A span of text with the matched part, if given, in a <mark>. */

@@ -193,7 +193,10 @@ func TestLoginLogoutAndControl(t *testing.T) {
 
 func TestRequestLog(t *testing.T) {
 	f := newFixture(t, State{LoggedIn: true, User: "alice", Denial: "redirect"})
-	get(t, f.proxy.URL+"/")
+	// What asked for it: the browser says so in Sec-Fetch-Dest ("image" for an <img>).
+	req, _ := http.NewRequest("GET", f.proxy.URL+"/", nil)
+	req.Header.Set("Sec-Fetch-Dest", "image")
+	do(t, req)
 	get(t, f.proxy.URL+"/missing")
 	control(t, f, `{"logged_in": false}`)
 	get(t, f.proxy.URL+"/sw.js")
@@ -214,8 +217,11 @@ func TestRequestLog(t *testing.T) {
 	if log.Total != 3 || !reflect.DeepEqual(got, want) {
 		t.Errorf("log: total %d %v", log.Total, got)
 	}
+	if log.Requests[0].Dest != "image" || log.Requests[1].Dest != "" {
+		t.Errorf("dest: %q and %q, want \"image\" and none", log.Requests[0].Dest, log.Requests[1].Dest)
+	}
 
-	req, _ := http.NewRequest("POST", f.login.URL+"/_control/requests/reset", nil)
+	req, _ = http.NewRequest("POST", f.login.URL+"/_control/requests/reset", nil)
 	do(t, req)
 	_, b = get(t, f.login.URL+"/_control/requests")
 	if !strings.Contains(b, `"total": 0`) {

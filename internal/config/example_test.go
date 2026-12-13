@@ -49,7 +49,7 @@ func needsExample(t reflect.Type, f field) bool {
 	case reflect.String, reflect.Int, reflect.Float64:
 		return true
 	case reflect.Struct:
-		return t == reflect.TypeOf(Secret{}) || t == reflect.TypeOf(CIDR{})
+		return t == reflect.TypeOf(Secret{}) || t == reflect.TypeOf(CIDR{}) || t == reflect.TypeOf(Icon{})
 	}
 	return false
 }

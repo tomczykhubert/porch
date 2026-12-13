@@ -22,6 +22,11 @@ audiences:
 header:
   links:
     - { name: Code, url: "https://code.example.com", icon: code.svg, audiences: [admin] }
+    - name: Repo
+      url: "https://repo.example.com"
+      icon: { light: for-light.svg, dark: for-dark.svg }
+      icon_only: true
+      audiences: [admin]
 
 tabs:
   - name: Home
@@ -45,10 +50,15 @@ tabs:
               name: Music,
               description: Music library,
               url: "https://music.example.com",
+              icon: { light: for-light.svg, dark: for-dark.svg },
               monitor: false,
             }
         links:
-          - { name: Wiki, url: "https://wiki.example.com" }
+          - {
+              name: Wiki,
+              url: "https://wiki.example.com",
+              icon: { light: for-light.svg, dark: for-dark.svg },
+            }
       # Widgets, read from the fake apps (tools/fakeapps, started by the Playwright config). The
       # plain tiles between them show how a tile without a partner fills its row on a phone.
       - name: Apps

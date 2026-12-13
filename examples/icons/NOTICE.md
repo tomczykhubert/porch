@@ -30,35 +30,22 @@ copyright belongs to the Jellyfin contributors. It is licensed under the
 
 ## GitHub
 
-`github.svg` is GitHub's mark,
-[`icons/mark-github-24.svg`](https://github.com/primer/octicons/blob/3f36397ea8dc694ec2e5f10440a8a1baa19acaa7/icons/mark-github-24.svg)
-from [Octicons](https://github.com/primer/octicons) at commit
-`3f36397ea8dc694ec2e5f10440a8a1baa19acaa7`, copied unchanged (black, one of the colours GitHub's
-[logo guidelines](https://brand.github.com/foundations/logo) allow). GitHub and its logo are
-trademarks of GitHub, Inc. Octicons is licensed as follows:
+`github-black.svg` and `github-white.svg` are GitHub's mark, the Invertocat, from the logo package
+GitHub publishes on its [logo page](https://brand.github.com/foundations/logo)
+([`GitHub_Logos.zip`](https://brand.github.com/GitHub_Logos.zip), downloaded 2026-12-13, SHA-256
+`05273b4e3255e68c82fabe1343c42fc4f8233c38f67a785422959f6d2c47bbcf`). They are copied unchanged and
+only renamed:
 
-```text
-MIT License
+| File | In the package |
+|---|---|
+| `github-black.svg` | `GitHub Logos/SVG/GitHub_Invertocat_Black.svg` |
+| `github-white.svg` | `GitHub Logos/SVG/GitHub_Invertocat_White.svg` |
 
-Copyright (c) 2026 GitHub Inc.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
+They are **not** under an open-source licence. GITHUB®, the GITHUB® logo design and the
+INVERTOCAT logo design are trademarks of GitHub, Inc. GitHub's logo page allows using the
+Invertocat as a button that links to a GitHub project, which is how the sample config uses it (the
+black file in Porch's light theme, the white one in the dark theme), and forbids modifying the
+logo, its colour included, or suggesting that GitHub endorses the project. Any other use needs
+GitHub's permission; the terms are on that page.
 
 Tiles without an `icon` show their initial on their colour.

@@ -59,9 +59,11 @@ export interface SearchItem {
   description?: string;
   url: string;
   /**
-   * IconURL is the icon's address; without one, the row shows Initial on Color.
+   * IconURL is the icon's address; without one, the row shows Initial on Color. With an icon
+   * file per theme it is the light theme's, and IconDarkURL the dark theme's.
    */
   iconUrl?: string;
+  iconDarkUrl?: string;
   initial: string;
   color: string;
 }
@@ -78,9 +80,11 @@ export interface WebSearch {
    */
   label: string;
   /**
-   * IconURL is the configured icon's address; without one, the row shows Initial on Color.
+   * IconURL is the configured icon's address; without one, the row shows Initial on Color. With
+   * an icon file per theme it is the light theme's, and IconDarkURL the dark theme's.
    */
   iconUrl?: string;
+  iconDarkUrl?: string;
   initial: string;
   color: string;
 }

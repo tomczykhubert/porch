@@ -16,6 +16,8 @@
 // the tabs. Without key presses SVG and PNG icons are the same (script ready ~16-17 ms). On CI the
 // spread between runs (61-142 ms without icons) hides it; the budgets stay (#135, docs/design.md
 // §9; a steadier check is #145).
+// Icons per theme (#128): a pair on the measured page, 4 requests, unchanged; a pair costs about
+// what a plain icon does.
 export const budget = {
   typingMs: 180,
   tilesMs: 190,

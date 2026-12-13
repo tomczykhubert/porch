@@ -150,6 +150,8 @@ test("another account in the same browser gets its own page, with nothing of the
   // Stored with alice's page before any tab asks for them, the admins-only link's icon among them.
   expect(await cachedIcons(first)).toEqual([
     "/icons/code.svg",
+    "/icons/for-dark.svg",
+    "/icons/for-light.svg",
     "/icons/logo.svg",
     "/icons/shop.svg",
   ]);
@@ -170,7 +172,12 @@ test("another account in the same browser gets its own page, with nothing of the
   await expect(next.locator(".tile-name").first()).toBeVisible({ timeout: 1500 });
   await expect(next.getByRole("link", { name: "Code" })).toHaveCount(0);
   // Only bob's icons: the admins-only link's icon left with alice's page.
-  expect(await cachedIcons(next)).toEqual(["/icons/logo.svg", "/icons/shop.svg"]);
+  expect(await cachedIcons(next)).toEqual([
+    "/icons/for-dark.svg",
+    "/icons/for-light.svg",
+    "/icons/logo.svg",
+    "/icons/shop.svg",
+  ]);
 });
 
 test("after logging in again the page works in the same tab, and the next tab is instant again", async ({

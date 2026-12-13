@@ -71,8 +71,11 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
             {{- if .StatusKey}}
             <span class="tile-status" data-status-key="{{.StatusKey}}" data-status="{{.Status}}" title="{{.StatusLabel}}">{{if eq .Status "unknown"}}<svg class="status-checking" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.25"/><circle cx="12" cy="12" r="2.25"/><circle cx="19" cy="12" r="2.25"/></svg>{{else}}<svg aria-hidden="true"><use href="#status-{{.Status}}"></use></svg>{{end}}<span class="tile-status-text">{{.StatusLabel}}</span></span>
             {{- end}}
-            {{- if .IconURL}}
-            <img class="tile-icon tile-logo" src="{{.IconURL}}" alt="" width="48" height="48">
+            {{- if .Icon.DarkURL}}
+            <img class="tile-icon tile-logo light-only" src="{{.Icon.URL}}" alt="" width="48" height="48">
+            <img class="tile-icon tile-logo dark-only" src="{{.Icon.DarkURL}}" alt="" width="48" height="48">
+            {{- else if .Icon.URL}}
+            <img class="tile-icon tile-logo" src="{{.Icon.URL}}" alt="" width="48" height="48">
             {{- else}}
             <span class="tile-icon tile-initial" aria-hidden="true">{{.Initial}}</span>
             {{- end}}
@@ -115,9 +118,13 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
 </html>
 {{- define "link"}}
 {{- if .IconOnly -}}
-<a class="icon-link" href="{{.URL}}" title="{{.Name}}" aria-label="{{.Name}}"><img src="{{.IconURL}}" alt=""></a>
+<a class="icon-link" href="{{.URL}}" title="{{.Name}}" aria-label="{{.Name}}">
+{{- if .Icon.DarkURL}}<img class="light-only" src="{{.Icon.URL}}" alt=""><img class="dark-only" src="{{.Icon.DarkURL}}" alt="">{{else}}<img src="{{.Icon.URL}}" alt="">{{end -}}
+</a>
 {{- else -}}
-<a href="{{.URL}}">{{if .IconURL}}<img src="{{.IconURL}}" alt="" width="16" height="16"> {{end}}{{.Name}}</a>
+<a href="{{.URL}}">
+{{- if .Icon.DarkURL}}<img class="light-only" src="{{.Icon.URL}}" alt="" width="16" height="16"><img class="dark-only" src="{{.Icon.DarkURL}}" alt="" width="16" height="16"> {{else if .Icon.URL}}<img src="{{.Icon.URL}}" alt="" width="16" height="16"> {{end -}}
+{{.Name}}</a>
 {{- end}}
 {{- end}}
 {{- /* The clock card, above the tabs. The client fills in the time and the weather. */}}
