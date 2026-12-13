@@ -284,19 +284,22 @@ const STATUS_WORDS = Object.entries(LOCALES).flatMap(([locale, forms]) =>
   })),
 );
 
-// A tile's name never runs under its status label, at every band edge, with each word the label
-// shows in each locale. The words are written as status.ts writes them.
+// Every status label is only its glyph (#152), clear of its tile's name, at every band edge, with
+// each word the label holds in each locale, on every kind of monitored tile: a plain one, one alone
+// in its row on a phone, a widget tile. The words are written as status.ts writes them.
 test.describe("with the status words given by the test", () => {
   test.use({ serviceWorkers: "block" });
 
-  test("no tile's name runs under its status label, at any width, in any locale", async ({
+  test("every status label is only its glyph, clear of the name, at any width, in any locale", async ({
     page,
   }) => {
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const problems: string[] = [];
+    const kinds = new Set<string>();
     for (const width of await layoutBands(page)) {
       await page.setViewportSize({ width, height: 900 });
+      for (const kind of await monitoredKinds(page)) kinds.add(kind);
       for (const { locale, state, word } of STATUS_WORDS) {
         await showStatus(page, state, word);
         problems.push(
@@ -305,15 +308,21 @@ test.describe("with the status words given by the test", () => {
       }
     }
     expect(problems).toEqual([]);
+    expect([...kinds].sort()).toEqual(["alone on a phone", "plain", "widget"]);
   });
 });
 
-// The words are only out of sight, not gone: a screen reader still hears them first (#137).
-test("a status label's words stay in its link's accessible name", async ({ page }) => {
+// The words are only out of sight, not gone: a screen reader still hears them first, and the
+// label's tooltip shows them (#137, #152), on a plain tile, a lone tile and a widget tile.
+test("a status label's words stay in its link's accessible name and its tooltip", async ({
+  page,
+}) => {
   await page.goto("/");
-  await expect(page.getByRole("link", { name: /^Up Hypervisor cluster/ })).toBeVisible({
-    timeout: 10_000,
-  });
+  for (const name of ["Notes and journal", "Mail", "Hypervisor cluster"]) {
+    const link = page.getByRole("link", { name: new RegExp(`^Up ${name}`) });
+    await expect(link).toBeVisible({ timeout: 10_000 });
+    await expect(link.locator(".tile-status")).toHaveAttribute("title", "Up");
+  }
 });
 
 test("a value past its threshold is marked, with words for screen readers", async ({ page }) => {
@@ -569,15 +578,27 @@ async function showStatus(page: Page, state: string, word: string): Promise<void
   );
 }
 
+/** The kinds of monitored tile on the page as laid out now. */
+async function monitoredKinds(page: Page): Promise<string[]> {
+  return page.locator(".tile:has(.tile-status)").evaluateAll((tiles) =>
+    tiles.map((tile) => {
+      if (tile.classList.contains("tile-widget")) return "widget";
+      const wide = getComputedStyle(tile).display === "grid"; // a lone tile on a phone
+      return wide ? "alone on a phone" : "plain";
+    }),
+  );
+}
+
 /**
- * What is wrong around the status labels of monitored tiles: a label over its tile's name (the
- * name's drawn text, cut at its box), a name left under 2.5rem wide (only "..."), a label out of
- * its tile. A tile with its icon above the name passes: the label is beside the icon.
+ * What is wrong around the status labels of monitored tiles: a label wider than its glyph (its
+ * words on show), a label over its tile's name (the name's drawn text, cut at its box), a name left
+ * under 2.5rem wide (only "..."), a label out of its tile.
  */
 async function labelProblems(page: Page): Promise<string[]> {
   return page.locator(".tile .tile-status").evaluateAll((labels) => {
     const problems: string[] = [];
-    const minName = 2.5 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const minName = 2.5 * rem;
     for (const label of labels) {
       const tile = label.closest(".tile") as HTMLElement;
       const name = tile.querySelector(".tile-name") as HTMLElement;
@@ -589,6 +610,8 @@ async function labelProblems(page: Page): Promise<string[]> {
       const apart =
         textRight <= l.left || l.right <= n.left || n.bottom <= l.top || l.bottom <= n.top;
       const what = `"${name.textContent}"`;
+      if (l.width > 1.5 * rem + 0.5)
+        problems.push(`the label of ${what} shows its words (${l.width.toFixed(1)} px wide)`);
       if (!apart)
         problems.push(`${what} runs under its label by ${(textRight - l.left).toFixed(1)} px`);
       if (n.width < minName) problems.push(`${what} has only ${n.width.toFixed(1)} px`);
