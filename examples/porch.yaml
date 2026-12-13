@@ -110,7 +110,6 @@ tabs:
             description: Virtual machines and containers
             url: https://pve.example.com:8006
             monitor: false
-            icon: proxmox.svg
             color: "#1f6f4a"
             widget: # a self-signed Proxmox also needs ca: { file: ... } (docs/widgets.md)
               type: proxmox

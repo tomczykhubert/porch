@@ -6,20 +6,18 @@ is implied.
 
 ## App logos
 
-From [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) at commit
-[`a3b1928ca23eb004d33577c7473474aeb0d58bef`](https://github.com/homarr-labs/dashboard-icons/tree/a3b1928ca23eb004d33577c7473474aeb0d58bef),
-copied unchanged. The collection is licensed under the Apache License 2.0, "Copyright (c) 2024
+From [dashboard-icons](https://github.com/homarr-labs/dashboard-icons), copied unchanged from the
+commit in each row. The collection is licensed under the Apache License 2.0, "Copyright (c) 2024
 Bjorn Lammers, Meier Lukas, Thomas Camlong and Homarr Labs"; a copy of the licence is in
 [`LICENSE-dashboard-icons`](LICENSE-dashboard-icons). The marks themselves belong to their owners:
 
-| File | Source in dashboard-icons | Logo of | Owner's terms |
-|---|---|---|---|
-| `immich.svg` | `svg/immich.svg` | [Immich](https://immich.app) | The project's logos are in its AGPL-3.0 repository ([`design/`](https://github.com/immich-app/immich/tree/main/design)). |
-| `jellyfin.svg` | `svg/jellyfin.svg` | [Jellyfin](https://jellyfin.org) | Jellyfin's logos are licensed under CC-BY-SA-4.0 ([jellyfin-ux](https://github.com/jellyfin/jellyfin-ux)). |
-| `navidrome-light.svg` | `svg/navidrome-light.svg` | [Navidrome](https://www.navidrome.org) | The static variant: `svg/navidrome.svg` at this commit spins (an SVG animation). |
-| `paperless-ngx.svg` | `svg/paperless-ngx.svg` | [Paperless-ngx](https://docs.paperless-ngx.com) | |
-| `proxmox.svg` | `svg/proxmox.svg` | [Proxmox VE](https://www.proxmox.com) | Proxmox is a registered trademark of Proxmox Server Solutions GmbH; its [media kit](https://www.proxmox.com/en/about/company-details/media-kit) asks that the logo is not altered. |
-| `adguard-home.svg` | `svg/adguard-home.svg` | [AdGuard Home](https://adguard.com/adguard-home/overview.html) | |
+| File | Source in dashboard-icons | Commit | Logo of | Owner's terms |
+|---|---|---|---|---|
+| `immich.svg` | `svg/immich.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/immich.svg) | [Immich](https://immich.app) | The project's logos are in its AGPL-3.0 repository ([`design/`](https://github.com/immich-app/immich/tree/main/design)). |
+| `jellyfin.svg` | `svg/jellyfin.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/jellyfin.svg) | [Jellyfin](https://jellyfin.org) | Jellyfin's logos are licensed under CC-BY-SA-4.0 ([jellyfin-ux](https://github.com/jellyfin/jellyfin-ux)). |
+| `navidrome-light.svg` | `svg/navidrome-light.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/navidrome-light.svg) | [Navidrome](https://www.navidrome.org) | The static variant: `svg/navidrome.svg` at this commit spins (an SVG animation). |
+| `paperless-ngx.svg` | `svg/paperless-ngx.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/paperless-ngx.svg) | [Paperless-ngx](https://docs.paperless-ngx.com) | |
+| `adguard-home.svg` | `svg/adguard-home.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/adguard-home.svg) | [AdGuard Home](https://adguard.com/adguard-home/overview.html) | |
 
 ## Other icons
 
