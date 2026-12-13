@@ -4,6 +4,11 @@ import { defineConfig, devices } from "@playwright/test";
 // forward-auth stand-in at 200 ms per request. Apart from the e2e tests because it needs CDP
 // (Chromium only), runs one test at a time so the numbers are not disturbed, and uses its own ports
 // so it can run beside `make dev` and `make e2e`.
+
+// The measured page is the e2e one, with its widgets reading the measurement's own fake apps: Porch
+// gets the e2e config with their address in place of the e2e tests' (127.0.0.1:18090).
+const FAKEAPPS = "127.0.0.1:19190";
+
 export default defineConfig({
   testDir: ".",
   testMatch: "*.perf.ts",
@@ -15,8 +20,18 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
-      command: "../../bin/porch -listen 127.0.0.1:19080 -config ../e2e/porch.yaml",
+      command: `dir=$(mktemp -d) && sed 's/127\\.0\\.0\\.1:18090/${FAKEAPPS}/g' ../e2e/porch.yaml > "$dir/porch.yaml" && exec ../../bin/porch -listen 127.0.0.1:19080 -config "$dir/porch.yaml"`,
       url: "http://127.0.0.1:19080/healthz",
+      env: {
+        E2E_IMMICH_KEY: "test-key",
+        E2E_PVE_TOKEN_ID: "porch@pve!e2e",
+        E2E_PVE_TOKEN_SECRET: "test-key",
+      },
+    },
+    {
+      // It answers 401 without a key, which is ready.
+      command: `../../bin/fakeapps -listen ${FAKEAPPS} -dir ../../internal/widgets/testdata -key test-key`,
+      url: `http://${FAKEAPPS}/ok/api/server/statistics`,
     },
     {
       command:
