@@ -818,19 +818,21 @@ per browser, applied before the first paint so nothing flashes; `theme_switch: f
 keeps everyone on `theme`); text contrast ≥ 4.5:1 in both, checked by a test. On a phone the search
 field sits at the bottom. The palette is a command palette over the page, results grouped by type.
 
-**Fonts load without moving the page** (#129). Both files are in the Service Worker's install set,
-so from the second visit the worker answers them in a few milliseconds; a first visit asks for them
-only once the stylesheet has arrived, and they come one proxy round trip after it.
+**Fonts load without moving the page** (#129). The font files are in the Service Worker's install
+set, so from the second visit the worker answers them in a few milliseconds; a first visit asks for
+them only once the stylesheet has arrived, and they come one proxy round trip after it.
 - **Inter** (`font-display: optional`) is drawn only if it is ready at once; otherwise the view
-  keeps the system sans. Measured: every first visit, and 10–50% of Chromium's cached tabs (it
-  decides at its first frame, sometimes before the worker's copy arrives), keep the system sans.
+  keeps the system sans. Measured: every first visit keeps it, and so do Chromium's cached tabs
+  from about one in ten to every one, depending on timing (Chromium decides at its first frame,
+  sometimes before the worker's copy arrives).
   Accepted: it looks close, nothing is sized for Inter's widths, and nothing moves.
 - **Space Grotesk** (`font-display: block`), the clock and the widget figures, waits for its file:
-  the text is laid out but not drawn until the face is there, then always drawn in it, in every
-  engine, so the figures' columns (§7) hold. Only text the script writes after the first paint uses
-  it, so the tiles paint as before; the clock appears a few milliseconds late on a cached tab and
-  about one round trip after the tiles on a first visit. If the file cannot load, the clock and
-  figures stay hidden until the browser gives up (about 3 s; at once on a failed request).
+  the text is laid out but not drawn until the face is there, for up to about 3 s, then drawn in
+  it, in every engine, so the figures' columns (§7) hold. A file slower than that is drawn in the
+  fallback and swapped in when it comes; a failed request ends the wait at once. Only the clock
+  and the figures (with their placeholder dashes, in the page from the server) use it, never the
+  tiles' names, so the tiles paint as before; the clock and figures are hidden a few milliseconds
+  on a cached tab and about one round trip after the tiles on a first visit.
 
 Rejected:
 - preloading the files (`<link rel="preload">`): Chromium then waits for them before the first
@@ -842,7 +844,8 @@ Rejected:
   fallback differs per system (SF, Segoe UI, DejaVu Sans, Roboto) and `local()` cannot name SF, so
   one set of values cannot match them; it would bring widths closer, not the look;
 - `font-display: optional` for both, as before: measured, a first visit drew the fallback nearly
-  always (38 of 39, in Chromium, WebKit and Firefox), and so did 10–50% of Chromium's cached tabs.
+  always (38 of 39, in Chromium, WebKit and Firefox), and so did Chromium's cached tabs, from about
+  one in ten to every one, depending on timing.
 
 ## 9. Testing and measurement
 
@@ -862,9 +865,10 @@ Rejected:
   Chromium and WebKit while the page draws a fallback; and `page.route` turns off the browser's
   HTTP cache, so in a test that routes requests every file is fetched as on a first visit. Another
   holds the Space Grotesk file back and checks that nothing moves when it arrives, at 1280, 700 and
-  390 px: the clock card and the tiles keep their boxes, and in Chromium the page has no layout
-  shift (text drawn in a fallback and then moved by the face is one; WebKit has no layout-shift
-  API).
+  390 px: the clock card and the tiles keep their boxes (which guards only their sizes: their line
+  heights fix them), and in Chromium the page has no layout shift, which is what catches text drawn
+  in a fallback and then moved by the face. WebKit has no layout-shift API, so there the test cannot
+  tell `swap` from `block`.
   Playwright's WebKit is not Safari: a manual Safari check is on the release checklist.
 - **Speed**: a headless browser over CDP behind the stand-in; two warm-up visits, then 10 new tabs;
   medians of "typing opens the palette" (a probe presses a key every 10 ms from the first moment),

@@ -44,10 +44,11 @@
 /*
  * Space Grotesk for the big figures (the time, the temperature): digits and Latin letters only.
  * font-display: block, unlike Inter: the figures' columns are sized for this face (docs/design.md
- * §7), so it is always drawn, never a fallback and never swapped in on screen. Only text the
- * script writes after the first paint uses it, so waiting for the file hides none of the tiles:
- * a few milliseconds from the worker's cache, about one round trip on a first visit
- * (docs/design.md §8).
+ * §7), so the browser waits for the file (up to about 3 s) instead of drawing a fallback; a file
+ * slower than that is drawn in the fallback and swapped in. Only the clock and the figures (and
+ * their placeholder dashes) use it, never the tiles' names, so waiting hides none of the tiles.
+ * The clock and figures stay hidden a few milliseconds with the worker's copy, about one round
+ * trip on a first visit (docs/design.md §8).
  */
 @font-face {
   font-family: "Space Grotesk Variable";
