@@ -6,8 +6,11 @@
 # that never reaches the internet). It runs behind the forward-auth stand-in (tools/authproxy),
 # which sends Remote-User / Remote-Groups from 127.0.0.1. Icons come from examples/icons/ (the
 # icons directory next to this file). Log in as "alice" (group admins) to see everything, or "bob"
-# (group users) for the Home tab only. The example apps do not exist, so their status checks are
-# off (monitor: false), except three that show each status (Up, Down, Checking).
+# (group users) for the Home tab only. The apps are real products at invented addresses
+# (*.example.com), so most status checks are off (monitor: false). In `make dev` the fake apps
+# (tools/fakeapps on 127.0.0.1:8090) answer the widgets and the "Up" checks from recorded
+# responses, and the Server tab shows the other states (Down, Checking, No data). Where the logos
+# come from: icons/NOTICE.md.
 version: 1
 
 locale: en
@@ -45,60 +48,55 @@ tabs:
     groups:
       - name: Media
         tiles:
-          - name: Photos
-            description: Family photo library
+          - name: Immich
+            description: Photos and videos
             url: https://photos.example.com
-            monitor: { url: "http://127.0.0.1:7672/healthz" } # Porch itself: "Up"
-            icon: photos.svg
+            monitor: { url: "http://127.0.0.1:8090/" } # the fake apps answer (below 500): "Up"
+            icon: immich.svg
             color: "#4250af"
-            # Live figures (docs/widgets.md). In `make dev` the widget addresses point at the fake
-            # apps (tools/fakeapps on 127.0.0.1:8090), which answer from recorded responses; point
-            # them at your own Immich (as the Porch server reaches it) to see real figures.
+            # Live figures (docs/widgets.md). Point the widget at your own Immich (as the Porch
+            # server reaches it) to see real figures.
             widget:
               type: immich
               url: http://127.0.0.1:8090/ok
               api_key: { env: IMMICH_API_KEY }
-          - name: Films
+          - name: Jellyfin
             description: Films and series
             url: https://films.example.com
-            monitor: { url: "http://127.0.0.1:9" } # nothing listens there: "Down"
-            icon: films.svg
+            monitor: { url: "http://127.0.0.1:8090/" }
+            icon: jellyfin.svg
             color: "#8b45a8"
-          - name: Music
+          - name: Navidrome
             description: Music library
             url: https://music.example.com
-            # A documentation address (RFC 5737) where nothing answers: "Checking" until the
-            # check times out after 5 seconds, then "Down".
-            monitor: { url: "http://192.0.2.1" }
-            icon: music.svg
+            monitor: { url: "http://127.0.0.1:8090/" }
+            icon: navidrome-light.svg
             color: "#c2410c"
-          - name: Photo archive
-            description: Older photos
+          - name: Immich archive
+            description: Scans and older photos
             url: https://archive.example.com
             monitor: false
+            icon: immich.svg
             widget: # its disk is past 90%: the figure turns amber
               type: immich
               url: http://127.0.0.1:8090/full
               api_key: { env: IMMICH_API_KEY }
-          - name: Old library
-            description: Retired photo server
-            url: https://old-photos.example.com
+          - name: Audiobookshelf # no icon: the tile shows its initial
+            description: Audiobooks and podcasts
+            url: https://books.example.com
             monitor: false
-            widget: # the fake app fails here: the widget says it has no data
-              type: immich
-              url: http://127.0.0.1:8090/down
-              api_key: { env: IMMICH_API_KEY }
       - name: Documents
         tiles:
-          - name: Papers
+          - name: Paperless-ngx
             description: Scanned documents and receipts
             url: https://papers.example.com
             monitor: false
-          - name: Recipes
-            description: Family cookbook
+            icon: paperless-ngx.svg
+          - name: Mealie
+            description: Family recipes
             url: https://recipes.example.com
             monitor: false
-          - name: Bookmarks
+          - name: Karakeep
             description: Saved links
             url: https://links.example.com
             monitor: false
@@ -108,33 +106,49 @@ tabs:
     groups:
       - name: Infrastructure
         tiles:
-          - name: Hypervisor
+          - name: Proxmox VE
             description: Virtual machines and containers
             url: https://pve.example.com:8006
             monitor: false
-            icon: hypervisor.svg
+            icon: proxmox.svg
             color: "#1f6f4a"
             widget: # a self-signed Proxmox also needs ca: { file: ... } (docs/widgets.md)
               type: proxmox
               url: http://127.0.0.1:8090/pve
               token_id: { env: PROXMOX_TOKEN_ID }
               token_secret: { env: PROXMOX_TOKEN_SECRET }
-          - name: Backups
-            description: Backup server
-            url: https://backup.example.com
-            monitor: false
-          - name: DNS
+          - name: AdGuard Home
             description: Ad blocking and local DNS
             url: https://dns.example.com
             monitor: false
+            icon: adguard-home.svg
             widget: # no credentials: AdGuard Home with its own login off, behind the SSO proxy
               type: adguard
               url: http://127.0.0.1:8090/adguard
+          - name: Proxmox Backup Server
+            description: Backups of the VMs
+            url: https://backup.example.com
+            # A documentation address (RFC 5737) where nothing answers: "Checking" until the
+            # check times out after 5 seconds, then "Down".
+            monitor: { url: "http://192.0.2.1" }
+          - name: Uptime Kuma
+            description: Status checks
+            url: https://uptime.example.com
+            monitor: { url: "http://127.0.0.1:8090/" }
+          - name: Immich (old)
+            description: Retired photo server
+            url: https://old-photos.example.com
+            monitor: { url: "http://127.0.0.1:9" } # nothing listens there: "Down"
+            icon: immich.svg
+            widget: # the fake app fails here: the widget says it has no data
+              type: immich
+              url: http://127.0.0.1:8090/down
+              api_key: { env: IMMICH_API_KEY }
         links:
           - name: Cloud backup
             url: https://backup-provider.example.com
-          - name: Uptime checks
-            url: https://uptime.example.com
+          - name: Status page
+            url: https://status.example.com
 
 sites:
   - name: Marketplace
