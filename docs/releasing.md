@@ -87,6 +87,13 @@ two lines for one PR, put both in the block with a blank line between them; a fo
 `Release-As: 0.2.0` goes on its own line after a blank line. The release PR changes on the Release
 workflow's next run, so re-run its latest run (Actions, Release) to see it at once.
 
+## Dependency updates
+
+Dependabot's pull requests are titled `chore(deps): …` and `ci(deps): …`, which the changelog
+hides, so routine bumps cut no release. When an update fixes a vulnerability that reaches users (a
+Go module, the Go toolchain through the image's `golang` digest, or the font packages), retitle
+the PR `fix(deps): …` before merging, so release-please lists it and cuts a patch release.
+
 ## A new minor release
 
 The quick start and the proxy examples pin the `X.Y` image tag. When the next release is a new

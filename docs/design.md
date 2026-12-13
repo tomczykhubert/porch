@@ -470,6 +470,46 @@ Checks: Go tests and `docker compose config` on every PR ([architecture
 starting the full stacks with login services in CI (images of hundreds of MB, real TLS and DNS, an
 OpenID Connect provider). The page shows excerpts that a test keeps equal to the files.
 
+### 4.13 Repository automation
+
+Dependency updates and vulnerability checks are GitHub's own features plus one Go tool; no
+third-party app has write access to the repository.
+
+- **Dependabot** opens version updates monthly, one grouped pull request per ecosystem (Go, npm,
+  Actions, Docker), with a 7-day cooldown so a release that is pulled or fixed in its first days
+  is not proposed. Security updates are a repository setting: one pull request per alert, outside
+  the schedule and ungrouped, so each can be read and retitled on its own. The commit prefixes
+  `chore(deps)` and `ci(deps)` keep routine bumps out of the changelog; an update that fixes
+  something users run is retitled `fix(deps): …` before merging ([releasing](releasing.md#dependency-updates)).
+  Rejected: always `fix(deps)` for Go and Docker (a release every month for digest churn).
+- **Dependabot ignores** the major of `node` (Node 26 is named in `.node-version` and CI; the next
+  release is not an LTS) and the minor and major of `golang` (Go 1.27 is named in `go.mod`); a
+  change of either is deliberate. Digest updates still arrive, and with them the Go patch releases
+  and distroless fixes of the shipped image. The `docker-compose` ecosystem is not used: the
+  example images are pinned to minor tags on purpose, and a test keeps the excerpts in the docs
+  equal to the files, so a bump from Dependabot would fail CI.
+- **govulncheck** (`go tool`, like staticcheck and tygo) reports vulnerabilities whose vulnerable
+  functions Porch's code can reach, and those of the standard library at the newest Go patch
+  release, which module-based alerts do not cover. It runs on pull requests, on `main` and weekly
+  (advisories appear without a commit), and is not a required check: a new standard library
+  advisory would block every pull request until the Go patch is out.
+- **Code scanning** is GitHub's default CodeQL setup, a repository setting. Rejected: an advanced
+  setup (a workflow to maintain for the same findings).
+- **`SECURITY.md`** names the supported version, the scope and the private reporting form, which
+  the issue forms link to.
+- Rejected, each with its reason:
+  - Renovate: the same job with a second vendor holding write access and a larger config; its
+    strengths (regex managers, automerge) are things Porch does not want, since the example tags
+    move with a release and the maintainer merges every pull request.
+  - Dependabot or other auto-merge: the maintainer reads every change that ships.
+  - osv-scanner, `npm audit` and image scanners (Trivy, Grype, Docker Scout): they repeat
+    Dependabot alerts and govulncheck without reachability; only the two font packages of the
+    client ship, and the image is a static Go binary on distroless.
+  - Stale and welcome bots: they add noise to a small tracker.
+  - A Scorecard badge: a score to maintain instead of a property to keep.
+  - Harden-Runner: a third-party agent in every runner, for workflows that already pin every
+    action by SHA and ask for the least permissions.
+
 ## 5. Instant load and the session
 
 ### 5.1 Constraints

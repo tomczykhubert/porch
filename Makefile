@@ -100,6 +100,10 @@ lint: web/node_modules ## Run Go and client linters and the type check
 	go tool staticcheck $(GO_PKGS)
 	cd web && npm run lint && npm run typecheck
 
+.PHONY: vulncheck
+vulncheck: ## Report known vulnerabilities reachable from Porch's code and the standard library
+	go tool govulncheck $(GO_PKGS)
+
 .PHONY: fmt
 fmt: web/node_modules ## Format Go and client code
 	gofmt -w cmd internal tools

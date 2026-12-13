@@ -81,6 +81,8 @@ The aim is code a newcomer can read top to bottom. In practice:
 4. Open a PR that closes the issue and says **what was verified and how** (commands run, their
    output, screenshots for visual changes, measurements for speed changes).
 5. Never push to `main`; never merge your own PR. The maintainer reviews and merges.
+   Bot PRs (Dependabot, release-please) are exempt from the issue and branch-name rules; the
+   maintainer still reviews and merges them.
 6. **Keep the docs current in the same PR**: a change of structure updates
    `docs/architecture.md`; a decision (a choice between alternatives) is recorded in
    `docs/design.md` with what was rejected and why; not history, who asked, one deployment's setup

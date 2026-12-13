@@ -61,6 +61,7 @@ curl -s localhost:8001/_control/requests                                  # requ
 | `make perf` | New-tab speed behind the stand-in: a table of medians (Chromium, `web/perf`); `make perf PERF_BASE=<commit>` measures that commit beside it |
 | `make screenshots` | Take the README's screenshots into `docs/screenshots/` (Chromium, `web/screenshots`; not run in CI) |
 | `make lint` | gofmt, go vet, staticcheck, Biome and the TypeScript type check |
+| `make vulncheck` | govulncheck: known vulnerabilities reachable from Porch's code and the standard library (needs network) |
 | `make fmt` | Format Go and client code |
 | `make generate` | Regenerate the TypeScript types, the config schema and `docs/configuration.md` |
 | `make check-generated` | Fail if a generated file is out of date |
@@ -123,7 +124,10 @@ CI runs three jobs on every PR: "lint, test, build" (`make lint`, `make check-ge
 (`.github/workflows/examples.yml`, when `examples/proxies/` changes) and "build image"
 (`.github/workflows/image.yml`, when the `Dockerfile`, `.dockerignore` or the quick start in
 `examples/quickstart/` changes), which builds the image for both platforms and runs the quick
-start against it.
+start against it. The job "govulncheck" (`.github/workflows/vulncheck.yml`) also runs weekly and is
+not required: a new advisory in the standard library can fail it on a PR that did not cause it.
+
+To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
 
 ### Reading the speed check
 
