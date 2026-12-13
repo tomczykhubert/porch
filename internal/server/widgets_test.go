@@ -522,6 +522,26 @@ func TestWidgetKeyDependsOnSecretReferences(t *testing.T) {
 	}
 }
 
+// The key covers the chosen figures and their order, which change what the tile shows, so the
+// figures or labels of another choice are never shown after a reload; leaving fields out and
+// writing the defaults show the same, and share a key.
+func TestWidgetKeyDependsOnTheChosenFields(t *testing.T) {
+	key := func(fields string) string {
+		t.Helper()
+		src := "version: 1\ntabs:\n  - name: Home\n    groups:\n      - name: Media\n        tiles:\n          - name: Requests\n            url: https://requests.example.com\n" +
+			"            widget: { type: seerr, url: \"http://seerr:5055\", api_key: { env: K }" + fields + " }\n"
+		return widgetKey("Home", "Media", mustConfig(t, src).Tabs[0].Groups[0].Tiles[0])
+	}
+	absent, defaults := key(""), key(", fields: [pending, processing, issues]")
+	other, reordered := key(", fields: [pending, total]"), key(", fields: [total, pending]")
+	if absent != defaults {
+		t.Errorf("absent fields %q and the defaults written out %q: want the same key", absent, defaults)
+	}
+	if other == absent || reordered == other {
+		t.Errorf("keys %q (defaults), %q, %q (reordered): want each choice and order its own", absent, other, reordered)
+	}
+}
+
 // fakeAdGuard answers like an AdGuard Home with its own login off (behind SSO): any credentials
 // are refused.
 func fakeAdGuard(t *testing.T) *httptest.Server {
