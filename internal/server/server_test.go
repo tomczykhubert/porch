@@ -142,7 +142,8 @@ func TestPageIconsAreServedAsImagesAndKept(t *testing.T) {
 		res, _ := get(t, srv, tc.path)
 		if res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != tc.contentType ||
 			res.Header.Get("Cache-Control") != "private, max-age=31536000, immutable" {
-			t.Errorf("%s: %d %q %q", tc.path, res.StatusCode, res.Header.Get("Content-Type"), res.Header.Get("Cache-Control"))
+			t.Errorf("%s: %d %q %q, want 200 %q and an immutable Cache-Control", tc.path, res.StatusCode,
+				res.Header.Get("Content-Type"), res.Header.Get("Cache-Control"), tc.contentType)
 		}
 	}
 }

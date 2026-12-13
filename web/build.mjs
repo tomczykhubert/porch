@@ -18,6 +18,9 @@ const options = {
   outdir: "../internal/assets/dist",
   bundle: true,
   // Fonts imported by page.css are copied next to it, named by their content.
+  // .svg and .png are copied as they are, for the logo's icons (entry points above). Any image a
+  // stylesheet references with url() would also land under assetNames' fonts/ path and be treated as
+  // a font, so give such an image its own loader and path first.
   loader: { ".woff2": "file", ".svg": "copy", ".png": "copy" },
   assetNames: "fonts/[name]-[hash]",
   format: "esm",
