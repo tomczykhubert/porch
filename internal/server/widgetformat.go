@@ -60,9 +60,10 @@ func fieldLabel(f widgets.Field, locale string) string {
 
 // formatNumber writes a figure the way the page shows it, as the number and the scale that goes
 // after it: a count in full below 10 000 and compact from there ("48" and "K", "1.2" and "M"),
-// with at most three digits, as every other unit: one decimal below 10 and none from 10 up, since
-// "12.05%" or "283.7K" says no more than "12%" or "284K" at a glance. The page budgets a
-// figure's width for that (docs/design.md §7).
+// with at most three digits, as a percentage: one decimal below 10 and none from 10 up, since
+// "12.05%" or "283.7K" says no more than "12%" or "284K" at a glance. Milliseconds follow the same
+// rule below 1000 and show four digits from there ("1250"). The page budgets a figure's width for
+// that (docs/design.md §7).
 func formatNumber(v float64, unit widgets.Unit, locale string) (number, scale string) {
 	decimal := i18n.T(locale, "number.decimal")
 	if unit != widgets.Count {

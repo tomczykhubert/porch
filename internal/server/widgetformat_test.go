@@ -40,6 +40,7 @@ func TestFormatNumber(t *testing.T) {
 		{12.05, widgets.Percent, "12", "", "12", ""},
 		{96.1, widgets.Percent, "96", "", "96", ""},
 		{4.358, widgets.Ms, "4,4", "", "4.4", ""},
+		{1250.4, widgets.Ms, "1250", "", "1250", ""}, // four digits from 1000 ms: no seconds
 	} {
 		if got, scale := formatNumber(tc.value, tc.unit, "pl"); got != tc.pl || scale != tc.plScale {
 			t.Errorf("pl %v %s: %q %q, want %q %q", tc.value, tc.unit, got, scale, tc.pl, tc.plScale)

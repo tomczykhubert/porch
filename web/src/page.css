@@ -591,8 +591,8 @@ a.icon-link:hover {
 }
 /*
  * As many figures to a row as columns of --figure-min fit (three, two or one): the width of the
- * longest figure at this size ("888 tys.", "8888", "128/128"), so none runs into its neighbour.
- * Narrow tiles set it below.
+ * longest figure at this size in the display face ("8888ms", "888 tys.", "128/128"), so none runs
+ * into its neighbour. Narrow tiles set it below.
  */
 .widget-figures {
   --figure-min: 5rem;
@@ -705,8 +705,9 @@ a.icon-link:hover {
 }
 /*
  * Narrow tiles (four columns on a mid-size window): below 12rem the icon goes above the name
- * again, as on a plain tile, and the status label needs no room beside the name. The icon's rule
- * follows the list item, the container around the tile, since a tile cannot query its own width.
+ * again, as on a plain tile, and the status label needs no room beside the name. Each rule follows
+ * its element's nearest container: the icon's (on .tile-widget) the list item around the tile,
+ * since a tile cannot query its own width; the status label's (on .tile-text) the tile itself.
  */
 .bento > li {
   container-type: inline-size;
@@ -721,13 +722,14 @@ a.icon-link:hover {
 }
 /*
  * The figures follow the tile's content box (the tile is their container). Each size comes with
- * the width of its longest figure (--figure-min), and a step sits where three such columns stop
- * fitting: three of 5rem and two gaps need 16.5rem. So figures go three, two or one to a row by the
- * tile's width alone, never by their text, and the placeholder takes the same rows as the figures.
+ * the width of its longest figure (--figure-min, a few pixels to spare), and the first step sits
+ * where three columns of the large size stop fitting: three of 5rem and two gaps need 16.5rem. So
+ * figures go three, two or one to a row by the tile's width alone, never by their text, and the
+ * placeholder takes the same rows as the figures.
  */
 @container (max-width: 16.5rem) {
   .widget-figures {
-    --figure-min: 4.25rem;
+    --figure-min: 4.5rem;
   }
   .widget-value {
     font-size: 1.25rem;
@@ -735,7 +737,7 @@ a.icon-link:hover {
 }
 @container (max-width: 12rem) {
   .widget-figures {
-    --figure-min: 4rem;
+    --figure-min: 4.25rem;
     gap: 0.5rem;
   }
   .widget-value {
