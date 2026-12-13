@@ -332,10 +332,23 @@ the Dockerfile's `EXPOSE`, the quick start and the proxy examples on the server'
 
 ### 4.8 Neutral examples
 
-Examples, sample configs and test fixtures use invented, generic names (users `alice` in group
-`admins` and `bob` in group `users`, `*.example.com` hosts) — never one deployment's groups,
-hosts or apps. Recorded answers of real apps (widget tests) are anonymised before they are
-committed, and parts the widget does not read are dropped when they name things.
+The sample config (`examples/porch.yaml`) and the docs may name real, well-known self-hosted apps
+(Immich, Proxmox VE, AdGuard Home, ...) and show their logos. Their addresses are always invented,
+under `*.example.com` (or documentation addresses such as 192.0.2.0/24). One deployment's hosts,
+users, groups or app list are never used. Test users are `alice` (group `admins`) and `bob`
+(group `users`). Test fixtures (`web/e2e`, Go tests), the quick start and the proxy examples keep
+generic names: they test or teach behaviour, not the look. The logos come from a set with a
+published licence, unchanged, and `examples/icons/NOTICE.md` records each file's source, licence
+and owner (`TestExampleIconsExistAreUsedAndAreCredited` fails an icon that is missing, unused or
+not credited). They are not part of the image. Recorded answers of real apps (widget tests) are
+anonymised before they are committed, and parts the widget does not read are dropped when they
+name things.
+
+Changed in #53: the rule used to forbid real apps too. Its aim was to keep one deployment's setup
+out of the repository, but invented app names made the sample and the screenshots unlike any real
+start page, and hid which app a widget reads. Rejected: invented product names; real logos without
+a recorded source and licence; redrawn or recoloured logos (some owners forbid altering them);
+real names in the e2e config (the tests would gain nothing, and the specs and perf would churn).
 
 ### 4.9 Proxy examples
 
