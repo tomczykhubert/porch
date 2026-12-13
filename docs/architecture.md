@@ -230,15 +230,23 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   ports 19080/19000 (the e2e base plus 1000), its widgets reading its own `tools/fakeapps` on 19190
   (the e2e config with that address, written to `bin/perf-porch-<port>/porch.yaml` with
   `web/e2e/icons` linked next to it; the start fails if the e2e config no longer names 18090).
-  `newtab.perf.ts` drives the browser, `report.ts` computes the medians and prints the table
-  (unit-tested with the client tests), `budget.ts` holds the limits CI enforces.
+  `newtab.perf.ts` drives the browser, `report.ts` computes the medians and the paired
+  differences and prints the table (unit-tested with the client tests), `budget.ts` holds the
+  limits CI enforces. `make perf BASE=<commit>` also builds that commit into `bin/perf-base`
+  (`make perf-base`: a `git archive` copy, built with its own `make build`) and passes it as
+  `PERF_BASE_DIR`: `playwright.config.ts` then starts its `bin/porch`, with its own e2e config
+  (written to `bin/perf-base-porch-<port>/porch.yaml`, reading the same fake apps), behind a
+  second stand-in on 19580/19500, and the test measures both, tab by tab, each in its own browser
+  context.
   Budgets are set from the CI job's measured numbers, not a laptop's (the rule is in
   [design §9](design.md#9-testing-and-measurement)); a change that makes things faster lowers them
   in the same PR.
 - `.github/workflows/ci.yml`: the job "lint, test, build" (`make lint`, `make check-generated`,
   `make test`, `make build`), required to merge, the job "end to end" (`make e2e`; a failed test's Playwright trace is uploaded as the artifact
   `e2e-traces`, opened with `npx playwright show-trace`) and the job
-  "speed" (`make perf`, which prints the table in its log), on every PR and push to `main`.
+  "speed" (`make perf BASE=HEAD^1`, with `fetch-depth: 2`: the PR beside the main it would merge
+  into, or a push to `main` beside the previous one; the table goes to the log and the job
+  summary), on every PR and push to `main`.
 - `make check-examples` runs `docker compose config` on every compose file in `examples/` (a step of
   the job "lint, test, build"); `.github/workflows/examples.yml` runs `make check-proxy-configs`
   (`caddy adapt --validate` on the Caddyfiles, `authelia validate-config`) only when
