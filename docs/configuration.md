@@ -136,7 +136,7 @@ How viewers are identified.
 | `preset` | one of `authentik`, `authelia`, `oauth2-proxy` | — | Fills the header names and the groups separator for a known proxy. Explicit 'headers' and 'groups_separator' take precedence. |
 | `headers` | [`auth.headers`](#authheaders) | — | Names of the headers carrying the user and their groups. In 'forward' mode 'user' is required, and 'groups' too when 'audiences' is set; 'preset' fills both. |
 | `groups_separator` | string | — | Separator between groups in the groups header. Default: from the preset, else ','. Example: `"\|"` |
-| `trusted_proxies` | list of IP addresses or CIDRs | — | Addresses or CIDRs of the proxy allowed to send the headers. Headers from anywhere else are ignored. Required in 'forward' mode. Example: `[172.18.0.5]` |
+| `trusted_proxies` | list of IP addresses or CIDRs | — | Addresses or CIDRs of the proxy allowed to send the headers. Requests from anywhere else are refused (403). Required in 'forward' mode. Example: `[172.18.0.5]` |
 | `anonymous_audiences` | list of strings | — | Audiences granted to anonymous viewers (mode 'none'), besides 'everyone'. Example: `[family]` |
 
 The values `preset` fills in, where `headers` and `groups_separator` do not set them:
