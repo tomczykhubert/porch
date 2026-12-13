@@ -115,7 +115,7 @@ browser's own cache, where the server takes no part. Rejected:
   browser's HTTP cache was evicted (see [§5](#5-instant-load-and-the-session)).
 - *A UI framework on the client (Preact and similar)*: the server renders the page, which works
   without script; the client only adds behaviour to it, which plain DOM code does in a `main.js`
-  of about 5.7 KB gzipped, under its 7 KB budget ([§9](#9-testing-and-measurement)). A framework
+  well under its 7 KB budget ([§9](#9-testing-and-measurement)). A framework
   would add its runtime to that budget and render again what the server already drew.
 
 ### 4.3 Configuration
@@ -329,7 +329,8 @@ Rejected:
 ### 4.10 Distribution: image, quick start and port
 
 - The image is built on pull requests only when the image definition or the quick start changes
-  (CI already builds the code), on pushes to `main` (`edge`, `sha-<short>`) and for release tags
+  (CI already builds the code), on pushes to `main` that change anything in the image (`edge`,
+  `sha-<short>`) and for release tags
   `vX.Y.Z`, published as `X.Y.Z` and `X.Y`. The workflow's steps: [architecture
   §5](architecture.md#5-development-tools-and-ci).
 - The README's quick start is two files shown inline and kept in `examples/quickstart/`. A test
@@ -338,8 +339,9 @@ Rejected:
   (every `docker compose` run in the checkout would pick it up).
 - The quick start publishes the port on all interfaces, so a phone on the home network can open
   the page; a comment shows how to restrict it.
-- It pins the `X.Y` tag. Rejected: `latest` (moves readers to a new minor release unasked, and is
-  not published); `edge` (a development build).
+- It pins the `X.Y` tag: patch fixes arrive with a pull, and a minor release is a deliberate bump.
+  Rejected: `latest` (moves readers to a new minor release unasked, and is not published); `edge`
+  (a development build).
 - Porch listens on **7672** by default. Rejected: 8080 and the other common defaults (3000, 8000,
   9000…), which many self-hosted apps already take, so a first `docker compose up` would often
   fail. A test keeps the Dockerfile, the quick start and the proxy examples on the default.
@@ -358,9 +360,8 @@ The sample's logos come from sources with a published licence or published logo 
 and are not part of the image. `examples/icons/NOTICE.md` records each file's source, version,
 licence or terms, and owner (`TestExampleIconsExistAreUsedAndAreCredited` fails an icon that is
 missing, unused or not credited). A tile whose owner's logo terms a start page cannot follow
-(Proxmox's) keeps its initial. Recorded
-answers of real apps (widget tests) are anonymised before they are committed, and parts the widget
-does not read are dropped when they name things.
+(Proxmox's) keeps its initial. Recorded answers of real apps (widget tests) are anonymised before
+they are committed, and parts the widget does not read are dropped when they name things.
 
 The README's screenshots are of this sample, taken by `make screenshots` with fixed figures, clock
 and weather, so nothing reaches the internet and every run draws the same page. They are WebP
@@ -771,10 +772,11 @@ Each has a test in `web/e2e/session.spec.ts`:
 
 "Bento Glass": cards of different sizes on a 4-column grid (2 on a phone), restrained glass
 (translucent cards, ~1px light border, thin top highlight, a light tint per app colour), big figures
-in a geometric display face over a neutral UI sans, all fonts self-hosted. Dark and light themes are both first-class: the system preference by default, a default in config
-(`theme`) and a switch in the top bar (one icon button cycling system → light → dark, remembered
-per browser, applied before the first paint so nothing flashes; `theme_switch: false` hides it and
-keeps everyone on `theme`); text contrast ≥ 4.5:1 in both, checked by a test.
+in a geometric display face over a neutral UI sans, all fonts self-hosted. Dark and light themes
+are both first-class: the system preference by default, a default in config (`theme`) and a switch
+in the top bar (one icon button cycling system → light → dark, remembered per browser, applied
+before the first paint so nothing flashes; `theme_switch: false` hides it and keeps everyone on
+`theme`); text contrast ≥ 4.5:1 in both, checked by a test.
 
 **Fonts load without moving the page.** The font files are in the Service Worker's install set.
 
@@ -782,7 +784,9 @@ keeps everyone on `theme`); text contrast ≥ 4.5:1 in both, checked by a test.
   sans stays. It looks close, and nothing is sized for Inter's widths.
 - **Space Grotesk** (`font-display: block`), used for the clock and the widget figures, waits for
   its file (up to about 3 s), because the figures' columns ([§7](#7-widgets)) are sized for it.
-  Only those use it, so the tiles' first paint does not wait for it.
+  Only those use it, so the tiles' first paint does not wait for it. Cost accepted: the clock and
+  figures stay hidden for about one round trip on a first visit and a few ms on a cached tab; a
+  file slower than about 3 s draws the fallback, then swaps.
 
 Rejected: preloading the files (Chromium then delays the first paint of every cached tab by about
 45 ms); `swap` for Space Grotesk (the clock changes face in view and moves); fallback faces adjusted
@@ -820,13 +824,16 @@ both (a first visit drew the fallback in 38 of 39 loads). Measurements: #129.
       one; tabs a few seconds apart see the same machine.
     - The threshold is at least the largest difference measured between identical builds over 10
       or more CI runs, plus half of it, rounded up to 5 ms. Identical builds differed by up to
-      20 ms on CI over 12 runs.
+      20 ms on CI over 12 runs, so the rule asks for at least 30 ms; 40 leaves room for the tail a
+      dozen runs cannot show (a one-CPU bootstrap put the 99.9th percentile near +38 ms), and 30
+      would have needed CI to stay within about 15 ms.
     - It catches a wait of one proxy round trip with a wide margin, and about 50 ms of blocking
       work only just; a frame or two pass. For smaller costs, run `make perf PERF_BASE=origin/main`
       on a laptop.
     - It does not catch costs that add up over several merges: that is the absolute budgets' job.
-  - **Requests and the size of `main.js` are exact**: they do not vary from tab to tab, so they are
-    held to their budgets on both sides, not compared.
+  - **Only typing and tiles are paired**: the load event waits for `main.js`, so what slows it
+    slows typing too. Requests and the size of `main.js` do not vary from tab to tab, so they are
+    exact: held to their budgets on both sides, not compared.
   - **Absolute budgets** are the backstop against slow creep. They are set from the CI runner's own
     first measurement: times at the baseline + 100 ms (less than one proxy round trip), requests at
     the baseline, JS size at 1.25×. On a PR, a time over its budget fails only when main, measured
@@ -834,11 +841,14 @@ both (a first visit drew the fallback in 38 of 39 loads). Measurements: #129.
     hold.
   - Rejected: more tabs on one build (does nothing when the whole runner is slow); a lower
     percentile or Hodges–Lehmann (no steadier, and hides a cost in half of the tabs); retrying on
-    failure (a real regression becomes a coin toss); raising the budgets; dropping timing from CI
+    failure (a real regression becomes a coin toss); raising the budgets (the margin to a flake
+    grows, and so does the regression that passes); dropping timing from CI
     (the only check on the product's main promise); a round of each build (the runner drifts
     within a job); two jobs, or numbers stored from earlier runs (a different machine each time);
-    fewer pairs (identical builds were up to 54 ms apart with 20); the base's whole stack (two
-    instruments).
+    fewer pairs (identical builds were up to 54 ms apart with 20); 40 pairs (little steadier than
+    30, about 35 s more); the base's whole stack (two instruments); Element Timing on the tiles
+    (adds markup only for the measurement); a "script ready" time without key presses as the
+    checked metric (steadier, but not what a person feels).
 - **Icons and the measurement.** In Chromium on a laptop, SVG icons can delay typing by one frame
   in about half the tabs: an effect of the probe's own key presses, not a cost per icon. None of
   `decoding="async"`, `fetchpriority="low"`, `contain`, setting `src` from script, PNG only,
