@@ -49,6 +49,13 @@ tabs:
             url: https://films.example.com
             icon: jellyfin.svg
             monitor: false
+          - name: Requests
+            url: https://requests.example.com
+            widget:
+              type: seerr
+              url: http://seerr:5055
+              api_key: { file: /run/secrets/seerr_api_key }
+              fields: [pending, approved, issues]
 
   - name: Server
     audiences: [admin]

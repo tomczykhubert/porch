@@ -83,6 +83,11 @@ func TestSchemaAgreesWithParser(t *testing.T) {
 		"icon shape":      "version: 1\nsites: [{ name: A, url: https://a.example, icon: [a.svg] }]\n",
 		"icon pair half":  "version: 1\nsites: [{ name: A, url: https://a.example, icon: { light: a.svg } }]\n",
 		"icon pair key":   "version: 1\nsites: [{ name: A, url: https://a.example, icon: { light: a.svg, dark: b.svg, size: 2 } }]\n",
+		"unknown field":   seerrFieldsSrc("[pendng]"),
+		"four fields":     seerrFieldsSrc("[pending, total, issues, approved]"),
+		"a field twice":   seerrFieldsSrc("[pending, pending]"),
+		"no field":        seerrFieldsSrc("[]"),
+		"fields as text":  seerrFieldsSrc("pending"),
 	} {
 		if _, err := Parse("x.yaml", []byte(src)); err == nil {
 			t.Errorf("%s: the parser accepts it", name)

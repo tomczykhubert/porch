@@ -47,6 +47,10 @@ func TestParseFullExample(t *testing.T) {
 	if films := c.Tabs[0].Groups[0].Tiles[1]; films.Monitor == nil || !films.Monitor.Disabled {
 		t.Errorf("films monitor: %+v", films.Monitor)
 	}
+	if seerr := c.Tabs[0].Groups[0].Tiles[2].Widget; seerr == nil || seerr.Seerr == nil || seerr.Seerr.APIKey.File != "/run/secrets/seerr_api_key" ||
+		!slices.Equal(seerr.Fields(), []string{"pending", "approved", "issues"}) {
+		t.Errorf("seerr widget: %+v", seerr)
+	}
 	if got := c.Header.Links[0].Icon; got != (Icon{Light: "git-black.svg", Dark: "git-white.svg"}) {
 		t.Errorf("header link icon: %+v", got)
 	}
@@ -215,7 +219,19 @@ func TestErrors(t *testing.T) {
 		{"widget url with a fragment", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich:2283/#top\", api_key: { env: K } }\n",
 			[]Error{{8, 42, "tabs[0].groups[0].tiles[0].widget.url", "must not hold a query (?…) or fragment (#…); give the app's address only"}}},
 		{"unknown widget type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: imich, url: \"http://immich:2283\" }\n",
-			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard`}}},
+			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, seerr`}}},
+		{"a misspelt field", seerrFieldsSrc("[pendng]"),
+			[]Error{{8, 87, "tabs[0].groups[0].tiles[0].widget.fields[0]", `unknown value "pendng" (did you mean "pending"?); one of: pending, processing, issues, approved, completed, total`}}},
+		{"four fields", seerrFieldsSrc("[pending, total, issues, approved]"),
+			[]Error{{8, 111, "tabs[0].groups[0].tiles[0].widget.fields[3]", "at most three fields fit a tile"}}},
+		{"a field listed twice", seerrFieldsSrc("[pending, pending]"),
+			[]Error{{8, 96, "tabs[0].groups[0].tiles[0].widget.fields[1]", `"pending" is listed twice`}}},
+		{"an empty list of fields", seerrFieldsSrc("[]"),
+			[]Error{{8, 86, "tabs[0].groups[0].tiles[0].widget.fields", "lists no field; leave the key out for the defaults"}}},
+		{"fields given as one name", seerrFieldsSrc("pending"),
+			[]Error{{8, 86, "tabs[0].groups[0].tiles[0].widget.fields", `expected a list, got "pending"`}}},
+		{"a field that is not a name", seerrFieldsSrc("[pending, [issues]]"),
+			[]Error{{8, 96, "tabs[0].groups[0].tiles[0].widget.fields[1]", "expected a field's name, got a list"}}},
 		{"duplicate tab names", "version: 1\ntabs:\n  - name: Home\n  - name: Server\n  - name: \"home!\"\n",
 			[]Error{{5, 11, "tabs[2].name", `"home!" is the same tab name as tabs[0] (names are compared ignoring case and punctuation)`}}},
 		{"tab name without letters", "version: 1\ntabs:\n  - name: \"!!\"\n",
@@ -464,6 +480,69 @@ var widgetRequiredKeys = map[string]string{
 	"immich":  "api_key: { env: K }",
 	"proxmox": "token_id: { env: I }, token_secret: { env: S }",
 	"adguard": "",
+	"seerr":   "api_key: { env: K }",
+}
+
+// seerrFieldsSrc is a config with one Seerr widget whose fields key holds fields, on line 8.
+func seerrFieldsSrc(fields string) string {
+	return "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n" +
+		`            widget: { type: seerr, url: "http://seerr", api_key: { env: K }, fields: ` + fields + " }\n"
+}
+
+// Without fields, or with fields: ~ as any key may be left empty, a widget shows its defaults; the
+// list written out is taken as written, in its order.
+func TestWidgetFields(t *testing.T) {
+	for _, tc := range []struct {
+		name, src string
+		want      []string
+	}{
+		{"without the key, the defaults", widgetTileSrc(t, "seerr", "http://seerr", ""), []string{"pending", "processing", "issues"}},
+		{"an empty value, the defaults", seerrFieldsSrc("~"), []string{"pending", "processing", "issues"}},
+		{"a choice, in its order", seerrFieldsSrc("[total, pending]"), []string{"total", "pending"}},
+		{"a widget without a menu", widgetTileSrc(t, "immich", "http://immich", ""), nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, err := Parse("test.yaml", []byte(tc.src))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := c.Tabs[0].Groups[0].Tiles[0].Widget.Fields(); !slices.Equal(got, tc.want) {
+				t.Errorf("fields %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+// publishedFields is every figure name a widget type has offered. A config that names one must keep
+// working: a name is never removed or renamed (docs/widgets.md, "Adding a widget"), so this list
+// only grows, and a name added to a menu is added here too.
+var publishedFields = map[string][]string{
+	"seerr": {"pending", "processing", "issues", "approved", "completed", "total"},
+}
+
+func TestPublishedFieldNamesStayInTheirMenus(t *testing.T) {
+	menus := map[string][]string{}
+	for _, w := range widgetConfigs {
+		for _, f := range fieldsOf(reflect.TypeOf(w.config)) {
+			if f.name == "fields" {
+				menus[w.name] = f.enum
+			}
+		}
+	}
+	for typ, names := range publishedFields {
+		for _, name := range names {
+			if !slices.Contains(menus[typ], name) {
+				t.Errorf("%s: %q was offered and is gone from the menu: configs that name it now fail", typ, name)
+			}
+		}
+	}
+	for typ, menu := range menus {
+		for _, name := range menu {
+			if !slices.Contains(publishedFields[typ], name) {
+				t.Errorf("%s: %q is new in the menu: add it to publishedFields", typ, name)
+			}
+		}
+	}
 }
 
 // widgetTileSrc is a config with one tile whose widget is of type typ at url, with the type's

@@ -1013,6 +1013,137 @@
                               "url"
                             ],
                             "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "api_key": {
+                                "description": "Seerr's API key (Settings → General → API Key).",
+                                "examples": [
+                                  {
+                                    "env": "SEERR_API_KEY"
+                                  }
+                                ],
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "ca": {
+                                "description": "A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate.",
+                                "examples": [
+                                  {
+                                    "file": "/run/secrets/ca.pem"
+                                  }
+                                ],
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "fields": {
+                                "default": [
+                                  "pending",
+                                  "processing",
+                                  "issues"
+                                ],
+                                "description": "Up to three figures, shown in this order: pending (requests waiting for approval; amber above 0), processing (approved, not yet available), issues (open issues; amber above 0), approved (approved, not yet completed), completed (Seerr 3.0 or later) and total (every request).",
+                                "items": {
+                                  "enum": [
+                                    "pending",
+                                    "processing",
+                                    "issues",
+                                    "approved",
+                                    "completed",
+                                    "total"
+                                  ],
+                                  "type": "string"
+                                },
+                                "maxItems": 3,
+                                "minItems": 1,
+                                "type": "array",
+                                "uniqueItems": true
+                              },
+                              "skip_tls_verify": {
+                                "default": false,
+                                "description": "Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set.",
+                                "type": "boolean"
+                              },
+                              "type": {
+                                "description": "Selects this widget.",
+                                "enum": [
+                                  "seerr"
+                                ],
+                                "type": "string"
+                              },
+                              "url": {
+                                "description": "Seerr's address as the Porch server reaches it.",
+                                "examples": [
+                                  "http://seerr:5055"
+                                ],
+                                "format": "uri",
+                                "pattern": "^https?://[^/]+",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "url",
+                              "api_key"
+                            ],
+                            "type": "object"
                           }
                         ]
                       }

@@ -111,12 +111,25 @@ func (d *decoder) checkDuplicateKeys(n *yaml.Node, path string) {
 	}
 }
 
+// checkEnum checks a value against its key's enum tag; for a list of text, each item, at its own
+// position.
 func (d *decoder) checkEnum(f field, v reflect.Value, n *yaml.Node, path string) {
-	if len(f.enum) == 0 || v.Kind() != reflect.String {
+	if len(f.enum) == 0 {
 		return
 	}
-	if s := v.String(); s != "" && !slices.Contains(f.enum, s) {
-		d.errorf(n, path, "unknown value %q%s; one of: %s", s, didYouMean(s, f.enum), strings.Join(f.enum, ", "))
+	switch {
+	case v.Kind() == reflect.String:
+		d.checkEnumValue(f.enum, v.String(), n, path)
+	case v.Kind() == reflect.Slice && v.Type().Elem().Kind() == reflect.String && n.Kind == yaml.SequenceNode:
+		for i := range min(v.Len(), len(n.Content)) {
+			d.checkEnumValue(f.enum, v.Index(i).String(), resolveAlias(n.Content[i]), fmt.Sprintf("%s[%d]", path, i))
+		}
+	}
+}
+
+func (d *decoder) checkEnumValue(enum []string, s string, n *yaml.Node, path string) {
+	if s != "" && !slices.Contains(enum, s) {
+		d.errorf(n, path, "unknown value %q%s; one of: %s", s, didYouMean(s, enum), strings.Join(enum, ", "))
 	}
 }
 

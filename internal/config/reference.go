@@ -106,7 +106,7 @@ func (r *reference) table(path string, t reflect.Type) {
 		if f.example != "" {
 			desc += " Example: `" + f.example + "`"
 		}
-		r.line("| `%s` | %s | %s | %s |", f.name, cell(r.typeLabel(path, f, ft)), cell(defaultCell(f)), cell(desc))
+		r.line("| `%s` | %s | %s | %s |", f.name, cell(r.typeLabel(path, f, ft)), cell(defaultCell(f, ft)), cell(desc))
 	}
 	r.line("")
 }
@@ -149,6 +149,9 @@ func presetNames() []string {
 
 // typeLabel says what a key holds, linking to what it leads to.
 func (r *reference) typeLabel(path string, f field, t reflect.Type) string {
+	if t == reflect.TypeOf(WidgetFields{}) {
+		return "list of up to three of `" + strings.Join(f.enum, "`, `") + "`"
+	}
 	if len(f.enum) == 1 {
 		return "`" + f.enum[0] + "`"
 	}
@@ -209,11 +212,14 @@ func scalarLabel(base reflect.Type, list bool) string {
 }
 
 // defaultCell shows what a key is when the file does not set it. A default worked out at run time
-// (from the preset, the engine) is not a tag: the description says it.
-func defaultCell(f field) string {
+// (from the preset, the engine) is not a tag: the description says it. A list's default is written
+// as YAML writes a list.
+func defaultCell(f field, t reflect.Type) string {
 	switch {
 	case f.required:
 		return "**required**"
+	case f.hasDef && t.Kind() == reflect.Slice:
+		return "`[" + strings.ReplaceAll(f.def, ",", ", ") + "]`"
 	case f.hasDef:
 		return "`" + f.def + "`"
 	}

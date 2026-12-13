@@ -321,6 +321,17 @@ A tile's `widget` is an object whose `type` selects one of the types below; the 
 | `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
 | `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
 
+#### Widget: seerr
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `type` | `seerr` | **required** | Selects this widget. |
+| `url` | [URL](#addresses) | **required** | Seerr's address as the Porch server reaches it. Example: `http://seerr:5055` |
+| `api_key` | [secret](#secrets) | **required** | Seerr's API key (Settings → General → API Key). Example: `{ env: SEERR_API_KEY }` |
+| `fields` | list of up to three of `pending`, `processing`, `issues`, `approved`, `completed`, `total` | `[pending, processing, issues]` | Up to three figures, shown in this order: pending (requests waiting for approval; amber above 0), processing (approved, not yet available), issues (open issues; amber above 0), approved (approved, not yet completed), completed (Seerr 3.0 or later) and total (every request). |
+| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
+| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+
 ### `sites[]`
 
 Entries never shown on the page, only found by search.
