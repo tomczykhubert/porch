@@ -340,7 +340,7 @@ app's address is under `*.example.com` or a documentation address (192.0.2.0/24)
 `sites` are public web sites rather than apps, so they may show generic public-style addresses
 (`tax.example.gov`, a router at `192.168.1.1`) that belong to no one deployment.
 
-The sample's logos come from a set with a published licence, unchanged, and are not part of the
+The sample's logos come from sources with a published licence, unchanged, and are not part of the
 image. `examples/icons/NOTICE.md` records each file's source, commit, licence and owner
 (`TestExampleIconsExistAreUsedAndAreCredited` fails an icon that is missing, unused or not
 credited). A tile whose owner's logo terms a start page cannot follow keeps its initial. Recorded
