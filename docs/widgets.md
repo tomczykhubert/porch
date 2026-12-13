@@ -55,7 +55,8 @@ two permissions: `server.statistics` and `server.storage`. In Immich: *Account s
 Shows how many guests are running out of all of them (virtual machines and containers together;
 templates are not counted), and CPU and memory in use. Neither has a threshold: CPU peaks briefly
 all the time, and memory is usually full by design (ZFS keeps its cache in it). In a cluster the
-figures cover all online nodes together.
+figures cover all online nodes together. Per-node figures are not shown: the three figures describe
+the cluster as a whole; a node that is down shows only as its guests not running.
 
 The widget needs an API token that may read the cluster's resources: the `PVEAuditor` role on `/`
 is enough. On the Proxmox host, a user for Porch and a token with privilege separation, so the token

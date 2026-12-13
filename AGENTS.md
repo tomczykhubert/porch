@@ -81,9 +81,8 @@ The aim is code a newcomer can read top to bottom. In practice:
 5. Never push to `main`; never merge your own PR. The maintainer reviews and merges.
 6. **Keep the docs current in the same PR**: a change of structure updates
    `docs/architecture.md`; a decision (a choice between alternatives) is recorded in
-   `docs/design.md` with what was rejected and why. design.md records a decision, the alternatives
-   and the reason: not history, who asked, one deployment's setup or measurement logs, which go in
-   the PR.
+   `docs/design.md` with what was rejected and why; not history, who asked, one deployment's setup
+   or measurement logs, which go in the PR.
 7. **Turn corrections into rules**: when a review corrects how something was done and the lesson
    applies to anyone working here, add it to this file as one line (details go to `docs/`, with
    a link). Remove rules that no longer apply.

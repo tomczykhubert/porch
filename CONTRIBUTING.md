@@ -155,8 +155,8 @@ runner, tab by tab (30 pairs), and prints a table in its log and on the run's su
 
 ## Workflow
 
-The rules (issues, branches, commits, PRs, docs in the same PR, review) are in
-[`AGENTS.md`](AGENTS.md#workflow). Beyond them:
+The rules (issues, branches, commits, PRs, docs in the same PR, review, screenshots, new
+dependencies) are in [`AGENTS.md`](AGENTS.md): Workflow, Verification and Code style. Beyond them:
 
 - Without write access, work in a fork.
 - The PR fills in the template: what changed, what was verified and how (commands and their
