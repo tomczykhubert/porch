@@ -773,8 +773,8 @@ session check leaves.
   is big; what follows it ("%", "ms", "/10", a count's scale "tys." or "K") is small and muted. Rows
   are at least 12.5rem, so a widget tile and a plain one share a row. Below a 12rem tile (four
   columns on a mid-size window) the icon goes above the name. The status label is the glyph alone,
-  as on every tile (§4.5c), and the name keeps 2rem for it: 1.5rem for the glyph and a 0.5rem gap; below a 12rem slot (icon above the name) it needs
-  none. The icon's switch and the room's follow the tile's slot in the grid (the list item).
+  as on every tile (§4.5c), and the name keeps 2rem for it: 1.5rem for the glyph and a 0.5rem gap;
+  below a 12rem slot (icon above the name) it needs none. The icon's switch and the room's follow the tile's slot in the grid (the list item).
   Rejected: room for the words (4.5rem, the first idea), which the longest words overran, and
   more room for them, which left no name; the label as a third grid column (see §4.5c, #137). A
   long name is cut with "…", never wrapped, so rows keep their heights. A test checks at every
