@@ -233,17 +233,16 @@ test.describe("with the figures given by the test", () => {
     test(`no figure runs into another or out of its tile, at any width, in ${name}`, async ({
       page,
     }) => {
-      await drawInDisplayFace(page);
-      await page.goto("/");
-      const widgets = await page.locator("[data-widget-key]").evaluateAll((els) =>
-        els.map((el) => ({
-          key: (el as HTMLElement).dataset.widgetKey ?? "",
-          labels: [...el.querySelectorAll(".widget-label")].map((l) => l.textContent ?? ""),
-        })),
-      );
       const figures = longestFigures(forms);
-      await page.route("**/api/widgets", (route) =>
-        route.fulfill({
+      await page.route("**/api/widgets", async (route) => {
+        // The page asks once it is drawn, so its widgets and their labels can be read.
+        const widgets = await page.locator("[data-widget-key]").evaluateAll((els) =>
+          els.map((el) => ({
+            key: (el as HTMLElement).dataset.widgetKey ?? "",
+            labels: [...el.querySelectorAll(".widget-label")].map((l) => l.textContent ?? ""),
+          })),
+        );
+        await route.fulfill({
           json: Object.fromEntries(
             widgets.map(({ key, labels }, i) => [
               key,
@@ -257,11 +256,10 @@ test.describe("with the figures given by the test", () => {
             ]),
           ),
           headers: { "Cache-Control": "no-store" },
-        }),
-      );
-      // Again, now that the display face is loaded, so the figures are drawn in it.
-      await page.reload();
-      await expect(page.locator(".widget[data-widget-state='ok']")).toHaveCount(widgets.length);
+        });
+      });
+      await page.goto("/");
+      await expect(page.locator(".widget:not([data-widget-state='ok'])")).toHaveCount(0);
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
       expect(await page.evaluate(drawnInDisplayFace), "figures drawn in Space Grotesk").toBe(true);
 
@@ -293,9 +291,7 @@ test.describe("with the status words given by the test", () => {
   test("no tile's name runs under its status label, at any width, in any locale", async ({
     page,
   }) => {
-    await drawInDisplayFace(page);
     await page.goto("/");
-    await page.reload();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const problems: string[] = [];
     for (const width of await layoutBands(page)) {
@@ -430,23 +426,10 @@ async function warmStore(request: APIRequestContext): Promise<void> {
 }
 
 /**
- * Draws the page in its display face, Space Grotesk, the face the figures' columns are sized for.
- * The page's fonts are font-display: optional, so a page may keep its fallback face after the font
- * has loaded, which document.fonts.check does not tell; in a test it nearly always does, and the
- * fallback differs per system (DejaVu Sans on Linux is far wider). So the test serves the
- * stylesheet with font-display: block; a figure in a fallback face is the guard's job (§7).
- */
-async function drawInDisplayFace(page: Page): Promise<void> {
-  await page.route("**/assets/page.css*", async (route) => {
-    const response = await route.fetch();
-    const css = (await response.text()).replace(/font-display:\s*optional/g, "font-display:block");
-    await route.fulfill({ response, body: css });
-  });
-}
-
-/**
- * Whether the figures are drawn in the display face, the first of their font stack: a value is not
- * as wide as a copy of it drawn in the rest of the stack, which is what a fallback would draw.
+ * Whether the figures are drawn in the display face, the first of their font stack, which the
+ * columns are sized for (a fallback differs per system: DejaVu Sans on Linux is far wider): a value
+ * is not as wide as a copy of it drawn in the rest of the stack, which is what a fallback would
+ * draw. document.fonts.check would not tell: it is true while a fallback is drawn.
  */
 function drawnInDisplayFace(): boolean {
   const value = document.querySelector(".widget-value") as HTMLElement;

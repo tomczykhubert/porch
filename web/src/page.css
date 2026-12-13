@@ -7,6 +7,8 @@
  * Inter, self-hosted, Latin and Latin Extended (Polish letters) only; other scripts use the
  * system font. font-display: optional: if the font is not ready at once, this view keeps the
  * system font instead of swapping and shifting the layout; the file is then cached for good.
+ * A first visit, and some cached tabs in Chromium, keep the system font: accepted
+ * (docs/design.md §8).
  */
 @font-face {
   font-family: "Inter Variable";
@@ -39,11 +41,18 @@
   initial-value: 0%;
 }
 
-/* Space Grotesk for the big figures (the time, the temperature): digits and Latin letters only. */
+/*
+ * Space Grotesk for the big figures (the time, the temperature): digits and Latin letters only.
+ * font-display: block, unlike Inter: the figures' columns are sized for this face (docs/design.md
+ * §7), so it is always drawn, never a fallback and never swapped in on screen. Only text the
+ * script writes after the first paint uses it, so waiting for the file hides none of the tiles:
+ * a few milliseconds from the worker's cache, about one round trip on a first visit
+ * (docs/design.md §8).
+ */
 @font-face {
   font-family: "Space Grotesk Variable";
   font-style: normal;
-  font-display: optional;
+  font-display: block;
   font-weight: 300 700;
   src: url("@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2")
     format("woff2-variations");
