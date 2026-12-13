@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	widgetTTL   = 30 * time.Second // figures older than this are fetched again when someone looks
+	widgetTTL   = 30 * time.Second // figures older than this are not shown, and fetched again when someone looks
 	widgetRetry = time.Minute      // after a failed fetch, wait this long before the next
 )
 
@@ -54,7 +54,8 @@ func NewWidgets(src config.SecretSource, logger *slog.Logger) *Widgets {
 func widgetsHandler(s *Widgets) scopedHandler {
 	return func(w http.ResponseWriter, r *http.Request, visible *config.Config) {
 		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Cache-Control", "private, no-cache")
+		// Personal figures, fresh only for a moment: never kept in the browser's cache.
+		w.Header().Set("Cache-Control", "no-store")
 		_ = json.NewEncoder(w).Encode(s.forConfig(visible))
 	}
 }

@@ -88,16 +88,20 @@ func unitText(u widgets.Unit) string {
 	return ""
 }
 
-// widgetState says what a widget shows: its figures, placeholders while the first fetch runs, or
-// "unavailable" when the last attempt failed and there is no good value recent enough. Age alone
-// never makes a widget unavailable: after a break, the first tab shows the stored figures and
-// refreshes them, rather than flashing "no data".
+// widgetState says what a widget shows: its figures while they are fresh (younger than the
+// store's TTL), "pending" while the fetch that Get started for older or missing figures runs, or
+// "unavailable" when the app failed and there is no good value recent enough. Figures older than
+// the TTL are never shown, so a page opened after a break never shows old figures as current; only
+// after a failure are the last good ones kept, for staleAfter.
 func widgetState(e live.Entry[[]widgets.Field], now time.Time) string {
+	age := now.Sub(e.At)
 	switch {
-	case e.Failed && (!e.Has || now.Sub(e.At) > staleAfter):
+	case e.Has && age < widgetTTL:
+		return "ok"
+	case e.Failed && e.Has && age <= staleAfter:
+		return "ok"
+	case e.Failed:
 		return "unavailable"
-	case !e.Has:
-		return "pending"
 	}
-	return "ok"
+	return "pending"
 }

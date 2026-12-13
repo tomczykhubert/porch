@@ -142,6 +142,98 @@ func TestPageRendersLastWidgetValues(t *testing.T) {
 	}
 }
 
+// askWidgets answers /api/widgets for alice, as the client reads it.
+func askWidgets(t *testing.T, srv *httptest.Server) map[string]api.Widget {
+	t.Helper()
+	var out map[string]api.Widget
+	if err := json.Unmarshal([]byte(askAs(t, srv, "/api/widgets", "alice", "admins")), &out); err != nil {
+		t.Fatalf("/api/widgets: %v", err)
+	}
+	return out
+}
+
+// onlyWidget is the one widget of an answer.
+func onlyWidget(t *testing.T, answer map[string]api.Widget) api.Widget {
+	t.Helper()
+	if len(answer) != 1 {
+		t.Fatalf("answer %+v, want one widget", answer)
+	}
+	for _, w := range answer {
+		return w
+	}
+	return api.Widget{}
+}
+
+func TestWidgetsAnswerFiguresOnlyWhileFresh(t *testing.T) {
+	immich, hits := fakeImmich(t, false)
+	srv, w := widgetServer(t, widgetConfig(immich.URL, false), map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
+	now := time.Unix(1_000_000, 0)
+	w.store.Now = func() time.Time { return now }
+
+	if got := onlyWidget(t, askWidgets(t, srv)); got.State != "pending" {
+		t.Errorf("before the first fetch: %+v, want pending", got)
+	}
+	w.store.Settle()
+	if got := onlyWidget(t, askWidgets(t, srv)); got.State != "ok" || got.Fields[0].Value != "3527" {
+		t.Errorf("fresh: %+v, want the figures", got)
+	}
+	now = now.Add(widgetTTL)
+	if got := onlyWidget(t, askWidgets(t, srv)); got.State != "pending" {
+		t.Errorf("as old as the TTL: %+v, want pending, not the old figures", got)
+	}
+	w.store.Settle()
+	if got := onlyWidget(t, askWidgets(t, srv)); got.State != "ok" || hits.Load() != 4 {
+		t.Errorf("after the refresh: %+v with %d requests to the app, want fresh figures from 4", got, hits.Load())
+	}
+}
+
+func TestWidgetsKeepTheLastFiguresFiveMinutesOnFailure(t *testing.T) {
+	var hits atomic.Int32
+	var failing atomic.Bool
+	ok := immichHandler(&hits, false)
+	immich := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if failing.Load() {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		ok(w, r)
+	}))
+	t.Cleanup(immich.Close)
+	srv, w := widgetServer(t, widgetConfig(immich.URL, false), map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
+	start := time.Unix(1_000_000, 0)
+	now := start
+	w.store.Now = func() time.Time { return now }
+
+	askWidgets(t, srv)
+	w.store.Settle()
+	failing.Store(true)
+	now = start.Add(widgetTTL)
+	askWidgets(t, srv) // the refresh, which fails
+	w.store.Settle()
+	if got := onlyWidget(t, askWidgets(t, srv)); got.State != "ok" || got.Fields[0].Value != "3527" {
+		t.Errorf("failed 30 s after the last figures: %+v, want them kept", got)
+	}
+	now = start.Add(staleAfter + time.Second)
+	if got := onlyWidget(t, askWidgets(t, srv)); got.State != "unavailable" {
+		t.Errorf("failed, last figures over 5 min old: %+v, want unavailable", got)
+	}
+}
+
+func TestWidgetsAnswerIsNeverStored(t *testing.T) {
+	immich, _ := fakeImmich(t, false)
+	srv, _ := widgetServer(t, widgetConfig(immich.URL, false), map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
+	req, _ := http.NewRequest("GET", srv.URL+"/api/widgets", nil)
+	req.Header.Set("Remote-User", "alice")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if cc := res.Header.Get("Cache-Control"); cc != "no-store" {
+		t.Errorf("Cache-Control %q, want no-store", cc)
+	}
+}
+
 func TestWidgetWithoutItsSecretIsLeftOut(t *testing.T) {
 	immich, hits := fakeImmich(t, false)
 	var logs bytes.Buffer

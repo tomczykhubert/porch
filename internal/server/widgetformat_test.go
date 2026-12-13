@@ -54,16 +54,20 @@ func TestFormatFieldTranslatesAndMarks(t *testing.T) {
 func TestWidgetState(t *testing.T) {
 	now := time.Unix(10_000, 0)
 	at := func(ago time.Duration) time.Time { return now.Add(-ago) }
+	type entry = live.Entry[[]widgets.Field]
 	for _, tc := range []struct {
 		name  string
-		entry live.Entry[[]widgets.Field]
+		entry entry
 		want  string
 	}{
-		{"no value yet, first fetch running", live.Entry[[]widgets.Field]{}, "pending"},
-		{"a good value", live.Entry[[]widgets.Field]{Has: true, At: at(time.Hour)}, "ok"},
-		{"failed, last good value 4 min old", live.Entry[[]widgets.Field]{Has: true, At: at(4 * time.Minute), Failed: true}, "ok"},
-		{"failed, last good value 6 min old", live.Entry[[]widgets.Field]{Has: true, At: at(6 * time.Minute), Failed: true}, "unavailable"},
-		{"failed, never a good value", live.Entry[[]widgets.Field]{Failed: true}, "unavailable"},
+		{"no value yet: the first fetch runs", entry{}, "pending"},
+		{"a value 10 s old is fresh", entry{Has: true, At: at(10 * time.Second)}, "ok"},
+		{"a value as old as the TTL is fetched again", entry{Has: true, At: at(widgetTTL)}, "pending"},
+		{"an hour-old value is never shown", entry{Has: true, At: at(time.Hour)}, "pending"},
+		{"failed, last good value 4 min old", entry{Has: true, At: at(4 * time.Minute), Failed: true}, "ok"},
+		{"failed, last good value exactly 5 min old", entry{Has: true, At: at(staleAfter), Failed: true}, "ok"},
+		{"failed, last good value 6 min old", entry{Has: true, At: at(6 * time.Minute), Failed: true}, "unavailable"},
+		{"failed, never a good value", entry{Failed: true}, "unavailable"},
 	} {
 		if got := widgetState(tc.entry, now); got != tc.want {
 			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
