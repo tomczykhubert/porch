@@ -21,7 +21,6 @@ if (boot.weather) showWeather(boot.weather, boot.locale);
 mountWeather(boot.locale);
 mountStatus(boot.labels ?? {});
 mountWidgets(boot.labels ?? {});
-// DELIBERATE SLOWDOWN, throwaway (#145): the palette waits as long as one proxy round trip.
-setTimeout(() => mountPalette(boot.search ?? [], boot.webSearch, boot.labels ?? {}), 200);
+mountPalette(boot.search ?? [], boot.webSearch, boot.labels ?? {});
 mountServiceWorker(boot.serviceWorker);
 mountSessionCheck(boot.user);
