@@ -353,16 +353,20 @@ carries no files: the image is the product. Rejected:
 
 release-please acts with a GitHub App's token. Rejected: `GITHUB_TOKEN` (what it does starts no
 workflow, so the release PR would get no required check and the release no image); a personal
-access token (it expires, and acts as the maintainer). The check that the quick start names the
-release's `X.Y` runs on the release PR, in the required job, so a forgotten bump blocks the merge.
-Rejected: checking the pushed tag, which fails only after the release exists, and failed every
-pre-release (it took `0.1.0-rc` as the `X.Y` of `v0.1.0-rc.1`).
+access token (it expires, and acts as the maintainer).
 
-**Versions before 1.0.** `feat` and `fix` bump the patch number (`0.1.0` → `0.1.1`). The minor
-number goes up on purpose at the start of a milestone (0.2 widgets, 0.3 layouts, …) and with a
-breaking change. Rejected: `feat` bumping the minor number (from a milestone's first feature until
-its end, a fix could ship only with those features, or from a release branch); release branches
-(their cost, for one maintainer).
+The check that the quick start names the release's `X.Y` runs on the release PR, in the required
+job. A forgotten bump blocks the merge because the `main` ruleset requires a PR to be up to date
+with `main`: release-please leaves its PR alone when the changelog does not change (a `chore` PR
+that moves the quick start), so the PR's earlier green check would stand; bringing the PR up to
+date runs the check again. Rejected: checking the pushed tag, which fails only after the release
+exists, and failed every pre-release (it took `0.1.0-rc` as the `X.Y` of `v0.1.0-rc.1`).
+
+**Versions before 1.0.** `feat`, `fix` and `perf` bump the patch number (`0.1.0` → `0.1.1`). The
+minor number goes up on purpose at the start of a milestone (0.2 widgets, 0.3 layouts, …) and with
+a breaking change. Rejected: `feat` bumping the minor number (from a milestone's first feature
+until its end, a fix could ship only with those features, or from a release branch); release
+branches (their cost, for one maintainer).
 
 A minor release on purpose is set with a `Release-As:` footer on the squash commit of the PR that
 moves the quick start to it ([how](releasing.md#a-new-minor-release)). Rejected: `release-as` in
@@ -374,14 +378,18 @@ PR proposes the same version again.
 - It is built on pull requests only when the image definition or the quick start changes (CI
   already builds the code), and on pushes to `main` that change anything in the image (`edge`,
   `sha-<short>`). A published release `vX.Y.Z` gets `X.Y.Z`, `X.Y` and `latest`. A pre-release
-  (`vX.Y.Z-rc.N`) gets only its own version tag: `X.Y` and `latest` never move for it.
-  The workflow's steps: [architecture §5](architecture.md#5-development-tools-and-ci).
+  gets only its own version tag, so `X.Y` and `latest` never move for it. A release is a
+  pre-release when its version says so (`vX.Y.Z-rc.N`) or when it is marked as one on GitHub:
+  either is enough. Rejected: failing the image job when the two disagree, which would leave a
+  published release without an image, and re-running that job replays the same event. The
+  workflow's steps: [architecture §5](architecture.md#5-development-tools-and-ci).
 - Only on GHCR. Rejected: Docker Hub as well (a second account and token, and tighter limits on
   anonymous pulls).
 - Rejected: binaries on the release. They would be cheap to build, but nothing documents running
   Porch without the image (the config path, the icons directory, the health check).
-- No SBOM or provenance attestations yet: nothing reads them, and attestations need the
-  repository to be public (#54). They are #163.
+- Rejected: an SBOM and provenance attestations for the image. No user needs them for a
+  self-hosted start page, and they add upkeep to the release pipeline; reconsidered if someone
+  asks.
 
 **The quick start.**
 

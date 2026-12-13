@@ -259,7 +259,8 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   image with the name `compose.yaml` uses, starts it with `docker compose up --pull never --wait`,
   and checks that the page shows the mounted config's tiles and that `validate` passes. A
   published GitHub Release starts it with its tag as `GITHUB_REF`, so the version and the semver
-  tags come from the tag; `docker/metadata-action` gives a pre-release only its own version tag.
+  tags come from the tag. `docker/metadata-action` gives a pre-release version only its own tag,
+  and the release's pre-release flag also holds back `X.Y` and `latest` (through `with:`).
 - `.github/workflows/pr-title.yml`: the job "conventional title" fails a PR whose title is not
   `type(scope)!: description` with the types AGENTS.md allows (shell only, no token; the title
   comes in through `env`). The squash title is the commit on `main` and the changelog line, so

@@ -168,9 +168,8 @@ dependencies) are in [`AGENTS.md`](AGENTS.md): Workflow, Verification and Code s
 - A change to how the page looks may need new README screenshots: `make screenshots`, then look
   at them in both themes before committing them.
 
-Releases are made by the maintainer, who merges the release PR that release-please keeps open
-after a checklist of manual checks; the steps are in [`docs/releasing.md`](docs/releasing.md). Its
-changelog is made of the squash titles, so a PR title is a changelog line (`AGENTS.md`, Workflow).
+Releases are made by the maintainer: after a checklist of manual checks, they merge the release PR
+that release-please keeps open. The steps are in [`docs/releasing.md`](docs/releasing.md).
 
 ## Adding a widget
 

@@ -7,10 +7,11 @@ Why it works this way: [design §4.10](design.md#410-releases-image-quick-start-
 
 - **The release PR.** On every push to `main`, the Release workflow (`release.yml`, running
   release-please) keeps one PR open, titled `chore: release X.Y.Z`. It holds the next version and
-  its section of `CHANGELOG.md`, both from the squash titles merged since the last release, and it
-  updates itself as `main` moves. release-please force-pushes its branch, so never commit to it
-  by hand. The changelog lists `feat`, `fix` and `perf`; when only other types were merged, there
-  is no release PR.
+  its section of `CHANGELOG.md`, both from the squash titles merged since the last release.
+  release-please rewrites the PR only when the version or that section changes, so after a merge
+  that changes neither (a hidden type, the same day) the PR falls behind `main`. It force-pushes
+  its branch, so never commit to it by hand. The changelog lists `feat`, `fix` and `perf`; when
+  only other types were merged, there is no release PR.
 - **The version**, before 1.0 ([why](design.md#410-releases-image-quick-start-and-port)): a
   breaking change (`!` in the PR title, as in `feat(config)!: …`) bumps the minor number, anything
   else the patch number. A new minor release can also be chosen: see
@@ -24,24 +25,52 @@ Why it works this way: [design §4.10](design.md#410-releases-image-quick-start-
 - **No draft releases.** `draft` stays unset in `release-please-config.json`: a draft release has
   no tag until it is published, so release-please could not find its last release.
 - **Without the bot**, if release-please fails: in a PR, set the version in
-  `.release-please-manifest.json` and add its section to `CHANGELOG.md`. Merge it, then run
-  `gh release create vX.Y.Z --target main --title vX.Y.Z --notes-file <the section>`. The image
-  is published the same way.
+  `.release-please-manifest.json` and add its section to `CHANGELOG.md`, and run
+  `make check-release` in that PR (CI runs it only on release-please's branch). Merge it, then
+  publish the release on its merge commit (not on `main`, which may have moved):
 
-## What the Release workflow needs
+  ```sh
+  gh release create vX.Y.Z --target <merge commit SHA> --title vX.Y.Z --notes-file <the section>
+  ```
 
-A GitHub App, installed only on this repository. Its token lets the release PR start CI and the
-release start the image build, which `GITHUB_TOKEN` cannot. Its repository permissions:
+  The image is published the same way.
 
-- Contents: read and write (the tag, the release, the release PR's branch);
-- Pull requests: read and write (the release PR);
-- Issues: read and write (the release PR's `autorelease:` labels);
-- Metadata: read (always on).
+## Setting up the Release workflow
 
-In the repository's settings (Secrets and variables, then Actions):
+The Release workflow acts with a GitHub App's token: what it does with that token starts other
+workflows (CI on the release PR, the image build on the release), which `GITHUB_TOKEN` cannot.
+To set it up, or again:
 
-- the variable `RELEASE_APP_ID`: the App's Client ID (its numeric App ID also works);
-- the secret `RELEASE_APP_PRIVATE_KEY`: a private key generated for the App (the whole `.pem`).
+1. **Create the App**: your account's Settings, Developer settings, GitHub Apps, New GitHub App.
+   - Name: any free name, such as `porch-release`. Homepage URL: the repository's address.
+   - Webhook: untick "Active".
+   - Repository permissions, read and write: Contents (the tag, the release, the release PR's
+     branch), Pull requests (the release PR) and Issues (the release PR's `autorelease:`
+     labels). Metadata, read-only, is set by itself. No other permission, no account
+     permission.
+   - Where it can be installed: "Only on this account".
+2. **Install it on this repository only**: the App's page, Install App, your account, "Only
+   select repositories", `porch`.
+3. **Its key**: on the App's settings page (General), copy the **Client ID**, and under "Private
+   keys" choose "Generate a private key": a `.pem` file is downloaded.
+4. **In the repository's settings** (Secrets and variables, then Actions):
+   - the variable `RELEASE_APP_ID`: the Client ID (the numeric App ID also works);
+   - the secret `RELEASE_APP_PRIVATE_KEY`: the whole `.pem` file, with its BEGIN and END lines.
+     Keep no other copy outside a password manager.
+5. **The `main` ruleset**: "Require branches to be up to date before merging" stays on. It
+   protects releases: a release PR that has fallen behind `main` cannot be merged until "Update
+   branch", which runs its checks again, among them the one that the quick start names the
+   release ([A new minor release](#a-new-minor-release)).
+
+`release.yml` asks for a token with only those three permissions (`permission-*`), whatever else
+the App is given.
+
+- **Rotating the key**: generate a new private key on the App's page, replace the secret, re-run
+  the latest Release run, then delete the old key on the App's page.
+- **A Release run fails with "refusing to allow a GitHub App to create or update workflow"**
+  (release-please updating its branch after `main` changed a file in `.github/workflows/`): give
+  the App "Workflows: Read and write", accept the new permission on its installation, add
+  `permission-workflows: write` to the token in `release.yml`, and re-run.
 
 ## Fixing a changelog line
 
@@ -78,13 +107,17 @@ minor release (`0.1.x` to `0.2.0`):
    In the browser, type `Release-As: 0.2.0` in the merge box's description field, which this
    repository leaves empty. The release PR then says `0.2.0`, and the tag PR's line is listed in
    the changelog under "Other changes", although `chore` is otherwise hidden.
-3. **If the footer was forgotten**, the release PR's "lint, test, build" check fails
-   (`make check-release`: the release PR still says `0.1.x`). Add the footer under the line in an
+3. **If the footer was forgotten**, release-please leaves the release PR as it was (its changelog
+   did not change), still saying `0.1.x`, with its earlier checks green. It is now behind `main`,
+   though, so it cannot be merged before "Update branch", which runs "lint, test, build" again,
+   and `make check-release` fails. Add the footer under the line in an
    [override](#fixing-a-changelog-line) in the merged tag PR's description, then re-run the
    Release workflow.
 
 ## Before merging the release PR
 
+- **The version.** The release PR shows the version you expect, in its title and its changelog
+  section, and it is up to date with `main`.
 - **The changelog.** Read the release PR's section and [fix the lines](#fixing-a-changelog-line)
   that would not read well to users.
 - **A new minor release.** The tag PR is merged ([above](#a-new-minor-release)).
@@ -129,11 +162,11 @@ minor release (`0.1.x` to `0.2.0`):
 
 ## The first release (v0.1.0)
 
-v0.1.0 is what is on `main` once #117 is merged. It is released while the repository is private;
+v0.1.0 is what is on `main` now (#117 is in). It is released while the repository is private;
 the repository and the package become public right after it, in the same session (#54).
 
-1. **Set up the App** ([above](#what-the-release-workflow-needs)), then merge the PR that adds
-   the Release workflow.
+1. **Set up the Release workflow** ([above](#setting-up-the-release-workflow)), then merge the PR
+   that adds it.
 2. **Dry run.**
    - The Release workflow opens the release PR `chore: release 0.1.0`. Leave it unmerged. Its
      checks run, "The quick start names this release" among them, and its changelog lists the
@@ -145,12 +178,15 @@ the repository and the package become public right after it, in the same session
        --notes "Dry run of the release process; deleted after it."
      ```
 
-   - The Image workflow runs on the `release` event and pushes only `:0.1.0-rc.1`: `:0.1` and
-     `:latest` must not exist yet (`docker buildx imagetools inspect` reports them not found).
-     `docker buildx imagetools inspect ghcr.io/tomczykhubert/porch:0.1.0-rc.1` lists
-     `linux/amd64` and `linux/arm64`, and
-     `docker run --rm ghcr.io/tomczykhubert/porch:0.1.0-rc.1` logs `version=v0.1.0-rc.1` (stop it
-     with Ctrl-C).
+   - The Image workflow runs on the `release` event and pushes only `:0.1.0-rc.1`. The package is
+     still private, so log in to GHCR first (`docker login ghcr.io`, with a token that can read
+     packages). Then:
+     - `:0.1` and `:latest` must not exist yet: `docker buildx imagetools inspect` reports them
+       not found;
+     - `docker buildx imagetools inspect ghcr.io/tomczykhubert/porch:0.1.0-rc.1` lists
+       `linux/amd64` and `linux/arm64`;
+     - `docker run --rm ghcr.io/tomczykhubert/porch:0.1.0-rc.1` logs `version=v0.1.0-rc.1` (stop
+       it with Ctrl-C).
    - Delete the pre-release and its tag: `gh release delete v0.1.0-rc.1 --cleanup-tag --yes`.
      The `0.1.0-rc.1` image can be deleted in the package's settings.
    - If something failed, fix it in a PR and repeat with `v0.1.0-rc.2`.
