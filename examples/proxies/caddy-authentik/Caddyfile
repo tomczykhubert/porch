@@ -1,0 +1,17 @@
+# Caddy gets and renews the certificate for this name by itself; point the name's DNS at this machine.
+porch.example.com {
+	# `route` keeps these in the order written: authentik's own paths first, then the login
+	# check for everything else, then Porch.
+	route {
+		reverse_proxy /outpost.goauthentik.io/* server:9000
+
+		forward_auth server:9000 {
+			uri /outpost.goauthentik.io/auth/caddy
+			# Both of the headers Porch reads. Caddy removes a visitor's own copy of a header
+			# it copies, so a forged one never reaches Porch.
+			copy_headers X-Authentik-Username X-Authentik-Groups
+		}
+
+		reverse_proxy porch:8080
+	}
+}

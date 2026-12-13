@@ -1,0 +1,34 @@
+# Authelia's settings for the Traefik example. The secrets are not here: compose.yaml gives them
+# to Authelia from files.
+server:
+  address: tcp://:9091
+  endpoints:
+    authz:
+      forward-auth:
+        implementation: ForwardAuth
+
+authentication_backend:
+  file:
+    path: /config/users_database.yml
+
+access_control:
+  default_policy: deny
+  rules:
+    # Every path of Porch needs a login: no `bypass` rule for any of them.
+    - domain: porch.example.com
+      policy: one_factor
+
+session:
+  cookies:
+    - domain: example.com # the domain Porch and the login page share
+      authelia_url: https://auth.example.com
+      default_redirection_url: https://porch.example.com
+
+storage:
+  local:
+    path: /data/db.sqlite3
+
+# Sends no email: a message (such as a password reset link) is written to this file instead.
+notifier:
+  filesystem:
+    filename: /data/notification.txt

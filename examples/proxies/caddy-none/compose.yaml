@@ -1,0 +1,28 @@
+services:
+  caddy:
+    image: caddy:2.11 # 2.11.2 or later
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # the certificates
+    networks: [porch]
+
+  porch:
+    image: ghcr.io/tomczykhubert/porch:0.1
+    restart: unless-stopped
+    # No `ports:`: Porch is reached only through Caddy, over the network they share.
+    volumes:
+      - ./config:/config:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [porch]
+
+networks:
+  porch: {}
+
+volumes:
+  caddy-data: {}

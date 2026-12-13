@@ -1,0 +1,24 @@
+# Caddy gets and renews the certificate for this name by itself; point the name's DNS at this machine.
+porch.example.com {
+	# oauth2-proxy's own pages: the sign-in, the callback and the sign-out.
+	handle /oauth2/* {
+		reverse_proxy oauth2-proxy:4180
+	}
+
+	handle {
+		forward_auth oauth2-proxy:4180 {
+			uri /oauth2/auth
+			# Both of the headers Porch reads. Caddy removes a visitor's own copy of a header
+			# it copies, so a forged one never reaches Porch.
+			copy_headers X-Auth-Request-User X-Auth-Request-Groups
+
+			# Not logged in: go to the sign-in and come back here afterwards.
+			@error status 401
+			handle_response @error {
+				redir * /oauth2/sign_in?rd={scheme}://{host}{uri}
+			}
+		}
+
+		reverse_proxy porch:8080
+	}
+}

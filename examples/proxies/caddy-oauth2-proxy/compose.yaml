@@ -1,0 +1,66 @@
+# Caddy, oauth2-proxy and Porch. The OpenID Connect provider (Keycloak, Pocket ID, authentik,
+# ...) is separate: see docs/reverse-proxy.md. Create the two files in secrets/ before starting.
+services:
+  caddy:
+    image: caddy:2.11 # 2.11.2 or later
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # the certificates
+    networks:
+      porch:
+        ipv4_address: 10.254.43.2 # the address `trusted_proxies` names in config/porch.yaml
+      edge: {}
+
+  oauth2-proxy:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
+    restart: unless-stopped
+    command:
+      - --provider=oidc
+      - --oidc-issuer-url=https://idp.example.com # your provider's issuer address
+      - --client-id=porch
+      - --client-secret-file=/run/secrets/oauth2_client_secret
+      - --cookie-secret-file=/run/secrets/oauth2_cookie_secret
+      - --redirect-url=https://porch.example.com/oauth2/callback
+      - --email-domain=* # the provider decides who may log in; narrow this if it lets anyone register
+      - --scope=openid email profile groups # the scopes your provider needs to send groups
+      - --skip-provider-button=true
+      # Only answer Caddy's login check: Caddy stays the one proxy in front of Porch.
+      - --http-address=0.0.0.0:4180
+      - --upstream=static://202
+      - --reverse-proxy=true
+      - --set-xauthrequest=true # the X-Auth-Request-User and X-Auth-Request-Groups headers
+    secrets: [oauth2_client_secret, oauth2_cookie_secret]
+    networks: [edge]
+
+  porch:
+    image: ghcr.io/tomczykhubert/porch:0.1
+    restart: unless-stopped
+    # No `ports:`: Porch is reached only through Caddy, over the network they share.
+    volumes:
+      - ./config:/config:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [porch]
+
+networks:
+  # Shared only by Caddy and Porch. Choose a subnet that overlaps neither your LAN nor another
+  # Docker network, and keep IPv6 off here: over IPv6 Caddy would arrive from another address.
+  porch:
+    ipam:
+      config:
+        - subnet: 10.254.43.0/29
+  edge: {}
+
+secrets:
+  oauth2_client_secret:
+    file: ./secrets/oauth2_client_secret # the provider's client secret
+  oauth2_cookie_secret:
+    file: ./secrets/oauth2_cookie_secret # openssl rand -hex 16
+
+volumes:
+  caddy-data: {}

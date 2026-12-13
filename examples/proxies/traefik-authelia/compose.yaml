@@ -1,0 +1,92 @@
+# Traefik, Authelia and Porch. Before starting: create the secrets in secrets/ and
+# authelia/users_database.yml (see docs/reverse-proxy.md), and replace example.com.
+services:
+  traefik:
+    image: traefik:v3.7
+    restart: unless-stopped
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false # only containers with `traefik.enable=true`
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entryPoint.to=websecure
+      - --entrypoints.websecure.address=:443
+      - --certificatesresolvers.letsencrypt.acme.tlschallenge=true
+      - --certificatesresolvers.letsencrypt.acme.email=you@example.com # your address
+      - --certificatesresolvers.letsencrypt.acme.storage=/acme/acme.json
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro # Traefik reads the labels below from Docker
+      - traefik-acme:/acme # the certificates
+    networks:
+      porch:
+        ipv4_address: 10.254.42.2 # the address `trusted_proxies` names in config/porch.yaml
+      edge: {}
+
+  authelia:
+    image: authelia/authelia:4.39
+    restart: unless-stopped
+    environment:
+      AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE: /run/secrets/authelia_jwt_secret
+      AUTHELIA_SESSION_SECRET_FILE: /run/secrets/authelia_session_secret
+      AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE: /run/secrets/authelia_storage_key
+    secrets: [authelia_jwt_secret, authelia_session_secret, authelia_storage_key]
+    volumes:
+      - ./authelia/configuration.yml:/config/configuration.yml:ro
+      - ./authelia/users_database.yml:/config/users_database.yml
+      - authelia-data:/data
+    labels:
+      traefik.enable: "true"
+      # The login page, at its own address.
+      traefik.http.routers.authelia.rule: Host(`auth.example.com`)
+      traefik.http.routers.authelia.entrypoints: websecure
+      traefik.http.routers.authelia.tls.certresolver: letsencrypt
+      traefik.http.services.authelia.loadbalancer.server.port: "9091"
+      # The login check Traefik makes before it passes a request to Porch.
+      traefik.http.middlewares.authelia.forwardauth.address: http://authelia:9091/api/authz/forward-auth
+      # Both of the headers Porch reads. Traefik removes a visitor's own copy of a header it
+      # copies, so a forged one never reaches Porch.
+      traefik.http.middlewares.authelia.forwardauth.authResponseHeaders: Remote-User,Remote-Groups
+    networks: [edge]
+
+  porch:
+    image: ghcr.io/tomczykhubert/porch:0.1
+    restart: unless-stopped
+    # No `ports:`: Porch is reached only through Traefik, over the network they share.
+    volumes:
+      - ./config:/config:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: porch_proxy # reach Porch on the shared network: Traefik's fixed address
+      traefik.http.routers.porch.rule: Host(`porch.example.com`)
+      traefik.http.routers.porch.entrypoints: websecure
+      traefik.http.routers.porch.tls.certresolver: letsencrypt
+      traefik.http.routers.porch.middlewares: authelia # every path of Porch is behind the login
+      traefik.http.services.porch.loadbalancer.server.port: "8080"
+    networks: [porch]
+
+networks:
+  # Shared only by Traefik and Porch. Choose a subnet that overlaps neither your LAN nor another
+  # Docker network, and keep IPv6 off here: over IPv6 Traefik would arrive from another address.
+  porch:
+    name: porch_proxy # a fixed name, so the label above can name it
+    ipam:
+      config:
+        - subnet: 10.254.42.0/29
+  edge: {}
+
+secrets:
+  authelia_jwt_secret:
+    file: ./secrets/authelia_jwt_secret # openssl rand -hex 32
+  authelia_session_secret:
+    file: ./secrets/authelia_session_secret # openssl rand -hex 32
+  authelia_storage_key:
+    file: ./secrets/authelia_storage_key # openssl rand -hex 32
+
+volumes:
+  traefik-acme: {}
+  authelia-data: {}
