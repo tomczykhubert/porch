@@ -37,9 +37,12 @@ These hold for any proxy, with or without an example:
    is `ipv4_address` on a network with a set `subnet`. The examples do both: the network keeps
    other containers away from Porch, and `trusted_proxies` names the proxy's one address. Naming
    the network's subnet instead would trust the host too: the host reaches containers from the
-   network's gateway address, which the subnet includes. Choose a subnet that overlaps neither your
-   LAN nor another Docker network (Compose fails with "Pool overlaps" if it does). Keep IPv6 off
-   that network, or a proxy reaching Porch over IPv6 arrives from an address you did not list.
+   network's gateway address, which the subnet includes. Give Porch a fixed address on that network
+   too: Docker gives a container without one a free address, and if Porch starts first that can be
+   the proxy's, so the proxy cannot start and the trusted address belongs to Porch. Choose a subnet
+   that overlaps neither your LAN nor another Docker network (Compose fails with "Pool overlaps" if
+   it does). Turn IPv6 off on that network (`enable_ipv6: false`), or a proxy reaching Porch over
+   IPv6 arrives from an address you did not list.
 3. **Never publish Porch's port.** No `ports:` on Porch; the proxy reaches it over the shared
    network. A published port is a way around the proxy. In `forward` mode Porch refuses such
    requests anyway (no trusted address, no user), but there is no reason to offer the way.
@@ -47,21 +50,28 @@ These hold for any proxy, with or without an example:
    A proxy replaces a visitor's own copy of a header only for the headers it copies, so a header
    that is not on its list can be forged by the visitor.
 5. **Put every path of Porch behind the login, with the same rule.** No exceptions for the icons,
-   `/assets/`, `/sw.js` or `/api/`. A path the proxy lets through without a login does not become
-   public (Porch refuses it with a 403), but it breaks Porch:
-   - Porch keeps the page in the browser so a new tab opens at once, and checks in the
-     background whether you are still logged in by asking `/api/session`. A 403, a redirect to the
-     login or a 401 all mean "logged out": the page drops what it kept and loads again through
-     the proxy. If the proxy exempts `/api/session`, every check gets that 403 and the page is not
-     kept for the next visit, so it never opens instantly.
-   - A stricter rule for some paths than for the page does the same: the check must be answered
-     exactly as the page is.
-   - Exempting the files the page loads does not make it faster: after the first visit they come
-     from the browser's own cache.
+   `/assets/`, `/sw.js` or `/api/`. What an exception does depends on where it is made:
+   - **Never exempt a path at the proxy**: a Caddy matcher that skips `forward_auth`, a Traefik
+     router for a path without the middleware, an nginx `location` without `auth_request`. The
+     proxy then does not ask the login service about that path, so it does not replace the
+     visitor's own user and groups headers either, and passes them on from its trusted address.
+     Porch believes them: on that path anyone can claim any user and any group, and get the items
+     of that group's audiences.
+   - **An exception at the login service breaks Porch on that path**: Authelia `policy: bypass`
+     rules, authentik "Unauthenticated Paths", oauth2-proxy `--skip-auth-route` and
+     `--skip-auth-regex`. The proxy still asks and still replaces the visitor's headers with the
+     answer's, so nothing can be forged, but a visitor who is not logged in is let through without
+     a user: Porch refuses them with a 403 where the login page should appear. If the login
+     service sends no user on such a path even for a visitor who is logged in, Porch refuses
+     everyone there.
 
-   Settings to avoid for Porch's address: Authelia `policy: bypass` rules, authentik
-   "Unauthenticated Paths", oauth2-proxy `--skip-auth-route` and `--skip-auth-regex`, a Traefik
-   router for a path without the middleware, a Caddy matcher that skips `forward_auth`.
+   Porch keeps the page in the browser so a new tab opens at once, and checks in the background
+   whether you are still logged in by asking `/api/session`. A 403, a redirect to the login or a
+   401 all mean "logged out": the page drops what it kept and loads again through the proxy. So
+   `/api/session` must be answered exactly as the page is: if it gets a 403 where the page does
+   not, the page is not kept for the next visit and never opens instantly. A stricter rule for
+   some paths than for the page does the same. Exempting the files the page loads does not make
+   it faster either: after the first visit they come from the browser's own cache.
 6. **`/healthz` needs no exception.** It is the one address Porch answers without a user. The
    container's health check calls it from inside the container, where no proxy is in between; it
    answers `ok` and shows nothing.
@@ -81,8 +91,9 @@ login service answers.
 | oauth2-proxy (with `--set-xauthrequest`) | `oauth2-proxy` | `X-Auth-Request-User` | `X-Auth-Request-Groups` | `,` |
 
 For anything else, name the headers and the separator yourself with `auth.headers` and
-`auth.groups_separator` ([`configuration.md`](configuration.md#auth)). Porch reads the groups from the first line of the groups header. The examples all send one line
-with the groups joined by the separator.
+`auth.groups_separator` ([`configuration.md`](configuration.md#auth)). Porch reads the groups
+from the first line of the groups header. The examples all send one line with the groups joined
+by the separator.
 
 ## Minimum versions
 
@@ -103,9 +114,11 @@ network authentik runs on, as an external network:
 
 ```yaml
 networks:
-  # Shared only by Caddy and Porch. Choose a subnet that overlaps neither your LAN nor another
-  # Docker network, and keep IPv6 off here: over IPv6 Caddy would arrive from another address.
+  # Shared only by Caddy and Porch, each at a fixed address. Choose a subnet that overlaps
+  # neither your LAN nor another Docker network. IPv6 stays off: over IPv6, Caddy would reach
+  # Porch from another address.
   porch:
+    enable_ipv6: false
     ipam:
       config:
         - subnet: 10.254.41.0/29
@@ -212,7 +225,8 @@ docker run --rm authelia/authelia:4.39 authelia crypto hash generate argon2 --pa
 ```
 
 Put each hash in `authelia/users_database.yml` in place of the placeholder; the file has `alice`
-(group `admins`) and `bob` (group `users`) to start from:
+(group `admins`) and `bob` (group `users`) to start from. Create the file before the first
+`docker compose up`: if it is missing, Docker creates a directory of that name in its place.
 
 ```yaml
 # Copy to users_database.yml and replace each password with a hash made by
@@ -287,11 +301,17 @@ printf '%s' 'the client secret' > secrets/oauth2_client_secret
 openssl rand -hex 16 > secrets/oauth2_cookie_secret
 ```
 
-The example works with any OpenID Connect provider behind oauth2-proxy, for example Pocket ID or
-Keycloak, as long as the provider puts the user's groups in the `groups` claim of the token
-(oauth2-proxy's default `--oidc-groups-claim`). Some providers send that claim only when the
-client is allowed to read groups; in Pocket ID that is set on the OIDC client. Without groups,
-audiences do not match, and everyone sees only the items meant for everyone.
+The example works with any OpenID Connect provider behind oauth2-proxy, as long as the provider
+puts the user's groups in the `groups` claim of the token (oauth2-proxy's default
+`--oidc-groups-claim`). Without groups, audiences do not match, and everyone sees only the items
+meant for everyone. For example:
+
+- **Pocket ID** sends the `groups` claim by default when the client asks for the `groups` scope,
+  as the example does (`--scope`). The client's "Allowed User Groups" limit who may log in, not
+  which claims are sent.
+- **Keycloak** needs a client scope named `groups` (the scope the example asks for), added to the
+  client, with a "Group Membership" mapper whose token claim name is `groups` and with "Full group
+  path" off; otherwise the groups arrive as paths such as `/admins`.
 
 If oauth2-proxy is the reverse proxy itself instead, it sends `X-Forwarded-User` and
 `X-Forwarded-Groups`, and its address is the one to trust: set `headers:` to those names.
@@ -313,13 +333,16 @@ proxy sees every item meant for everyone (and `anonymous_audiences` can add more
 
 ## Other setups
 
-For a proxy without an example, the rules above are the whole recipe. With nginx and `auth_request`, copy both headers from the
-login service's answer with `auth_request_set` and `proxy_set_header`; `proxy_set_header` also
-replaces a visitor's own copy. Kubernetes has no fixed container address, so a `NetworkPolicy`
-that lets only the ingress controller's pods reach Porch takes the place of the fixed address, and
-`trusted_proxies` names the controller's address (or its range, if the policy admits nothing
-else). In both, name the headers with `auth.headers` and `auth.groups_separator`, and keep every
-path behind the login.
+For a proxy without an example, the rules above are the whole recipe. With nginx and
+`auth_request`, copy both headers from the login service's answer with `auth_request_set` and
+`proxy_set_header`; `proxy_set_header` also replaces a visitor's own copy. Kubernetes has no fixed
+container address, so a `NetworkPolicy` that lets only the ingress controller's pods reach Porch
+takes the place of the fixed address, and `trusted_proxies` names the controller pods' addresses
+(or their range, if the policy admits nothing else). That range must cover only the controller's
+pods and no node's address: a controller on the host network arrives from its node's address,
+which every process on that node shares, and traffic from a node itself is not filtered by a
+`NetworkPolicy`. In both, name the headers with `auth.headers` and `auth.groups_separator`, and
+keep every path behind the login.
 
 ## When it does not work
 
