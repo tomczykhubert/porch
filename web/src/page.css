@@ -663,7 +663,8 @@ a.icon-link:hover {
 /*
  * While the figures load, each value is a softly pulsing block of its own height (the dash behind
  * it unseen, the unit hidden), so the tile does not move when they arrive. Without motion it is a
- * calm dash.
+ * calm dash. The pulse starts only after half a second: figures that come sooner never flicker,
+ * and a pulse running from the first frame made a new tab slower to take typing (`make perf`).
  */
 .widget[aria-busy="true"] .widget-value {
   align-self: flex-start;
@@ -672,7 +673,7 @@ a.icon-link:hover {
   border-radius: 0.375rem;
   background: var(--bar-track);
   color: transparent;
-  animation: widget-loading 1.6s ease-in-out infinite;
+  animation: widget-loading 1.6s ease-in-out 0.5s infinite;
 }
 .widget[aria-busy="true"] .widget-unit {
   visibility: hidden;
