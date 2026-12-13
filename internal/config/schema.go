@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"reflect"
 	"strconv"
+
+	"go.yaml.in/yaml/v3"
 )
 
 // SchemaID is where the published schema lives; config files can point their editor at it.
@@ -47,6 +49,9 @@ func schemaFor(t reflect.Type) map[string]any {
 			if f.doc != "" {
 				p["description"] = f.doc
 			}
+			if f.example != "" {
+				p["examples"] = []any{exampleValue(f)}
+			}
 			if len(f.enum) > 0 {
 				p["enum"] = typedValues(t.Field(f.index).Type, f.enum)
 			}
@@ -81,6 +86,16 @@ func schemaFor(t reflect.Type) map[string]any {
 		return map[string]any{"type": "boolean"}
 	}
 	panic("config: no schema for " + t.String())
+}
+
+// exampleValue reads a field's example tag, a YAML value. A tag that is not YAML is a mistake in
+// the types, caught by the tests, so it panics like an unknown type does.
+func exampleValue(f field) any {
+	var v any
+	if err := yaml.Unmarshal([]byte(f.example), &v); err != nil {
+		panic("config: example of " + f.name + " is not YAML: " + err.Error())
+	}
+	return v
 }
 
 func typedValues(t reflect.Type, values []string) []any {

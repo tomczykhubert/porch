@@ -133,7 +133,19 @@ browser's own cache, where the server takes no part. Rejected:
   unedited would otherwise change a value unseen). Invalid at start → refuse to start; invalid on
   reload → keep the current config and log the problems (see [§4.6](#46-config-reload)).
 - **Secrets only as references**: `{ env: NAME }` or `{ file: /run/secrets/name }`. A literal in
-  a secret field is a validation error; an empty reference disables what uses it.
+  a secret field is a validation error, and so is an empty reference (`{ env: "" }`). What disables
+  the widget that uses a secret is a value that is missing at run time: an unset or empty variable,
+  or a missing or empty file; the widget is left out and the server logs it once.
+- **The configuration reference is generated from the Go types** into a marked part of a
+  hand-written page (`docs/configuration.md`, by `make generate`, checked by `make
+  check-generated` and a test), so the keys, types, defaults and descriptions cannot drift from the
+  code, and the text that explains them (secrets, addresses, reload) sits on the same page. A test
+  requires every key of the schema to be in it, and an `example` tag, published in the schema as
+  `examples`, gives each value key an example that is checked against the key's schema. Rejected:
+  hand-written tables, which drift; generating from the JSON Schema, which comes out in
+  alphabetical order, not the file's, and leaves secrets and widgets as anonymous `oneOf`s; a
+  separate generated page, which splits the keys from the text about secrets and reload; a `porch`
+  subcommand, which would ship Markdown in a binary that has no use for it.
 - **Errors about an address never show a password.** An address that an error quotes (a tile's,
   widget's, monitor's or status's, or a search engine's URL) has its user name and password
   replaced by `***` (`"htps://***@photos.example.com" is not an http(s) URL`), since errors are

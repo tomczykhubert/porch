@@ -126,7 +126,7 @@ type Monitor struct {
 	// Disabled is set by `monitor: false`.
 	Disabled bool
 	// URL to probe instead of the tile's address.
-	URL URL `yaml:"url" doc:"Address to probe instead of the tile's, e.g. an internal health endpoint."`
+	URL URL `yaml:"url" doc:"Address to probe instead of the tile's, such as an internal health endpoint." example:"http://immich:2283/api/server/ping"`
 }
 
 func (m *Monitor) unmarshalNode(d *decoder, n *yaml.Node, path string) {
@@ -142,12 +142,15 @@ func (m *Monitor) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 }
 
 func (Monitor) jsonSchema() map[string]any {
+	// The branch is built by hand, so the url key's example is added here, as schemaFor does.
+	url := URL("").jsonSchema()
+	url["examples"] = []any{exampleValue(fieldsOf(reflect.TypeOf(Monitor{}))[0])}
 	return map[string]any{
 		"oneOf": []any{
 			map[string]any{"type": "boolean", "description": "false turns the status check off; true keeps the default."},
 			map[string]any{
 				"type":                 "object",
-				"properties":           map[string]any{"url": URL("").jsonSchema()},
+				"properties":           map[string]any{"url": url},
 				"additionalProperties": false,
 			},
 		},
@@ -205,16 +208,9 @@ func widgetTypeNode(n *yaml.Node) *yaml.Node {
 }
 
 func (Widget) jsonSchema() map[string]any {
-	return map[string]any{"oneOf": []any{
-		widgetSchema("immich", ImmichWidget{}),
-		widgetSchema("proxmox", ProxmoxWidget{}),
-		widgetSchema("adguard", AdGuardWidget{}),
-	}}
-}
-
-// widgetSchema is one widget type's schema, told apart from the others by its type.
-func widgetSchema(name string, config any) map[string]any {
-	s := schemaFor(reflect.TypeOf(config))
-	s["properties"].(map[string]any)["type"] = map[string]any{"const": name, "description": "The widget."}
-	return s
+	branches := make([]any, len(widgetConfigs))
+	for i, w := range widgetConfigs {
+		branches[i] = schemaFor(reflect.TypeOf(w.config)) // told apart by the enum of its type key
+	}
+	return map[string]any{"oneOf": branches}
 }
