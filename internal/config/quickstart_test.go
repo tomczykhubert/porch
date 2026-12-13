@@ -51,15 +51,27 @@ func TestReadmeForwardAuthSnippetIsValidConfig(t *testing.T) {
 	}
 }
 
-// Any info string after the opening fence (```yaml, ```sh, or none) is accepted.
-var fence = regexp.MustCompile("(?s)```[^\\n]*\\n(.*?)```")
+// fence matches a fenced code block: its info string (```yaml, ```sh, or none) and its text.
+var fence = regexp.MustCompile("(?s)```([^\\n]*)\\n(.*?)```")
 
-// fencedBlocks is the set of the texts of the README's fenced code blocks, each with its final
-// newline, like a file.
+// fencedBlock is one fenced code block of a Markdown file.
+type fencedBlock struct{ info, text string }
+
+// fencedBlocksWithInfo lists the fenced code blocks of a Markdown file in order, each text with
+// its final newline, like a file.
+func fencedBlocksWithInfo(markdown string) []fencedBlock {
+	var blocks []fencedBlock
+	for _, m := range fence.FindAllStringSubmatch(normaliseLineEndings(markdown), -1) {
+		blocks = append(blocks, fencedBlock{info: m[1], text: m[2]})
+	}
+	return blocks
+}
+
+// fencedBlocks is the set of the texts of a Markdown file's fenced code blocks.
 func fencedBlocks(markdown string) map[string]bool {
 	blocks := map[string]bool{}
-	for _, m := range fence.FindAllStringSubmatch(normaliseLineEndings(markdown), -1) {
-		blocks[m[1]] = true
+	for _, b := range fencedBlocksWithInfo(markdown) {
+		blocks[b.text] = true
 	}
 	return blocks
 }

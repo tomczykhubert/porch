@@ -1,0 +1,4 @@
+# Caddy gets and renews the certificate for this name by itself; point the name's DNS at this machine.
+porch.example.com {
+	reverse_proxy porch:8080
+}

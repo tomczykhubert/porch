@@ -109,11 +109,12 @@ auth:
 ```
 
 In this mode Porch answers only requests from a trusted proxy that carry a user (others get
-403), so name the proxy's own address, not its whole network, and make that address stable:
-give the proxy a fixed address (in its compose file, `ipv4_address` on a network with a set
-`subnet`), or put the proxy and Porch on a network only they share. Remove `ports:` from the compose
-file and attach Porch to the proxy's network instead. Who sees which tab or tile is described in
-[design section 4.4](docs/design.md#44-authentication-and-audiences).
+403), so name the proxy's own address, not its whole network, and never publish Porch's port.
+
+Working setups for Caddy with authentik, Traefik with Authelia, Caddy with oauth2-proxy, and Caddy
+without a login, with the headers each sends and how to give the proxy a fixed address:
+[`docs/reverse-proxy.md`](docs/reverse-proxy.md). Who sees which tab or tile:
+[Audiences](docs/configuration.md#audiences).
 
 ## Development
 
@@ -160,7 +161,7 @@ Layout:
 | `internal/assets` | embeds the client build output (`dist/`, not committed) |
 | `web/` | the client: TypeScript + Preact, bundled with esbuild |
 | `tools/authproxy` | forward-auth stand-in for development and tests (not shipped) |
-| `examples/` | sample configuration; `examples/quickstart/`: the quick start's compose file and config |
+| `examples/` | sample configuration; `examples/quickstart/`: the quick start's compose file and config; `examples/proxies/`: working setups behind Caddy and Traefik |
 | `schema/` | JSON Schema of the config file, generated (`make generate`) |
 
 Contributing rules are in [`AGENTS.md`](AGENTS.md).

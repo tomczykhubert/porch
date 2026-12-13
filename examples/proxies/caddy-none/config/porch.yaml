@@ -1,0 +1,17 @@
+version: 1
+
+auth:
+  mode: none # no login: everyone who can reach the proxy sees the items meant for everyone
+  # anonymous_audiences: [family] # also show these audiences' items to everyone
+
+tabs:
+  - name: Home
+    groups:
+      - name: Apps
+        tiles:
+          # Replace these with your own apps. Remove `monitor: false` to show on its tile whether
+          # an app is up.
+          - name: Photos
+            description: Photo library
+            url: https://photos.example.com
+            monitor: false

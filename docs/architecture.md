@@ -39,8 +39,9 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | `tools/authproxy` | A forward-auth proxy stand-in for development and tests (`proxy.go`: the proxy; `login.go`: the login page and control API). Not shipped. |
 | `tools/fakeapps` | Answers like the apps the widgets read, from the recorded answers, for `make dev`, the e2e tests and the speed measurement: Immich at `/ok`, `/full` (past the threshold), `/down`; Proxmox at `/pve`; AdGuard Home at `/adguard` (stats and their config), without credentials. Not shipped. |
 | `tools/configref` | Writes the configuration reference: the part of `docs/configuration.md` between its two markers, from `config.Reference()`. Run by `make generate`. Not shipped. |
-| `examples/` | Sample config used by `make dev` and the tests, with a few generic icons in `examples/icons/`. `examples/quickstart/` is the README's quick start (`compose.yaml` and `config/porch.yaml`), loaded by `TestExamplesAreValid`, compared with the README by `TestReadmeShowsTheQuickStartFilesVerbatim` and started by `image.yml`. |
+| `examples/` | Sample config used by `make dev` and the tests, with a few generic icons in `examples/icons/`. `examples/quickstart/` is the README's quick start (`compose.yaml` and `config/porch.yaml`), loaded by `TestExamplesAreValid`, compared with the README by `TestReadmeShowsTheQuickStartFilesVerbatim` and started by `image.yml`. `examples/proxies/<proxy>-<login service>/` are the working setups behind a reverse proxy (`compose.yaml`, `config/porch.yaml`, the proxy's own file), shown in [`reverse-proxy.md`](reverse-proxy.md); `proxyexamples_test.go` checks that each trusts only its proxy's fixed address, gives every service on the shared network its own fixed address with IPv6 off, does not publish Porch, copies the headers Porch reads and uses the quick start's image, that the Makefile's validators use the examples' images, and that each section of the page quotes whole lines of its own example's files. |
 | `schema/` | The generated JSON Schema of the config file. |
+| `docs/reverse-proxy.md` | Behind a reverse proxy: the rules for any proxy, the headers by login service and one section per example. Its code blocks are excerpts of `examples/proxies/`, checked by `TestReverseProxyPageQuotesTheExampleFiles`. |
 | `docs/configuration.md` | The configuration reference: hand-written text (secrets, addresses, audiences, reload) and a generated table of every key. |
 
 Go commands name the packages explicitly (`./cmd/... ./internal/... ./tools/...`, see the
@@ -224,6 +225,11 @@ Tests: `config_test.go` pins every error to its exact line, column, path and mes
   `make test`, `make build`), required to merge, the job "end to end" (`make e2e`; a failed test's Playwright trace is uploaded as the artifact
   `e2e-traces`, opened with `npx playwright show-trace`) and the job
   "speed" (`make perf`, which prints the table in its log), on every PR and push to `main`.
+- `make check-examples` runs `docker compose config` on every compose file in `examples/` (a step of
+  the job "lint, test, build"); `.github/workflows/examples.yml` runs `make check-proxy-configs`
+  (`caddy adapt --validate` on the Caddyfiles, `authelia validate-config`) only when
+  `examples/proxies/**` changes. Starting the full stacks is manual (the checklist in the PR that
+  added them, and the release checklist).
 - `.github/workflows/image.yml`: builds and smoke-tests the container image, runs the quick start
   (`examples/quickstart`, from a copy outside the checkout) against it, and publishes it to GHCR
   (when, see [design §4.7](design.md#47-container-image-builds)).

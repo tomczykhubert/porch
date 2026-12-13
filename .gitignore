@@ -5,3 +5,6 @@
 /internal/assets/dist/*
 !/internal/assets/dist/.gitkeep
 .DS_Store
+# What docs/reverse-proxy.md tells readers to create inside the proxy examples: secrets and passwords.
+/examples/proxies/*/secrets/
+/examples/proxies/*/authelia/users_database.yml

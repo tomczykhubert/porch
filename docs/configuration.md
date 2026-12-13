@@ -22,6 +22,7 @@ appears.
 - [Reading the tables](#reading-the-tables)
 - [Secrets](#secrets)
 - [Addresses](#addresses)
+- [Forward auth](#forward-auth)
 - [Audiences](#audiences)
 - [Reload](#reload)
 - [Keys](#keys)
@@ -75,6 +76,13 @@ Every `url` is an absolute `http://` or `https://` address; without the scheme i
 - Errors never show a password: the user name and password of an address in a message are
   replaced by `***`.
 - `search.url` is a template: `{query}` stands where the typed text goes.
+
+## Forward auth
+
+With `auth.mode: forward`, Porch reads the user and groups from headers set by a reverse proxy
+after a login, and answers only requests from `trusted_proxies`. How to set up the proxy, which
+headers each login service sends and why no path may skip the login:
+[`reverse-proxy.md`](reverse-proxy.md).
 
 ## Audiences
 
@@ -136,7 +144,7 @@ How viewers are identified.
 | `preset` | one of `authentik`, `authelia`, `oauth2-proxy` | — | Fills the header names and the groups separator for a known proxy. Explicit 'headers' and 'groups_separator' take precedence. |
 | `headers` | [`auth.headers`](#authheaders) | — | Names of the headers carrying the user and their groups. In 'forward' mode 'user' is required, and 'groups' too when 'audiences' is set; 'preset' fills both. |
 | `groups_separator` | string | — | Separator between groups in the groups header. Default: from the preset, else ','. Example: `"\|"` |
-| `trusted_proxies` | list of IP addresses or CIDRs | — | Addresses or CIDRs of the proxy allowed to send the headers. Headers from anywhere else are ignored. Required in 'forward' mode. Example: `[172.18.0.5]` |
+| `trusted_proxies` | list of IP addresses or CIDRs | — | Addresses or CIDRs of the proxy allowed to send the headers. Requests from anywhere else are refused (403). Required in 'forward' mode. Example: `[172.18.0.5]` |
 | `anonymous_audiences` | list of strings | — | Audiences granted to anonymous viewers (mode 'none'), besides 'everyone'. Example: `[family]` |
 
 The values `preset` fills in, where `headers` and `groups_separator` do not set them:

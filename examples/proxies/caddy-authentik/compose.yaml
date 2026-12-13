@@ -1,0 +1,46 @@
+# Caddy and Porch. authentik is installed separately (see docs/reverse-proxy.md); this file joins
+# the network its server is on, so Caddy can reach it as `server`.
+services:
+  caddy:
+    image: caddy:2.11 # 2.11.2 or later
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # the certificates
+    networks:
+      porch:
+        ipv4_address: 10.254.41.2 # the address `trusted_proxies` names in config/porch.yaml
+      authentik: {}
+
+  porch:
+    image: ghcr.io/tomczykhubert/porch:0.1
+    restart: unless-stopped
+    # No `ports:`: Porch is reached only through Caddy, over the network they share.
+    volumes:
+      - ./config:/config:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks:
+      porch:
+        ipv4_address: 10.254.41.3 # fixed too, so it can never take Caddy's address
+
+networks:
+  # Shared only by Caddy and Porch, each at a fixed address. Choose a subnet that overlaps
+  # neither your LAN nor another Docker network. IPv6 stays off: over IPv6, Caddy would reach
+  # Porch from another address.
+  porch:
+    enable_ipv6: false
+    ipam:
+      config:
+        - subnet: 10.254.41.0/29
+  # authentik's own network: <its compose project>_default. See `docker network ls`.
+  authentik:
+    external: true
+    name: authentik_default
+
+volumes:
+  caddy-data: {}

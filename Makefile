@@ -89,3 +89,30 @@ image: ## Build the container image for this machine as porch:dev
 clean: ## Remove build output
 	rm -rf bin
 	find internal/assets/dist -mindepth 1 ! -name .gitkeep -delete
+
+.PHONY: check-examples
+check-examples: ## Fail if a compose file in examples/ does not parse (needs Docker; pulls nothing)
+	@for dir in examples/quickstart examples/proxies/*/; do \
+		echo "$$dir"; docker compose --project-directory "$$dir" -f "$$dir/compose.yaml" config -q || exit 1; \
+	done
+
+# The validators come from the images the examples use (TestMakefileValidatorsUseTheExamplesImages
+# fails if these tags differ from theirs).
+CADDY_IMAGE := caddy:2.11
+AUTHELIA_IMAGE := authelia/authelia:4.39
+
+.PHONY: check-proxy-configs
+check-proxy-configs: ## Fail if a proxy example's Caddyfile or Authelia config is invalid (needs Docker; pulls the images)
+	@for file in examples/proxies/caddy-*/Caddyfile; do \
+		echo "$$file"; \
+		docker run --rm -v "$$PWD/$$file:/etc/caddy/Caddyfile:ro" $(CADDY_IMAGE) \
+			caddy adapt --validate --config /etc/caddy/Caddyfile >/dev/null || exit 1; \
+	done
+	@echo examples/proxies/traefik-authelia/authelia/configuration.yml
+	@docker run --rm \
+		-v "$$PWD/examples/proxies/traefik-authelia/authelia/configuration.yml:/config/configuration.yml:ro" \
+		-v "$$PWD/examples/proxies/traefik-authelia/authelia/users_database.yml.example:/config/users_database.yml:ro" \
+		-e AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET=dummy-for-validation \
+		-e AUTHELIA_SESSION_SECRET=dummy-for-validation \
+		-e AUTHELIA_STORAGE_ENCRYPTION_KEY=dummy-for-validation-only \
+		$(AUTHELIA_IMAGE) authelia validate-config --config /config/configuration.yml

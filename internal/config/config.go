@@ -50,7 +50,7 @@ type Auth struct {
 	Preset             string   `yaml:"preset" enum:"authentik,authelia,oauth2-proxy" doc:"Fills the header names and the groups separator for a known proxy. Explicit 'headers' and 'groups_separator' take precedence."`
 	Headers            Headers  `yaml:"headers" doc:"Names of the headers carrying the user and their groups. In 'forward' mode 'user' is required, and 'groups' too when 'audiences' is set; 'preset' fills both."`
 	GroupsSeparator    string   `yaml:"groups_separator" doc:"Separator between groups in the groups header. Default: from the preset, else ','." example:"\"|\""`
-	TrustedProxies     []CIDR   `yaml:"trusted_proxies" doc:"Addresses or CIDRs of the proxy allowed to send the headers. Headers from anywhere else are ignored. Required in 'forward' mode." example:"[172.18.0.5]"`
+	TrustedProxies     []CIDR   `yaml:"trusted_proxies" doc:"Addresses or CIDRs of the proxy allowed to send the headers. Requests from anywhere else are refused (403). Required in 'forward' mode." example:"[172.18.0.5]"`
 	AnonymousAudiences []string `yaml:"anonymous_audiences" doc:"Audiences granted to anonymous viewers (mode 'none'), besides 'everyone'." example:"[family]"`
 }
 

@@ -1,0 +1,34 @@
+version: 1
+
+auth:
+  mode: forward
+  preset: authelia
+  # Only the proxy's own address, as Porch sees it: the address Traefik has in compose.yaml.
+  # Never the whole network. Requests from any other address are refused with a 403.
+  trusted_proxies: [10.254.42.2]
+
+# Viewers whose groups at the identity provider include `admins` are in the audience `admin`.
+audiences:
+  admin:
+    groups: [admins]
+
+tabs:
+  - name: Home # no `audiences`: for everyone who is logged in
+    groups:
+      - name: Apps
+        tiles:
+          # Replace these with your own apps. Remove `monitor: false` to show on its tile whether
+          # an app is up.
+          - name: Photos
+            description: Photo library
+            url: https://photos.example.com
+            monitor: false
+  - name: Admin
+    audiences: [admin] # only for members of `admins`
+    groups:
+      - name: Server
+        tiles:
+          - name: Monitoring
+            description: Server metrics
+            url: https://monitoring.example.com
+            monitor: false

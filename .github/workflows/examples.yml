@@ -1,0 +1,34 @@
+name: Proxy examples
+
+# Checks the proxy examples' own configuration (Caddyfiles, Authelia's file) with the proxies'
+# validators, which needs their images (about 50 MB each). Only when those files change, to save
+# Actions minutes; the Go tests and `docker compose config` run on every PR in ci.yml.
+
+on:
+  pull_request:
+    paths:
+      - examples/proxies/**
+      - .github/workflows/examples.yml
+  push:
+    branches: [main]
+    paths:
+      - examples/proxies/**
+      - .github/workflows/examples.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: examples-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate:
+    name: validate proxy configs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate the Caddyfiles and Authelia's configuration
+        run: make check-proxy-configs

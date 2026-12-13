@@ -94,7 +94,7 @@
           "type": "string"
         },
         "trusted_proxies": {
-          "description": "Addresses or CIDRs of the proxy allowed to send the headers. Headers from anywhere else are ignored. Required in 'forward' mode.",
+          "description": "Addresses or CIDRs of the proxy allowed to send the headers. Requests from anywhere else are refused (403). Required in 'forward' mode.",
           "examples": [
             [
               "172.18.0.5"
