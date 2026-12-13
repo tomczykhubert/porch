@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { OUTPUT_DIR, PERF, writeConfigWithFakeApps } from "../e2e/ports";
+import { OUTPUT_DIR, PERF, PERF_BASE_SIDE, writeConfigWithFakeApps } from "../e2e/ports";
 
 // The new-tab speed measurement (docs/design.md §9), run by `make perf`: Porch behind the
 // forward-auth stand-in at 200 ms per request. Apart from the e2e tests because it needs CDP
@@ -12,15 +12,44 @@ import { OUTPUT_DIR, PERF, writeConfigWithFakeApps } from "../e2e/ports";
 // its icons next to its config. PORCH_TEST_PORTS moves the ports (e2e/ports.ts).
 const CONFIG = `../../bin/perf-porch-${PERF.standIn}/porch.yaml`;
 
+// `make perf BASE=<commit>` builds that commit into PERF_BASE_DIR and measures it beside this
+// checkout. Only its Porch, with its own e2e config and icons (an older Porch may not read a newer
+// config), comes from there: the stand-in, the fake apps and this measurement are this checkout's,
+// so both sides are measured by the same instrument and the base needs nothing but `make build`.
+const BASE_DIR = process.env.PERF_BASE_DIR || undefined;
+const BASE_CONFIG = `../../bin/perf-base-porch-${PERF_BASE_SIDE.standIn}/porch.yaml`;
+
+const WIDGET_CREDENTIALS = {
+  E2E_IMMICH_KEY: "test-key",
+  E2E_PVE_TOKEN_ID: "porch@pve!e2e",
+  E2E_PVE_TOKEN_SECRET: "test-key",
+};
+
+const baseSideServers = (baseDir: string) => [
+  {
+    command:
+      `${writeConfigWithFakeApps(`${baseDir}/web/e2e/porch.yaml`, BASE_CONFIG, PERF.fakeApps)} && ` +
+      `exec ${baseDir}/bin/porch -listen 127.0.0.1:${PERF_BASE_SIDE.porch} -config ${BASE_CONFIG}`,
+    url: `http://127.0.0.1:${PERF_BASE_SIDE.porch}/healthz`,
+    env: WIDGET_CREDENTIALS,
+  },
+  {
+    command:
+      `../../bin/authproxy -listen 127.0.0.1:${PERF_BASE_SIDE.standIn} -login-listen 127.0.0.1:${PERF_BASE_SIDE.loginPage} ` +
+      `-upstream http://127.0.0.1:${PERF_BASE_SIDE.porch} -delay 200ms -quiet`,
+    url: `http://127.0.0.1:${PERF_BASE_SIDE.standIn}/healthz`,
+  },
+];
+
 export default defineConfig({
   testDir: ".",
   outputDir: OUTPUT_DIR,
   testMatch: "*.perf.ts",
   workers: 1,
   retries: 0,
-  timeout: 120_000,
+  // Side by side, 30 pairs of tabs instead of 10 tabs: about two seconds a tab on a CI runner.
+  timeout: BASE_DIR ? 600_000 : 120_000,
   reporter: "list",
-  use: { baseURL: `http://127.0.0.1:${PERF.standIn}` },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
@@ -28,11 +57,7 @@ export default defineConfig({
         `${writeConfigWithFakeApps("../e2e/porch.yaml", CONFIG, PERF.fakeApps)} && ` +
         `exec ../../bin/porch -listen 127.0.0.1:${PERF.porch} -config ${CONFIG}`,
       url: `http://127.0.0.1:${PERF.porch}/healthz`,
-      env: {
-        E2E_IMMICH_KEY: "test-key",
-        E2E_PVE_TOKEN_ID: "porch@pve!e2e",
-        E2E_PVE_TOKEN_SECRET: "test-key",
-      },
+      env: WIDGET_CREDENTIALS,
     },
     {
       // It answers 401 without a key, which is ready.
@@ -45,5 +70,6 @@ export default defineConfig({
         `-upstream http://127.0.0.1:${PERF.porch} -delay 200ms -quiet`,
       url: `http://127.0.0.1:${PERF.standIn}/healthz`,
     },
+    ...(BASE_DIR ? baseSideServers(BASE_DIR) : []),
   ],
 });

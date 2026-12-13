@@ -1,10 +1,10 @@
 // The ports of everything the end-to-end tests and the speed measurement start, derived from one
 // base so several runs can go at once on one machine (docs/architecture.md §5). Without
-// PORCH_TEST_PORTS the base is 18000: `make e2e` uses 18000/18001/18080/18090 and `make perf`
-// 19000/19001/19080/19190.
+// PORCH_TEST_PORTS the base is 18000: `make e2e` uses 18000/18001/18080/18090, `make perf`
+// 19000/19001/19080/19190, and `make perf BASE=…` 19500/19501/19580 as well.
 
 const DEFAULT_BASE = 18000;
-const LARGEST_OFFSET = 1190; // the highest port a run uses (perf's fake apps), above the base
+const LARGEST_OFFSET = 1580; // the highest port a run uses (the perf base side's Porch), above the base
 
 function readBase(value: string | undefined): number {
   if (value === undefined || value === "") return DEFAULT_BASE;
@@ -34,6 +34,14 @@ export const PERF = {
   loginPage: BASE + 1001,
   porch: BASE + 1080,
   fakeApps: BASE + 1190,
+};
+
+// The commit `make perf BASE=…` compares with, measured beside this checkout: its own stand-in,
+// login page and Porch, half a thousand above the speed measurement's. It reads the same fake apps.
+export const PERF_BASE_SIDE = {
+  standIn: BASE + 1500,
+  loginPage: BASE + 1501,
+  porch: BASE + 1580,
 };
 
 // The port web/e2e/porch.yaml names for the fake apps; any other run gets a rewritten copy.

@@ -57,9 +57,24 @@ test: web/node_modules ## Run Go and client tests
 e2e: build authproxy fakeapps ## Run the end-to-end tests in Chromium and WebKit (first: cd web && npx playwright install chromium webkit)
 	cd web && npx playwright test
 
+# `make perf BASE=<commit>` also measures that commit, tab by tab beside this checkout, and fails
+# when this checkout is slower by more than allowed (docs/design.md §9). BASE_NAME is what the table
+# calls it: the commit as given, unless set.
+BASE_NAME ?= $(BASE)
+
 .PHONY: perf
-perf: build authproxy fakeapps ## Measure new-tab speed behind the stand-in (Chromium; first: cd web && npx playwright install chromium)
-	cd web && npx playwright test --config perf/playwright.config.ts
+perf: build authproxy fakeapps $(if $(BASE),perf-base) ## Measure new-tab speed behind the stand-in; BASE=<commit> compares with that commit (Chromium; first: cd web && npx playwright install chromium)
+	cd web && PERF_BASE_DIR='$(if $(BASE),$(CURDIR)/bin/perf-base)' PERF_BASE_NAME='$(BASE_NAME)' \
+		npx playwright test --config perf/playwright.config.ts
+
+# The commit `make perf BASE=…` compares with, built into bin/perf-base: a plain copy of its tree,
+# fresh each time (a file left from an earlier base would change the build), not a worktree, so
+# nothing is left to prune when bin/ is removed.
+.PHONY: perf-base
+perf-base:
+	rm -rf bin/perf-base && mkdir -p bin/perf-base
+	git archive '$(BASE)' | tar -x -C bin/perf-base
+	$(MAKE) -C bin/perf-base build
 
 .PHONY: authproxy
 authproxy: ## Build bin/authproxy, the forward-auth stand-in used by e2e and perf

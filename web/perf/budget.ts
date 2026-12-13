@@ -1,4 +1,6 @@
 // What the new-tab measurement (newtab.perf.ts) must stay within; CI fails above any of these.
+// CI compares each change with main first (slowerThanBase below); these absolute budgets are the
+// backstop against slow creep that each change's allowance lets through.
 // Set from the CI runner's own numbers (docs/design.md §9): times at its median + 100 ms rounded up
 // to 10 ms, requests at its median, the gzip size of main.js at 1.25× rounded up to 1 KB. A change
 // that makes things faster lowers them in the same PR.
@@ -23,4 +25,15 @@ export const budget = {
   tilesMs: 190,
   requests: 4,
   mainJsGzipBytes: 7168,
+};
+
+// How much slower than the base commit (main, in CI) a change may make a new tab: the median of the
+// differences between paired tabs, over 30 pairs measured side by side (docs/design.md §9). Set
+// above the largest difference measured between identical builds over at least 10 CI runs, with a
+// margin of half of it, rounded up to 5 ms.
+// Provisional (#145): 40 ms, from identical builds in a Linux container with one CPU (largest +18
+// over 6 runs of 30 pairs; a bootstrap's 99.9th percentile +37 typing, +38 tiles).
+export const slowerThanBase = {
+  typingMs: 40,
+  tilesMs: 40,
 };
