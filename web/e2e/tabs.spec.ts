@@ -51,6 +51,10 @@ test("More says how many tabs are in the menu", async ({ page }) => {
 // the same tabs in the same order as with the first one current. More shows that tab's name and
 // may change its width, so the tabs may shift sideways. Each page is opened fresh, directly on the
 // tab's address: changing only the fragment of an open page is a same-document navigation.
+//
+// The font files are blocked, so every page draws the fallback face: Inter is drawn only if it is
+// ready at once (`font-display: optional`), so two pages can end with different faces and fit
+// different tabs, whatever the current tab.
 for (const [count, width] of [
   [8, 1024],
   [50, 1280],
@@ -60,6 +64,7 @@ for (const [count, width] of [
     page,
     context,
   }) => {
+    await context.route(/\/fonts\//, (route) => route.abort());
     await page.setViewportSize({ width, height: 800 });
     await open(page, pageOf(count));
     await expect.poll(() => layoutProblems(page)).toEqual([]);
@@ -260,7 +265,8 @@ test("nothing below the top bar moves when the tabs go into the menu", async ({
   const context = await browser.newContext({ serviceWorkers: "block", viewport });
   await context.route(/\/assets\/main\.js/, (route) => route.abort());
   const bare = await context.newPage();
-  await open(bare, pageOf(8));
+  await bare.goto(pageOf(8));
+  await bare.evaluate(() => document.fonts.ready.then(() => undefined));
   expect(await clockTop(bare)).toBe(withScript);
   expect(await topBarProblems(bare)).toEqual([]);
   const themeSwitch = await bare.locator(".theme-switch").boundingBox();
@@ -292,10 +298,15 @@ test.describe("without JavaScript", () => {
   }
 });
 
-/** Opens the page in one navigation and waits for its fonts, which change the tabs' widths. */
+/**
+ * Opens the page in one navigation and waits for its fonts, which change the tabs' widths, and for
+ * the bar's first fit, which marks the current tab: in WebKit on Linux the load event can come
+ * before the first rendering, where the fit runs.
+ */
 async function open(page: Page, url: string): Promise<void> {
   await page.goto(url);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await expect(page.locator(".tab-links > a[aria-current='page']")).toHaveCount(1);
 }
 
 /** Holds the font files until the returned function lets them through. */
