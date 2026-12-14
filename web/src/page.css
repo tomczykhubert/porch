@@ -727,12 +727,20 @@ a.icon-link:hover {
 .widget-warn .widget-bar i {
   background: var(--warn);
 }
-.widget-warn .widget-label::after {
+/*
+ * The ▲ is always in the layout and only shows past the threshold, so a label is as wide from the
+ * first layout as with it, and nothing moves when a figure crosses its threshold.
+ */
+.widget-label::after {
   content: " ▲";
+  visibility: hidden;
+}
+.widget-warn .widget-label::after {
+  visibility: visible;
 }
 /* Not read aloud where the browser allows it: screen readers get the words instead. */
 @supports (content: "x" / "") {
-  .widget-warn .widget-label::after {
+  .widget-label::after {
     content: " ▲" / "";
   }
 }

@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import type { APIRequestContext, Page } from "@playwright/test";
+import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import type { WidgetField } from "../src/generated/api";
 import { E2E } from "./ports";
 import { expect, test } from "./test";
@@ -247,6 +247,7 @@ test.describe("with the figures given by the test", () => {
   // Regression test for #192: every label in its column too, and above a phone a widget's figures
   // in one row. Each figure's label is the locale's widest, as any recipe's label can be in any
   // column.
+  // Regression test for #200: figures crossing their thresholds leave every tile's size as it was.
   for (const [name, forms] of Object.entries(LOCALES)) {
     test(`no figure or label runs into another or out of its tile, at any width, in ${name}`, async ({
       page,
@@ -280,6 +281,9 @@ test.describe("with the figures given by the test", () => {
       for (const width of await layoutBands(page)) {
         await page.setViewportSize({ width, height: 900 });
         problems.push(...(await figureProblems(page)).map((p) => `${width} px: ${p}`));
+        if (await thresholdResizesTiles(page)) {
+          problems.push(`${width} px: a tile changes size when its figures cross their thresholds`);
+        }
       }
       expect(problems).toEqual([]);
     });
@@ -344,6 +348,11 @@ test("a value past its threshold is marked, with words for screen readers", asyn
   await expect(disk).toHaveClass(/widget-warn/, { timeout: 5000 });
   await expect(disk.locator(".widget-value")).toHaveText("96%");
   await expect(disk.locator(".visually-hidden")).toHaveText("almost full");
+  // The ▲ by the label shows only past the threshold; it keeps its room either way (#200).
+  const marker = (figure: Locator) =>
+    figure.locator(".widget-label").evaluate((el) => getComputedStyle(el, "::after").visibility);
+  expect(await marker(disk)).toBe("visible");
+  expect(await marker(tile(page, "Archive").locator(".widget-figure").nth(1))).toBe("hidden");
 });
 
 test("a widget whose app fails says it has no data, quietly", async ({ page }) => {
@@ -637,6 +646,23 @@ async function figureProblems(page: Page): Promise<string[]> {
     }
     return problems;
   });
+}
+
+/**
+ * Whether a tile changes size when every figure crosses its threshold, marked as widgets.ts marks
+ * it (widget-warn), and back.
+ */
+async function thresholdResizesTiles(page: Page): Promise<boolean> {
+  const figures = page.locator(".widget-figure");
+  const before = await tileBoxes(page);
+  await figures.evaluateAll((els) => {
+    for (const el of els) el.classList.add("widget-warn");
+  });
+  const after = await tileBoxes(page);
+  await figures.evaluateAll((els) => {
+    for (const el of els) el.classList.remove("widget-warn");
+  });
+  return JSON.stringify(after) !== JSON.stringify(before);
 }
 
 /** Writes a state and its word on every status label, as status.ts does. */
