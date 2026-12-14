@@ -211,45 +211,33 @@ func TestBackrestFetchErrors(t *testing.T) {
 	}
 }
 
-// One POST with an empty JSON body, as Connect RPC takes it, gives every figure; Backrest's other
-// RPCs, GetConfig above all, are never asked.
+// Every figure comes from one POST of an empty JSON body, as Connect RPC takes it, so Backrest's
+// other RPCs, GetConfig above all, are never asked. With Backrest's login on, a user's name and
+// password go as basic auth; with it off, no Authorization header at all.
 func TestBackrestAsksOnceWithPOST(t *testing.T) {
-	srv, asked := fakeBackrest(t, http.StatusOK, readFile(t, "testdata/backrest/summary-dashboard.json"))
-	if _, err := backrestAt(t, srv.URL, "overdue", "last_backup", "failing").Fetch(context.Background(), testClient(), nil); err != nil {
-		t.Fatal(err)
-	}
-	r := asked()
-	if len(r) != 1 {
-		t.Fatalf("asked %d times, want once: %+v", len(r), r)
-	}
-	if r[0].method != http.MethodPost || r[0].path != "/v1.Backrest/GetSummaryDashboard" || r[0].body != "{}" ||
-		r[0].header.Get("Content-Type") != "application/json" {
-		t.Errorf("asked %s %s with %q as %q, want POST /v1.Backrest/GetSummaryDashboard with {} as application/json",
-			r[0].method, r[0].path, r[0].body, r[0].header.Get("Content-Type"))
-	}
-}
-
-// With its login on, Backrest gets a user's name and password as basic auth; with it off, no
-// Authorization header at all.
-func TestBackrestCredentials(t *testing.T) {
 	for _, tc := range []struct {
-		name    string
-		secrets map[string]string
-		want    string
+		name     string
+		secrets  map[string]string
+		wantAuth string
 	}{
-		{"none: Backrest's login is off", nil, ""},
+		{"Backrest's login off: no credentials", nil, ""},
 		{"a user's name and password, as basic auth", map[string]string{"username": "porch", "password": requestSecret},
 			basicAuth("porch", requestSecret).Get("Authorization")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			srv, asked := fakeBackrest(t, http.StatusOK, readFile(t, "testdata/backrest/summary-dashboard.json"))
-			if _, err := backrestAt(t, srv.URL, "failing").Fetch(context.Background(), testClient(), tc.secrets); err != nil {
+			w := backrestAt(t, srv.URL, "overdue", "last_backup", "failing")
+			if _, err := w.Fetch(context.Background(), testClient(), tc.secrets); err != nil {
 				t.Fatal(err)
 			}
-			for _, r := range asked() {
-				if got := r.header.Get("Authorization"); got != tc.want {
-					t.Errorf("Authorization %q, want %q", got, tc.want)
-				}
+			r := asked()
+			if len(r) != 1 {
+				t.Fatalf("asked %d times, want once: %+v", len(r), r)
+			}
+			if r[0].method != http.MethodPost || r[0].path != backrestPath || r[0].body != "{}" ||
+				r[0].header.Get("Content-Type") != "application/json" || r[0].header.Get("Authorization") != tc.wantAuth {
+				t.Errorf("asked %s %s with %q as %q, Authorization %q; want POST %s with {} as application/json, Authorization %q",
+					r[0].method, r[0].path, r[0].body, r[0].header.Get("Content-Type"), r[0].header.Get("Authorization"), backrestPath, tc.wantAuth)
 			}
 		})
 	}

@@ -93,10 +93,10 @@ func formatCount(n float64, locale, decimal string) (number, scale string) {
 // 1000 ("999 KiB"; 1000 KiB is "1.0 MiB"), with three digits as a compact count; bytes themselves
 // are whole ("0 B", "999 B").
 func formatBytes(n float64, decimal string) (number, scale string) {
-	s := scaleFor(n, byteScales)
-	if s.size == 1 {
-		return strconv.Itoa(int(n)), s.name
+	if n < 1000 {
+		return strconv.Itoa(int(n)), " B"
 	}
+	s := scaleFor(n, byteScales)
 	return inScale(n, s, decimal), s.name
 }
 
@@ -135,12 +135,11 @@ var countScales = []scale{
 	{1e9, "number.billion"},
 }
 
-// byteScales are the steps of a size, smallest first: binary, as restic and Backrest count, so a
-// figure reads as in the app itself, with IEC's symbols ("KB" leaves 1000 or 1024 unsaid). The
-// symbols read the same in every language, as "%" and "ms" do, so they are here, not in the
-// locale files.
+// byteScales are the steps of a size above bytes, smallest first: binary, as restic and Backrest
+// count, so a figure reads as in the app itself, with IEC's symbols ("KB" leaves 1000 or 1024
+// unsaid). The symbols read the same in every language, as "%" and "ms" do, so they are here, not
+// in the locale files.
 var byteScales = []scale{
-	{1, " B"},
 	{1 << 10, " KiB"},
 	{1 << 20, " MiB"},
 	{1 << 30, " GiB"},

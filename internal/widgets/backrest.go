@@ -60,6 +60,16 @@ type backrestSummary struct {
 	} `json:"historyLast30days"`
 }
 
+// backrestTotals is what the figures show, over every plan.
+type backrestTotals struct {
+	overdue       int       // plans Backrest marks overdue today
+	newest        time.Time // the newest successful backup of any plan; zero if none
+	newestOverdue bool      // whether Backrest marks that backup's plan overdue
+	failing       int       // plans whose last finished backup failed
+	failed        int64     // backups failed in the last 30 days
+	added         int64     // bytes the backups added in the last 30 days
+}
+
 // backrestPlan is what the figures read of one plan.
 type backrestPlan struct {
 	overdue  bool      // Backrest marks today overdue for it
@@ -70,33 +80,27 @@ type backrestPlan struct {
 }
 
 func (w backrest) Fetch(ctx context.Context, client *http.Client, secrets map[string]string) ([]Field, error) {
-	plans, err := w.plans(ctx, client, secrets)
+	t, err := w.totals(ctx, client, secrets)
 	if err != nil {
 		return nil, fmt.Errorf("backrest: %w", err)
 	}
 	fields := w.Placeholder()
 	for i, name := range w.shown {
 		f := &fields[i]
+		// last_backup is amber when even the newest backup is late by Backrest's measure. failed
+		// has none: a failure already followed by good backups needs nothing, and failing is the
+		// figure to act on.
 		switch name {
 		case "overdue":
-			n := countPlans(plans, func(p backrestPlan) bool { return p.overdue })
-			f.Value, f.Warn, f.WarnWords = float64(n), n > 0, needsAttention
+			f.Value, f.Warn, f.WarnWords = float64(t.overdue), t.overdue > 0, needsAttention
 		case "last_backup":
-			// Amber when even the newest backup is late by Backrest's measure: its plan is overdue.
-			newest := newestBackup(plans)
-			f.At, f.Warn, f.WarnWords = newest.newestOK, newest.overdue, needsAttention
+			f.At, f.Warn, f.WarnWords = t.newest, t.newestOverdue, needsAttention
 		case "failing":
-			n := countPlans(plans, func(p backrestPlan) bool { return p.failing })
-			f.Value, f.Warn, f.WarnWords = float64(n), n > 0, needsAttention
+			f.Value, f.Warn, f.WarnWords = float64(t.failing), t.failing > 0, needsAttention
 		case "failed":
-			// No amber: a failure already followed by good backups needs nothing; failing does.
-			for _, p := range plans {
-				f.Value += float64(p.failed)
-			}
+			f.Value = float64(t.failed)
 		case "added":
-			for _, p := range plans {
-				f.Value += float64(p.added)
-			}
+			f.Value = float64(t.added)
 		}
 	}
 	return fields, nil
@@ -112,36 +116,51 @@ func (w backrest) Placeholder() []Field {
 	return fields
 }
 
-// plans asks for the dashboard's summaries and reads each plan's. A Backrest with no plans, a
+// totals asks for the dashboard's summaries and adds up the plans'. A Backrest with no plans, a
 // plan without the day history that overdue and last_backup read, and no successful backup for
 // last_backup are errors, never a reassuring 0. An error names no value from the answer.
-func (w backrest) plans(ctx context.Context, client *http.Client, secrets map[string]string) ([]backrestPlan, error) {
+func (w backrest) totals(ctx context.Context, client *http.Client, secrets map[string]string) (backrestTotals, error) {
 	const where = "POST " + backrestPath + ": "
 	var answer struct {
 		PlanSummaries []backrestSummary `json:"planSummaries"`
 	}
 	if err := postJSON(ctx, client, w.url, backrestPath, `{}`, optionalLogin(secrets), &answer); err != nil {
-		return nil, err
+		return backrestTotals{}, err
 	}
 	if len(answer.PlanSummaries) == 0 {
-		return nil, errors.New(where + "Backrest lists no plans")
+		return backrestTotals{}, errors.New(where + "Backrest lists no plans")
 	}
 	needsHistory := slices.Contains(w.shown, "overdue") || slices.Contains(w.shown, "last_backup")
-	plans := make([]backrestPlan, len(answer.PlanSummaries))
-	for i, s := range answer.PlanSummaries {
+	var t backrestTotals
+	for _, s := range answer.PlanSummaries {
 		if needsHistory && len(s.HistoryLast30days) == 0 {
-			return nil, errors.New(where + "a plan has no day history: overdue and last_backup need Backrest 1.14 or later")
+			return backrestTotals{}, errors.New(where + "a plan has no day history: overdue and last_backup need Backrest 1.14 or later")
 		}
 		p, err := s.plan()
 		if err != nil {
-			return nil, errors.New(where + err.Error())
+			return backrestTotals{}, errors.New(where + err.Error())
 		}
-		plans[i] = p
+		t.add(p)
 	}
-	if slices.Contains(w.shown, "last_backup") && newestBackup(plans).newestOK.IsZero() {
-		return nil, errors.New(where + "no plan has a successful backup among its recent ones")
+	if slices.Contains(w.shown, "last_backup") && t.newest.IsZero() {
+		return backrestTotals{}, errors.New(where + "no plan has a successful backup among its recent ones")
 	}
-	return plans, nil
+	return t, nil
+}
+
+// add counts one plan in the totals.
+func (t *backrestTotals) add(p backrestPlan) {
+	if p.overdue {
+		t.overdue++
+	}
+	if p.failing {
+		t.failing++
+	}
+	if p.newestOK.After(t.newest) {
+		t.newest, t.newestOverdue = p.newestOK, p.overdue
+	}
+	t.failed += p.failed
+	t.added += p.added
 }
 
 // plan reads a summary. Its recent backups are compared by the time each began, never by their
@@ -194,27 +213,4 @@ func protobufInt(s, name string) (int64, error) {
 		return 0, errors.New("a plan's " + name + " is not a whole number")
 	}
 	return n, nil
-}
-
-// countPlans counts the plans that match.
-func countPlans(plans []backrestPlan, match func(backrestPlan) bool) int {
-	n := 0
-	for _, p := range plans {
-		if match(p) {
-			n++
-		}
-	}
-	return n
-}
-
-// newestBackup is the plan whose successful backup is the newest of all; its newestOK is zero
-// when no plan has one.
-func newestBackup(plans []backrestPlan) backrestPlan {
-	var newest backrestPlan
-	for _, p := range plans {
-		if p.newestOK.After(newest.newestOK) {
-			newest = p
-		}
-	}
-	return newest
 }

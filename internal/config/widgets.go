@@ -81,10 +81,16 @@ type AdGuardWidget struct {
 
 // Secrets lists the credentials that are set: none, or both.
 func (w AdGuardWidget) Secrets() map[string]Secret {
-	if w.Username == nil || w.Password == nil {
+	return loginSecrets(w.Username, w.Password)
+}
+
+// loginSecrets is an optional login's secrets: the username and password when both are set (the
+// config checks that they go together), none otherwise.
+func loginSecrets(username, password *Secret) map[string]Secret {
+	if username == nil || password == nil {
 		return map[string]Secret{}
 	}
-	return map[string]Secret{"username": *w.Username, "password": *w.Password}
+	return map[string]Secret{"username": *username, "password": *password}
 }
 
 // AlertmanagerWidget shows how many of an Alertmanager's alerts are active, silenced and inhibited,
@@ -105,12 +111,9 @@ type AlertmanagerWidget struct {
 
 // Secrets lists the credentials that are set: none, the token, or the username and password.
 func (w AlertmanagerWidget) Secrets() map[string]Secret {
-	secrets := map[string]Secret{}
+	secrets := loginSecrets(w.Username, w.Password)
 	if w.Token != nil {
 		secrets["token"] = *w.Token
-	}
-	if w.Username != nil && w.Password != nil {
-		secrets["username"], secrets["password"] = *w.Username, *w.Password
 	}
 	return secrets
 }
@@ -166,10 +169,7 @@ type BackrestWidget struct {
 
 // Secrets lists the credentials that are set: none, or both.
 func (w BackrestWidget) Secrets() map[string]Secret {
-	if w.Username == nil || w.Password == nil {
-		return map[string]Secret{}
-	}
-	return map[string]Secret{"username": *w.Username, "password": *w.Password}
+	return loginSecrets(w.Username, w.Password)
 }
 
 // SeerrWidget shows a Seerr's requests and issues: up to three counts, chosen from a menu.

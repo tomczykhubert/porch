@@ -254,9 +254,10 @@ var backrestFiles = map[string]string{
 // backrestRecorded is when the Backrest answers in the test data were recorded.
 var backrestRecorded = time.UnixMilli(1797120600000)
 
-// serveBackrestMovedToNow answers with a recorded dashboard whose recent backups are moved by as
-// long as has passed since the recording, so the example's newest backup is as old now as it was
-// then. The days Backrest marks overdue are kept as recorded: the last one is today.
+// serveBackrestMovedToNow answers with a recorded dashboard whose plans' recent backups are moved
+// by as long as has passed since the recording, so the example's newest backup is as old now as it
+// was then. The days Backrest marks overdue are kept as recorded: the last one is today. The
+// repositories' summaries, which the widget does not read, are left as recorded.
 func serveBackrestMovedToNow(w http.ResponseWriter, path string) {
 	body, err := os.ReadFile(path)
 	if err != nil {
@@ -269,15 +270,13 @@ func serveBackrestMovedToNow(w http.ResponseWriter, path string) {
 		return
 	}
 	moved := time.Since(backrestRecorded).Milliseconds()
-	for _, list := range []string{"planSummaries", "repoSummaries"} {
-		summaries, _ := dashboard[list].([]any)
-		for _, summary := range summaries {
-			recent, _ := summary.(map[string]any)["recentBackups"].(map[string]any)
-			times, _ := recent["timestampMs"].([]any)
-			for i, at := range times {
-				ms, _ := strconv.ParseInt(at.(string), 10, 64) // protobuf writes 64-bit numbers as text
-				times[i] = strconv.FormatInt(ms+moved, 10)
-			}
+	plans, _ := dashboard["planSummaries"].([]any)
+	for _, plan := range plans {
+		recent, _ := plan.(map[string]any)["recentBackups"].(map[string]any)
+		times, _ := recent["timestampMs"].([]any)
+		for i, at := range times {
+			ms, _ := strconv.ParseInt(at.(string), 10, 64) // protobuf writes 64-bit numbers as text
+			times[i] = strconv.FormatInt(ms+moved, 10)
 		}
 	}
 	w.Header().Set("Content-Type", "application/json")
