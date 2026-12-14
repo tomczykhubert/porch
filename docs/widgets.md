@@ -217,22 +217,23 @@ widget out, with a log line.
 
 A widget is a config struct and one file, with tests against recorded answers. First choose its
 kind ([design §7](design.md#7-widgets)): if every figure is a number at a fixed place in the JSON
-answer to a GET request, the widget is a **recipe**; anything else (a sum or a ratio, a list
-searched or filtered, a label from the data, a request that depends on another's answer) is
-**handwritten** Go.
+answer to a GET request, or the count of a list there that the app does not page, the widget is a
+**recipe**; anything else (a sum or a ratio, a list searched or filtered, a label from the data, a
+request that depends on another's answer) is **handwritten** Go.
 
 1. **Config.** In `internal/config/widgets.go`, add a struct with a `type` field, the app's keys
    (secrets as `Secret`) and the two TLS fields every widget has, `CA` and `SkipTLSVerify`, tagged
    as in the other structs, with `doc` and `example` tags that read well in the reference. Add it to
-   `widgetConfigs` (which gives `WidgetTypes`, the schema and the reference), and its case to
-   `Widget.unmarshalNode` (`types.go`), `Widget.Secrets`, `Widget.Address` and `Widget.TLS`. Run
+   `widgetConfigs` (which gives `WidgetTypes`, the schema and the reference), a pointer to it in the
+   `Widget` struct, and its case to `Widget.unmarshalNode` (`types.go`), `Widget.Secrets`,
+   `Widget.Address` and `Widget.TLS`. Run
    `make generate`, which writes the schema and the reference. Add error cases with positions to
    `config_test.go`, and the type's required keys to `widgetRequiredKeys`, which the tests
    covering every type share (TLS options, and a `url` that is only an address).
 
-   A widget with a menu of figures (every recipe, and a handwritten widget that offers one) also
-   has a `Fields WidgetFields` key: its `enum` tag lists the names, its `default` tag the up to
-   three shown without it, and its `doc` tag says what each name counts and when it turns amber.
+   A recipe also has a `Fields WidgetFields` key, its menu of figures: its `enum` tag lists the
+   names, its `default` tag the up to three shown without it, and its `doc` tag says what each name
+   counts and when it turns amber.
    Add its case to `Widget.Fields`, which returns the choice, defaults filled in, and so puts it in
    the widget's key. List the names in
    `publishedFields` (`config_test.go`).

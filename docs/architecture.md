@@ -47,6 +47,7 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | `docs/configuration.md` | The configuration reference: hand-written text (secrets, addresses, audiences, reload) and a generated table of every key. |
 | `docs/releasing.md` | How a release happens, and the release checklist: what is checked by hand before and after a release. |
 | `.github/` | The CI workflows (see §5), the PR template and the issue forms (`ISSUE_TEMPLATE/`: a bug, a feature, a widget; blank issues stay allowed), `CODEOWNERS` (who is asked to review every pull request) and `FUNDING.yml` (the links behind the "Sponsor" button). How to contribute: [`CONTRIBUTING.md`](../CONTRIBUTING.md). |
+| `SECURITY.md` | The supported versions, what is in scope and how to report a vulnerability privately. |
 | `release-please-config.json`, `.release-please-manifest.json`, `CHANGELOG.md` | The release settings, the last released version and the changelog, the last two written by release-please in its release PR (see §5). |
 
 Go commands name the packages explicitly (`./cmd/... ./internal/... ./tools/...`, see the
@@ -209,7 +210,8 @@ every name a widget's menu has offered (`publishedFields`);
   `tools/authproxy` on `localhost:8000`, and `tools/fakeapps` on `127.0.0.1:8090`, which the
   example's widget tiles and "Up" checks read. The stand-in delays each request, sets
   `Remote-User`/`Remote-Groups`, and when logged out redirects to its login page on
-  `localhost:8001` (or answers 401). Its `/_control/` API lets tests switch user, log out and read
+  `localhost:8001` (or answers 401); after the login it returns only to the stand-in's own
+  addresses. Its `/_control/` API lets tests switch user, log out and read
   the request log (see [`CONTRIBUTING.md`](../CONTRIBUTING.md#setup)).
 - `make e2e` runs the end-to-end tests (`web/e2e`, Playwright, Chromium and WebKit) against
   `bin/porch` with `web/e2e/porch.yaml` behind the stand-in, on ports 18080/18000 so they do not
@@ -264,16 +266,15 @@ every name a widget's menu has offered (`publishedFields`);
   published GitHub Release starts it with its tag as `GITHUB_REF`, so the version and the semver
   tags come from the tag. `docker/metadata-action` gives a pre-release version only its own tag,
   and the release's pre-release flag also holds back `X.Y` and `latest` (through `with:`).
-- `.github/workflows/pr-title.yml`: the job "conventional title" fails a PR whose title is not
-  `type(scope)!: description` with the types AGENTS.md allows (shell only, no token; the title
-  comes in through `env`). The squash title is the commit on `main` and the changelog line, so
-  release-please's and Dependabot's own titles must pass too.
+- `.github/workflows/pr-title.yml`: the job "conventional title", required to merge, fails a PR
+  whose title is not `type(scope)!: description` with the types AGENTS.md allows (shell only, no
+  token; the title comes in through `env`). The squash title is the commit on `main` and the
+  changelog line, so release-please's and Dependabot's own titles must pass too.
 - `.github/workflows/release.yml`: on every push to `main`, release-please
   (`googleapis/release-please-action`), with a token of the GitHub App set up in
   [`releasing.md`](releasing.md), keeps the release PR (branch `release-please--branches--main`)
   up to date and, once it is merged, creates the tag and the GitHub Release. Its settings are in
-  `release-please-config.json`; the last released version is in `.release-please-manifest.json`
-  (`0.0.0` until the first release, which `initial-version` makes 0.1.0).
+  `release-please-config.json`; the last released version is in `.release-please-manifest.json`.
 - In every workflow, the checkout sets `persist-credentials: false` (no job pushes or fetches with
   git afterwards), and values from the event or an earlier step reach a `run:` script through
   `env:`, never as `${{ … }}` inside the script. `uvx zizmor .github/workflows` checks both.
@@ -282,7 +283,8 @@ every name a widget's menu has offered (`publishedFields`);
   Go patch release (`check-latest`). Not a required check ([design
   §4.13](design.md#413-repository-automation)).
 - `.github/dependabot.yml`: monthly version updates for Go, npm (`web/`), Actions and the
-  Dockerfile, one grouped PR per ecosystem. Their PRs go through the same CI as any other.
+  Dockerfile, one grouped PR per ecosystem for minor and patch updates. Their PRs go through the
+  same CI as any other.
 - `Dockerfile`: Node builds the client, Go cross-compiles the binary, the final image is
   distroless with only `/porch`; its `HEALTHCHECK` runs `porch healthcheck`.
 
