@@ -731,7 +731,7 @@ Each has a test in `web/e2e/session.spec.ts`:
   (label key, value, unit, bar, past the threshold). The server formats them, so no widget needs
   client code. How it fetches is one of two kinds:
   - a **recipe**, for an app whose figures are all numbers at fixed places in the JSON answers to
-    GET requests, or the counts of lists there that the app does not page (Seerr, Sonarr, Radarr):
+    GET requests, or the counts of lists there that the app does not page (Seerr, Sonarr, Radarr, Bazarr):
     a value in the app's own file, run by one engine (below);
   - **handwritten** Go, for anything else: a ratio (AdGuard Home's blocked share), a count of the
     items of a list that pass a condition (Proxmox's running guests), a label from the data
@@ -774,7 +774,7 @@ Each has a test in `web/e2e/session.spec.ts`:
   `fields` in the config picks up to three from its menu, in the order shown, and without `fields`
   the widget shows its defaults. Each name has a tested meaning and its threshold is fixed in code
   (Immich: disk ≥ 90%; Seerr: pending requests and open issues above 0; Sonarr and Radarr: health
-  entries and unmatched downloads above 0). The names and the defaults are the `enum` and
+  entries and unmatched downloads above 0; Bazarr: health entries above 0). The names and the defaults are the `enum` and
   `default` tags of the type's `fields` key, so the schema, the configuration reference and
   `porch validate` know them, with positions and "did you mean"; a test checks each recipe's menu
   against them.
@@ -800,7 +800,13 @@ Each has a test in `web/e2e/session.spec.ts`:
   need a manual import). Their queue, their missing items and their items waiting for an upgrade
   have no threshold: a download in the queue is work in progress, an item is missing between the
   day it airs and the day a release is found (in Radarr also before the movie is out), and the app
-  upgrades by itself.
+  upgrades by itself. Bazarr's health entries pass: each is something an admin must fix (a root
+  folder it cannot reach, a missing languages profile). Its other figures have no threshold:
+  missing subtitles fill in as providers publish them and are present in most libraries most of
+  the time, a paused provider resumes when its pause ends, and an announcement is news. Rejected:
+  amber on missing subtitles, which would be on nearly always and mean nothing, as Proxmox's
+  memory would; amber on paused providers, most of which are rate limits that clear themselves;
+  no amber at all for Bazarr, which would hide a root folder it cannot reach.
 - **Health counts every entry, notices included.** Sonarr's and Radarr's `/health` list holds one
   entry per kind of failing check, with a type: `error`, `warning` or `notice`. A notice is rare,
   a message meant for an admin to act on; nearly every check, an update available included, is a
