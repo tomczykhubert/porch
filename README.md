@@ -83,7 +83,7 @@ Save this as `compose.yaml`:
 ```yaml
 services:
   porch:
-    image: ghcr.io/tomczykhubert/porch:0.1
+    image: ghcr.io/tomczykhubert/porch:0.2
     restart: unless-stopped
     ports:
       # Open to the whole network. With `auth.mode: none` anyone who can reach this machine

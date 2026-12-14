@@ -38,7 +38,7 @@ services:
     networks: [edge]
 
   porch:
-    image: ghcr.io/tomczykhubert/porch:0.1
+    image: ghcr.io/tomczykhubert/porch:0.2
     restart: unless-stopped
     # No `ports:`: Porch is reached only through Caddy, over the network they share.
     volumes:
