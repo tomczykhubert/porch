@@ -13,7 +13,8 @@ services:
     networks:
       porch:
         ipv4_address: 10.254.43.2 # the address `trusted_proxies` names in config/porch.yaml
-      edge: {}
+      edge:
+        ipv4_address: 10.254.44.2 # the address `--trusted-proxy-ip` names for oauth2-proxy
 
   oauth2-proxy:
     image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
@@ -33,9 +34,12 @@ services:
       - --http-address=0.0.0.0:4180
       - --upstream=static://202
       - --reverse-proxy=true
+      - --trusted-proxy-ip=10.254.44.2 # only Caddy's address on `edge`: no one else's X-Forwarded-* counts
       - --set-xauthrequest=true # the X-Auth-Request-User and X-Auth-Request-Groups headers
     secrets: [oauth2_client_secret, oauth2_cookie_secret]
-    networks: [edge]
+    networks:
+      edge:
+        ipv4_address: 10.254.44.3 # fixed too, so it can never take Caddy's address
 
   porch:
     image: ghcr.io/tomczykhubert/porch:0.2
@@ -59,7 +63,13 @@ networks:
     ipam:
       config:
         - subnet: 10.254.43.0/29
-  edge: {}
+  # Shared only by Caddy and oauth2-proxy, each at a fixed address, for the same reasons as
+  # `porch`; choose a subnet that overlaps neither your LAN nor another Docker network.
+  edge:
+    enable_ipv6: false
+    ipam:
+      config:
+        - subnet: 10.254.44.0/29
 
 secrets:
   oauth2_client_secret:

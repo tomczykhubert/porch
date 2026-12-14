@@ -34,6 +34,7 @@ type composeNetwork struct {
 
 type composeService struct {
 	Image    string          `yaml:"image"`
+	Command  []string        `yaml:"command"`
 	Ports    []any           `yaml:"ports"`
 	Networks serviceNetworks `yaml:"networks"`
 }
@@ -187,6 +188,38 @@ func (ex proxyExample) networkHasSubnetWith(network string, address netip.Addr) 
 		}
 	}
 	return false
+}
+
+// oauth2-proxy believes X-Forwarded-* from the addresses in --trusted-proxy-ip. In an example it
+// must name the proxy's own address on the network the two share, so that nothing else, whatever
+// it can reach, is believed.
+func TestOAuth2ProxyExamplesTrustOnlyTheProxy(t *testing.T) {
+	const flag = "--trusted-proxy-ip="
+	for _, ex := range loadProxyExamples(t) {
+		oauth2, ok := ex.compose.Services["oauth2-proxy"]
+		if !ok {
+			continue
+		}
+		t.Run(ex.name, func(t *testing.T) {
+			trusted := ""
+			for _, arg := range oauth2.Command {
+				if value, found := strings.CutPrefix(arg, flag); found {
+					trusted = value
+				}
+			}
+			address, err := netip.ParseAddr(trusted)
+			if err != nil {
+				t.Fatalf("oauth2-proxy has no %s<address of the proxy>: %v", flag, err)
+			}
+			for network := range oauth2.Networks {
+				proxy, shared := ex.compose.Services[ex.proxy].Networks[network]
+				if shared && proxy.IPv4Address == address.String() && ex.networkHasSubnetWith(network, address) {
+					return
+				}
+			}
+			t.Errorf("%s names %s, which is not the address of %q on a network it shares with oauth2-proxy, inside that network's subnet", flag, address, ex.proxy)
+		})
+	}
 }
 
 func TestProxyExamplesDoNotPublishPorch(t *testing.T) {
