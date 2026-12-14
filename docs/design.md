@@ -605,9 +605,9 @@ later logout leaves at once.
   and icons alike; an old, missing or unknown one gets the current content with `no-cache`, so an
   old page can never pin new content under its old address. Rejected: content-hashed file names
   from the build, which give the same result with more parts (Go reading a manifest, names
-  changing every build) while icons would still need versions; and CSS and JS inlined into the page, which adds ~23 KB to
-  every page and every background refresh, makes a strict CSP harder, and still leaves fonts and
-  icons as separate files.
+  changing every build) while icons would still need versions; and CSS and JS inlined into the
+  page, which adds ~23 KB to every page and every background refresh, makes a strict CSP harder,
+  and still leaves fonts and icons as separate files.
 - **One cache per version**, holding the page and its files together. A new worker stores the files
   and then the page and the icons it links when it installs, and drops the old caches, pages
   included, when it takes over, so a cached page is never served with files the cache lacks. The
