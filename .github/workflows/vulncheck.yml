@@ -2,11 +2,18 @@ name: Vulnerability check
 
 # govulncheck reports known vulnerabilities reachable from Porch's code and from the standard
 # library of the newest Go patch release. It runs weekly as well, because advisories appear without
-# any change in the repository. Not a required check: a new standard library advisory would block
+# any change in the repository, so on a pull request it runs only when the Go code or its modules
+# change (docs/design.md §4.13). Not a required check: a new standard library advisory would block
 # every pull request until the Go patch lands.
 
 on:
   pull_request:
+    paths:
+      - "**.go"
+      - go.mod
+      - go.sum
+      - Makefile
+      - .github/workflows/vulncheck.yml
   push:
     branches: [main]
   schedule:

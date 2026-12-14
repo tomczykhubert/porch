@@ -375,13 +375,14 @@ PR proposes the same version again.
 
 **The image.**
 
-- It is built on every pull request, so a change that breaks the image or the quick start shows
-  before the merge, and on pushes to `main` that change anything in the image (`edge`,
-  `sha-<short>`; a push that leaves the image as it was publishes nothing new). A published release `vX.Y.Z` gets `X.Y.Z`, `X.Y` and `latest`. A pre-release
-  gets only its own version tag, so `X.Y` and `latest` never move for it. A release is a
-  pre-release when its version says so (`vX.Y.Z-rc.N`) or when it is marked as one on GitHub:
-  either is enough. Rejected: failing the image job when the two disagree, which would leave a
-  published release without an image, and re-running that job replays the same event. The
+- It is built on every pull request that changes what it is built from or the quick start, so a
+  change that breaks either shows before the merge ([§4.13](#413-repository-automation)), and on
+  pushes to `main` that change anything in the image (`edge`, `sha-<short>`; a push that leaves the
+  image as it was publishes nothing new). A published release `vX.Y.Z` gets `X.Y.Z`, `X.Y` and
+  `latest`. A pre-release gets only its own version tag, so `X.Y` and `latest` never move for it. A
+  release is a pre-release when its version says so (`vX.Y.Z-rc.N`) or when it is marked as one on
+  GitHub: either is enough. Rejected: failing the image job when the two disagree, which would leave
+  a published release without an image, and re-running that job replays the same event. The
   workflow's steps: [architecture §5](architecture.md#5-development-tools-and-ci).
 - Only on GHCR. Rejected: Docker Hub as well (a second account and token, and tighter limits on
   anonymous pulls).
@@ -491,9 +492,25 @@ third-party app has write access to the repository.
   equal to the files, so a bump from Dependabot would fail CI.
 - **govulncheck** (`go tool`, like staticcheck and tygo) reports vulnerabilities whose vulnerable
   functions Porch's code can reach, and those of the standard library at the newest Go patch
-  release, which module-based alerts do not cover. It runs on pull requests, on `main` and weekly
-  (advisories appear without a commit), and is not a required check: a new standard library
-  advisory would block every pull request until the Go patch is out.
+  release, which module-based alerts do not cover. It runs on pull requests that change Go code or
+  its modules, on `main` and weekly (advisories appear without a commit), and is not a required
+  check: a new standard library advisory would block every pull request until the Go patch is out.
+- **A pull request runs only the checks it can affect.** The end-to-end tests and the speed
+  measurement are skipped when it changes only docs, Markdown, `examples/` or other workflows; the
+  image job runs only when what the Dockerfile copies (the one list of what goes into the image) or
+  the quick start changes; govulncheck as above. The required jobs run on every pull request, and
+  every push to `main` runs the browser tests and govulncheck whatever it changes, so a filter that
+  skips too much shows on `main`, not in a release. Rejected:
+  - Filtering the required job "lint, test, build": a workflow skipped by a path filter leaves its
+    required check waiting, so nothing could merge; and its Go tests read the docs and the
+    examples (the quick start in the README, the excerpts on the reverse-proxy page).
+  - A filter inside the workflow (a first job that lists the changed files, or an action such as
+    `dorny/paths-filter`) with `if:` on the other jobs: a skipped job counts as passed, so it would
+    work for required checks too, but it adds a job and either a script or a third-party action,
+    for checks that are not required.
+  - The browser tests filtered by the paths they need rather than those they do not: a new
+    directory the page is built from would be skipped silently, while a new kind of file they do
+    not need only costs one run.
 - **Code scanning** is GitHub's default CodeQL setup, a repository setting. Rejected: an advanced
   setup (a workflow to maintain for the same findings).
 - **`SECURITY.md`** names the supported version, the scope and the private reporting form, which

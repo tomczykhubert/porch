@@ -2,7 +2,7 @@ name: Proxy examples
 
 # Checks the proxy examples' own configuration (Caddyfiles, Authelia's file) with the proxies'
 # validators, which needs their images (about 50 MB each). Only when those files change, to save
-# Actions minutes; the Go tests and `docker compose config` run on every PR in ci.yml.
+# Actions minutes; the Go tests and `docker compose config` run on every PR in check.yml.
 
 on:
   pull_request:

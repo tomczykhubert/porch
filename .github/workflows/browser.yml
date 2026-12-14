@@ -1,7 +1,19 @@
-name: CI
+name: Browser
+
+# The end-to-end tests and the speed measurement, both in real browsers, which take most of a pull
+# request's wait. On a pull request only when it changes something they can see: not when it
+# touches only docs, Markdown, examples or other workflows (docs/design.md §4.13). Every push to
+# main runs them, so a filter that skips too much shows there.
 
 on:
   pull_request:
+    paths:
+      - "**"
+      - "!docs/**"
+      - "!**.md"
+      - "!examples/**"
+      - "!.github/**"
+      - .github/workflows/browser.yml
   push:
     branches: [main]
 
@@ -9,54 +21,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: browser-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
-    name: lint, test, build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-
-      - name: Install client dependencies
-        run: make web/node_modules
-
-      - name: Lint
-        run: make lint
-
-      - name: Generated files are up to date
-        run: make check-generated
-
-      - name: Compose examples parse
-        run: make check-examples
-
-      - name: The quick start names this release
-        # Only on the release PR, release-please's branch (docs/releasing.md). On other PRs the
-        # manifest names the last release, and the PR that moves the quick start to the next minor
-        # release would fail.
-        if: startsWith(github.head_ref, 'release-please--')
-        run: make check-release
-
-      - name: Test
-        run: make test
-
-      - name: Build
-        run: make build
-
   e2e:
     name: end to end
     runs-on: ubuntu-latest
