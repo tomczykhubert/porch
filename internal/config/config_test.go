@@ -56,7 +56,7 @@ func TestParseFullExample(t *testing.T) {
 		t.Errorf("paperless widget: %+v", paperless)
 	}
 	if seerr := c.Tabs[0].Groups[0].Tiles[2].Widget; seerr == nil || seerr.Seerr == nil || seerr.Seerr.APIKey.File != "/run/secrets/seerr_api_key" ||
-		!slices.Equal(seerr.Fields(), []string{"pending", "approved", "issues"}) {
+		!slices.Equal(seerr.Fields(), []string{"pending", "approved", "issues"}) || !reflect.DeepEqual(seerr.Audiences(), AudienceList{{"admin"}}) {
 		t.Errorf("seerr widget: %+v", seerr)
 	}
 	if got := c.Header.Links[0].Icon; got != (Icon{Light: "git-black.svg", Dark: "git-white.svg"}) {
@@ -681,6 +681,32 @@ func TestEveryWidgetTypeTakesTLSOptions(t *testing.T) {
 			if got := tls.SkipVerify || tls.CA != nil; !got {
 				t.Errorf("%s: %s decoded but not reported by Widget.TLS", typ, option)
 			}
+		}
+	}
+}
+
+// Every widget type takes audiences, described the same way, and Widget.Audiences reports them: a
+// type whose audiences were decoded but not reported would give its figures to everyone.
+func TestEveryWidgetTypeTakesAudiences(t *testing.T) {
+	type tags struct{ doc, example string }
+	described := map[tags][]string{} // the audiences key's doc and example -> the types with them
+	for _, w := range widgetConfigs {
+		for _, f := range fieldsOf(reflect.TypeOf(w.config)) {
+			if f.name == "audiences" {
+				described[tags{f.doc, f.example}] = append(described[tags{f.doc, f.example}], w.name)
+			}
+		}
+	}
+	if len(described) != 1 {
+		t.Errorf("the audiences key is described in %d ways, want one: %v", len(described), described)
+	}
+	for _, typ := range WidgetTypes {
+		c, err := Parse("test.yaml", []byte(widgetTileSrc(t, typ, "https://app.example", "audiences: [everyone]")))
+		if err != nil {
+			t.Fatalf("%s: %v", typ, err)
+		}
+		if got := c.Tabs[0].Groups[0].Tiles[0].Widget.Audiences(); !reflect.DeepEqual(got, AudienceList{{Everyone}}) {
+			t.Errorf("%s: Widget.Audiences is %v, want [[everyone]]", typ, got)
 		}
 	}
 }

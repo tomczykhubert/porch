@@ -36,6 +36,8 @@ type ImmichWidget struct {
 	// TLS options, the same on every widget type (see WidgetTLS).
 	CA            *Secret `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
 	SkipTLSVerify bool    `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+	// Who gets the figures, the same on every widget type (see Widget.Audiences).
+	Audiences AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
 }
 
 // Secrets lists the widget's secrets by name.
@@ -45,12 +47,13 @@ func (w ImmichWidget) Secrets() map[string]Secret {
 
 // ProxmoxWidget shows a Proxmox VE server or cluster: guests running of all, CPU and memory use.
 type ProxmoxWidget struct {
-	Type          string  `yaml:"type" required:"true" enum:"proxmox" doc:"Selects this widget."`
-	URL           URL     `yaml:"url" required:"true" doc:"Proxmox's address as the Porch server reaches it." example:"https://pve.example.com:8006"`
-	TokenID       Secret  `yaml:"token_id" required:"true" doc:"An API token's ID (user@realm!name) with the PVEAuditor role on /." example:"{ env: PROXMOX_TOKEN_ID }"`
-	TokenSecret   Secret  `yaml:"token_secret" required:"true" doc:"The API token's secret." example:"{ file: /run/secrets/proxmox_token }"`
-	CA            *Secret `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's: for a self-signed Proxmox, its /etc/pve/pve-root-ca.pem." example:"{ file: /run/secrets/pve-root-ca.pem }"`
-	SkipTLSVerify bool    `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+	Type          string       `yaml:"type" required:"true" enum:"proxmox" doc:"Selects this widget."`
+	URL           URL          `yaml:"url" required:"true" doc:"Proxmox's address as the Porch server reaches it." example:"https://pve.example.com:8006"`
+	TokenID       Secret       `yaml:"token_id" required:"true" doc:"An API token's ID (user@realm!name) with the PVEAuditor role on /." example:"{ env: PROXMOX_TOKEN_ID }"`
+	TokenSecret   Secret       `yaml:"token_secret" required:"true" doc:"The API token's secret." example:"{ file: /run/secrets/proxmox_token }"`
+	CA            *Secret      `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's: for a self-signed Proxmox, its /etc/pve/pve-root-ca.pem." example:"{ file: /run/secrets/pve-root-ca.pem }"`
+	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
 }
 
 // Secrets lists the widget's secrets by name.
@@ -62,12 +65,13 @@ func (w ProxmoxWidget) Secrets() map[string]Secret {
 // time to answer. AdGuard Home has no read-only users, and one behind an SSO proxy with its own login
 // off needs no credentials, so they are optional.
 type AdGuardWidget struct {
-	Type          string  `yaml:"type" required:"true" enum:"adguard" doc:"Selects this widget."`
-	URL           URL     `yaml:"url" required:"true" doc:"AdGuard Home's address as the Porch server reaches it." example:"http://adguard:3000"`
-	Username      *Secret `yaml:"username" doc:"An AdGuard Home user, if its login is on. AdGuard has no read-only users. Set together with password." example:"{ env: ADGUARD_USER }"`
-	Password      *Secret `yaml:"password" doc:"That user's password. Set together with username." example:"{ file: /run/secrets/adguard_password }"`
-	CA            *Secret `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
-	SkipTLSVerify bool    `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+	Type          string       `yaml:"type" required:"true" enum:"adguard" doc:"Selects this widget."`
+	URL           URL          `yaml:"url" required:"true" doc:"AdGuard Home's address as the Porch server reaches it." example:"http://adguard:3000"`
+	Username      *Secret      `yaml:"username" doc:"An AdGuard Home user, if its login is on. AdGuard has no read-only users. Set together with password." example:"{ env: ADGUARD_USER }"`
+	Password      *Secret      `yaml:"password" doc:"That user's password. Set together with username." example:"{ file: /run/secrets/adguard_password }"`
+	CA            *Secret      `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
+	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
 }
 
 // Secrets lists the credentials that are set: none, or both.
@@ -86,6 +90,7 @@ type SeerrWidget struct {
 	Fields        WidgetFields `yaml:"fields" enum:"pending,processing,issues,approved,completed,total" default:"pending,processing,issues" doc:"Up to three figures, shown in this order: pending (requests waiting for approval; amber above 0), processing (approved, not yet available), issues (open issues; amber above 0), approved (approved, not yet completed), completed (Seerr 3.0 or later) and total (every request)."`
 	CA            *Secret      `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
 	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
 }
 
 // Secrets lists the widget's secrets by name.
@@ -101,6 +106,7 @@ type SonarrWidget struct {
 	Fields        WidgetFields `yaml:"fields" enum:"queue,missing,health,unknown,cutoff" default:"queue,missing,health" doc:"Up to three figures, shown in this order: queue (downloads in the queue, unmatched ones included), missing (monitored episodes that have aired and have no file), health (entries in System → Status → Health, notices included; amber above 0), unknown (queued downloads Sonarr cannot match to a series; amber above 0) and cutoff (monitored episodes whose file is below the quality cutoff, waiting for an upgrade)."`
 	CA            *Secret      `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
 	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
 }
 
 // Secrets lists the widget's secrets by name.
@@ -116,6 +122,7 @@ type RadarrWidget struct {
 	Fields        WidgetFields `yaml:"fields" enum:"queue,missing,health,unknown,cutoff" default:"queue,missing,health" doc:"Up to three figures, shown in this order: queue (downloads in the queue, unmatched ones included), missing (monitored movies without a file, released or not; Radarr 5.6 or later), health (entries in System → Status → Health, notices included; amber above 0), unknown (queued downloads Radarr cannot match to a movie; amber above 0) and cutoff (monitored movies whose file is below the quality cutoff, waiting for an upgrade; Radarr 5.6 or later)."`
 	CA            *Secret      `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
 	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
 }
 
 // Secrets lists the widget's secrets by name.
@@ -131,6 +138,7 @@ type BazarrWidget struct {
 	Fields        WidgetFields `yaml:"fields" enum:"episode_subtitles,movie_subtitles,health,providers,announcements,episodes,movies" default:"episode_subtitles,movie_subtitles,health" doc:"Up to three figures, shown in this order: episode_subtitles (subtitles missing from episodes, one for each language the profiles ask for and an episode lacks; Bazarr 1.3 or later), movie_subtitles (the same for movies; Bazarr 1.3 or later), health (entries in System → Status → Health; amber above 0), providers (subtitle providers Bazarr has paused after errors or limits), announcements (announcements not dismissed), episodes (episodes missing at least one subtitle, each counted once) and movies (movies missing at least one subtitle, each counted once)."`
 	CA            *Secret      `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
 	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
 }
 
 // PaperlessWidget shows Paperless-ngx's document counts: up to three, chosen from a menu.
@@ -141,6 +149,7 @@ type PaperlessWidget struct {
 	Fields        WidgetFields `yaml:"fields" enum:"documents,inbox,characters,tags,correspondents,document_types,storage_paths" default:"documents,correspondents,tags" doc:"Up to three figures, shown in this order: documents (documents the user may see), inbox (documents with an inbox tag; amber above 0; needs an inbox tag the user can see, as Paperless-ngx creates none, and without one the widget has no data), characters (characters of text in the documents; Paperless-ngx 1.14 or later, where before 3.0 there is no data while the user sees no documents), tags, correspondents and document_types (how many the user may see; Paperless-ngx 2.0 or later) and storage_paths (the same; Paperless-ngx 2.0 or later)."`
 	CA            *Secret      `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
 	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
 }
 
 // Secrets lists the widget's secrets by name.
@@ -205,6 +214,30 @@ func (w Widget) TLS() WidgetTLS {
 		return WidgetTLS{CA: w.Paperless.CA, SkipVerify: w.Paperless.SkipTLSVerify}
 	}
 	return WidgetTLS{}
+}
+
+// Audiences returns who gets the figures of whichever type the widget is; empty for everyone who
+// sees the tile.
+func (w Widget) Audiences() AudienceList {
+	switch {
+	case w.Immich != nil:
+		return w.Immich.Audiences
+	case w.Proxmox != nil:
+		return w.Proxmox.Audiences
+	case w.AdGuard != nil:
+		return w.AdGuard.Audiences
+	case w.Seerr != nil:
+		return w.Seerr.Audiences
+	case w.Sonarr != nil:
+		return w.Sonarr.Audiences
+	case w.Radarr != nil:
+		return w.Radarr.Audiences
+	case w.Bazarr != nil:
+		return w.Bazarr.Audiences
+	case w.Paperless != nil:
+		return w.Paperless.Audiences
+	}
+	return nil
 }
 
 // Address returns the app's address of whichever type the widget is.

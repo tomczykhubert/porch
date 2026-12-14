@@ -61,6 +61,7 @@ tabs:
               url: http://seerr:5055
               api_key: { file: /run/secrets/seerr_api_key }
               fields: [pending, approved, issues]
+              audiences: [admin]   # everyone else gets the plain tile
           - name: Movies
             url: https://movies.example.com
             widget:

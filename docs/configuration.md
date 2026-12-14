@@ -299,7 +299,7 @@ Status check. Default: probe 'url' (any answer below 500 is up). false turns it 
 
 ### Widgets
 
-A tile's `widget` is an object whose `type` selects one of the types below; the other keys depend on the type. What each widget shows and how to create its credentials: [widgets.md](widgets.md).
+A tile's `widget` is an object whose `type` selects one of the types below. `audiences`, `ca` and `skip_tls_verify` are the same on every type; the other keys depend on it. What each widget shows and how to create its credentials: [widgets.md](widgets.md).
 
 #### Widget: immich
 
@@ -310,6 +310,7 @@ A tile's `widget` is an object whose `type` selects one of the types below; the 
 | `api_key` | [secret](#secrets) | **required** | An API key of an admin account with the permissions server.statistics and server.storage. Example: `{ env: IMMICH_API_KEY }` |
 | `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
 | `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
 
 #### Widget: proxmox
 
@@ -321,6 +322,7 @@ A tile's `widget` is an object whose `type` selects one of the types below; the 
 | `token_secret` | [secret](#secrets) | **required** | The API token's secret. Example: `{ file: /run/secrets/proxmox_token }` |
 | `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's: for a self-signed Proxmox, its /etc/pve/pve-root-ca.pem. Example: `{ file: /run/secrets/pve-root-ca.pem }` |
 | `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
 
 #### Widget: adguard
 
@@ -332,6 +334,7 @@ A tile's `widget` is an object whose `type` selects one of the types below; the 
 | `password` | [secret](#secrets) | — | That user's password. Set together with username. Example: `{ file: /run/secrets/adguard_password }` |
 | `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
 | `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
 
 #### Widget: seerr
 
@@ -343,6 +346,7 @@ A tile's `widget` is an object whose `type` selects one of the types below; the 
 | `fields` | list of any of `pending`, `processing`, `issues`, `approved`, `completed`, `total` | `[pending, processing, issues]` | Up to three figures, shown in this order: pending (requests waiting for approval; amber above 0), processing (approved, not yet available), issues (open issues; amber above 0), approved (approved, not yet completed), completed (Seerr 3.0 or later) and total (every request). |
 | `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
 | `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
 
 #### Widget: sonarr
 
@@ -354,6 +358,7 @@ A tile's `widget` is an object whose `type` selects one of the types below; the 
 | `fields` | list of any of `queue`, `missing`, `health`, `unknown`, `cutoff` | `[queue, missing, health]` | Up to three figures, shown in this order: queue (downloads in the queue, unmatched ones included), missing (monitored episodes that have aired and have no file), health (entries in System → Status → Health, notices included; amber above 0), unknown (queued downloads Sonarr cannot match to a series; amber above 0) and cutoff (monitored episodes whose file is below the quality cutoff, waiting for an upgrade). |
 | `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
 | `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
 
 #### Widget: radarr
 
@@ -365,6 +370,7 @@ A tile's `widget` is an object whose `type` selects one of the types below; the 
 | `fields` | list of any of `queue`, `missing`, `health`, `unknown`, `cutoff` | `[queue, missing, health]` | Up to three figures, shown in this order: queue (downloads in the queue, unmatched ones included), missing (monitored movies without a file, released or not; Radarr 5.6 or later), health (entries in System → Status → Health, notices included; amber above 0), unknown (queued downloads Radarr cannot match to a movie; amber above 0) and cutoff (monitored movies whose file is below the quality cutoff, waiting for an upgrade; Radarr 5.6 or later). |
 | `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
 | `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
 
 #### Widget: bazarr
 
@@ -376,6 +382,7 @@ A tile's `widget` is an object whose `type` selects one of the types below; the 
 | `fields` | list of any of `episode_subtitles`, `movie_subtitles`, `health`, `providers`, `announcements`, `episodes`, `movies` | `[episode_subtitles, movie_subtitles, health]` | Up to three figures, shown in this order: episode_subtitles (subtitles missing from episodes, one for each language the profiles ask for and an episode lacks; Bazarr 1.3 or later), movie_subtitles (the same for movies; Bazarr 1.3 or later), health (entries in System → Status → Health; amber above 0), providers (subtitle providers Bazarr has paused after errors or limits), announcements (announcements not dismissed), episodes (episodes missing at least one subtitle, each counted once) and movies (movies missing at least one subtitle, each counted once). |
 | `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
 | `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
 
 #### Widget: paperless
 
@@ -387,6 +394,7 @@ A tile's `widget` is an object whose `type` selects one of the types below; the 
 | `fields` | list of any of `documents`, `inbox`, `characters`, `tags`, `correspondents`, `document_types`, `storage_paths` | `[documents, correspondents, tags]` | Up to three figures, shown in this order: documents (documents the user may see), inbox (documents with an inbox tag; amber above 0; needs an inbox tag the user can see, as Paperless-ngx creates none, and without one the widget has no data), characters (characters of text in the documents; Paperless-ngx 1.14 or later, where before 3.0 there is no data while the user sees no documents), tags, correspondents and document_types (how many the user may see; Paperless-ngx 2.0 or later) and storage_paths (the same; Paperless-ngx 2.0 or later). |
 | `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
 | `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
 
 ### `sites[]`
 
