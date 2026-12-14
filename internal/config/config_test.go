@@ -260,6 +260,28 @@ func TestErrors(t *testing.T) {
 				{8, 21, "tabs[0].groups[0].tiles[0].widget", "username and password go together"},
 				{8, 21, "tabs[0].groups[0].tiles[0].widget", "token and username/password exclude each other; Grafana takes the token, Alertmanager's own login the username and password"},
 			}},
+		{"pbs without a datastore", pbsSrc(""),
+			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", `missing required key "datastore"`}}},
+		{"pbs with an empty datastore", pbsSrc(`datastore: ""`),
+			[]Error{{8, 118, "tabs[0].groups[0].tiles[0].widget.datastore", "must not be empty"}}},
+		{"pbs with a space in the datastore's name", pbsSrc(`datastore: "my store"`),
+			[]Error{{8, 118, "tabs[0].groups[0].tiles[0].widget.datastore", pbsNameError(`"my store"`)}}},
+		{"pbs with a datastore that leaves the path", pbsSrc(`datastore: ../x`),
+			[]Error{{8, 118, "tabs[0].groups[0].tiles[0].widget.datastore", pbsNameError(`"../x"`)}}},
+		{"pbs with a datastore starting with a dash", pbsSrc(`datastore: -ab`),
+			[]Error{{8, 118, "tabs[0].groups[0].tiles[0].widget.datastore", pbsNameError(`"-ab"`)}}},
+		{"pbs with a datastore of two characters", pbsSrc(`datastore: ab`),
+			[]Error{{8, 118, "tabs[0].groups[0].tiles[0].widget.datastore", pbsNameError(`"ab"`)}}},
+		{"pbs with a datastore of 33 characters", pbsSrc(`datastore: ` + strings.Repeat("a", 33)),
+			[]Error{{8, 118, "tabs[0].groups[0].tiles[0].widget.datastore", pbsNameError(`"` + strings.Repeat("a", 33) + `"`)}}},
+		{"pbs with a limit of 0", pbsSrc(`datastore: local, max_age_hours: 0`),
+			[]Error{{8, 140, "tabs[0].groups[0].tiles[0].widget.max_age_hours", "must be at least 1 (hours)"}}},
+		{"pbs with a negative limit", pbsSrc(`datastore: local, max_age_hours: -1`),
+			[]Error{{8, 140, "tabs[0].groups[0].tiles[0].widget.max_age_hours", "must be at least 1 (hours)"}}},
+		{"pbs with a limit written as a duration", pbsSrc(`datastore: local, max_age_hours: 26h`),
+			[]Error{{8, 140, "tabs[0].groups[0].tiles[0].widget.max_age_hours", `expected a whole number, got "26h"`}}},
+		{"pbs with a misspelt field", pbsSrc(`datastore: local, fields: [overdu]`),
+			[]Error{{8, 134, "tabs[0].groups[0].tiles[0].widget.fields[0]", `unknown value "overdu" (did you mean "overdue"?); one of: overdue, last_backup, usage, failed`}}},
 		{"widget url with credentials", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://porch:pa55@immich:2283\", api_key: { env: K } }\n",
 			[]Error{{8, 42, "tabs[0].groups[0].tiles[0].widget.url", "must not hold a user name or password (user:pass@); give credentials as the widget's secret keys"}}},
 		{"widget url with a query", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich:2283/?key=x\", api_key: { env: K } }\n",
@@ -267,7 +289,7 @@ func TestErrors(t *testing.T) {
 		{"widget url with a fragment", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich:2283/#top\", api_key: { env: K } }\n",
 			[]Error{{8, 42, "tabs[0].groups[0].tiles[0].widget.url", "must not hold a query (?…) or fragment (#…); give the app's address only"}}},
 		{"unknown widget type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: imich, url: \"http://immich:2283\" }\n",
-			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, alertmanager, seerr, sonarr, radarr, bazarr, paperless`}}},
+			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, alertmanager, pbs, seerr, sonarr, radarr, bazarr, paperless`}}},
 		{"a misspelt field", seerrFieldsSrc("[pendng]"),
 			[]Error{{8, 87, "tabs[0].groups[0].tiles[0].widget.fields[0]", `unknown value "pendng" (did you mean "pending"?); one of: pending, processing, issues, approved, completed, total`}}},
 		{"four fields", seerrFieldsSrc("[pending, total, issues, approved]"),
@@ -591,11 +613,27 @@ var widgetRequiredKeys = map[string]string{
 	"proxmox":      "token_id: { env: I }, token_secret: { env: S }",
 	"adguard":      "",
 	"alertmanager": "",
+	"pbs":          "token_id: { env: I }, token_secret: { env: S }, datastore: local",
 	"seerr":        "api_key: { env: K }",
 	"sonarr":       "api_key: { env: K }",
 	"radarr":       "api_key: { env: K }",
 	"bazarr":       "api_key: { env: K }",
 	"paperless":    "api_key: { env: K }",
+}
+
+// pbsSrc is a config with one Proxmox Backup Server widget with its credentials and keys, on line 8.
+func pbsSrc(keys string) string {
+	widget := `type: pbs, url: "https://pbs:8007", token_id: { env: I }, token_secret: { env: S }`
+	if keys != "" {
+		widget += ", " + keys
+	}
+	return "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n" +
+		"            widget: { " + widget + " }\n"
+}
+
+// pbsNameError is the error for a datastore name PBS would refuse, quoted as it is written.
+func pbsNameError(quoted string) string {
+	return quoted + ` is not a datastore name: PBS names are 3 to 32 letters, digits, "_", "." and "-", starting with a letter, digit or "_"`
 }
 
 // seerrFieldsSrc is a config with one Seerr widget whose fields key holds fields, on line 8.
@@ -617,6 +655,7 @@ func TestWidgetFields(t *testing.T) {
 		{"bazarr without the key, the defaults", widgetTileSrc(t, "bazarr", "http://bazarr", ""), []string{"episode_subtitles", "movie_subtitles", "health"}},
 		{"paperless without the key, the defaults", widgetTileSrc(t, "paperless", "http://paperless", ""), []string{"documents", "correspondents", "tags"}},
 		{"alertmanager without the key, the defaults", widgetTileSrc(t, "alertmanager", "http://alertmanager", ""), []string{"active", "silenced"}},
+		{"pbs without the key, the defaults", widgetTileSrc(t, "pbs", "https://pbs:8007", ""), []string{"overdue", "last_backup", "failed"}},
 		{"an empty value, the defaults", seerrFieldsSrc("~"), []string{"pending", "processing", "issues"}},
 		{"a choice, in its order", seerrFieldsSrc("[total, pending]"), []string{"total", "pending"}},
 		{"a widget without a menu", widgetTileSrc(t, "immich", "http://immich", ""), nil},
@@ -639,6 +678,7 @@ func TestWidgetFields(t *testing.T) {
 // added here too.
 var publishedFields = map[string][]string{
 	"alertmanager": {"active", "silenced", "inhibited"},
+	"pbs":          {"overdue", "last_backup", "usage", "failed"},
 	"seerr":        {"pending", "processing", "issues", "approved", "completed", "total"},
 	"sonarr":       {"queue", "missing", "health", "unknown", "cutoff"},
 	"radarr":       {"queue", "missing", "health", "unknown", "cutoff"},
@@ -888,5 +928,26 @@ func TestAlertmanagerCredentialsAreOptional(t *testing.T) {
 				t.Errorf("secrets %v, want %v", got, tc.want)
 			}
 		})
+	}
+}
+
+// Every datastore name PBS accepts loads, at both ends of its length; the limit is 26 hours unless
+// written, and both reach the widget's key.
+func TestPBSDatastoreAndLimit(t *testing.T) {
+	for _, tc := range []struct {
+		keys          string
+		datastore     string
+		maxAgeHours   int
+		wantKeyOption []string
+	}{
+		{"datastore: abc", "abc", 26, []string{"datastore=abc", "max_age_hours=26"}},
+		{"datastore: _a.b-c_1, max_age_hours: 1", "_a.b-c_1", 1, []string{"datastore=_a.b-c_1", "max_age_hours=1"}},
+		{"datastore: " + strings.Repeat("a", 32) + ", max_age_hours: 168", strings.Repeat("a", 32), 168,
+			[]string{"datastore=" + strings.Repeat("a", 32), "max_age_hours=168"}},
+	} {
+		w := mustParse(t, pbsSrc(tc.keys)).Tabs[0].Groups[0].Tiles[0].Widget
+		if w.PBS.Datastore != tc.datastore || w.PBS.MaxAgeHours != tc.maxAgeHours || !slices.Equal(w.KeyOptions(), tc.wantKeyOption) {
+			t.Errorf("%s: %q, %d hours, key options %q", tc.keys, w.PBS.Datastore, w.PBS.MaxAgeHours, w.KeyOptions())
+		}
 	}
 }

@@ -1391,6 +1391,210 @@
                           {
                             "additionalProperties": false,
                             "properties": {
+                              "audiences": {
+                                "description": "Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile.",
+                                "examples": [
+                                  [
+                                    "admin"
+                                  ]
+                                ],
+                                "items": {
+                                  "oneOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "minItems": 1,
+                                      "type": "array"
+                                    }
+                                  ]
+                                },
+                                "type": "array"
+                              },
+                              "ca": {
+                                "description": "A CA certificate (PEM) to trust besides the system's: for PBS's own self-signed certificate, its /etc/proxmox-backup/proxy.pem.",
+                                "examples": [
+                                  {
+                                    "file": "/run/secrets/pbs-proxy.pem"
+                                  }
+                                ],
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "datastore": {
+                                "description": "The datastore whose backups and usage the tile shows, by its name in PBS. Only its root namespace is read.",
+                                "examples": [
+                                  "local"
+                                ],
+                                "type": "string"
+                              },
+                              "fields": {
+                                "default": [
+                                  "overdue",
+                                  "last_backup",
+                                  "failed"
+                                ],
+                                "description": "Up to three figures, shown in this order: overdue (machines whose newest backup is older than max_age_hours; amber above 0), last_backup (how long ago the newest backup was; amber past max_age_hours), usage (the share of the datastore's disk in use; amber at 90% or more; not for a datastore on S3; PBS 4.1.6 or later) and failed (backup, verify, sync, prune and garbage collection tasks of the whole server that started in the last 24 hours and failed; amber above 0).",
+                                "items": {
+                                  "enum": [
+                                    "overdue",
+                                    "last_backup",
+                                    "usage",
+                                    "failed"
+                                  ],
+                                  "type": "string"
+                                },
+                                "maxItems": 3,
+                                "minItems": 1,
+                                "type": "array",
+                                "uniqueItems": true
+                              },
+                              "max_age_hours": {
+                                "default": 26,
+                                "description": "A machine whose newest backup is older than this many hours is overdue; at least 1. 26 suits a daily backup, with time for the run and a sync after it.",
+                                "type": "integer"
+                              },
+                              "skip_tls_verify": {
+                                "default": false,
+                                "description": "Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set.",
+                                "type": "boolean"
+                              },
+                              "token_id": {
+                                "description": "An API token's ID (user@realm!name) with the Audit role on /.",
+                                "examples": [
+                                  {
+                                    "env": "PBS_TOKEN_ID"
+                                  }
+                                ],
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "token_secret": {
+                                "description": "The API token's secret.",
+                                "examples": [
+                                  {
+                                    "file": "/run/secrets/pbs_token"
+                                  }
+                                ],
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "type": {
+                                "description": "Selects this widget.",
+                                "enum": [
+                                  "pbs"
+                                ],
+                                "type": "string"
+                              },
+                              "url": {
+                                "description": "Proxmox Backup Server's address as the Porch server reaches it, by a name its certificate holds.",
+                                "examples": [
+                                  "https://pbs.example.com:8007"
+                                ],
+                                "format": "uri",
+                                "pattern": "^https?://[^/]+",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "url",
+                              "token_id",
+                              "token_secret",
+                              "datastore"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
                               "api_key": {
                                 "description": "Seerr's API key (Settings → General → API Key).",
                                 "examples": [

@@ -1,5 +1,7 @@
 package config
 
+import "strconv"
+
 // The widgets a tile can carry, one struct per type: the keys each needs, decoded and validated like
 // the rest of the file, with positions. The fetching is in internal/widgets.
 
@@ -13,6 +15,7 @@ var widgetConfigs = []struct {
 	{"proxmox", ProxmoxWidget{}},
 	{"adguard", AdGuardWidget{}},
 	{"alertmanager", AlertmanagerWidget{}},
+	{"pbs", PBSWidget{}},
 	{"seerr", SeerrWidget{}},
 	{"sonarr", SonarrWidget{}},
 	{"radarr", RadarrWidget{}},
@@ -120,6 +123,32 @@ func (w AlertmanagerWidget) keyOptions() []string {
 	return options
 }
 
+// PBSWidget shows one datastore of a Proxmox Backup Server: the machines whose newest backup is
+// overdue, how old the newest backup is, how full the store is, and the server's failed tasks.
+type PBSWidget struct {
+	Type          string       `yaml:"type" required:"true" enum:"pbs" doc:"Selects this widget."`
+	URL           URL          `yaml:"url" required:"true" doc:"Proxmox Backup Server's address as the Porch server reaches it, by a name its certificate holds." example:"https://pbs.example.com:8007"`
+	TokenID       Secret       `yaml:"token_id" required:"true" doc:"An API token's ID (user@realm!name) with the Audit role on /." example:"{ env: PBS_TOKEN_ID }"`
+	TokenSecret   Secret       `yaml:"token_secret" required:"true" doc:"The API token's secret." example:"{ file: /run/secrets/pbs_token }"`
+	Datastore     string       `yaml:"datastore" required:"true" doc:"The datastore whose backups and usage the tile shows, by its name in PBS. Only its root namespace is read." example:"local"`
+	MaxAgeHours   int          `yaml:"max_age_hours" default:"26" doc:"A machine whose newest backup is older than this many hours is overdue; at least 1. 26 suits a daily backup, with time for the run and a sync after it."`
+	Fields        WidgetFields `yaml:"fields" enum:"overdue,last_backup,usage,failed" default:"overdue,last_backup,failed" doc:"Up to three figures, shown in this order: overdue (machines whose newest backup is older than max_age_hours; amber above 0), last_backup (how long ago the newest backup was; amber past max_age_hours), usage (the share of the datastore's disk in use; amber at 90% or more; not for a datastore on S3; PBS 4.1.6 or later) and failed (backup, verify, sync, prune and garbage collection tasks of the whole server that started in the last 24 hours and failed; amber above 0)."`
+	CA            *Secret      `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's: for PBS's own self-signed certificate, its /etc/proxmox-backup/proxy.pem." example:"{ file: /run/secrets/pbs-proxy.pem }"`
+	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
+}
+
+// Secrets lists the widget's secrets by name.
+func (w PBSWidget) Secrets() map[string]Secret {
+	return map[string]Secret{"token_id": w.TokenID, "token_secret": w.TokenSecret}
+}
+
+// keyOptions gives the datastore, whose figures the widget fetches, and the limit, which decides
+// what is overdue.
+func (w PBSWidget) keyOptions() []string {
+	return []string{"datastore=" + w.Datastore, "max_age_hours=" + strconv.Itoa(w.MaxAgeHours)}
+}
+
 // SeerrWidget shows a Seerr's requests and issues: up to three counts, chosen from a menu.
 type SeerrWidget struct {
 	Type          string       `yaml:"type" required:"true" enum:"seerr" doc:"Selects this widget."`
@@ -219,6 +248,8 @@ func (w Widget) Secrets() map[string]Secret {
 		return w.AdGuard.Secrets()
 	case w.Alertmanager != nil:
 		return w.Alertmanager.Secrets()
+	case w.PBS != nil:
+		return w.PBS.Secrets()
 	case w.Seerr != nil:
 		return w.Seerr.Secrets()
 	case w.Sonarr != nil:
@@ -244,6 +275,8 @@ func (w Widget) TLS() WidgetTLS {
 		return WidgetTLS{CA: w.AdGuard.CA, SkipVerify: w.AdGuard.SkipTLSVerify}
 	case w.Alertmanager != nil:
 		return WidgetTLS{CA: w.Alertmanager.CA, SkipVerify: w.Alertmanager.SkipTLSVerify}
+	case w.PBS != nil:
+		return WidgetTLS{CA: w.PBS.CA, SkipVerify: w.PBS.SkipTLSVerify}
 	case w.Seerr != nil:
 		return WidgetTLS{CA: w.Seerr.CA, SkipVerify: w.Seerr.SkipTLSVerify}
 	case w.Sonarr != nil:
@@ -270,6 +303,8 @@ func (w Widget) Audiences() AudienceList {
 		return w.AdGuard.Audiences
 	case w.Alertmanager != nil:
 		return w.Alertmanager.Audiences
+	case w.PBS != nil:
+		return w.PBS.Audiences
 	case w.Seerr != nil:
 		return w.Seerr.Audiences
 	case w.Sonarr != nil:
@@ -295,6 +330,8 @@ func (w Widget) Address() string {
 		return string(w.AdGuard.URL)
 	case w.Alertmanager != nil:
 		return string(w.Alertmanager.URL)
+	case w.PBS != nil:
+		return string(w.PBS.URL)
 	case w.Seerr != nil:
 		return string(w.Seerr.URL)
 	case w.Sonarr != nil:
@@ -315,6 +352,8 @@ func (w Widget) Fields() []string {
 	switch {
 	case w.Alertmanager != nil:
 		return w.Alertmanager.Fields
+	case w.PBS != nil:
+		return w.PBS.Fields
 	case w.Seerr != nil:
 		return w.Seerr.Fields
 	case w.Sonarr != nil:
@@ -329,13 +368,15 @@ func (w Widget) Fields() []string {
 	return nil
 }
 
-// KeyOptions lists the keys besides fields that change what the widget fetches, as name=value
-// parts with the values as written, for the widget's key; nil for a type that has none. A list
-// gives one part per item.
+// KeyOptions lists the keys besides fields that change what the widget fetches or shows, as
+// name=value parts with the values as written, for the widget's key; nil for a type that has none.
+// A list gives one part per item.
 func (w Widget) KeyOptions() []string {
 	switch {
 	case w.Alertmanager != nil:
 		return w.Alertmanager.keyOptions()
+	case w.PBS != nil:
+		return w.PBS.keyOptions()
 	}
 	return nil
 }

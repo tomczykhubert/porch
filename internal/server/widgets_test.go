@@ -587,6 +587,24 @@ func TestWidgetKeyDependsOnTheFilter(t *testing.T) {
 	}
 }
 
+// A PBS widget's datastore decides what it fetches and its limit what is overdue, so both join
+// the key; the limit left out is the default written out.
+func TestWidgetKeyDependsOnTheDatastoreAndLimit(t *testing.T) {
+	key := func(keys string) string {
+		t.Helper()
+		src := "version: 1\ntabs:\n  - name: Home\n    groups:\n      - name: Server\n        tiles:\n          - name: Backups\n            url: https://backup.example.com\n" +
+			"            widget: { type: pbs, url: \"https://pbs:8007\", token_id: { env: I }, token_secret: { env: S }, " + keys + " }\n"
+		return widgetKey("Home", "Server", mustConfig(t, src).Tabs[0].Groups[0].Tiles[0])
+	}
+	if absent, written := key("datastore: local"), key("datastore: local, max_age_hours: 26"); absent != written {
+		t.Errorf("keys %q (no limit) and %q (26 written out): want the same", absent, written)
+	}
+	keys := []string{key("datastore: local"), key("datastore: offsite"), key("datastore: local, max_age_hours: 24")}
+	if len(slices.Compact(slices.Sorted(slices.Values(keys)))) != len(keys) {
+		t.Errorf("keys %q (local, offsite, local within 24 h): want each its own", keys)
+	}
+}
+
 // Who gets the figures decides who is sent them, not what they are: the key leaves the widget's
 // audiences out, so every viewer who gets the figures shares them.
 func TestWidgetKeyIgnoresWhoGetsTheFigures(t *testing.T) {

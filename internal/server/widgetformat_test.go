@@ -82,18 +82,68 @@ func digits(s string) int {
 func TestFormatFieldTranslatesAndMarks(t *testing.T) {
 	f := widgets.Field{Label: "widget.immich.disk", Value: 96.1, Unit: widgets.Percent, Bar: true,
 		Warn: true, WarnWords: "widget.immich.disk_warn"}
-	got := formatField(f, "pl")
+	got := formatField(f, time.Time{}, "pl")
 	if got.Label != "dysk" || got.Value != "96" || got.Unit != "%" || got.Bar == nil || *got.Bar != 0.961 ||
 		!got.Warn || got.WarnText != "prawie pełny" {
 		t.Errorf("got %+v (bar %v)", got, got.Bar)
 	}
-	if got := formatField(widgets.Field{Label: "widget.immich.photos", Value: 3527, Unit: widgets.Count}, "en"); got.Label != "photos" ||
+	if got := formatField(widgets.Field{Label: "widget.immich.photos", Value: 3527, Unit: widgets.Count}, time.Time{}, "en"); got.Label != "photos" ||
 		got.Value != "3527" || got.Unit != "" || got.Bar != nil || got.Warn {
 		t.Errorf("count: %+v", got)
 	}
 	// A compact count's scale is shown as its unit: the number big, "K" small.
-	if got := formatField(widgets.Field{Label: "widget.immich.photos", Value: 283_660, Unit: widgets.Count}, "en"); got.Value != "284" || got.Unit != "K" {
+	if got := formatField(widgets.Field{Label: "widget.immich.photos", Value: 283_660, Unit: widgets.Count}, time.Time{}, "en"); got.Value != "284" || got.Unit != "K" {
 		t.Errorf("compact count: %+v, want 284 with the unit K", got)
+	}
+}
+
+// An age is whole minutes below an hour, whole hours below two days and whole days after,
+// always rounded down, and 0 for an instant after now.
+func TestFormatAge(t *testing.T) {
+	now := time.Unix(1_800_000_000, 0)
+	for _, tc := range []struct {
+		name   string
+		ago    time.Duration
+		locale string
+		want   string
+	}{
+		{"in the future (clocks that disagree)", -5 * time.Minute, "en", "0 min"},
+		{"just now", 0, "en", "0 min"},
+		{"a second short of an hour", time.Hour - time.Second, "en", "59 min"},
+		{"an hour", time.Hour, "en", "1 h"},
+		{"a second short of 26 h: not yet 26", 26*time.Hour - time.Second, "en", "25 h"},
+		{"a minute short of two days", 48*time.Hour - time.Minute, "en", "47 h"},
+		{"two days", 48 * time.Hour, "en", "2 days"},
+		{"two days, in Polish", 48 * time.Hour, "pl", "2 dni"},
+		{"five days, in Polish", 5*24*time.Hour + 23*time.Hour, "pl", "5 dni"},
+		{"999 days: no upper bound", 999 * 24 * time.Hour, "en", "999 days"},
+		{"minutes, in Polish", 30 * time.Minute, "pl", "30 min"},
+	} {
+		number, unit := formatAge(now.Add(-tc.ago), now, tc.locale)
+		if number+unit != tc.want {
+			t.Errorf("%s: %q %q, want %q", tc.name, number, unit, tc.want)
+		}
+	}
+}
+
+// An age is worked out when the answer is formatted, so the same kept answer is older a day later.
+func TestAnAgeGrowsWhileItsAnswerIsKept(t *testing.T) {
+	fetched := time.Unix(1_800_000_000, 0)
+	f := widgets.Field{Label: "widget.pbs.last_backup", At: fetched.Add(-2 * time.Hour), Unit: widgets.Age}
+	for _, tc := range []struct {
+		now  time.Time
+		want string
+	}{
+		{fetched, "2 h"},
+		{fetched.Add(4 * time.Minute), "2 h"},
+		{fetched.Add(24 * time.Hour), "26 h"},
+	} {
+		if got := formatField(f, tc.now, "en"); got.Value+got.Unit != tc.want || got.Label != "last backup" {
+			t.Errorf("at %v: %+v, want %q", tc.now, got, tc.want)
+		}
+	}
+	if got := placeholderField(f, "en"); got.Value != "–" || got.Unit != "" {
+		t.Errorf("placeholder: %+v, want a dash without a unit", got)
 	}
 }
 
@@ -177,7 +227,7 @@ func TestFormatFieldWithTotal(t *testing.T) {
 		{9, 12_345, "9", "/12\u00a0tys."},
 		{12_000, 12_345, "12", "\u00a0tys./12\u00a0tys."}, // the value keeps its own scale
 	} {
-		got := formatField(widgets.Field{Label: "widget.proxmox.guests", Value: tc.value, Total: tc.total, Unit: widgets.Count}, "pl")
+		got := formatField(widgets.Field{Label: "widget.proxmox.guests", Value: tc.value, Total: tc.total, Unit: widgets.Count}, time.Time{}, "pl")
 		if got.Value != tc.text || got.Unit != tc.unit || got.Label != "maszyny" {
 			t.Errorf("%v of %v: %+v, want %s %s maszyny", tc.value, tc.total, got, tc.text, tc.unit)
 		}
@@ -193,11 +243,11 @@ func TestFormatFieldWithLabelArg(t *testing.T) {
 		{"widget.adguard.queries_days", "30", "en", "queries, 30\u00a0days"},
 		{"widget.adguard.queries", "", "pl", "zapytania"}, // the placeholder, before the period is known
 	} {
-		if got := formatField(widgets.Field{Label: tc.key, LabelArg: tc.arg, Unit: widgets.Count}, tc.locale).Label; got != tc.label {
+		if got := formatField(widgets.Field{Label: tc.key, LabelArg: tc.arg, Unit: widgets.Count}, time.Time{}, tc.locale).Label; got != tc.label {
 			t.Errorf("%s %s %s: %q, want %q", tc.key, tc.arg, tc.locale, got, tc.label)
 		}
 	}
-	if got := formatField(widgets.Field{Label: "widget.adguard.time", Value: 4.358, Unit: widgets.Ms}, "en"); got.Value != "4.4" || got.Unit != "ms" {
+	if got := formatField(widgets.Field{Label: "widget.adguard.time", Value: 4.358, Unit: widgets.Ms}, time.Time{}, "en"); got.Value != "4.4" || got.Unit != "ms" {
 		t.Errorf("milliseconds: %+v", got)
 	}
 }

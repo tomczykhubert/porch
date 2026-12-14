@@ -2,12 +2,22 @@ package server
 
 import (
 	"bytes"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/pem"
+	"fmt"
+	"math/big"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/tomczykhubert/porch/internal/config"
 )
@@ -52,6 +62,69 @@ func TestWidgetTLS(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A certificate like Proxmox Backup Server's own (self-signed, not a CA, naming the host but not
+// the address clients use) works as the widget's ca when the url uses a name it holds; by an
+// address it does not name, the app is refused. httptest's own certificate is a CA, so it does not
+// show this.
+func TestWidgetTrustsASelfSignedLeafAsItsCA(t *testing.T) {
+	cert, certPEM := selfSignedLeaf(t, "localhost")
+	var hits atomic.Int32
+	app := httptest.NewUnstartedServer(immichHandler(&hits, false))
+	app.TLS = &tls.Config{Certificates: []tls.Certificate{cert}}
+	app.StartTLS()
+	t.Cleanup(app.Close)
+	port := app.Listener.Addr().(*net.TCPAddr).Port
+	files := map[string][]byte{"/run/proxy.pem": certPEM}
+	env := map[string]string{"IMMICH_KEY": immichKey}
+
+	for _, tc := range []struct {
+		name, host, state, logged string
+	}{
+		{"by a name it holds: the figures", "localhost", "ok", ""},
+		{"by an address it does not name: refused", "127.0.0.1", "unavailable", "x509"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var logs bytes.Buffer
+			url := fmt.Sprintf("https://%s:%d", tc.host, port)
+			srv, w := widgetServer(t, tlsConfig(url, "\n              ca: { file: /run/proxy.pem }"), env, files, &logs)
+			askWidgets(t, srv)
+			w.store.Settle()
+			if got := onlyWidget(t, askWidgets(t, srv)); got.State != tc.state {
+				t.Errorf("%+v, want the widget %s", got, tc.state)
+			}
+			if tc.logged != "" && !strings.Contains(logs.String(), tc.logged) {
+				t.Errorf("want %q logged:\n%s", tc.logged, logs.String())
+			}
+		})
+	}
+}
+
+// selfSignedLeaf makes a certificate for host that signs itself and may sign nothing else, as
+// PBS's /etc/proxmox-backup/proxy.pem, and returns it with its PEM.
+func selfSignedLeaf(t *testing.T, host string) (tls.Certificate, []byte) {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	template := &x509.Certificate{
+		SerialNumber:          big.NewInt(1),
+		Subject:               pkix.Name{Organization: []string{"Proxmox Backup Server"}, CommonName: host},
+		DNSNames:              []string{host},
+		NotBefore:             time.Now().Add(-time.Hour),
+		NotAfter:              time.Now().Add(time.Hour),
+		KeyUsage:              x509.KeyUsageDigitalSignature,
+		ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+		BasicConstraintsValid: true,
+		IsCA:                  false,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key}, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
 }
 
 func TestWidgetKeyDependsOnTLSOptions(t *testing.T) {

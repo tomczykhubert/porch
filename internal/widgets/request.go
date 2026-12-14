@@ -17,15 +17,16 @@ import (
 const maxAnswer = 1 << 20 // 1 MiB
 
 // getJSON asks the app at base for path and decodes its JSON answer into out (a pointer). path is
-// fixed in the widget's code, and credentials go only in header, never in the URL: Go's errors
-// print the URL.
+// fixed in the widget's code, or holds a name the config checked (PBS's datastore), and
+// credentials go only in header, never in the URL: Go's errors print the URL.
 func getJSON(ctx context.Context, client *http.Client, base, path string, header http.Header, out any) error {
 	return getJSONQuery(ctx, client, base, path, nil, header, out)
 }
 
-// getJSONQuery is getJSON with a query from the config (Alertmanager's filter), each value of a
-// key sent in its order. The errors still name the path alone: the query is the config's text,
-// as long as the config makes it, and the path stays the constant the widget's code holds.
+// getJSONQuery is getJSON with a query, from the config (Alertmanager's filter) or worked out at
+// fetch time (PBS's last 24 hours), each value of a key sent in its order. The errors still name
+// the path alone: a query from the config is its text, as long as the config makes it, and one
+// worked out changes on every fetch, while the path stays what the widget's code holds.
 func getJSONQuery(ctx context.Context, client *http.Client, base, path string, query url.Values, header http.Header, out any) error {
 	address := strings.TrimSuffix(base, "/") + path
 	if q := query.Encode(); q != "" {
