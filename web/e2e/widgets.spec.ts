@@ -63,6 +63,16 @@ function longestFigures(forms: Forms): Figure[][] {
   ];
 }
 
+/**
+ * A locale's widget labels as the server writes them, a period's {n} as two digits. The words read
+ * aloud past a threshold ("widget.immich.disk_warn") are never drawn, so they are left out.
+ */
+function widgetLabels(forms: Forms): string[] {
+  return Object.entries(forms)
+    .filter(([key]) => /^widget\.\w+\.\w+$/.test(key) && !key.endsWith("_warn"))
+    .map(([, label]) => label.replace("{n}", "88"));
+}
+
 const tile = (page: Page, name: string) =>
   page.locator(".bento > li").filter({ has: page.locator(".tile-name", { hasText: name }) });
 
@@ -234,29 +244,26 @@ test.describe("with the figures given by the test", () => {
   // Regression test for #116: every figure in its column, at every width. The answer holds the
   // longest figures the server writes (docs/design.md §7) in each locale's forms; the scales come
   // from the locale files.
+  // Regression test for #192: every label in its column too. Each figure's label is the locale's
+  // widest, as any recipe's label can be in any column.
   for (const [name, forms] of Object.entries(LOCALES)) {
-    test(`no figure runs into another or out of its tile, at any width, in ${name}`, async ({
+    test(`no figure or label runs into another or out of its tile, at any width, in ${name}`, async ({
       page,
     }) => {
       const figures = longestFigures(forms);
       await page.route("**/api/widgets", async (route) => {
-        // The page asks once it is drawn, so its widgets and their labels can be read.
-        const widgets = await page.locator("[data-widget-key]").evaluateAll((els) =>
-          els.map((el) => ({
-            key: (el as HTMLElement).dataset.widgetKey ?? "",
-            labels: [...el.querySelectorAll(".widget-label")].map((l) => l.textContent ?? ""),
-          })),
-        );
+        // The page asks once it is drawn, so its widgets can be read and the labels measured.
+        const keys = await page
+          .locator("[data-widget-key]")
+          .evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.widgetKey ?? ""));
+        const label = await page.evaluate(widestLabel, widgetLabels(forms));
         await route.fulfill({
           json: Object.fromEntries(
-            widgets.map(({ key, labels }, i) => [
+            keys.map((key, i) => [
               key,
               {
                 state: "ok",
-                fields: (figures[i % figures.length] ?? []).map((f, j) => ({
-                  ...f,
-                  label: labels[j] ?? "",
-                })),
+                fields: (figures[i % figures.length] ?? []).map((f) => ({ ...f, label })),
               },
             ]),
           ),
@@ -477,6 +484,33 @@ function drawnInDisplayFace(): boolean {
 }
 
 /**
+ * Of the labels, the one with the widest word as drawn on the page: a label wraps only between
+ * words, so its widest word is the least room it needs. Measured once the face has every letter
+ * (Polish ones come in a file of their own).
+ */
+async function widestLabel(labels: string[]): Promise<string> {
+  const label = document.querySelector(".widget-label") as HTMLElement;
+  const probe = label.cloneNode() as HTMLElement;
+  probe.style.position = "absolute";
+  probe.style.whiteSpace = "nowrap";
+  label.after(probe);
+  // Drawing every letter once starts the loads that document.fonts.ready then waits for.
+  probe.textContent = labels.join(" ");
+  probe.getBoundingClientRect();
+  await document.fonts.ready;
+  const widestWord = (text: string) =>
+    Math.max(
+      ...text.split(" ").map((word) => {
+        probe.textContent = word;
+        return probe.getBoundingClientRect().width;
+      }),
+    );
+  const widths = labels.map(widestWord);
+  probe.remove();
+  return labels[widths.indexOf(Math.max(...widths))] ?? "";
+}
+
+/**
  * The widths at which to check the page: the first and the last of each band with one layout of
  * the widget tiles (tiles to a row, figures to a row, their size), and the narrowest and widest
  * windows. The bands are found on the page, not listed here, since the layout's breakpoints come
@@ -544,8 +578,9 @@ async function tileBoxesAt(page: Page, widths: number[]): Promise<Map<number, Bo
 
 /**
  * What is wrong with the figures as drawn: a value whose text runs past its column (into the next
- * figure or out of the tile) or is cut short, figures whose columns overlap, a column outside the
- * tile's content box. Half a pixel is allowed for rounding.
+ * figure or out of the tile) or is cut short, a label whose drawn text runs past its column,
+ * figures whose columns overlap, a column outside the tile's content box. Half a pixel is allowed
+ * for rounding.
  */
 async function figureProblems(page: Page): Promise<string[]> {
   return page.locator(".widget").evaluateAll((widgets) => {
@@ -566,6 +601,17 @@ async function figureProblems(page: Page): Promise<string[]> {
         const what = `${tile.querySelector(".tile-name")?.textContent} "${value.textContent}"`;
         const over = value.scrollWidth - value.clientWidth;
         if (over > 0) problems.push(`${what} needs ${over} px more than its column`);
+        // A label may wrap between words; what is drawn of it stays in the column.
+        const label = figure.querySelector(".widget-label") as HTMLElement;
+        const text = document.createRange();
+        text.selectNodeContents(label);
+        const drawn = text.getBoundingClientRect();
+        const past = Math.max(box.left - drawn.left, drawn.right - box.right);
+        if (past > 0.5) {
+          problems.push(
+            `${what}: "${label.textContent}" runs ${past.toFixed(1)} px past its column`,
+          );
+        }
         if (box.left < left - 0.5 || box.right > right + 0.5) {
           problems.push(`${what} leaves the tile`);
         }
