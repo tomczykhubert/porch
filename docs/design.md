@@ -743,7 +743,9 @@ Each has a test in `web/e2e/session.spec.ts`:
   deadline, through the request helper (below), and reads each figure. A figure that is missing,
   `null` or anything but a JSON number fails the whole widget, with an error that names the path,
   the keys and the kind of value found, never the value: an answer may hold anything. A figure is
-  never read as 0 because it is absent.
+  never read as 0 because it is absent. Rejected: a tile showing the figures that arrived, with
+  gaps for the rest: a field has no "missing" state, and the client would need work for a case the
+  server's log already explains.
 
   What a recipe cannot do, on purpose: arithmetic of any kind (sums, ratios), expressions, filters,
   dates computed at fetch time, paths built from the config, text values, a default for a missing
@@ -772,10 +774,12 @@ Each has a test in `web/e2e/session.spec.ts`:
   configuration reference and `porch validate` know them, with positions and "did you mean"; a test
   checks each recipe's menu against them.
 
-  Names are public: a name is never removed or renamed, since a config that names it would stop
-  loading, and a test lists every name a menu has offered. A change of defaults is said in the
-  release notes. The docs give, for each name, the oldest app version that answers it. Rejected:
-  figures chosen freely, by a path in the config (a figure without a tested meaning); more than
+  Names are public, since configs name them: a name is never removed or renamed without an alias
+  that keeps the old name working, with a warning in the log, for at least one release; a test
+  lists every name a menu has offered. A change of defaults is said in the release notes. The docs
+  give, for each name, the oldest app version that answers it. Rejected: a recipe's figures chosen
+  by a path written in the config rather than by name (a menu name always has a tested meaning,
+  its unit and threshold included, which a path does not); more than
   three (the columns of a tile, below); thresholds in the config (keys to validate, document and
   keep stable for a choice few need; one belongs in the config only where its right value depends
   on the deployment); checking the names at server start rather than in the config (no positions,

@@ -516,8 +516,9 @@ func TestWidgetFields(t *testing.T) {
 }
 
 // publishedFields is every figure name a widget type has offered. A config that names one must keep
-// working: a name is never removed or renamed (docs/widgets.md, "Adding a widget"), so this list
-// only grows, and a name added to a menu is added here too.
+// working: a name is never removed or renamed without an alias and a logged warning for at least one
+// release (docs/widgets.md, "Adding a widget"). This list only grows, and a name added to a menu is
+// added here too.
 var publishedFields = map[string][]string{
 	"seerr": {"pending", "processing", "issues", "approved", "completed", "total"},
 }
@@ -534,7 +535,8 @@ func TestPublishedFieldNamesStayInTheirMenus(t *testing.T) {
 	for typ, names := range publishedFields {
 		for _, name := range names {
 			if !slices.Contains(menus[typ], name) {
-				t.Errorf("%s: %q was offered and is gone from the menu: configs that name it now fail", typ, name)
+				t.Errorf("%s: %q was offered and is gone from the menu: configs that name it would fail to load; "+
+					"a removed or renamed name needs an alias and a logged warning for at least one release", typ, name)
 			}
 		}
 	}

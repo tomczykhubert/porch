@@ -29,8 +29,9 @@ tabs:
 
 - A widget shows up to three figures. Where a widget offers a menu (Seerr), `fields` picks up to
   three of its names, shown in the order given; without `fields`, the widget shows its defaults. A
-  name, once offered, is never removed or renamed. Each figure's threshold is fixed: the config
-  holds where the app is, its credentials and, where offered, the figures.
+  name, once offered, keeps working: a rename keeps the old name as an alias, with a warning in the
+  log, for at least one release. Each figure's threshold is fixed: the config holds where the app
+  is, its credentials and, where offered, the figures.
 - The widget's `url` and the secret forms follow the rules in the reference's
   [Addresses](configuration.md#addresses) and [Secrets](configuration.md#secrets) sections: a
   secret that cannot be read leaves the widget out.
@@ -117,17 +118,18 @@ picks up to three of:
 
 | Name | Counts | Amber | Default | Oldest version |
 | --- | --- | --- | --- | --- |
-| `pending` | requests waiting for an admin to approve or decline them | above 0 | yes | Seerr 3.0; Overseerr 1.30, Jellyseerr 1.1.1 |
-| `processing` | approved requests whose media is not available yet | — | yes | Seerr 3.0; Overseerr 1.30, Jellyseerr 1.1.1 |
+| `pending` | requests waiting for an admin to approve or decline them | above 0 | yes | Seerr 3.0; Overseerr 1.17, Jellyseerr 1.0 |
+| `processing` | approved requests whose media is not available yet | — | yes | Seerr 3.0; Overseerr 1.20, Jellyseerr 1.0 |
 | `issues` | open issues (reported, not resolved) | above 0 | yes | Seerr 3.0; Overseerr 1.30, Jellyseerr 1.1.1 |
-| `approved` | approved requests, not yet completed: the processing ones and those available | — | | Seerr 3.0; Overseerr 1.30, Jellyseerr 1.1.1 |
+| `approved` | approved requests, not yet completed: the processing ones and those available | — | | Seerr 3.0; Overseerr 1.17, Jellyseerr 1.0 |
 | `completed` | completed requests | — | | Seerr 3.0 |
-| `total` | every request, declined ones included | — | | Seerr 3.0; Overseerr 1.30, Jellyseerr 1.1.1 |
+| `total` | every request, declined ones included | — | | Seerr 3.0; Overseerr 1.29, Jellyseerr 1.1 |
 
 The widget is for Seerr 3.0 or later, and is tested against Seerr's answers. Overseerr and
-Jellyseerr, the projects Seerr continues, answer every name but `completed` the same way from the
-versions in the table, as their source shows; they are not tested. A name the app does not answer
-leaves the widget with no data, and the server's log names the missing count.
+Jellyseerr, the projects Seerr continues, answer every name but `completed`: the table gives the
+first release whose source answers each one (Jellyseerr 1.0 is its first release). They are not
+tested. A name the app does not answer leaves the widget with no data, and the server's log names
+the missing count.
 
 The key is Seerr's API key, in *Settings → General → API Key*. Seerr has one key, and it acts as
 the original admin account; the widget only reads the two counts. A wrong key is refused (403),
@@ -238,6 +240,7 @@ widget needs no client code. Counts are compact from 10 000, with at most three 
 gives a column, which an end-to-end test checks at every width.
 
 A menu's names are public from the release that first offers them: configs name them, so a name is
-never removed or renamed, and `TestPublishedFieldNamesStayInTheirMenus` fails when one disappears.
-A change of a menu's defaults changes what tiles without `fields` show, so the release notes say
-it.
+never removed or renamed without an alias that keeps the old name working, with a warning in the
+log, for at least one release. `TestPublishedFieldNamesStayInTheirMenus` fails when a name
+disappears from a menu. A change of a menu's defaults changes what tiles without `fields` show, so
+the release notes say it.
