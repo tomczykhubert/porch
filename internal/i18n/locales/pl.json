@@ -67,5 +67,12 @@
   "widget.radarr.health": "problemy",
   "widget.radarr.unknown": "do importu",
   "widget.radarr.cutoff": "do poprawy",
+  "widget.paperless.documents": "dokumenty",
+  "widget.paperless.inbox": "w skrzynce",
+  "widget.paperless.characters": "znaki",
+  "widget.paperless.tags": "tagi",
+  "widget.paperless.correspondents": "nadawcy",
+  "widget.paperless.document_types": "typy",
+  "widget.paperless.storage_paths": "ścieżki",
   "widget.needs_attention": "wymaga uwagi"
 }

@@ -67,5 +67,12 @@
   "widget.radarr.health": "issues",
   "widget.radarr.unknown": "unmatched",
   "widget.radarr.cutoff": "upgrades",
+  "widget.paperless.documents": "documents",
+  "widget.paperless.inbox": "inbox",
+  "widget.paperless.characters": "characters",
+  "widget.paperless.tags": "tags",
+  "widget.paperless.correspondents": "senders",
+  "widget.paperless.document_types": "types",
+  "widget.paperless.storage_paths": "paths",
   "widget.needs_attention": "needs attention"
 }
