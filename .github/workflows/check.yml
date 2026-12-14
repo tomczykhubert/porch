@@ -1,0 +1,62 @@
+name: Lint, test, build
+
+# The job required to merge, on every pull request whatever it changes: a workflow skipped by a
+# path filter leaves its required check waiting, and the Go tests read the docs and the examples
+# (docs/design.md §4.13).
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: lint, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install client dependencies
+        run: make web/node_modules
+
+      - name: Lint
+        run: make lint
+
+      - name: Generated files are up to date
+        run: make check-generated
+
+      - name: Compose examples parse
+        run: make check-examples
+
+      - name: The quick start names this release
+        # Only on the release PR, release-please's branch (docs/releasing.md). On other PRs the
+        # manifest names the last release, and the PR that moves the quick start to the next minor
+        # release would fail.
+        if: startsWith(github.head_ref, 'release-please--')
+        run: make check-release
+
+      - name: Test
+        run: make test
+
+      - name: Build
+        run: make build
