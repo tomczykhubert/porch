@@ -74,5 +74,12 @@
   "widget.bazarr.announcements": "ogłoszenia",
   "widget.bazarr.episodes": "odcinki",
   "widget.bazarr.movies": "filmy",
+  "widget.paperless.documents": "dokumenty",
+  "widget.paperless.inbox": "w skrzynce",
+  "widget.paperless.characters": "znaki",
+  "widget.paperless.tags": "tagi",
+  "widget.paperless.correspondents": "nadawcy",
+  "widget.paperless.document_types": "typy",
+  "widget.paperless.storage_paths": "ścieżki",
   "widget.needs_attention": "wymaga uwagi"
 }

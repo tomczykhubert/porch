@@ -16,6 +16,7 @@ var widgetConfigs = []struct {
 	{"sonarr", SonarrWidget{}},
 	{"radarr", RadarrWidget{}},
 	{"bazarr", BazarrWidget{}},
+	{"paperless", PaperlessWidget{}},
 }
 
 // WidgetTypes lists the known widget types.
@@ -132,8 +133,23 @@ type BazarrWidget struct {
 	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
 }
 
+// PaperlessWidget shows Paperless-ngx's document counts: up to three, chosen from a menu.
+type PaperlessWidget struct {
+	Type          string       `yaml:"type" required:"true" enum:"paperless" doc:"Selects this widget."`
+	URL           URL          `yaml:"url" required:"true" doc:"Paperless-ngx's address as the Porch server reaches it, by a host name Paperless-ngx accepts (PAPERLESS_URL, PAPERLESS_ALLOWED_HOSTS)." example:"http://paperless:8000"`
+	APIKey        Secret       `yaml:"api_key" required:"true" doc:"The API auth token of the Paperless-ngx user Porch counts as (My Profile → API Auth Token); it has all of that user's rights, and the counts cover what that user may see." example:"{ env: PAPERLESS_API_KEY }"`
+	Fields        WidgetFields `yaml:"fields" enum:"documents,inbox,characters,tags,correspondents,document_types,storage_paths" default:"documents,correspondents,tags" doc:"Up to three figures, shown in this order: documents (documents the user may see), inbox (documents with an inbox tag; amber above 0; needs an inbox tag the user can see, as Paperless-ngx creates none, and without one the widget has no data), characters (characters of text in the documents; Paperless-ngx 1.14 or later, where before 3.0 there is no data while the user sees no documents), tags, correspondents and document_types (how many the user may see; Paperless-ngx 2.0 or later) and storage_paths (the same; Paperless-ngx 2.0 or later)."`
+	CA            *Secret      `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
+	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+}
+
 // Secrets lists the widget's secrets by name.
 func (w BazarrWidget) Secrets() map[string]Secret {
+	return map[string]Secret{"api_key": w.APIKey}
+}
+
+// Secrets lists the widget's secrets by name.
+func (w PaperlessWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"api_key": w.APIKey}
 }
 
@@ -162,6 +178,8 @@ func (w Widget) Secrets() map[string]Secret {
 		return w.Radarr.Secrets()
 	case w.Bazarr != nil:
 		return w.Bazarr.Secrets()
+	case w.Paperless != nil:
+		return w.Paperless.Secrets()
 	}
 	return nil
 }
@@ -183,6 +201,8 @@ func (w Widget) TLS() WidgetTLS {
 		return WidgetTLS{CA: w.Radarr.CA, SkipVerify: w.Radarr.SkipTLSVerify}
 	case w.Bazarr != nil:
 		return WidgetTLS{CA: w.Bazarr.CA, SkipVerify: w.Bazarr.SkipTLSVerify}
+	case w.Paperless != nil:
+		return WidgetTLS{CA: w.Paperless.CA, SkipVerify: w.Paperless.SkipTLSVerify}
 	}
 	return WidgetTLS{}
 }
@@ -204,6 +224,8 @@ func (w Widget) Address() string {
 		return string(w.Radarr.URL)
 	case w.Bazarr != nil:
 		return string(w.Bazarr.URL)
+	case w.Paperless != nil:
+		return string(w.Paperless.URL)
 	}
 	return ""
 }
@@ -220,6 +242,8 @@ func (w Widget) Fields() []string {
 		return w.Radarr.Fields
 	case w.Bazarr != nil:
 		return w.Bazarr.Fields
+	case w.Paperless != nil:
+		return w.Paperless.Fields
 	}
 	return nil
 }

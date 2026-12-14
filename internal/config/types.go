@@ -248,14 +248,15 @@ func (WidgetFields) jsonSchema() map[string]any {
 // Widget is a tile's widget: its type, and the type's own keys decoded into that type's struct
 // (exactly one is set).
 type Widget struct {
-	Type    string
-	Immich  *ImmichWidget
-	Proxmox *ProxmoxWidget
-	AdGuard *AdGuardWidget
-	Seerr   *SeerrWidget
-	Sonarr  *SonarrWidget
-	Radarr  *RadarrWidget
-	Bazarr  *BazarrWidget
+	Type      string
+	Immich    *ImmichWidget
+	Proxmox   *ProxmoxWidget
+	AdGuard   *AdGuardWidget
+	Seerr     *SeerrWidget
+	Sonarr    *SonarrWidget
+	Radarr    *RadarrWidget
+	Bazarr    *BazarrWidget
+	Paperless *PaperlessWidget
 }
 
 func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
@@ -289,6 +290,8 @@ func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 		d.decode(reflect.ValueOf(&w.Radarr).Elem(), n, path)
 	case "bazarr":
 		d.decode(reflect.ValueOf(&w.Bazarr).Elem(), n, path)
+	case "paperless":
+		d.decode(reflect.ValueOf(&w.Paperless).Elem(), n, path)
 	default:
 		d.errorf(t, join(path, "type"), "unknown widget type %q%s; one of: %s",
 			w.Type, didYouMean(w.Type, WidgetTypes), strings.Join(WidgetTypes, ", "))

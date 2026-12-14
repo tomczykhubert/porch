@@ -74,5 +74,12 @@
   "widget.bazarr.announcements": "news",
   "widget.bazarr.episodes": "episodes",
   "widget.bazarr.movies": "movies",
+  "widget.paperless.documents": "documents",
+  "widget.paperless.inbox": "inbox",
+  "widget.paperless.characters": "characters",
+  "widget.paperless.tags": "tags",
+  "widget.paperless.correspondents": "senders",
+  "widget.paperless.document_types": "types",
+  "widget.paperless.storage_paths": "paths",
   "widget.needs_attention": "needs attention"
 }

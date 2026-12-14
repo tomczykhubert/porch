@@ -63,6 +63,13 @@ tabs:
               url: http://radarr:7878
               api_key: { env: RADARR_API_KEY }
               fields: [health, queue]
+          - name: Documents
+            url: https://documents.example.com
+            widget:
+              type: paperless
+              url: http://paperless:8000
+              api_key: { env: PAPERLESS_API_KEY }
+              fields: [inbox, correspondents]
 
   - name: Server
     audiences: [admin]

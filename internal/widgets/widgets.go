@@ -60,6 +60,8 @@ func New(w config.Widget) (Widget, bool) {
 		return recipeWidget{recipe: radarr, url: string(w.Radarr.URL), shown: w.Radarr.Fields}, true
 	case w.Bazarr != nil:
 		return recipeWidget{recipe: bazarr, url: string(w.Bazarr.URL), shown: w.Bazarr.Fields}, true
+	case w.Paperless != nil:
+		return recipeWidget{recipe: paperless, url: string(w.Paperless.URL), shown: w.Paperless.Fields}, true
 	}
 	return nil, false
 }
