@@ -96,10 +96,12 @@ func (d *decoder) validateWeather(w *Weather) {
 	}
 }
 
-// audienceLevel is the audiences of a tab, group or tile, and where they were written.
+// audienceLevel is the audiences of a tab, group or tile, where they were written, and whether
+// they are sound (checkAudiences).
 type audienceLevel struct {
 	path      string
 	audiences AudienceList
+	sound     bool
 }
 
 // validateItems checks every tab, group, tile, link and site: icons, colours, and that the
@@ -110,11 +112,11 @@ func (d *decoder) validateItems(c *Config, audiences []string) {
 	for ti, tab := range c.Tabs {
 		tp := fmt.Sprintf("tabs[%d]", ti)
 		d.checkTabName(tp, tab.Name, tabs)
-		d.checkAudiences(tp+".audiences", tab.Audiences, audiences)
+		tabLevel := audienceLevel{tp + ".audiences", tab.Audiences, d.checkAudiences(tp+".audiences", tab.Audiences, audiences)}
 		for gi, g := range tab.Groups {
 			gp := fmt.Sprintf("%s.groups[%d]", tp, gi)
-			d.checkAudiences(gp+".audiences", g.Audiences, audiences)
-			above := []audienceLevel{{tp + ".audiences", tab.Audiences}, {gp + ".audiences", g.Audiences}}
+			groupLevel := audienceLevel{gp + ".audiences", g.Audiences, d.checkAudiences(gp+".audiences", g.Audiences, audiences)}
+			above := []audienceLevel{tabLevel, groupLevel}
 			for i, t := range g.Tiles {
 				d.validateTile(fmt.Sprintf("%s.tiles[%d]", gp, i), t, audiences, above)
 			}
@@ -150,15 +152,18 @@ func (d *decoder) validateTile(path string, t Tile, audiences []string, above []
 	if t.Color != "" && !colorValue.MatchString(t.Color) {
 		d.at(path+".color", "%q is not a colour; use '#rgb' or '#rrggbb' in quotes", t.Color)
 	}
-	d.checkAudiences(path+".audiences", t.Audiences, audiences)
+	tileLevel := audienceLevel{path + ".audiences", t.Audiences, d.checkAudiences(path+".audiences", t.Audiences, audiences)}
 	if t.Widget != nil {
 		d.validateWidgetURL(path+".widget.url", t.Widget.Address())
 		d.validateWidgetTLS(path+".widget", t.Widget.TLS())
 		if t.Widget.AdGuard != nil {
 			d.validateAdGuard(path+".widget", *t.Widget.AdGuard)
 		}
-		if figures := t.Widget.Audiences(); d.checkAudiences(path+".widget.audiences", figures, audiences) {
-			levels := slices.Concat(above, []audienceLevel{{path + ".audiences", t.Audiences}})
+		// A mistake in a level's own audiences is reported there; judging the widget against that
+		// level would only add a misleading second error.
+		levels := slices.Concat(above, []audienceLevel{tileLevel})
+		sound := !slices.ContainsFunc(levels, func(l audienceLevel) bool { return !l.sound })
+		if figures := t.Widget.Audiences(); d.checkAudiences(path+".widget.audiences", figures, audiences) && sound {
 			d.checkWidgetAudiences(path+".widget.audiences", figures, levels)
 		}
 	}
@@ -191,7 +196,7 @@ func (d *decoder) validateWidgetTLS(path string, tls WidgetTLS) {
 // checkWidgetAudiences makes each entry of a widget's audiences one that can see the tile: a viewer
 // in exactly that entry's audiences passes every level. An entry that cannot would read as giving
 // the figures to viewers who never see them, and the widget's list would no longer say on its own
-// who gets them. The list's names are known audiences (checkAudiences).
+// who gets them. The list and every level are sound (checkAudiences).
 func (d *decoder) checkWidgetAudiences(path string, list AudienceList, levels []audienceLevel) {
 	for i, entry := range list {
 		viewer := append(slices.Clone(entry), Everyone)

@@ -767,6 +767,12 @@ func TestWidgetAudiencesMustSeeTheirTile(t *testing.T) {
 			[]failure{{widget + "[0]", `"admin" cannot see this tile: tabs[0].groups[0].tiles[0].audiences leaves it out`}}},
 		{"an unknown audience, reported once", "", "", "[admin]", "[admn]",
 			[]failure{{widget + "[0]", `unknown audience "admn" (did you mean "admin"?)`}}},
+		{"an unknown audience on the tile, reported once", "", "", "[admn]", "[admin]",
+			[]failure{{"tabs[0].groups[0].tiles[0].audiences[0]", `unknown audience "admn" (did you mean "admin"?)`}}},
+		{"an unknown audience on the tab, reported once", "[admn]", "", "", "[admin]",
+			[]failure{{"tabs[0].audiences[0]", `unknown audience "admn" (did you mean "admin"?)`}}},
+		{"an entry without names on the tile, reported once", "", "", "[[]]", "[admin]",
+			[]failure{{"tabs[0].groups[0].tiles[0].audiences[0]", "lists no audience; write a name, or the names a viewer must all be in"}}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
