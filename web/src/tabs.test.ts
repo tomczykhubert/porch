@@ -45,14 +45,17 @@ describe("currentTab", () => {
 });
 
 describe("tabsOnBar", () => {
-  // Four tabs of 100 px with gaps of 10 px: 430 px for all of them.
+  // Four tabs of 100 px with gaps of 10 px: 430 px for all of them. More is 80 px with its number,
+  // 30 px around a name; names are 50 px, so More with a name (80 px) is no wider than with the
+  // number unless a case says otherwise.
   const bar = {
     widths: [100, 100, 100, 100],
+    names: [50, 50, 50, 50],
     gap: 10,
     room: 430,
     moreWidth: 80,
-    currentMoreWidth: 80,
-    current: 0,
+    labelFrame: 30,
+    nameCap: 160,
   };
   const cases = [
     { name: "keeps all tabs that fit with room to spare", bar: { room: 500 }, want: 4 },
@@ -66,14 +69,22 @@ describe("tabsOnBar", () => {
       bar: { room: 420, moreWidth: 120 },
       want: 2,
     },
+    // The last tab's name: 30 + 100 = 130 beside 3 tabs is 460 > 420; beside 2, 350.
     {
-      name: "uses the name's width when the current tab goes into the menu",
-      bar: { room: 420, current: 3, currentMoreWidth: 150 },
-      want: 2, // 2 × 110 + 150 = 370; 3 × 110 + 150 = 480
+      name: "keeps room for the name of a tab in the menu",
+      bar: { room: 420, names: [50, 50, 50, 100] },
+      want: 2,
     },
+    // A long name on the bar does not count: More never shows the name of a tab on the bar.
     {
-      name: "uses the number's width when the current tab stays on the bar",
-      bar: { room: 420, current: 1, currentMoreWidth: 150 },
+      name: "ignores the names of the tabs that stay on the bar",
+      bar: { room: 420, names: [300, 50, 50, 50] },
+      want: 3,
+    },
+    // The name is cut at 60 px: 30 + 60 = 90 beside 3 tabs is 420.
+    {
+      name: "keeps room for a long name only up to the cap",
+      bar: { room: 420, names: [50, 50, 50, 300], nameCap: 60 },
       want: 3,
     },
     { name: "keeps only More when not even one tab fits beside it", bar: { room: 150 }, want: 0 },

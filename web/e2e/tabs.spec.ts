@@ -47,25 +47,47 @@ test("More says how many tabs are in the menu", async ({ page }) => {
   await expect(more).toHaveAttribute("aria-expanded", "true");
 });
 
-// The page is opened once, directly on the tab's address: the bar is fitted while the page loads,
-// not after a change of fragment. The current tab is not swapped onto the bar: the bar keeps the
-// same tabs in the same order, though a name wider than the number can leave room for fewer, and
-// the tabs may shift sideways with More's width.
-test("with the current tab in the menu, More takes its name and the bar keeps its tabs", async ({
+// The current tab is not swapped onto the bar: whichever tab of the menu is current, the bar holds
+// the same tabs in the same order as with the first one current. More shows that tab's name and
+// may change its width, so the tabs may shift sideways. Each page is opened fresh, directly on the
+// tab's address: changing only the fragment of an open page is a same-document navigation.
+for (const [count, width] of [
+  [8, 1024],
+  [50, 1280],
+  [50, 1920],
+] as const) {
+  test(`${count} tabs at ${width} px: the bar keeps its tabs whichever tab in the menu is current`, async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, pageOf(count));
+    await expect.poll(() => layoutProblems(page)).toEqual([]);
+    const plain = await shownHrefs(page, ".tab-links > a");
+    const inMenu = await page
+      .locator(".tab-menu li:not([hidden]) a")
+      .evaluateAll((all) => all.map((a) => [a.getAttribute("href") ?? "", a.textContent ?? ""]));
+    // With 50 tabs: the shortest name, the longest and the last tab.
+    const byLength = [...inMenu].sort(([, a], [, b]) => (a ?? "").length - (b ?? "").length);
+    const picks = count === 8 ? inMenu : [byLength[0], byLength.at(-1), inMenu.at(-1)];
+    for (const [href, name] of picks as [string, string][]) {
+      const fresh = await context.newPage();
+      await fresh.setViewportSize({ width, height: 800 });
+      await open(fresh, `${pageOf(count)}${href}`);
+      await expect.poll(() => layoutProblems(fresh)).toEqual([]);
+      expect(await shownHrefs(fresh, ".tab-links > a"), href).toEqual(plain);
+      await expect(fresh.locator(".tab-more")).toHaveAccessibleName(`${name} More`);
+      await fresh.close();
+    }
+  });
+}
+
+test("with the current tab in the menu, More shows its name whole, in the current tab's look", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await open(page, pageOf(50));
-  await expect.poll(() => layoutProblems(page)).toEqual([]);
-  const plain = await shownHrefs(page, ".tab-links > a");
-  const currentLook = await colours(page, ".tab-links a[aria-current='page']");
-  expect(plain).not.toContain("#tab-monitoring");
-
   await open(page, `${pageOf(50)}#tab-monitoring`);
   await expect.poll(() => layoutProblems(page)).toEqual([]);
-  const labelled = await shownHrefs(page, ".tab-links > a");
-  expect(labelled.length).toBeGreaterThan(0);
-  expect(labelled).toEqual(plain.slice(0, labelled.length));
   const more = page.locator(".tab-more");
   await expect(more).toHaveAccessibleName("Monitoring More");
   // Measured at its own width, not squeezed beside the tabs that are about to go into the menu.
@@ -73,13 +95,37 @@ test("with the current tab in the menu, More takes its name and the bar keeps it
     await more.locator(".tab-more-current").evaluate((e) => e.scrollWidth > e.clientWidth),
   ).toBe(false);
   await expect(more).not.toHaveAttribute("title");
-  expect(await colours(page, ".tab-more")).toEqual(currentLook);
   await more.click();
-  await expect(page.locator(".tab-menu a[href='#tab-monitoring']")).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  const inMenu = ".tab-menu a[href='#tab-monitoring']";
+  await expect(page.locator(inMenu)).toHaveAttribute("aria-current", "page");
+  expect(await colours(page, ".tab-more")).toEqual(await colours(page, inMenu));
 });
+
+// Regression test: WebKit fires no `loadingdone` for the stylesheet's fonts, so a bar fitted with
+// the fallback font was not fitted again once Inter was applied. The fonts are held back a little,
+// to arrive after the first fit; the bar must then be as a fit with the final font makes it, which
+// a resize forces.
+for (const [count, width, href] of [
+  [8, 390, "#tab-media"],
+  [50, 1920, "#tab-garden"],
+] as const) {
+  test(`${count} tabs at ${width} px are fitted again when the fonts arrive late`, async ({
+    page,
+  }) => {
+    await page.route(/\/fonts\//, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      await route.continue();
+    });
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, `${pageOf(count)}${href}`);
+    await expect.poll(() => layoutProblems(page)).toEqual([]);
+    const fitted = await barState(page);
+    await page.setViewportSize({ width: width - 1, height: 800 });
+    await page.setViewportSize({ width, height: 800 });
+    await nextFrames(page);
+    expect(await barState(page)).toEqual(fitted);
+  });
+}
 
 test("a name cut short on the bar has the whole name as its tooltip", async ({ page }) => {
   const long = "Monitoring and alerting for each machine in the house";
@@ -132,6 +178,42 @@ test("the menu works with the keyboard", async ({ page, browserName }) => {
   await expect(more).toBeFocused();
 });
 
+// A click with a modifier key opens the link elsewhere: it must not leave the menu's focus rule
+// waiting, to move the focus to More on the next change of tab.
+test("after a click with a modifier key in the menu, a tab on the bar keeps the focus", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, pageOf(50));
+  const more = page.locator(".tab-more");
+  await more.click();
+  await page
+    .locator(".tab-menu li:not([hidden]) a")
+    .first()
+    .click({ modifiers: ["ControlOrMeta"] });
+  const second = page.locator(".tab-links > a").nth(1);
+  await second.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`${await second.getAttribute("href")}$`));
+  await expect(more).not.toBeFocused();
+});
+
+// WebKit's Tab key skips links and buttons unless the user changed a setting: there the focus is
+// moved by script to the theme switch, where Tab goes.
+test("Tab past the last tab in the menu closes it", async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, pageOf(50));
+  const menu = page.locator(".tab-menu");
+  const themeSwitch = page.locator(".theme-switch");
+  await page.locator(".tab-more").click();
+  await expect(menu).toBeVisible();
+  await menu.locator("li:not([hidden]) a").last().focus();
+  if (browserName === "webkit") await themeSwitch.focus();
+  else await page.keyboard.press("Tab");
+  await expect(themeSwitch).toBeFocused();
+  await expect(menu).toBeHidden();
+});
+
 test("a click outside or typing a search closes the menu", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page, pageOf(50));
@@ -161,7 +243,8 @@ test("after a resize from 1920 to 1024 px the rules hold again", async ({ page }
 });
 
 // Before the script fits the bar, the tabs that do not fit are clipped at its edge: the top bar is
-// one row either way, so putting them into the menu moves nothing below it.
+// one row either way, so putting them into the menu moves nothing below it, and without the script
+// nothing runs off the screen.
 test("nothing below the top bar moves when the tabs go into the menu", async ({
   page,
   browser,
@@ -177,6 +260,13 @@ test("nothing below the top bar moves when the tabs go into the menu", async ({
   const bare = await context.newPage();
   await open(bare, pageOf(8));
   expect(await clockTop(bare)).toBe(withScript);
+  const sizes = await bare.evaluate(() => ({
+    page: document.documentElement.scrollWidth,
+    window: document.documentElement.clientWidth,
+    themeSwitch: (document.querySelector(".theme-switch") as Element).getBoundingClientRect().right,
+  }));
+  expect(sizes.page).toBeLessThanOrEqual(sizes.window);
+  expect(sizes.themeSwitch).toBeLessThanOrEqual(sizes.window);
   await context.close();
 });
 
@@ -358,4 +448,24 @@ function colours(page: Page, selector: string): Promise<{ color: string; backgro
 
 function clockTop(page: Page): Promise<number> {
   return page.locator(".clock").evaluate((e) => e.getBoundingClientRect().top);
+}
+
+/** What the bar shows: the tabs on it, and More's words. */
+function barState(page: Page): Promise<{ tabs: string[]; more: string }> {
+  return page.evaluate(() => {
+    const more = document.querySelector(".tab-more") as HTMLElement;
+    return {
+      tabs: [...document.querySelectorAll<HTMLAnchorElement>(".tab-links > a")]
+        .filter((a) => !a.hidden)
+        .map((a) => a.hash),
+      more: more.hidden ? "" : (more.textContent ?? "").replace(/\s+/g, " ").trim(),
+    };
+  });
+}
+
+/** Waits two frames: long enough for the resize observer to have fitted the bar. */
+function nextFrames(page: Page): Promise<unknown> {
+  return page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
 }

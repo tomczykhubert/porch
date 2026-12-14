@@ -23,9 +23,11 @@ export function mountTabBar(): void {
   if (!parts) return;
   fitOnResize(parts);
   // Inter can arrive after the first fit, in the short wait `font-display: optional` allows
-  // (page.css), and it changes the tabs' widths. `fonts.ready` would not do: it is already
-  // settled when the page's fonts have not started loading yet.
+  // (page.css), and it changes the tabs' widths. Neither signal is enough alone: `fonts.ready` is
+  // already settled when the fonts have not started loading yet, and WebKit fires no `loadingdone`
+  // for a stylesheet's fonts.
   document.fonts.addEventListener("loadingdone", () => fitBar(parts));
+  document.fonts.ready.then(() => fitBar(parts));
   wireMenu(parts);
 }
 
@@ -69,27 +71,18 @@ function fitOnResize(parts: TabBar): void {
 }
 
 /**
- * Marks the current tab and shows as many tabs as fit, the rest in the menu. Every tab is shown
- * and measured first, in one layout; a second one only when the current tab goes into the menu,
- * for the width of More with its name.
+ * Marks the current tab and shows as many tabs as fit, the rest in the menu. Which tabs fit
+ * depends only on the room (tabsOnBar); More then shows the number, or the current tab's name
+ * when that tab is in the menu.
  */
 function fitBar(parts: TabBar): void {
-  const { tabs, names, more, moreName, menuLinks } = parts;
+  const { tabs, names, more, menuLinks } = parts;
   const at = currentTab(
     tabs.map((a) => a.hash),
     location.hash,
   );
-  const currentName = names[at]?.textContent ?? "";
-  const { sizes, cut } = measure(parts, at);
-  let shown = tabsOnBar(sizes);
-  let moreCut = false;
-  if (shown < tabs.length && at >= shown) {
-    showOnMore(parts, 0, currentName);
-    sizes.currentMoreWidth = more.getBoundingClientRect().width;
-    moreCut = moreName.scrollWidth > moreName.clientWidth || sizes.currentMoreWidth > sizes.room;
-    shown = tabsOnBar(sizes);
-  }
-
+  const { sizes, cut } = measure(parts);
+  const shown = tabsOnBar(sizes);
   tabs.forEach((a, i) => {
     a.hidden = i >= shown;
     markCurrent(a, i === at);
@@ -99,36 +92,46 @@ function fitBar(parts: TabBar): void {
     (a.parentElement as HTMLElement).hidden = i < shown;
     markCurrent(a, i === at);
   });
-  const named = at >= shown;
-  showOnMore(parts, tabs.length - shown, named ? currentName : "");
-  setTitle(more, named && moreCut ? currentName : "");
+  const currentName = at >= shown ? (names[at]?.textContent ?? "") : "";
+  const nameWidth = sizes.names[at] ?? 0;
+  // More cuts the name past its cap, and when it is squeezed into a pill narrower than itself.
+  const moreCut = nameWidth > sizes.nameCap || sizes.labelFrame + nameWidth > sizes.room;
+  showOnMore(parts, tabs.length - shown, currentName);
+  setTitle(more, moreCut ? currentName : "");
   more.hidden = shown === tabs.length;
   if (more.hidden) close(parts);
 }
 
 /**
- * Shows every tab and More with the largest number, and reads their widths, the room in the pill,
- * and which names are cut short. More, after the tabs past the pill's edge, keeps its own width
- * (page.css), so it is measured in place.
+ * Shows every tab and More, and reads in one layout the tabs' widths and whole names, the room in
+ * the pill and More's width with the largest number; then, in a second layout, More's width
+ * around an empty name. More, after the tabs past the pill's edge, keeps its own width (page.css),
+ * so it is measured in place.
  */
-function measure(parts: TabBar, at: number): { sizes: BarSizes; cut: boolean[] } {
-  const { pill, tabs, names, more } = parts;
+function measure(parts: TabBar): { sizes: BarSizes; cut: boolean[] } {
+  const { pill, tabs, names, more, moreName } = parts;
   for (const a of tabs) a.hidden = false;
   more.hidden = false;
   showOnMore(parts, tabs.length - 1, "");
 
   const style = getComputedStyle(pill);
   const padding = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight);
+  const widths = tabs.map((a) => a.getBoundingClientRect().width);
+  const room = pill.getBoundingClientRect().width - padding;
   const moreWidth = more.getBoundingClientRect().width;
-  const sizes = {
-    widths: tabs.map((a) => a.getBoundingClientRect().width),
-    gap: Number.parseFloat(style.columnGap) || 0,
-    room: pill.getBoundingClientRect().width - padding,
-    moreWidth,
-    currentMoreWidth: moreWidth, // until More is measured with the name, if it needs it
-    current: at,
-  };
   const cut = names.map((name) => name.scrollWidth > name.clientWidth);
+  const nameWidths = names.map((name) => name.scrollWidth);
+
+  more.toggleAttribute("data-current", true);
+  const sizes = {
+    widths,
+    names: nameWidths,
+    gap: Number.parseFloat(style.columnGap) || 0,
+    room,
+    moreWidth,
+    labelFrame: more.getBoundingClientRect().width,
+    nameCap: Number.parseFloat(getComputedStyle(moreName).maxWidth),
+  };
   return { sizes, cut };
 }
 
@@ -166,13 +169,15 @@ function wireMenu(parts: TabBar): void {
   });
   // A link in the menu: its navigation moves the focus to the page before the hashchange (a tab's
   // panel cannot take it), so the focus is given back to the button there, as on Escape. The
-  // current tab's own link changes nothing and fires no hashchange, so it only closes the menu.
+  // current tab's own link changes nothing and fires no hashchange, so it only closes the menu. A
+  // click with a modifier key opens the link elsewhere (a new tab, a window) and changes nothing
+  // here, so it is left to the browser.
   let fromMenu = false;
   menu.addEventListener("click", (e) => {
     const link = e.target instanceof Element ? e.target.closest("a") : null;
-    if (!link) return;
-    fromMenu = link.hash !== location.hash;
-    if (fromMenu) return;
+    const elsewhere = e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey;
+    fromMenu = !!link && !elsewhere && link.hash !== location.hash;
+    if (!link || elsewhere || fromMenu) return;
     e.preventDefault();
     close(parts);
     more.focus();

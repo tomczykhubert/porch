@@ -22,27 +22,32 @@ function decodeFragment(hash: string): string {
 /** The widths the tab bar is fitted by, in px, as the page lays them out. */
 export interface BarSizes {
   widths: number[]; // each tab's width on the bar, in order
+  names: number[]; // each tab's name, whole, as More would show it
   gap: number; // between two tabs, and between the last tab and More
   room: number; // the width the bar's content may take
   moreWidth: number; // More with the number of the other tabs
-  currentMoreWidth: number; // More with the current tab's name, used when that tab is not on the bar
-  current: number; // the current tab's index
+  labelFrame: number; // More around a name: its width with an empty one
+  nameCap: number; // the widest name More shows; a wider one is cut
 }
 
 /**
  * How many tabs, from the first, stay on the bar: all when they fit in `room`; otherwise the most
- * that fit beside the More button, which shows the current tab's name when that tab is among the
- * rest. Half a pixel of slack absorbs the browser's rounding of fractional widths.
+ * that fit beside More. More is given room for whatever it may show with those tabs on the bar:
+ * the number, or the name of any tab in the menu, as that tab may become current. So which tabs
+ * are on the bar depends only on the room, never on the current tab. Half a pixel of slack absorbs
+ * the browser's rounding of fractional widths.
  */
 export function tabsOnBar(bar: BarSizes): number {
-  const { widths, gap, room, moreWidth, currentMoreWidth, current } = bar;
+  const { widths, names, gap, room, moreWidth, labelFrame, nameCap } = bar;
   const limit = room + 0.5;
-  // The first k tabs, each followed by a gap: the last one's gap is before More, or not there.
-  let shown = 0;
-  let used = 0;
-  for (const [k, width] of widths.entries()) {
-    if (used + (current >= k ? currentMoreWidth : moreWidth) <= limit) shown = k;
-    used += width + gap;
+  // Every tab, each followed by a gap: the last one's gap is before More, or not there.
+  let used = widths.reduce((sum, width) => sum + width + gap, 0);
+  if (used - gap <= limit) return widths.length;
+  let widestName = 0;
+  for (let k = widths.length - 1; k >= 0; k--) {
+    used -= (widths[k] ?? 0) + gap;
+    widestName = Math.max(widestName, names[k] ?? 0);
+    if (used + Math.max(moreWidth, labelFrame + Math.min(widestName, nameCap)) <= limit) return k;
   }
-  return used - gap <= limit ? widths.length : shown;
+  return 0;
 }
