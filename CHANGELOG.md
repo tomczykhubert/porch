@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.0](https://github.com/tomczykhubert/porch/compare/v0.1.0...v0.2.0) (2026-12-14)
+
+
+### Features
+
+* **widgets:** choose a widget's figures, and a Seerr widget ([#185](https://github.com/tomczykhubert/porch/issues/185)) ([cffff69](https://github.com/tomczykhubert/porch/commit/cffff69d1a2e93208e558311335993528298ee3e))
+* **widgets:** Sonarr and Radarr widgets ([#191](https://github.com/tomczykhubert/porch/issues/191)) ([e7d59a2](https://github.com/tomczykhubert/porch/commit/e7d59a2ddc267bfef7ebef0adc8e9675b1920e06))
+
+
+### Other changes
+
+* **release:** the quick start and the examples use the 0.2 image ([#194](https://github.com/tomczykhubert/porch/issues/194)) ([3a0158e](https://github.com/tomczykhubert/porch/commit/3a0158ef94b4389da2d086aa650cb2cc144a764e))
+
 ## 0.1.0 (2026-12-13)
 
 
