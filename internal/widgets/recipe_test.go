@@ -324,16 +324,59 @@ var recipes = map[string]recipe{
 	"paperless": paperless,
 }
 
-// Every recipe agrees with its config and the locale files: its menu is the names its fields key
-// accepts, its defaults are on that menu, every label has words, and its paths and keys are plain.
-// A widget type whose fields key has a menu is a recipe here, so no recipe skips these checks.
-func TestEveryRecipeMatchesItsConfig(t *testing.T) {
-	menus := schemaMenus(t)
-	for typ := range menus {
-		if _, ok := recipes[typ]; !ok {
-			t.Errorf("%s has a menu of fields but is not in recipes", typ)
+// handwrittenMenus lists, by widget type, each handwritten widget that offers a menu: the names on
+// it, and the widget showing a choice of them, for the checks below. Such a widget is added here.
+var handwrittenMenus = map[string]struct {
+	names  []string
+	widget func(shown []string) Widget
+}{
+	"alertmanager": {slices.Sorted(maps.Keys(alertmanagerMenu)), func(shown []string) Widget { return alertmanager{shown: shown} }},
+}
+
+// Every widget type whose fields key has a menu is a recipe or a handwritten widget with a menu,
+// so no menu skips the checks below.
+func TestEveryMenuIsChecked(t *testing.T) {
+	for typ := range schemaMenus(t) {
+		_, recipe := recipes[typ]
+		_, handwritten := handwrittenMenus[typ]
+		if !recipe && !handwritten {
+			t.Errorf("%s has a menu of fields but is neither in recipes nor in handwrittenMenus", typ)
 		}
 	}
+}
+
+// Every handwritten menu agrees with its config and the locale files: its names are the ones its
+// fields key accepts, its defaults are among them, and every label has words.
+func TestEveryHandwrittenMenuMatchesItsConfig(t *testing.T) {
+	menus := schemaMenus(t)
+	for typ, h := range handwrittenMenus {
+		menu, ok := menus[typ]
+		if !ok {
+			t.Errorf("%s: no widget type of that name has a fields key", typ)
+			continue
+		}
+		if !slices.Equal(h.names, slices.Sorted(slices.Values(menu.names))) {
+			t.Errorf("%s: the widget offers %v, the config accepts %v", typ, h.names, menu.names)
+		}
+		for _, name := range menu.defaults {
+			if !slices.Contains(h.names, name) {
+				t.Errorf("%s: the default %q is not on the widget's menu", typ, name)
+			}
+		}
+		for _, f := range h.widget(h.names).Placeholder() {
+			for _, key := range []string{f.Label, needsAttention} {
+				if i18n.T("en", key) == key {
+					t.Errorf("%s: %q has no words in the locale files", typ, key)
+				}
+			}
+		}
+	}
+}
+
+// Every recipe agrees with its config and the locale files: its menu is the names its fields key
+// accepts, its defaults are on that menu, every label has words, and its paths and keys are plain.
+func TestEveryRecipeMatchesItsConfig(t *testing.T) {
+	menus := schemaMenus(t)
 	for typ, r := range recipes {
 		menu, ok := menus[typ]
 		if !ok {

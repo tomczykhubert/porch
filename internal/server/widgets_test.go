@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -563,6 +564,26 @@ func TestWidgetKeyDependsOnTheChosenFields(t *testing.T) {
 	}
 	if other == absent || reordered == other {
 		t.Errorf("keys %q (defaults), %q, %q (reordered): want each choice and order its own", absent, other, reordered)
+	}
+}
+
+// The key covers Alertmanager's filter, which changes what is counted: each filter has its own key,
+// and the same filter the same one.
+func TestWidgetKeyDependsOnTheFilter(t *testing.T) {
+	key := func(filter string) string {
+		t.Helper()
+		src := "version: 1\ntabs:\n  - name: Home\n    groups:\n      - name: Server\n        tiles:\n          - name: Alerts\n            url: https://alerts.example.com\n" +
+			"            widget: { type: alertmanager, url: \"http://alertmanager:9093\"" + filter + " }\n"
+		return widgetKey("Home", "Server", mustConfig(t, src).Tabs[0].Groups[0].Tiles[0])
+	}
+	one, again := key(`, filter: ['severity!="none"']`), key(`, filter: ['severity!="none"']`)
+	if one != again {
+		t.Errorf("the same filter gives the keys %q and %q, want one", one, again)
+	}
+	keys := []string{key(""), one, key(`, filter: ['severity="critical"']`), key(`, filter: ['severity!="none"', 'job="node"']`),
+		key(`, filter: ['job="node"', 'severity!="none"']`)}
+	if len(slices.Compact(slices.Sorted(slices.Values(keys)))) != len(keys) {
+		t.Errorf("keys %q (no filter, one, another, two, two reordered): want each its own", keys)
 	}
 }
 

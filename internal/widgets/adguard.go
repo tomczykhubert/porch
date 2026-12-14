@@ -2,7 +2,6 @@ package widgets
 
 import (
 	"context"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"net/http"
@@ -67,13 +66,11 @@ func (adguard) Placeholder() []Field {
 }
 
 // adguardHeader is basic auth when the config has credentials, and no header at all without them.
-// It is built by hand because the request helper, not the widget, makes the request.
 func adguardHeader(secrets map[string]string) http.Header {
 	if secrets["username"] == "" {
 		return nil
 	}
-	credentials := base64.StdEncoding.EncodeToString([]byte(secrets["username"] + ":" + secrets["password"]))
-	return http.Header{"Authorization": {"Basic " + credentials}}
+	return basicAuth(secrets["username"], secrets["password"])
 }
 
 const hourMs = 3_600_000
