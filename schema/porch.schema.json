@@ -1152,6 +1152,245 @@
                           {
                             "additionalProperties": false,
                             "properties": {
+                              "audiences": {
+                                "description": "Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile.",
+                                "examples": [
+                                  [
+                                    "admin"
+                                  ]
+                                ],
+                                "items": {
+                                  "oneOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "minItems": 1,
+                                      "type": "array"
+                                    }
+                                  ]
+                                },
+                                "type": "array"
+                              },
+                              "ca": {
+                                "description": "A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate.",
+                                "examples": [
+                                  {
+                                    "file": "/run/secrets/ca.pem"
+                                  }
+                                ],
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "fields": {
+                                "default": [
+                                  "active",
+                                  "silenced"
+                                ],
+                                "description": "Up to three figures, shown in this order: active (alerts firing, neither silenced nor inhibited, new ones not yet processed included; amber above 0), silenced (alerts a silence matches) and inhibited (alerts another firing alert inhibits). An alert both silenced and inhibited counts in both.",
+                                "items": {
+                                  "enum": [
+                                    "active",
+                                    "silenced",
+                                    "inhibited"
+                                  ],
+                                  "type": "string"
+                                },
+                                "maxItems": 3,
+                                "minItems": 1,
+                                "type": "array",
+                                "uniqueItems": true
+                              },
+                              "filter": {
+                                "description": "Matchers in Alertmanager's syntax, one per item: a label name, one of = != =~ !~ and a value in double quotes, in which a backslash escapes only a backslash, a double quote or n (a line break); a regex's backslash is written twice. An alert counts when it matches them all. Default: every alert.",
+                                "examples": [
+                                  [
+                                    "severity!=\"none\""
+                                  ]
+                                ],
+                                "items": {
+                                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*(=|!=|=~|!~)\"([^\"\\\\\\n]|\\\\[\\\\\"n])*\"$",
+                                  "type": "string"
+                                },
+                                "minItems": 1,
+                                "type": "array"
+                              },
+                              "password": {
+                                "description": "That user's password. Set together with username.",
+                                "examples": [
+                                  {
+                                    "file": "/run/secrets/alertmanager_password"
+                                  }
+                                ],
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "skip_tls_verify": {
+                                "default": false,
+                                "description": "Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set.",
+                                "type": "boolean"
+                              },
+                              "token": {
+                                "description": "Through Grafana: a service account's token (role Viewer), sent as a bearer token. A Viewer token can also read every dashboard and query every data source. Not with username and password.",
+                                "examples": [
+                                  {
+                                    "env": "GRAFANA_TOKEN"
+                                  }
+                                ],
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "type": {
+                                "description": "Selects this widget.",
+                                "enum": [
+                                  "alertmanager"
+                                ],
+                                "type": "string"
+                              },
+                              "url": {
+                                "description": "Alertmanager's address as the Porch server reaches it, with any --web.route-prefix path; or, through Grafana, http://grafana:3000/api/alertmanager/ followed by the Alertmanager data source's UID.",
+                                "examples": [
+                                  "http://alertmanager:9093"
+                                ],
+                                "format": "uri",
+                                "pattern": "^https?://[^/]+",
+                                "type": "string"
+                              },
+                              "username": {
+                                "description": "A user of Alertmanager's own basic auth (--web.config.file). Set together with password; not with token.",
+                                "examples": [
+                                  {
+                                    "env": "ALERTMANAGER_USER"
+                                  }
+                                ],
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "url"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
                               "api_key": {
                                 "description": "Seerr's API key (Settings → General → API Key).",
                                 "examples": [

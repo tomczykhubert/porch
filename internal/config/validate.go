@@ -156,9 +156,7 @@ func (d *decoder) validateTile(path string, t Tile, audiences []string, above []
 	if t.Widget != nil {
 		d.validateWidgetURL(path+".widget.url", t.Widget.Address())
 		d.validateWidgetTLS(path+".widget", t.Widget.TLS())
-		if t.Widget.AdGuard != nil {
-			d.validateAdGuard(path+".widget", *t.Widget.AdGuard)
-		}
+		d.validateWidgetKeys(path+".widget", *t.Widget)
 		// A mistake in a level's own audiences is reported there; judging the widget against that
 		// level would only add a misleading second error.
 		levels := slices.Concat(above, []audienceLevel{tileLevel})
@@ -214,11 +212,31 @@ func describeEntry(entry []string) string {
 	return "[" + strings.Join(entry, ", ") + "]"
 }
 
-// validateAdGuard checks that AdGuard's optional credentials come together: a name without its
-// password would only ever be refused.
-func (d *decoder) validateAdGuard(path string, a AdGuardWidget) {
-	if (a.Username == nil) != (a.Password == nil) {
+// validateWidgetKeys checks what a widget type's own keys need of each other, for the types that
+// have such a rule.
+func (d *decoder) validateWidgetKeys(path string, w Widget) {
+	switch {
+	case w.AdGuard != nil:
+		d.checkLogin(path, w.AdGuard.Username, w.AdGuard.Password)
+	case w.Alertmanager != nil:
+		d.validateAlertmanager(path, *w.Alertmanager)
+	}
+}
+
+// checkLogin checks that a widget's optional basic auth comes whole: a name without its password
+// would only ever be refused.
+func (d *decoder) checkLogin(path string, username, password *Secret) {
+	if (username == nil) != (password == nil) {
 		d.at(path, "username and password go together")
+	}
+}
+
+// validateAlertmanager allows one way of logging in: Grafana takes a token, Alertmanager's own
+// basic auth a username and password, and sending both would leave which one counts to the app.
+func (d *decoder) validateAlertmanager(path string, a AlertmanagerWidget) {
+	d.checkLogin(path, a.Username, a.Password)
+	if a.Token != nil && (a.Username != nil || a.Password != nil) {
+		d.at(path, "token and username/password exclude each other; Grafana takes the token, Alertmanager's own login the username and password")
 	}
 }
 

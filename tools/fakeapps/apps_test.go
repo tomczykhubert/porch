@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strconv"
 	"testing"
 )
@@ -262,6 +263,35 @@ func TestFakeAdGuard(t *testing.T) {
 	}
 	if err := json.NewDecoder(res.Body).Decode(&body); err != nil || res.StatusCode != 200 || body.NumDNSQueries != 283660 {
 		t.Errorf("status %d, queries %v, %v", res.StatusCode, body.NumDNSQueries, err)
+	}
+}
+
+func TestFakeAlertmanager(t *testing.T) {
+	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
+	t.Cleanup(srv.Close)
+	for _, tc := range []struct {
+		name, path string
+		status     int
+		alerts     int
+	}{
+		{"every alert, as recorded", "/alertmanager/api/v2/alerts", 200, 5},
+		{"with a filter, the recorded answer to it", "/alertmanager/api/v2/alerts?filter=" + url.QueryEscape(`severity!="none"`), 200, 3},
+		{"the status, never served", "/alertmanager/api/v2/status", 404, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			res, err := http.Get(srv.URL + tc.path) // no credentials: Alertmanager's default
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer res.Body.Close()
+			var alerts []any
+			if res.StatusCode == 200 {
+				err = json.NewDecoder(res.Body).Decode(&alerts)
+			}
+			if err != nil || res.StatusCode != tc.status || len(alerts) != tc.alerts {
+				t.Errorf("status %d with %d alerts (%v), want %d with %d", res.StatusCode, len(alerts), err, tc.status, tc.alerts)
+			}
+		})
 	}
 }
 

@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -43,6 +44,12 @@ func TestParseFullExample(t *testing.T) {
 	if pve := c.Tabs[1].Groups[0].Tiles[0].Widget; pve == nil || pve.Proxmox == nil || pve.Proxmox.TokenID.Env != "PROXMOX_TOKEN_ID" ||
 		pve.Proxmox.TokenSecret.File != "/run/secrets/proxmox_token" || pve.TLS().CA == nil || pve.TLS().CA.File != "/run/secrets/pve-root-ca.pem" {
 		t.Errorf("proxmox widget: %+v", pve)
+	}
+	if alerts := c.Tabs[1].Groups[0].Tiles[1].Widget; alerts == nil || alerts.Alertmanager == nil ||
+		alerts.Address() != "http://grafana:3000/api/alertmanager/prometheus-am" || alerts.Secrets()["token"].File != "/run/secrets/grafana_token" ||
+		!slices.Equal(alerts.Alertmanager.Filter, []string{`severity!="none"`, `alertname!~"Watchdog|InfoInhibitor"`}) ||
+		!slices.Equal(alerts.Fields(), []string{"active", "inhibited"}) {
+		t.Errorf("alertmanager widget: %+v", alerts)
 	}
 	if films := c.Tabs[0].Groups[0].Tiles[1]; films.Monitor == nil || !films.Monitor.Disabled {
 		t.Errorf("films monitor: %+v", films.Monitor)
@@ -244,6 +251,15 @@ func TestErrors(t *testing.T) {
 			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", "username and password go together"}}},
 		{"adguard with a password but no username", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: adguard, url: \"http://adguard\", password: { env: P } }\n",
 			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", "username and password go together"}}},
+		{"alertmanager with a username but no password", widgetTileSrc(t, "alertmanager", "http://alertmanager", "username: { env: U }"),
+			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", "username and password go together"}}},
+		{"alertmanager with a token and a login", widgetTileSrc(t, "alertmanager", "http://alertmanager", "token: { env: T }, username: { env: U }, password: { env: P }"),
+			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", "token and username/password exclude each other; Grafana takes the token, Alertmanager's own login the username and password"}}},
+		{"alertmanager with a token and a password alone", widgetTileSrc(t, "alertmanager", "http://alertmanager", "token: { env: T }, password: { env: P }"),
+			[]Error{
+				{8, 21, "tabs[0].groups[0].tiles[0].widget", "username and password go together"},
+				{8, 21, "tabs[0].groups[0].tiles[0].widget", "token and username/password exclude each other; Grafana takes the token, Alertmanager's own login the username and password"},
+			}},
 		{"widget url with credentials", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://porch:pa55@immich:2283\", api_key: { env: K } }\n",
 			[]Error{{8, 42, "tabs[0].groups[0].tiles[0].widget.url", "must not hold a user name or password (user:pass@); give credentials as the widget's secret keys"}}},
 		{"widget url with a query", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich:2283/?key=x\", api_key: { env: K } }\n",
@@ -251,7 +267,7 @@ func TestErrors(t *testing.T) {
 		{"widget url with a fragment", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich:2283/#top\", api_key: { env: K } }\n",
 			[]Error{{8, 42, "tabs[0].groups[0].tiles[0].widget.url", "must not hold a query (?…) or fragment (#…); give the app's address only"}}},
 		{"unknown widget type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: imich, url: \"http://immich:2283\" }\n",
-			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, seerr, sonarr, radarr, bazarr, paperless`}}},
+			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, alertmanager, seerr, sonarr, radarr, bazarr, paperless`}}},
 		{"a misspelt field", seerrFieldsSrc("[pendng]"),
 			[]Error{{8, 87, "tabs[0].groups[0].tiles[0].widget.fields[0]", `unknown value "pendng" (did you mean "pending"?); one of: pending, processing, issues, approved, completed, total`}}},
 		{"four fields", seerrFieldsSrc("[pending, total, issues, approved]"),
@@ -571,14 +587,15 @@ func iconNames(c *Config) []string {
 // widgetRequiredKeys is each widget type's required keys besides type and url, for the tests that
 // cover every type: a new type must be added here.
 var widgetRequiredKeys = map[string]string{
-	"immich":    "api_key: { env: K }",
-	"proxmox":   "token_id: { env: I }, token_secret: { env: S }",
-	"adguard":   "",
-	"seerr":     "api_key: { env: K }",
-	"sonarr":    "api_key: { env: K }",
-	"radarr":    "api_key: { env: K }",
-	"bazarr":    "api_key: { env: K }",
-	"paperless": "api_key: { env: K }",
+	"immich":       "api_key: { env: K }",
+	"proxmox":      "token_id: { env: I }, token_secret: { env: S }",
+	"adguard":      "",
+	"alertmanager": "",
+	"seerr":        "api_key: { env: K }",
+	"sonarr":       "api_key: { env: K }",
+	"radarr":       "api_key: { env: K }",
+	"bazarr":       "api_key: { env: K }",
+	"paperless":    "api_key: { env: K }",
 }
 
 // seerrFieldsSrc is a config with one Seerr widget whose fields key holds fields, on line 8.
@@ -599,6 +616,7 @@ func TestWidgetFields(t *testing.T) {
 		{"radarr without the key, the defaults", widgetTileSrc(t, "radarr", "http://radarr", ""), []string{"queue", "missing", "health"}},
 		{"bazarr without the key, the defaults", widgetTileSrc(t, "bazarr", "http://bazarr", ""), []string{"episode_subtitles", "movie_subtitles", "health"}},
 		{"paperless without the key, the defaults", widgetTileSrc(t, "paperless", "http://paperless", ""), []string{"documents", "correspondents", "tags"}},
+		{"alertmanager without the key, the defaults", widgetTileSrc(t, "alertmanager", "http://alertmanager", ""), []string{"active", "silenced"}},
 		{"an empty value, the defaults", seerrFieldsSrc("~"), []string{"pending", "processing", "issues"}},
 		{"a choice, in its order", seerrFieldsSrc("[total, pending]"), []string{"total", "pending"}},
 		{"a widget without a menu", widgetTileSrc(t, "immich", "http://immich", ""), nil},
@@ -620,11 +638,12 @@ func TestWidgetFields(t *testing.T) {
 // release (docs/widgets.md, "Adding a widget"). This list only grows, and a name added to a menu is
 // added here too.
 var publishedFields = map[string][]string{
-	"seerr":     {"pending", "processing", "issues", "approved", "completed", "total"},
-	"sonarr":    {"queue", "missing", "health", "unknown", "cutoff"},
-	"radarr":    {"queue", "missing", "health", "unknown", "cutoff"},
-	"bazarr":    {"episode_subtitles", "movie_subtitles", "health", "providers", "announcements", "episodes", "movies"},
-	"paperless": {"documents", "inbox", "characters", "tags", "correspondents", "document_types", "storage_paths"},
+	"alertmanager": {"active", "silenced", "inhibited"},
+	"seerr":        {"pending", "processing", "issues", "approved", "completed", "total"},
+	"sonarr":       {"queue", "missing", "health", "unknown", "cutoff"},
+	"radarr":       {"queue", "missing", "health", "unknown", "cutoff"},
+	"bazarr":       {"episode_subtitles", "movie_subtitles", "health", "providers", "announcements", "episodes", "movies"},
+	"paperless":    {"documents", "inbox", "characters", "tags", "correspondents", "document_types", "storage_paths"},
 }
 
 func TestPublishedFieldNamesStayInTheirMenus(t *testing.T) {
@@ -850,5 +869,24 @@ func TestAdGuardCredentialsAreOptional(t *testing.T) {
 	}
 	if s := widget(", username: { env: U }, password: { file: /run/p }").Secrets(); s["username"].Env != "U" || s["password"].File != "/run/p" {
 		t.Errorf("with credentials: %v", s)
+	}
+}
+
+// An Alertmanager's credentials are optional, and only those set reach the widget and its key.
+func TestAlertmanagerCredentialsAreOptional(t *testing.T) {
+	for _, tc := range []struct {
+		name, extra string
+		want        []string
+	}{
+		{"none", "", nil},
+		{"a token", "token: { env: T }", []string{"token"}},
+		{"a username and password", "username: { env: U }, password: { file: /run/p }", []string{"password", "username"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := mustParse(t, widgetTileSrc(t, "alertmanager", "http://alertmanager:9093", tc.extra))
+			if got := slices.Sorted(maps.Keys(c.Tabs[0].Groups[0].Tiles[0].Widget.Secrets())); !slices.Equal(got, tc.want) {
+				t.Errorf("secrets %v, want %v", got, tc.want)
+			}
+		})
 	}
 }

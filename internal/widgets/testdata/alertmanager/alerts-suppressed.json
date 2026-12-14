@@ -1,0 +1,140 @@
+[
+  {
+    "annotations": {
+      "summary": "host-1: the disk /dev/sda is 95% full"
+    },
+    "endsAt": "2026-12-13T00:13:40.364Z",
+    "fingerprint": "1f2e3d4c5b6a7980",
+    "receivers": [
+      {
+        "name": "default"
+      }
+    ],
+    "startsAt": "2026-12-12T02:50:10.364Z",
+    "status": {
+      "inhibitedBy": [],
+      "mutedBy": [],
+      "silencedBy": [],
+      "state": "active"
+    },
+    "updatedAt": "2026-12-13T00:09:40.379Z",
+    "generatorURL": "http://prometheus.example.com:9090/graph?g0.expr=vector%281%29&g0.tab=1",
+    "labels": {
+      "alertname": "DiskAlmostFull",
+      "host": "host-1",
+      "severity": "critical"
+    }
+  },
+  {
+    "annotations": {
+      "summary": "host-2: the backup is a day late"
+    },
+    "endsAt": "2026-12-13T00:14:05.992Z",
+    "fingerprint": "2a3b4c5d6e7f8091",
+    "receivers": [
+      {
+        "name": "default"
+      }
+    ],
+    "startsAt": "2026-12-13T00:10:05.992Z",
+    "status": {
+      "inhibitedBy": [],
+      "mutedBy": [],
+      "silencedBy": [],
+      "state": "unprocessed"
+    },
+    "updatedAt": "2026-12-13T00:10:06.036Z",
+    "generatorURL": "http://prometheus.example.com:9090/graph?g0.expr=vector%281%29&g0.tab=1",
+    "labels": {
+      "alertname": "BackupLate",
+      "host": "host-2",
+      "severity": "normal"
+    }
+  },
+  {
+    "annotations": {
+      "summary": "repo-1: updates waiting on 1 guest(s)"
+    },
+    "endsAt": "2026-12-13T00:13:40.364Z",
+    "fingerprint": "3b4c5d6e7f8091a2",
+    "receivers": [
+      {
+        "name": "default"
+      }
+    ],
+    "startsAt": "2026-12-12T02:50:10.364Z",
+    "status": {
+      "inhibitedBy": [],
+      "mutedBy": [],
+      "silencedBy": [
+        "5e0c2f6a-8d1b-4c3e-9f7a-2b6d4e8c1a35"
+      ],
+      "state": "suppressed"
+    },
+    "updatedAt": "2026-12-13T00:09:40.379Z",
+    "generatorURL": "http://prometheus.example.com:9090/graph?g0.expr=vector%281%29&g0.tab=1",
+    "labels": {
+      "alertname": "GuestUpdatesAvailable",
+      "origin": "repo-1",
+      "severity": "normal"
+    }
+  },
+  {
+    "annotations": {
+      "summary": "host-1: the disk /dev/sda is over 90% full"
+    },
+    "endsAt": "2026-12-13T00:13:40.364Z",
+    "fingerprint": "4c5d6e7f8091a2b3",
+    "receivers": [
+      {
+        "name": "default"
+      }
+    ],
+    "startsAt": "2026-12-12T02:50:10.364Z",
+    "status": {
+      "inhibitedBy": [
+        "1f2e3d4c5b6a7980"
+      ],
+      "mutedBy": [],
+      "silencedBy": [],
+      "state": "suppressed"
+    },
+    "updatedAt": "2026-12-13T00:09:40.379Z",
+    "generatorURL": "http://prometheus.example.com:9090/graph?g0.expr=vector%281%29&g0.tab=1",
+    "labels": {
+      "alertname": "DiskFilling",
+      "host": "host-1",
+      "severity": "warning"
+    }
+  },
+  {
+    "annotations": {
+      "summary": "host-1: the disk /dev/sda writes slowly"
+    },
+    "endsAt": "2026-12-13T00:13:40.364Z",
+    "fingerprint": "5d6e7f8091a2b3c4",
+    "receivers": [
+      {
+        "name": "default"
+      }
+    ],
+    "startsAt": "2026-12-12T02:50:10.364Z",
+    "status": {
+      "inhibitedBy": [
+        "1f2e3d4c5b6a7980"
+      ],
+      "mutedBy": [],
+      "silencedBy": [
+        "5e0c2f6a-8d1b-4c3e-9f7a-2b6d4e8c1a35"
+      ],
+      "state": "suppressed"
+    },
+    "updatedAt": "2026-12-13T00:09:40.379Z",
+    "generatorURL": "http://prometheus.example.com:9090/graph?g0.expr=vector%281%29&g0.tab=1",
+    "labels": {
+      "alertname": "DiskSlow",
+      "host": "host-1",
+      "severity": "warning"
+    }
+  }
+]

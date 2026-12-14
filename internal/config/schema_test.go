@@ -90,6 +90,11 @@ func TestSchemaAgreesWithParser(t *testing.T) {
 		"a field twice":         seerrFieldsSrc("[pending, pending]"),
 		"no field":              seerrFieldsSrc("[]"),
 		"fields as text":        seerrFieldsSrc("pending"),
+		"an unquoted value":     alertFilterSrc(" ['severity!=none']"),
+		"two matchers in one":   alertFilterSrc(` ['severity!="none",job="x"']`),
+		"no matcher":            alertFilterSrc(" []"),
+		"an unknown escape":     alertFilterSrc(` ['instance="\x41"']`),
+		"a space in a matcher":  alertFilterSrc(` ['severity!= "none"']`),
 	} {
 		if _, err := Parse("x.yaml", []byte(src)); err == nil {
 			t.Errorf("%s: the parser accepts it", name)

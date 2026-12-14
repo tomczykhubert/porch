@@ -348,6 +348,21 @@ A tile's `widget` is an object whose `type` selects one of the types below. `aud
 | `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
 | `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
 
+#### Widget: alertmanager
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `type` | `alertmanager` | **required** | Selects this widget. |
+| `url` | [URL](#addresses) | **required** | Alertmanager's address as the Porch server reaches it, with any --web.route-prefix path; or, through Grafana, http://grafana:3000/api/alertmanager/ followed by the Alertmanager data source's UID. Example: `http://alertmanager:9093` |
+| `token` | [secret](#secrets) | — | Through Grafana: a service account's token (role Viewer), sent as a bearer token. A Viewer token can also read every dashboard and query every data source. Not with username and password. Example: `{ env: GRAFANA_TOKEN }` |
+| `username` | [secret](#secrets) | — | A user of Alertmanager's own basic auth (--web.config.file). Set together with password; not with token. Example: `{ env: ALERTMANAGER_USER }` |
+| `password` | [secret](#secrets) | — | That user's password. Set together with username. Example: `{ file: /run/secrets/alertmanager_password }` |
+| `filter` | list of strings | — | Matchers in Alertmanager's syntax, one per item: a label name, one of = != =~ !~ and a value in double quotes, in which a backslash escapes only a backslash, a double quote or n (a line break); a regex's backslash is written twice. An alert counts when it matches them all. Default: every alert. Example: `['severity!="none"']` |
+| `fields` | list of any of `active`, `silenced`, `inhibited` | `[active, silenced]` | Up to three figures, shown in this order: active (alerts firing, neither silenced nor inhibited, new ones not yet processed included; amber above 0), silenced (alerts a silence matches) and inhibited (alerts another firing alert inhibits). An alert both silenced and inhibited counts in both. |
+| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
+| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
+
 #### Widget: seerr
 
 | Key | Type | Default | Description |

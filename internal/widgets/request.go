@@ -2,6 +2,7 @@ package widgets
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,7 +20,18 @@ const maxAnswer = 1 << 20 // 1 MiB
 // fixed in the widget's code, and credentials go only in header, never in the URL: Go's errors
 // print the URL.
 func getJSON(ctx context.Context, client *http.Client, base, path string, header http.Header, out any) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimSuffix(base, "/")+path, nil)
+	return getJSONQuery(ctx, client, base, path, nil, header, out)
+}
+
+// getJSONQuery is getJSON with a query from the config (Alertmanager's filter), each value of a
+// key sent in its order. The errors still name the path alone: the query is the config's text,
+// as long as the config makes it, and the path stays the constant the widget's code holds.
+func getJSONQuery(ctx context.Context, client *http.Client, base, path string, query url.Values, header http.Header, out any) error {
+	address := strings.TrimSuffix(base, "/") + path
+	if q := query.Encode(); q != "" {
+		address += "?" + q
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
 		return fmt.Errorf("GET %s: %w", path, withoutURL(err))
 	}
@@ -74,4 +86,11 @@ func withoutURL(err error) error {
 		return urlErr.Err
 	}
 	return err
+}
+
+// basicAuth is the header of HTTP basic authentication, for an app with a login of its own. It is
+// built by hand because the request helper, not the widget, makes the request.
+func basicAuth(username, password string) http.Header {
+	credentials := base64.StdEncoding.EncodeToString([]byte(username + ":" + password))
+	return http.Header{"Authorization": {"Basic " + credentials}}
 }

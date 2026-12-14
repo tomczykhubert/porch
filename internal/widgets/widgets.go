@@ -24,6 +24,11 @@ const (
 	Ms      Unit = "ms"
 )
 
+// needsAttention is the i18n key of the words read to screen readers for a count past its
+// threshold, a recipe's or a handwritten widget's: one phrase for all, as a figure's label already
+// says what it counts.
+const needsAttention = "widget.needs_attention"
+
 // Field is one figure, before the server translates and formats it.
 type Field struct {
 	Label     string // i18n key, e.g. "widget.immich.photos"
@@ -52,6 +57,8 @@ func New(w config.Widget) (Widget, bool) {
 		return proxmox{url: string(w.Proxmox.URL)}, true
 	case w.AdGuard != nil:
 		return adguard{url: string(w.AdGuard.URL)}, true
+	case w.Alertmanager != nil:
+		return alertmanager{url: string(w.Alertmanager.URL), filter: w.Alertmanager.Filter, shown: w.Alertmanager.Fields}, true
 	case w.Seerr != nil:
 		return recipeWidget{recipe: seerr, url: string(w.Seerr.URL), shown: w.Seerr.Fields}, true
 	case w.Sonarr != nil:

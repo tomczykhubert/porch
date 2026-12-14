@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"reflect"
 	"strings"
 	"sync/atomic"
@@ -149,4 +150,44 @@ func TestGetJSONErrorsNeverShowTheAddress(t *testing.T) {
 		t.Fatalf("got %v, %v; want an error naming the request", got, err)
 	}
 	checkErrorLeaksNothing(t, err)
+}
+
+// A query from the config goes out with each value of a key in its order, encoded; the errors name
+// the path without it.
+func TestGetJSONQuery(t *testing.T) {
+	values := []string{`b="2"`, `a=~"x|` + bodyMarker + `"`, `a="&?#"`}
+	for _, tc := range []struct {
+		name      string
+		status    int
+		wantError string
+	}{
+		{"the values arrive in order, as written", http.StatusOK, ""},
+		{"an error names the path, not the query", http.StatusBadRequest, "GET /api/x: 400 Bad Request"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var asked atomic.Value
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				asked.Store(r.URL.Query()["filter"])
+				w.WriteHeader(tc.status)
+				_, _ = w.Write([]byte(`[]`))
+			}))
+			t.Cleanup(srv.Close)
+
+			var answer any
+			err := getJSONQuery(context.Background(), &http.Client{}, srv.URL, "/api/x", url.Values{"filter": values}, nil, &answer)
+			if got := asked.Load(); !reflect.DeepEqual(got, values) {
+				t.Errorf("the app was asked for %q, want %q", got, values)
+			}
+			if tc.wantError == "" {
+				if err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			if err == nil || err.Error() != tc.wantError {
+				t.Fatalf("got %v, want the error %q", err, tc.wantError)
+			}
+			checkErrorLeaksNothing(t, err)
+		})
+	}
 }
