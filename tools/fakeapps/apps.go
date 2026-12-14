@@ -1,10 +1,13 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // immichFiles maps a variant and an Immich API path to its recorded answer in the test data.
@@ -61,7 +64,9 @@ const bazarrUnauthorized = `{"message":"The server could not verify that you are
 // and /radarr-busy/... with a busy queue, unmatched downloads and health issues, and 401 with no body
 // to a request without key. Bazarr: /bazarr/... as recorded, /bazarr-busy/... with a health issue,
 // and 401 with a JSON message to a request without key. Paperless-ngx: /paperless/api/statistics/ as recorded, and 401 to a
-// request without "Token " and key in Authorization.
+// request without "Token " and key in Authorization. Proxmox Backup Server: /pbs/... as recorded and
+// /pbs-busy/... with a machine overdue and failed tasks, both with the backups moved to the present,
+// whatever the query, and 401 in plain text to a request without a PBSAPIToken header ending in key.
 func New(dir, key string) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /down/", func(w http.ResponseWriter, _ *http.Request) {
@@ -159,7 +164,76 @@ func New(dir, key string) http.Handler {
 		}
 		serveFile(w, filepath.Join(dir, "paperless", "statistics.json"))
 	})
+	for variant, files := range pbsFiles {
+		mux.HandleFunc("GET /"+variant+"/", func(w http.ResponseWriter, r *http.Request) {
+			auth := r.Header.Get("Authorization")
+			if !strings.HasPrefix(auth, "PBSAPIToken=") || !strings.HasSuffix(auth, ":"+key) {
+				w.Header()["Content-Type"] = nil // as PBS: plain text, with no Content-Type
+				w.WriteHeader(http.StatusUnauthorized)
+				_, _ = w.Write([]byte("authentication failed"))
+				return
+			}
+			path := r.URL.Path[len(variant)+1:]
+			file, ok := files[path]
+			switch {
+			case !ok:
+				http.NotFound(w, r)
+			case path == pbsGroupsPath:
+				serveGroupsMovedToNow(w, filepath.Join(dir, "pbs", file))
+			default:
+				serveFile(w, filepath.Join(dir, "pbs", file))
+			}
+		})
+	}
 	return mux
+}
+
+// pbsGroupsPath is the path of the groups of the datastore the example's PBS tile shows.
+const pbsGroupsPath = "/api2/json/admin/datastore/local/groups"
+
+// pbsFiles maps a variant and a Proxmox Backup Server API path (without its query) to its answer in
+// the test data.
+var pbsFiles = map[string]map[string]string{
+	"pbs": {
+		pbsGroupsPath:                       "groups-local.json",
+		"/api2/json/status/datastore-usage": "datastore-usage.json",
+		"/api2/json/nodes/localhost/tasks":  "tasks-24h.json",
+	},
+	"pbs-busy": {
+		pbsGroupsPath:                       "groups-local-overdue.json",
+		"/api2/json/status/datastore-usage": "datastore-usage.json",
+		"/api2/json/nodes/localhost/tasks":  "tasks-errors-30d.json",
+	},
+}
+
+// pbsRecorded is when the PBS answers in the test data were recorded.
+var pbsRecorded = time.Unix(1797120600, 0)
+
+// serveGroupsMovedToNow answers with recorded backup groups whose last-backup times are moved by
+// as long as has passed since the recording, so the backups are as old now as they were then and
+// the example's tile does not turn overdue a day after the recording.
+func serveGroupsMovedToNow(w http.ResponseWriter, path string) {
+	body, err := os.ReadFile(path)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	var groups struct {
+		Data []map[string]any `json:"data"`
+	}
+	decoder := json.NewDecoder(bytes.NewReader(body))
+	decoder.UseNumber() // keeps the times whole numbers
+	if err := decoder.Decode(&groups); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	moved := int64(time.Since(pbsRecorded) / time.Second)
+	for _, g := range groups.Data {
+		at, _ := g["last-backup"].(json.Number).Int64()
+		g["last-backup"] = at + moved
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(groups)
 }
 
 // serveFile answers with a recorded answer as JSON.

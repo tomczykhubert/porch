@@ -27,6 +27,8 @@ build: client ## Build bin/porch with the client embedded
 IMMICH_API_KEY ?= dev-key
 PROXMOX_TOKEN_ID ?= porch@pve!dev
 PROXMOX_TOKEN_SECRET ?= dev-key
+PBS_TOKEN_ID ?= porch@pbs!dev
+PBS_TOKEN_SECRET ?= dev-key
 SEERR_API_KEY ?= dev-key
 SONARR_API_KEY ?= dev-key
 RADARR_API_KEY ?= dev-key
@@ -39,7 +41,7 @@ dev: client ## Run the app with examples/porch.yaml behind the forward-auth stan
 	@trap 'kill 0' EXIT INT TERM; \
 	IMMICH_API_KEY='$(IMMICH_API_KEY)' PROXMOX_TOKEN_ID='$(PROXMOX_TOKEN_ID)' PROXMOX_TOKEN_SECRET='$(PROXMOX_TOKEN_SECRET)' SEERR_API_KEY='$(SEERR_API_KEY)' \
 	SONARR_API_KEY='$(SONARR_API_KEY)' RADARR_API_KEY='$(RADARR_API_KEY)' BAZARR_API_KEY='$(BAZARR_API_KEY)' \
-	PAPERLESS_API_KEY='$(PAPERLESS_API_KEY)' \
+	PAPERLESS_API_KEY='$(PAPERLESS_API_KEY)' PBS_TOKEN_ID='$(PBS_TOKEN_ID)' PBS_TOKEN_SECRET='$(PBS_TOKEN_SECRET)' \
 	go run -ldflags "$(LDFLAGS)" ./cmd/porch -listen 127.0.0.1:7672 -config examples/porch.yaml & \
 	go run ./tools/authproxy -upstream http://127.0.0.1:7672 & \
 	go run ./tools/fakeapps -listen 127.0.0.1:8090 -dir internal/widgets/testdata -key dev-key & \

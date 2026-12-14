@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strconv"
 	"testing"
+	"time"
 )
 
 func TestFakeImmich(t *testing.T) {
@@ -308,5 +309,74 @@ func TestFakeAdGuardStatsConfig(t *testing.T) {
 	}
 	if err := json.NewDecoder(res.Body).Decode(&body); err != nil || res.StatusCode != 200 || body.Interval != 86400000 {
 		t.Errorf("status %d, interval %v, %v", res.StatusCode, body.Interval, err)
+	}
+}
+
+func TestFakePBS(t *testing.T) {
+	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
+	t.Cleanup(srv.Close)
+	const token = "PBSAPIToken=porch@pbs!dev:test-key"
+	for _, tc := range []struct {
+		name, path, auth string
+		status           int
+		items            int
+	}{
+		{"the recorded groups", "/pbs/api2/json/admin/datastore/local/groups", token, 200, 7},
+		{"the usage of every store", "/pbs/api2/json/status/datastore-usage", token, 200, 2},
+		{"the tasks, whatever the query", "/pbs/api2/json/nodes/localhost/tasks?since=1&errors=1&limit=500", token, 200, 21},
+		{"busy: the failed tasks", "/pbs-busy/api2/json/nodes/localhost/tasks", token, 200, 16},
+		{"a wrong token secret", "/pbs/api2/json/status/datastore-usage", "PBSAPIToken=porch@pbs!dev:wrong", 401, 0},
+		{"Proxmox VE's header", "/pbs/api2/json/status/datastore-usage", "PVEAPIToken=porch@pbs!dev=test-key", 401, 0},
+		{"another datastore", "/pbs/api2/json/admin/datastore/offsite/groups", token, 404, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req, _ := http.NewRequest("GET", srv.URL+tc.path, nil)
+			req.Header.Set("Authorization", tc.auth)
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer res.Body.Close()
+			var body struct{ Data []any }
+			if res.StatusCode == 200 {
+				err = json.NewDecoder(res.Body).Decode(&body)
+			}
+			if err != nil || res.StatusCode != tc.status || len(body.Data) != tc.items {
+				t.Errorf("status %d with %d items (%v), want %d with %d", res.StatusCode, len(body.Data), err, tc.status, tc.items)
+			}
+			if res.StatusCode == 401 && res.Header.Get("Content-Type") != "" {
+				t.Errorf("a 401 with the Content-Type %q, want none, as PBS", res.Header.Get("Content-Type"))
+			}
+		})
+	}
+}
+
+// The example's backups are as old now as they were when recorded, so the tile does not turn
+// overdue a day after the recording.
+func TestFakePBSMovesTheBackupsToNow(t *testing.T) {
+	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
+	t.Cleanup(srv.Close)
+	req, _ := http.NewRequest("GET", srv.URL+"/pbs/api2/json/admin/datastore/local/groups", nil)
+	req.Header.Set("Authorization", "PBSAPIToken=porch@pbs!dev:test-key")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	var body struct {
+		Data []struct {
+			LastBackup int64 `json:"last-backup"`
+		}
+	}
+	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
+		t.Fatal(err)
+	}
+	newest := int64(0)
+	for _, g := range body.Data {
+		newest = max(newest, g.LastBackup)
+	}
+	// The newest recorded backup was 515 s old when recorded.
+	if age := time.Now().Unix() - newest; age < 510 || age > 520 {
+		t.Errorf("the newest backup is %d s old, want 515", age)
 	}
 }
