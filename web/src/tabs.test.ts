@@ -6,6 +6,42 @@ describe("currentTab", () => {
   it("is the tab in the URL", () => expect(currentTab(links, "#tab-server")).toBe(1));
   it("is the first tab without a fragment", () => expect(currentTab(links, "")).toBe(0));
   it("is the first tab for an unknown fragment", () => expect(currentTab(links, "#nope")).toBe(0));
+
+  const cases = [
+    {
+      name: "ignores the case of percent-encoding",
+      links: ["#a", "#tab-kapit%c3%a4n"],
+      hash: "#tab-kapit%C3%A4n",
+      want: 1,
+    },
+    {
+      name: "matches a written-out letter to an encoded link",
+      links: ["#a", "#tab-kapit%c3%a4n"],
+      hash: "#tab-kapitän",
+      want: 1,
+    },
+    {
+      name: "matches an encoded fragment to a written-out link",
+      links: ["#a", "#tab-kapitän"],
+      hash: "#tab-kapit%c3%a4n",
+      want: 1,
+    },
+    {
+      name: "compares a malformed fragment as written",
+      links: ["#a", "#tab-100%"],
+      hash: "#tab-100%",
+      want: 1,
+    },
+    {
+      name: "is the first tab for a malformed fragment that matches none",
+      links: ["#a", "#b"],
+      hash: "#tab-%zz",
+      want: 0,
+    },
+  ];
+  for (const c of cases) {
+    it(c.name, () => expect(currentTab(c.links, c.hash)).toBe(c.want));
+  }
 });
 
 describe("scrollToShow", () => {
