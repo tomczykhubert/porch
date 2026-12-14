@@ -1,0 +1,132 @@
+[
+  {
+    "annotations": {
+      "summary": "Always firing: holds back info-level notifications"
+    },
+    "endsAt": "2026-12-13T00:13:08.335Z",
+    "fingerprint": "242dde4c93f41e9b",
+    "receivers": [
+      {
+        "name": "default"
+      }
+    ],
+    "startsAt": "2026-12-11T04:00:08.335Z",
+    "status": {
+      "inhibitedBy": [],
+      "mutedBy": [],
+      "silencedBy": [],
+      "state": "active"
+    },
+    "updatedAt": "2026-12-13T00:09:08.337Z",
+    "generatorURL": "http://prometheus.example.com:9090/graph?g0.expr=vector%281%29&g0.tab=1",
+    "labels": {
+      "alertname": "InfoInhibitor",
+      "severity": "none"
+    }
+  },
+  {
+    "annotations": {
+      "summary": "Always firing: shows the alerting pipeline works"
+    },
+    "endsAt": "2026-12-13T00:13:08.335Z",
+    "fingerprint": "448881ef475b9b26",
+    "receivers": [
+      {
+        "name": "default"
+      }
+    ],
+    "startsAt": "2026-12-11T04:00:08.335Z",
+    "status": {
+      "inhibitedBy": [],
+      "mutedBy": [],
+      "silencedBy": [],
+      "state": "active"
+    },
+    "updatedAt": "2026-12-13T00:09:08.337Z",
+    "generatorURL": "http://prometheus.example.com:9090/graph?g0.expr=vector%281%29&g0.tab=1",
+    "labels": {
+      "alertname": "Watchdog",
+      "severity": "none"
+    }
+  },
+  {
+    "annotations": {
+      "summary": "repo-1: updates waiting on 1 guest(s)"
+    },
+    "endsAt": "2026-12-13T00:13:40.364Z",
+    "fingerprint": "bbf9a495e0496cc5",
+    "receivers": [
+      {
+        "name": "default"
+      }
+    ],
+    "startsAt": "2026-12-12T02:50:10.364Z",
+    "status": {
+      "inhibitedBy": [],
+      "mutedBy": [],
+      "silencedBy": [],
+      "state": "active"
+    },
+    "updatedAt": "2026-12-13T00:09:40.379Z",
+    "generatorURL": "http://prometheus.example.com:9090/graph?g0.expr=vector%281%29&g0.tab=1",
+    "labels": {
+      "alertname": "GuestUpdatesAvailable",
+      "origin": "repo-1",
+      "severity": "normal"
+    }
+  },
+  {
+    "annotations": {
+      "summary": "host-1: SSD /dev/sda writes 117GB a day (7-day average)"
+    },
+    "endsAt": "2026-12-13T00:14:05.992Z",
+    "fingerprint": "c9e7cdab6a8047e0",
+    "receivers": [
+      {
+        "name": "default"
+      }
+    ],
+    "startsAt": "2026-12-11T04:01:05.992Z",
+    "status": {
+      "inhibitedBy": [],
+      "mutedBy": [],
+      "silencedBy": [],
+      "state": "active"
+    },
+    "updatedAt": "2026-12-13T00:10:06.036Z",
+    "generatorURL": "http://prometheus.example.com:9090/graph?g0.expr=vector%281%29&g0.tab=1",
+    "labels": {
+      "alertname": "SsdWriteRateHigh",
+      "disk": "/dev/sda",
+      "host": "host-1",
+      "instance": "host-1",
+      "severity": "normal"
+    }
+  },
+  {
+    "annotations": {
+      "summary": "repo-2: updates waiting on 5 guest(s)"
+    },
+    "endsAt": "2026-12-13T00:13:40.364Z",
+    "fingerprint": "d3bfc6909c333e23",
+    "receivers": [
+      {
+        "name": "default"
+      }
+    ],
+    "startsAt": "2026-12-11T04:00:40.364Z",
+    "status": {
+      "inhibitedBy": [],
+      "mutedBy": [],
+      "silencedBy": [],
+      "state": "active"
+    },
+    "updatedAt": "2026-12-13T00:09:40.379Z",
+    "generatorURL": "http://prometheus.example.com:9090/graph?g0.expr=vector%281%29&g0.tab=1",
+    "labels": {
+      "alertname": "GuestUpdatesAvailable",
+      "origin": "repo-2",
+      "severity": "normal"
+    }
+  }
+]
