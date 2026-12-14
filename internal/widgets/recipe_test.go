@@ -275,6 +275,38 @@ func TestRecipeSendsTheKeyOnlyInItsHeader(t *testing.T) {
 	}
 }
 
+// The header carries the key after the recipe's fixed prefix, as is: an app may want a word before
+// the key, and a recipe without one sends the key alone.
+func TestRecipePutsTheKeyAfterItsPrefix(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		prefix string
+		want   string
+	}{
+		{"no prefix: the key alone", "", requestSecret},
+		{"a prefix with its space: written before the key", "Token ", "Token " + requestSecret},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var got atomic.Value
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				got.Store(r.Header.Get("X-Test-Key"))
+				_, _ = w.Write([]byte(testAnswers[r.URL.Path]))
+			}))
+			t.Cleanup(srv.Close)
+
+			r := testRecipe
+			r.keyPrefix = tc.prefix
+			w := recipeWidget{recipe: r, url: srv.URL, shown: []string{"three"}}
+			if _, err := w.Fetch(context.Background(), &http.Client{}, map[string]string{"api_key": requestSecret}); err != nil {
+				t.Fatal(err)
+			}
+			if got.Load() != tc.want {
+				t.Errorf("the header was %q, want %q", got.Load(), tc.want)
+			}
+		})
+	}
+}
+
 func TestRecipePlaceholderHasTheChosenLabelsWithoutValues(t *testing.T) {
 	w := recipeWidget{recipe: testRecipe, url: "http://app", shown: []string{"three", "one"}}
 	want := []Field{{Label: "widget.test.three", Unit: Count}, {Label: "widget.test.one", Unit: Count}}
@@ -285,9 +317,11 @@ func TestRecipePlaceholderHasTheChosenLabelsWithoutValues(t *testing.T) {
 
 // recipes lists every recipe by its widget type, for the checks below: a new recipe is added here.
 var recipes = map[string]recipe{
-	"seerr":  seerr,
-	"sonarr": sonarr,
-	"radarr": radarr,
+	"seerr":     seerr,
+	"sonarr":    sonarr,
+	"radarr":    radarr,
+	"bazarr":    bazarr,
+	"paperless": paperless,
 }
 
 // Every recipe agrees with its config and the locale files: its menu is the names its fields key

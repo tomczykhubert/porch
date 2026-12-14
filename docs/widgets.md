@@ -27,9 +27,9 @@ tabs:
               api_key: { env: IMMICH_API_KEY }  # or { file: /run/secrets/immich_api_key }
 ```
 
-- A widget shows up to three figures. Where a widget offers a menu (Seerr, Sonarr, Radarr),
-  `fields` picks up to three of its names, shown in the order given; without `fields`, the widget
-  shows its defaults. A name, once offered, keeps working: a rename keeps the old name as an alias,
+- A widget shows up to three figures. Where a widget offers a menu (Seerr, Sonarr, Radarr,
+  Bazarr, Paperless-ngx), `fields` picks up to three of its names, shown in the order given; without
+  `fields`, the widget shows its defaults. A name, once offered, keeps working: a rename keeps the old name as an alias,
   with a warning in the log, for at least one release. Each figure's threshold is fixed: the config
   holds where the app is, its credentials and, where offered, the figures.
 - The widget's `url` and the secret forms follow the rules in the reference's
@@ -192,6 +192,123 @@ widget:
   type: radarr
   url: http://radarr:7878
   api_key: { env: RADARR_API_KEY }
+```
+
+## Bazarr
+
+Shows counts from a Bazarr (subtitles for the shows and movies Sonarr and Radarr manage): by
+default, the subtitles missing from episodes and from movies, and the entries of the health list.
+The counts cover the whole library, whoever looks at the tile. `fields` picks up to three of:
+
+| Name | Counts | Amber | Default | Oldest version |
+| --- | --- | --- | --- | --- |
+| `episode_subtitles` | subtitles missing from episodes: one for each language (and forced or hearing-impaired variant) the languages profiles ask for and an episode lacks; the number on *Wanted → Episodes* in Bazarr's menu | — | yes | 1.3 |
+| `movie_subtitles` | the same, for movies (*Wanted → Movies*) | — | yes | 1.3 |
+| `health` | entries in *System → Status → Health* | above 0 | yes | 0.9.6 |
+| `providers` | subtitle providers Bazarr has paused after an error or a limit (*System → Providers*) | — | | 0.9.4 |
+| `announcements` | announcements not dismissed (*System → Announcements*) | — | | 1.2 |
+| `episodes` | episodes missing at least one subtitle, each counted once | — | | 0.9.4 |
+| `movies` | movies missing at least one subtitle, each counted once | — | | 0.9.4 |
+
+`episode_subtitles` and `movie_subtitles` count subtitles, not items: an episode missing English
+and Polish counts 2, and `episodes` and `movies` give the number of items. Both follow Bazarr's own
+exclusions (excluded tags, series types and season 0, and monitored items only where those
+settings are on), as its *Wanted* pages do. Before 1.3, Bazarr's number of the same name counted
+items.
+
+`health` is amber above 0: every entry is something for an admin to fix, such as a root folder
+Bazarr cannot reach or a missing languages profile. Bazarr 1.6.3 adds two
+entries: a *Settings → Application → General → Host → Allowed hosts* list that is empty or holds
+only `*` (the default is empty), so the tile is amber until the list names hosts; and Socket.IO
+handshakes refused for a scheme mismatch behind a proxy, which stays until Bazarr restarts. The
+other figures have no amber state: missing subtitles are filled in as providers
+publish them and are missing in most libraries most of the time, a paused provider resumes when
+its pause ends, and an announcement is news.
+
+The widget is tested against the answers of Bazarr 1.6. The last column is the first release
+whose source answers each name with this meaning. A name the app does not answer leaves the widget
+with no data, and the server's log names the path.
+
+The key is Bazarr's API key, in *Settings → Application → General → Security → API Key* (*Settings → General* before 1.6.1). Bazarr has one key, and
+it can do anything its API can: change settings, download and delete subtitles, and read every
+setting, including the API keys of the Sonarr and Radarr it connects to and the subtitle
+providers' passwords. The widget only reads counts. Keep the key in a secret. A wrong key is
+refused (401), and the log says so. The API asks for the key whatever Bazarr's own login is.
+
+From Bazarr 1.6.3, a filled-in *Settings → Application → General → Host → Allowed hosts* list must include the host name in the widget's
+`url` (`bazarr` in `http://bazarr:6767`): Bazarr answers other names with 400, and the tile has no
+data. An empty list accepts any name.
+
+If Bazarr runs under a URL base, put it in `url`:
+
+```yaml
+widget:
+  type: bazarr
+  url: http://bazarr:6767           # or http://bazarr:6767/bazarr under a URL base
+  api_key: { env: BAZARR_API_KEY }
+  fields: [episode_subtitles, health, providers] # leave out for episode_subtitles, movie_subtitles, health
+```
+
+## Paperless-ngx
+
+Shows counts from a Paperless-ngx: by default, the documents, the correspondents and the tags.
+`fields` picks up to three of:
+
+| Name | Counts | Amber | Default | Oldest version |
+| --- | --- | --- | --- | --- |
+| `documents` | documents the token's user may see | — | yes | Paperless-ngx 1.6 |
+| `inbox` | documents with an inbox tag; needs an inbox tag (below) | above 0 | | Paperless-ngx 1.6 |
+| `characters` | characters of text in the documents; before 3.0, no data while the user sees no documents | — | | Paperless-ngx 1.14 |
+| `tags` | tags the user may see | — | yes | Paperless-ngx 2.0 |
+| `correspondents` | correspondents the user may see | — | yes | Paperless-ngx 2.0 |
+| `document_types` | document types the user may see | — | | Paperless-ngx 2.0 |
+| `storage_paths` | storage paths the user may see | — | | Paperless-ngx 2.0 |
+
+Only `inbox` has an amber state: documents waiting in the inbox are waiting to be sorted. The other
+counts describe the library, and nothing in them waits for anyone.
+
+**The inbox needs an inbox tag.** Paperless-ngx creates none (its documentation recommends making
+one), and without an inbox tag the token's user can see, it answers `null` for the inbox count.
+A tile that shows `inbox` then has no data, and the server's log says `"documents_inbox" is null`.
+So `inbox` is on the menu but not among the defaults, which have to work on every installation:
+mark a tag as an inbox tag in Paperless-ngx, then add `inbox` to `fields`. A tile without `inbox`
+is not affected.
+
+**Whose documents it counts.** The counts are those of the token's user: their own documents,
+those without an owner and those shared with them. A superuser's token counts every user's
+documents, private ones included, and so does, from 3.0, the token of a user with the permission
+*GlobalStatistics → View*. The tile shows those counts to everyone who can see it. Before 1.15,
+Paperless-ngx counts every document, whoever asks.
+
+**The token.** The widget sends the user's API auth token (*My Profile → API Auth Token*) as
+`Authorization: Token <token>`. A Paperless-ngx token has every right of its user and no scopes,
+so there is no read-only token. The least that counts everything, from 3.0: a user for Porch whose
+only permission is *GlobalStatistics → View*, which counts every document and opens none; its token
+is made in the Django admin (*Auth Token → Tokens*) or with `python3 manage.py drf_create_token
+<user>` in the Paperless-ngx container. From 1.15 to 2.x, only a superuser's token counts
+everyone's documents; another user's counts what that user may see. A wrong token is refused
+(401), and the log says so.
+
+**Reaching it.** The Porch server asks Paperless-ngx directly, at an address its container reaches
+(`http://paperless:8000`), not through the forward-auth proxy, which would answer with a login
+page. Paperless-ngx checks the host name, and answers `400 Bad Request` to one it does not allow:
+with `PAPERLESS_ALLOWED_HOSTS` set, and from 3.5 also with `PAPERLESS_URL` alone, which allows its
+own host name and `localhost`. Add the name Porch uses to `PAPERLESS_ALLOWED_HOSTS` (it adds to
+the name in `PAPERLESS_URL`), or point `url` at the name in `PAPERLESS_URL`. A reverse proxy in
+front that keeps the original name needs no change. Under a sub-path
+(`PAPERLESS_FORCE_SCRIPT_NAME`), put it in `url`. `PAPERLESS_CSRF_TRUSTED_ORIGINS` does not matter:
+the widget only reads.
+
+The widget is tested against the answers of Paperless-ngx 3.5. The last column is the first release whose source
+answers each name; before it, the widget has no data, and the server's log names the missing count.
+Porch sends no API version, and the statistics answer is the same in every API version.
+
+```yaml
+widget:
+  type: paperless
+  url: http://paperless:8000
+  api_key: { env: PAPERLESS_API_KEY }           # the user's API auth token
+  fields: [documents, inbox, correspondents]     # leave out for documents, correspondents, tags
 ```
 
 ## Certificates

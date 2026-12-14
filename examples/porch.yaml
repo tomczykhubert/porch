@@ -102,6 +102,11 @@ tabs:
             monitor: false
             # The project's white leaf in the dark theme, where the green one is hard to see.
             icon: { light: paperless-ngx.svg, dark: paperless-ngx-white.svg }
+            widget: # the inbox is not a default: it needs an inbox tag in Paperless-ngx
+              type: paperless
+              url: http://127.0.0.1:8090/paperless
+              api_key: { env: PAPERLESS_API_KEY }
+              fields: [documents, inbox, correspondents]
           - name: Mealie
             description: Family recipes
             url: https://recipes.example.com
@@ -178,6 +183,15 @@ tabs:
               type: radarr
               url: http://127.0.0.1:8090/radarr
               api_key: { env: RADARR_API_KEY }
+          - name: Bazarr
+            description: Subtitles
+            url: https://subtitles.example.com
+            monitor: false
+            icon: bazarr.svg
+            widget: # missing subtitles of episodes and movies, and health issues
+              type: bazarr
+              url: http://127.0.0.1:8090/bazarr
+              api_key: { env: BAZARR_API_KEY }
 
 sites:
   - name: Marketplace

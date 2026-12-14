@@ -1,0 +1,24 @@
+{
+  "documents_total": 104,
+  "documents_inbox": 4,
+  "inbox_tag": 1,
+  "inbox_tags": [
+    1
+  ],
+  "document_file_type_counts": [
+    {
+      "mime_type": "application/pdf",
+      "mime_type_count": 103
+    },
+    {
+      "mime_type": "image/jpeg",
+      "mime_type_count": 1
+    }
+  ],
+  "character_count": 301455,
+  "tag_count": 20,
+  "correspondent_count": 35,
+  "document_type_count": 14,
+  "storage_path_count": 2,
+  "current_asn": 0
+}

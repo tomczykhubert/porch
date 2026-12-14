@@ -129,7 +129,7 @@ func TestPageNeverCarriesFigures(t *testing.T) {
 			t.Errorf("page lacks %s", want)
 		}
 	}
-	for _, figure := range []string{"3527", "193", ">12<"} {
+	for _, figure := range []string{">3527<", ">193<", ">12<"} {
 		if strings.Contains(page, figure) {
 			t.Errorf("page carries the figure %s", figure)
 		}

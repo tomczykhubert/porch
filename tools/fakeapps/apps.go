@@ -41,6 +41,15 @@ func servarrAnswers(missing, queue, health, cutoff string) map[string]string {
 	}
 }
 
+// bazarrFiles maps a variant and a Bazarr API path (without its query) to its answer in the test data.
+var bazarrFiles = map[string]map[string]string{
+	"bazarr":      {"/api/badges": "badges.json", "/api/episodes/wanted": "episodes-wanted.json", "/api/movies/wanted": "movies-wanted.json"},
+	"bazarr-busy": {"/api/badges": "badges-busy.json", "/api/episodes/wanted": "episodes-wanted-busy.json", "/api/movies/wanted": "movies-wanted-busy.json"},
+}
+
+// bazarrUnauthorized is Bazarr's answer to a wrong or missing key, as recorded.
+const bazarrUnauthorized = `{"message":"The server could not verify that you are authorized to access the URL requested. You either supplied the wrong credentials (e.g. a bad password), or your browser doesn't understand how to supply the credentials required."}`
+
 // New answers like the apps, from the recorded answers under dir (internal/widgets/testdata).
 // Immich: /ok/... as recorded, /full/... with a disk past the widget's threshold, /down/... with
 // 500, and 401 to a request without key. Proxmox: /pve/... as recorded, for any token whose secret
@@ -48,7 +57,9 @@ func servarrAnswers(missing, queue, health, cutoff string) map[string]string {
 // Seerr: /seerr/... as recorded, /seerr-busy/... with pending requests and an open issue, and 403
 // to a request without key. Sonarr and Radarr: /sonarr/... and /radarr/... as recorded, /sonarr-busy/...
 // and /radarr-busy/... with a busy queue, unmatched downloads and health issues, and 401 with no body
-// to a request without key.
+// to a request without key. Bazarr: /bazarr/... as recorded, /bazarr-busy/... with a health issue,
+// and 401 with a JSON message to a request without key. Paperless-ngx: /paperless/api/statistics/ as recorded, and 401 to a
+// request without "Token " and key in Authorization.
 func New(dir, key string) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /down/", func(w http.ResponseWriter, _ *http.Request) {
@@ -113,6 +124,32 @@ func New(dir, key string) http.Handler {
 			serveFile(w, filepath.Join(dir, v.app, file))
 		})
 	}
+	for variant, files := range bazarrFiles {
+		mux.HandleFunc("GET /"+variant+"/", func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("X-API-KEY") != key {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusUnauthorized)
+				_, _ = w.Write([]byte(bazarrUnauthorized))
+				return
+			}
+			file, ok := files[r.URL.Path[len(variant)+1:]]
+			if !ok {
+				http.NotFound(w, r)
+				return
+			}
+			serveFile(w, filepath.Join(dir, "bazarr", file))
+		})
+	}
+	mux.HandleFunc("GET /paperless/api/statistics/{$}", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Token "+key {
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("WWW-Authenticate", "Token")
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"detail":"Invalid token."}`))
+			return
+		}
+		serveFile(w, filepath.Join(dir, "paperless", "statistics.json"))
+	})
 	return mux
 }
 

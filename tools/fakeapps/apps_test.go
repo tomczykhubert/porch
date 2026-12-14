@@ -109,6 +109,46 @@ func TestFakeSeerr(t *testing.T) {
 	}
 }
 
+func TestFakeBazarr(t *testing.T) {
+	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
+	t.Cleanup(srv.Close)
+	for _, tc := range []struct {
+		name, path, key string
+		status          int
+		figure          string  // a number in the answer, when it is 200
+		want            float64 // and its value
+	}{
+		{"the recorded badges", "/bazarr/api/badges", "test-key", 200, "episodes", 145},
+		{"a busy Bazarr's health issues", "/bazarr-busy/api/badges", "test-key", 200, "status", 1},
+		{"the wanted episodes, with the query the widget sends", "/bazarr/api/episodes/wanted?length=1", "test-key", 200, "total", 144},
+		{"a busy Bazarr's wanted movies", "/bazarr-busy/api/movies/wanted?length=1", "test-key", 200, "total", 7},
+		{"a wrong key, refused as Bazarr does", "/bazarr/api/badges", "wrong", 401, "", 0},
+		{"an unknown path", "/bazarr/api/system/status", "test-key", 404, "", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req, _ := http.NewRequest("GET", srv.URL+tc.path, nil)
+			req.Header.Set("X-API-KEY", tc.key)
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer res.Body.Close()
+			if res.StatusCode != tc.status {
+				t.Fatalf("status %d, want %d", res.StatusCode, tc.status)
+			}
+			if tc.status == 401 && res.Header.Get("Content-Type") != "application/json" {
+				t.Errorf("a refused request got %q, want JSON as Bazarr answers", res.Header.Get("Content-Type"))
+			}
+			if tc.figure != "" {
+				var body map[string]any
+				if err := json.NewDecoder(res.Body).Decode(&body); err != nil || body[tc.figure] != tc.want {
+					t.Errorf("%s %v (%v), want %v", tc.figure, body[tc.figure], err, tc.want)
+				}
+			}
+		})
+	}
+}
+
 func TestFakeServarr(t *testing.T) {
 	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
 	t.Cleanup(srv.Close)
@@ -167,6 +207,46 @@ func servarrTotal(t *testing.T, body []byte) string {
 		}
 	}
 	return ""
+}
+
+func TestFakePaperless(t *testing.T) {
+	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
+	t.Cleanup(srv.Close)
+	for _, tc := range []struct {
+		name, path, authorization string
+		status                    int
+		wantDocuments             float64 // documents_total of a 200 answer
+	}{
+		{"the recorded statistics", "/paperless/api/statistics/", "Token test-key", 200, 100},
+		{"a wrong token, refused as Paperless-ngx does", "/paperless/api/statistics/", "Token wrong", 401, 0},
+		{"the key without Token", "/paperless/api/statistics/", "test-key", 401, 0},
+		{"an unknown path", "/paperless/api/documents/", "Token test-key", 404, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req, _ := http.NewRequest("GET", srv.URL+tc.path, nil)
+			req.Header.Set("Authorization", tc.authorization)
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer res.Body.Close()
+			if res.StatusCode != tc.status {
+				t.Fatalf("status %d, want %d", res.StatusCode, tc.status)
+			}
+			if tc.status == 401 {
+				body, _ := io.ReadAll(res.Body)
+				if string(body) != `{"detail":"Invalid token."}` || res.Header.Get("WWW-Authenticate") != "Token" {
+					t.Errorf("a refused request got %q with WWW-Authenticate %q", body, res.Header.Get("WWW-Authenticate"))
+				}
+			}
+			if tc.status == 200 {
+				var body map[string]any
+				if err := json.NewDecoder(res.Body).Decode(&body); err != nil || body["documents_total"] != tc.wantDocuments {
+					t.Errorf("documents_total %v (%v), want %v", body["documents_total"], err, tc.wantDocuments)
+				}
+			}
+		})
+	}
 }
 
 func TestFakeAdGuard(t *testing.T) {
