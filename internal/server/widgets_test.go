@@ -431,15 +431,39 @@ func TestWidgetResponsesCarryNoSecretOrAddress(t *testing.T) {
 	}
 }
 
+// A viewer outside a widget's audiences gets neither its key in the page nor its figures, whether
+// the audiences are the tile's or only the widget's; in the second case the tile stays, plain.
 func TestWidgetsFollowAudiences(t *testing.T) {
 	immich, _ := fakeImmich(t, false)
-	srv, _ := widgetServer(t, widgetConfig(immich.URL, true), map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
-	if page := askAs(t, srv, "/", "bob", "users"); strings.Contains(page, "data-widget-key") {
-		t.Error("the page shows an admin-only widget to bob")
-	}
-	var got map[string]api.Widget
-	if err := json.Unmarshal([]byte(askAs(t, srv, "/api/widgets", "bob", "users")), &got); err != nil || len(got) != 0 {
-		t.Errorf("/api/widgets for bob: %v %v, want empty", got, err)
+	figuresForAdmins := strings.Replace(widgetConfig(immich.URL, false),
+		"api_key: { env: IMMICH_KEY }\n", "api_key: { env: IMMICH_KEY }\n              audiences: [admin]\n", 1)
+	for _, tc := range []struct {
+		name        string
+		cfg         string
+		bobSeesTile bool
+	}{
+		{"audiences on the tile", widgetConfig(immich.URL, true), false},
+		{"audiences on the widget", figuresForAdmins, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv, _ := widgetServer(t, tc.cfg, map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
+			if page := askAs(t, srv, "/", "alice", "admins"); !strings.Contains(page, "data-widget-key") {
+				t.Error("alice's page lacks the widget")
+			}
+			if got := askWidgetsAs(t, srv, "alice", "admins"); len(got) != 1 {
+				t.Errorf("/api/widgets for alice: %v, want the widget", got)
+			}
+			page := askAs(t, srv, "/", "bob", "users")
+			if strings.Contains(page, "data-widget-key") {
+				t.Error("the page shows bob a widget whose figures are for admins")
+			}
+			if got := strings.Contains(page, "https://photos.example.com"); got != tc.bobSeesTile {
+				t.Errorf("bob's page has the tile: %v, want %v", got, tc.bobSeesTile)
+			}
+			if got := askWidgetsAs(t, srv, "bob", "users"); len(got) != 0 {
+				t.Errorf("/api/widgets for bob: %v, want empty", got)
+			}
+		})
 	}
 }
 
@@ -539,6 +563,20 @@ func TestWidgetKeyDependsOnTheChosenFields(t *testing.T) {
 	}
 	if other == absent || reordered == other {
 		t.Errorf("keys %q (defaults), %q, %q (reordered): want each choice and order its own", absent, other, reordered)
+	}
+}
+
+// Who gets the figures decides who is sent them, not what they are: the key leaves the widget's
+// audiences out, so every viewer who gets the figures shares them.
+func TestWidgetKeyIgnoresWhoGetsTheFigures(t *testing.T) {
+	key := func(audiences string) string {
+		t.Helper()
+		src := "version: 1\naudiences:\n  admin: { groups: [admins] }\ntabs:\n  - name: Home\n    groups:\n      - name: Media\n        tiles:\n          - name: Requests\n            url: https://requests.example.com\n" +
+			"            widget: { type: seerr, url: \"http://seerr:5055\", api_key: { env: K }" + audiences + " }\n"
+		return widgetKey("Home", "Media", mustConfig(t, src).Tabs[0].Groups[0].Tiles[0])
+	}
+	if everyone, admins := key(""), key(", audiences: [admin]"); everyone != admins {
+		t.Errorf("keys %q (no audiences) and %q (admin): want the same", everyone, admins)
 	}
 }
 

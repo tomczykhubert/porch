@@ -126,7 +126,18 @@
                   ]
                 ],
                 "items": {
-                  "type": "string"
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "items": {
+                        "type": "string"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    }
+                  ]
                 },
                 "type": "array"
               },
@@ -303,7 +314,18 @@
               ]
             ],
             "items": {
-              "type": "string"
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ]
             },
             "type": "array"
           },
@@ -390,7 +412,18 @@
               ]
             ],
             "items": {
-              "type": "string"
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "minItems": 1,
+                  "type": "array"
+                }
+              ]
             },
             "type": "array"
           },
@@ -407,7 +440,18 @@
                     ]
                   ],
                   "items": {
-                    "type": "string"
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "minItems": 1,
+                        "type": "array"
+                      }
+                    ]
                   },
                   "type": "array"
                 },
@@ -424,7 +468,18 @@
                           ]
                         ],
                         "items": {
-                          "type": "string"
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "string"
+                              },
+                              "minItems": 1,
+                              "type": "array"
+                            }
+                          ]
                         },
                         "type": "array"
                       },
@@ -516,7 +571,18 @@
                           ]
                         ],
                         "items": {
-                          "type": "string"
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "string"
+                              },
+                              "minItems": 1,
+                              "type": "array"
+                            }
+                          ]
                         },
                         "type": "array"
                       },
@@ -612,7 +678,7 @@
                         "type": "string"
                       },
                       "widget": {
-                        "description": "Live numbers from the app. 'type' selects the widget; the other keys depend on it.",
+                        "description": "Live numbers from the app. 'type' selects the widget; audiences, ca and skip_tls_verify are the same on every type, the other keys depend on it.",
                         "oneOf": [
                           {
                             "additionalProperties": false,
@@ -654,6 +720,29 @@
                                     "type": "object"
                                   }
                                 ]
+                              },
+                              "audiences": {
+                                "description": "Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile.",
+                                "examples": [
+                                  [
+                                    "admin"
+                                  ]
+                                ],
+                                "items": {
+                                  "oneOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "minItems": 1,
+                                      "type": "array"
+                                    }
+                                  ]
+                                },
+                                "type": "array"
                               },
                               "ca": {
                                 "description": "A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate.",
@@ -725,6 +814,29 @@
                           {
                             "additionalProperties": false,
                             "properties": {
+                              "audiences": {
+                                "description": "Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile.",
+                                "examples": [
+                                  [
+                                    "admin"
+                                  ]
+                                ],
+                                "items": {
+                                  "oneOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "minItems": 1,
+                                      "type": "array"
+                                    }
+                                  ]
+                                },
+                                "type": "array"
+                              },
                               "ca": {
                                 "description": "A CA certificate (PEM) to trust besides the system's: for a self-signed Proxmox, its /etc/pve/pve-root-ca.pem.",
                                 "examples": [
@@ -872,6 +984,29 @@
                           {
                             "additionalProperties": false,
                             "properties": {
+                              "audiences": {
+                                "description": "Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile.",
+                                "examples": [
+                                  [
+                                    "admin"
+                                  ]
+                                ],
+                                "items": {
+                                  "oneOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "minItems": 1,
+                                      "type": "array"
+                                    }
+                                  ]
+                                },
+                                "type": "array"
+                              },
                               "ca": {
                                 "description": "A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate.",
                                 "examples": [
@@ -1055,6 +1190,29 @@
                                   }
                                 ]
                               },
+                              "audiences": {
+                                "description": "Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile.",
+                                "examples": [
+                                  [
+                                    "admin"
+                                  ]
+                                ],
+                                "items": {
+                                  "oneOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "minItems": 1,
+                                      "type": "array"
+                                    }
+                                  ]
+                                },
+                                "type": "array"
+                              },
                               "ca": {
                                 "description": "A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate.",
                                 "examples": [
@@ -1186,6 +1344,29 @@
                                   }
                                 ]
                               },
+                              "audiences": {
+                                "description": "Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile.",
+                                "examples": [
+                                  [
+                                    "admin"
+                                  ]
+                                ],
+                                "items": {
+                                  "oneOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "minItems": 1,
+                                      "type": "array"
+                                    }
+                                  ]
+                                },
+                                "type": "array"
+                              },
                               "ca": {
                                 "description": "A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate.",
                                 "examples": [
@@ -1316,6 +1497,29 @@
                                   }
                                 ]
                               },
+                              "audiences": {
+                                "description": "Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile.",
+                                "examples": [
+                                  [
+                                    "admin"
+                                  ]
+                                ],
+                                "items": {
+                                  "oneOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "minItems": 1,
+                                      "type": "array"
+                                    }
+                                  ]
+                                },
+                                "type": "array"
+                              },
                               "ca": {
                                 "description": "A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate.",
                                 "examples": [
@@ -1445,6 +1649,29 @@
                                     "type": "object"
                                   }
                                 ]
+                              },
+                              "audiences": {
+                                "description": "Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile.",
+                                "examples": [
+                                  [
+                                    "admin"
+                                  ]
+                                ],
+                                "items": {
+                                  "oneOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "minItems": 1,
+                                      "type": "array"
+                                    }
+                                  ]
+                                },
+                                "type": "array"
                               },
                               "ca": {
                                 "description": "A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate.",
@@ -1577,6 +1804,29 @@
                                     "type": "object"
                                   }
                                 ]
+                              },
+                              "audiences": {
+                                "description": "Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile.",
+                                "examples": [
+                                  [
+                                    "admin"
+                                  ]
+                                ],
+                                "items": {
+                                  "oneOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "minItems": 1,
+                                      "type": "array"
+                                    }
+                                  ]
+                                },
+                                "type": "array"
                               },
                               "ca": {
                                 "description": "A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate.",

@@ -307,6 +307,29 @@ func TestAdminDataNeverReachesOtherViewers(t *testing.T) {
 	assertNoAdminData(t, "user", body)
 }
 
+// A tile for the viewers in two audiences at once reaches only a viewer in both.
+func TestAnEntryOfSeveralNamesNeedsAViewerInAllOfThem(t *testing.T) {
+	cfg := strings.Replace(audiencesConfig, "    groups: [admins]\n", "    groups: [admins]\n  family:\n    groups: [family]\n", 1)
+	cfg = strings.Replace(cfg, "          - { name: Photos, url: \"https://photos.example.com\" }\n",
+		"          - { name: Photos, url: \"https://photos.example.com\" }\n"+
+			"          - { name: Family budget, url: \"https://budget.example.com\", audiences: [[admin, family]] }\n", 1)
+	for _, tc := range []struct {
+		groups string
+		sees   bool
+	}{
+		{"admins", false},
+		{"family", false},
+		{"admins,family", true},
+	} {
+		_, body := requestAs(t, cfg, "/", map[string]string{"Remote-User": "carol", "Remote-Groups": tc.groups})
+		for _, word := range []string{"Family budget", "budget.example.com"} {
+			if strings.Contains(body, word) != tc.sees {
+				t.Errorf("groups %s: the page has %q: %v, want %v", tc.groups, word, !tc.sees, tc.sees)
+			}
+		}
+	}
+}
+
 // In forward mode only the proxy may talk to Porch, for a logged-in user; the health check is
 // the one exception (the container calls it over loopback).
 func TestForwardModeRefusesRequestsAroundTheProxy(t *testing.T) {
