@@ -181,7 +181,7 @@ a {
 /*
  * Top bar: one row at every width (docs/design.md §8). The search field on the left keeps at least
  * max(16rem, 25%), as 16rem holds the longest placeholder; the tab bar and the theme switch are on
- * the right, and the tabs get the rest.
+ * the right. The tabs get the rest, and the field takes back whatever room they leave.
  */
 .top-bar {
   display: flex;
@@ -212,10 +212,6 @@ a {
   font-size: 1rem;
   text-align: left;
   cursor: text;
-}
-/* While tabs are in the menu, the field keeps its least width (the tab bar, below). */
-:where(.top-bar:has(.tab-more:not([hidden]))) .search-field {
-  flex-grow: 0;
 }
 .search-field:hover {
   color: var(--text);
@@ -264,15 +260,6 @@ a {
   position: relative;
   display: flex;
   min-width: 0;
-}
-
-/*
- * While tabs are in the menu, the room left over goes between the bar and the theme switch, not to
- * the search field (above): the tabs' places then depend only on the search field's least width,
- * so they do not move when More changes its width (the number, or the current tab's name).
- */
-:where(.tab-bar:has(.tab-more:not([hidden]))) {
-  margin-right: auto;
 }
 
 .links a {

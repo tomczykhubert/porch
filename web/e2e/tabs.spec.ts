@@ -48,21 +48,22 @@ test("More says how many tabs are in the menu", async ({ page }) => {
 });
 
 // The page is opened once, directly on the tab's address: the bar is fitted while the page loads,
-// not after a change of fragment. A name wider than the number can leave room for fewer tabs; the
-// ones that stay keep their places.
-test("with the current tab in the menu, More takes its name and the tabs do not move", async ({
+// not after a change of fragment. The current tab is not swapped onto the bar: the bar keeps the
+// same tabs in the same order, though a name wider than the number can leave room for fewer, and
+// the tabs may shift sideways with More's width.
+test("with the current tab in the menu, More takes its name and the bar keeps its tabs", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page, pageOf(50));
   await expect.poll(() => layoutProblems(page)).toEqual([]);
-  const plain = await barPlaces(page);
+  const plain = await shownHrefs(page, ".tab-links > a");
   const currentLook = await colours(page, ".tab-links a[aria-current='page']");
-  expect(plain.map((p) => p.href)).not.toContain("#tab-monitoring");
+  expect(plain).not.toContain("#tab-monitoring");
 
   await open(page, `${pageOf(50)}#tab-monitoring`);
   await expect.poll(() => layoutProblems(page)).toEqual([]);
-  const labelled = await barPlaces(page);
+  const labelled = await shownHrefs(page, ".tab-links > a");
   expect(labelled.length).toBeGreaterThan(0);
   expect(labelled).toEqual(plain.slice(0, labelled.length));
   const more = page.locator(".tab-more");
@@ -346,18 +347,6 @@ function openMenuProblems(page: Page): Promise<string[]> {
     }
     return problems;
   });
-}
-
-/** Where the tabs on the bar are: their addresses and left edges. */
-function barPlaces(page: Page): Promise<{ href: string; left: number }[]> {
-  return page.locator(".tab-links > a").evaluateAll((all) =>
-    all
-      .filter((a) => a.getClientRects().length > 0)
-      .map((a) => ({
-        href: a.getAttribute("href") ?? "",
-        left: Math.round(a.getBoundingClientRect().left),
-      })),
-  );
 }
 
 function colours(page: Page, selector: string): Promise<{ color: string; background: string }> {
