@@ -114,7 +114,7 @@ func New(dir, key string) http.Handler {
 			serveFile(w, filepath.Join(dir, v.app, file))
 		})
 	}
-	mux.HandleFunc("GET /paperless/api/statistics/", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /paperless/api/statistics/{$}", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Token "+key {
 			w.Header().Set("Content-Type", "application/json")
 			w.Header().Set("WWW-Authenticate", "Token")

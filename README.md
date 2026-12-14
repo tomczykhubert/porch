@@ -53,8 +53,8 @@ proxy or none.
   viewer, so other audiences' items never reach the browser. [Audiences](docs/configuration.md#audiences)
 - **Live status and figures.** Each tile can show whether its app is up, and widgets show up to
   three figures from Immich, Proxmox VE, AdGuard Home, Seerr, Sonarr, Radarr and Paperless-ngx,
-  the last four chosen from a menu; a figure turns amber when it needs attention (a disk 90 % full). Credentials
-  stay on the server.
+  the last four chosen from a menu; a figure turns amber when it needs attention (a disk 90 % full).
+  Credentials stay on the server.
   [Widgets](docs/widgets.md)
 - **No third-party requests from the page.** Icons, fonts and the weather (Open-Meteo, fetched by
   the server) all come from Porch. Icons are your own files, one per theme if a logo needs it.

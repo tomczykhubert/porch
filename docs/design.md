@@ -775,9 +775,9 @@ Each has a test in `web/e2e/session.spec.ts`:
   `fields` in the config picks up to three from its menu, in the order shown, and without `fields`
   the widget shows its defaults. Each name has a tested meaning and its threshold is fixed in code
   (Immich: disk ≥ 90%; Seerr: pending requests and open issues above 0; Sonarr and Radarr: health
-  entries and unmatched downloads above 0; Paperless-ngx: documents in the inbox above 0). The names and the defaults are the
-  `enum` and `default` tags of the type's `fields` key, so the schema, the configuration reference and
-  `porch validate` know them, with positions and "did you mean"; a test checks each recipe's menu
+  entries and unmatched downloads above 0; Paperless-ngx: documents in the inbox above 0). The
+  names and the defaults are the `enum` and `default` tags of the type's `fields` key, so the
+  schema, the configuration reference and `porch validate` know them, with positions and "did you mean"; a test checks each recipe's menu
   against them.
 
   Names are public, since configs name them: a name is never removed or renamed without an alias

@@ -1490,7 +1490,7 @@
                                   "correspondents",
                                   "tags"
                                 ],
-                                "description": "Up to three figures, shown in this order: documents (documents the user may see), inbox (documents with an inbox tag; amber above 0; needs an inbox tag the user can see, as Paperless-ngx creates none, and without one the widget has no data), characters (characters of text in the documents; Paperless-ngx 1.14 or later), tags, correspondents and document_types (how many the user may see; Paperless-ngx 2.0 or later) and storage_paths (the same; Paperless-ngx 2.0 or later).",
+                                "description": "Up to three figures, shown in this order: documents (documents the user may see), inbox (documents with an inbox tag; amber above 0; needs an inbox tag the user can see, as Paperless-ngx creates none, and without one the widget has no data), characters (characters of text in the documents; Paperless-ngx 1.14 or later, where before 3.0 there is no data while the user sees no documents), tags, correspondents and document_types (how many the user may see; Paperless-ngx 2.0 or later) and storage_paths (the same; Paperless-ngx 2.0 or later).",
                                 "items": {
                                   "enum": [
                                     "documents",
