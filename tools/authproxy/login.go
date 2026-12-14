@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 )
 
 // Login is the identity provider's side: the login page, logout, and the control API tests use
@@ -59,7 +60,7 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	s.state.LoggedIn, s.state.User, s.state.Groups = true, u.Name, u.Groups
 	s.mu.Unlock()
 	s.opts.Logger.Info("logged in", "user", u.Name, "groups", u.Groups)
-	http.Redirect(w, r, safeReturn(r.FormValue("rd")), http.StatusSeeOther)
+	http.Redirect(w, r, safeReturn(r.FormValue("rd"), s.opts.ProxyHosts), http.StatusSeeOther)
 }
 
 func (s *Server) logout(w http.ResponseWriter, _ *http.Request) {
@@ -118,13 +119,22 @@ func (s *Server) resetRequests(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// safeReturn allows only absolute http(s) URLs as the post-login destination.
-func safeReturn(rd string) string {
+// safeReturn is where the login sends the browser: the rd the proxy gave it, but only on one of
+// the proxy's own hosts, so the login page is no open redirect. Anything else goes back to the
+// login page.
+func safeReturn(rd string, proxyHosts []string) string {
 	u, err := url.Parse(rd)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
+	if err != nil || u.Scheme != "http" {
 		return "/login"
 	}
-	return u.String()
+	for _, host := range proxyHosts {
+		if u.Host == host {
+			// Built from the proxy's host, so only the path and query come from rd. The "/" is
+			// written out after the host, so a reader (and CodeQL) can see where rd begins.
+			return "http://" + host + "/" + strings.TrimPrefix(u.RequestURI(), "/")
+		}
+	}
+	return "/login"
 }
 
 func writeJSON(w http.ResponseWriter, v any) {

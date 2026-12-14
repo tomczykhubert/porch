@@ -29,18 +29,20 @@ func newFixture(t *testing.T, st State) *fixture {
 		_, _ = io.WriteString(w, "app "+r.URL.Path)
 	}))
 	up, _ := url.Parse(f.app.URL)
-	// The login server's URL is needed before it exists: start it unstarted.
+	// The servers' addresses are needed before they exist: start them unstarted.
 	f.login = httptest.NewUnstartedServer(nil)
+	f.proxy = httptest.NewUnstartedServer(nil)
 	loginURL, _ := url.Parse("http://" + f.login.Listener.Addr().String())
 	s := New(Options{
-		Upstream: up, LoginURL: loginURL,
+		Upstream: up, LoginURL: loginURL, ProxyHosts: []string{f.proxy.Listener.Addr().String()},
 		UserHeader: "Remote-User", GroupsHeader: "Remote-Groups", Separator: ",",
 		Users: []User{{Name: "alice", Groups: []string{"admins", "ops"}}, {Name: "guest"}},
 		State: st,
 	})
 	f.login.Config.Handler = s.Login()
 	f.login.Start()
-	f.proxy = httptest.NewServer(s.Proxy())
+	f.proxy.Config.Handler = s.Proxy()
+	f.proxy.Start()
 	t.Cleanup(func() { f.proxy.Close(); f.login.Close(); f.app.Close() })
 	return f
 }
@@ -267,14 +269,36 @@ func TestParseUsers(t *testing.T) {
 	}
 }
 
-func TestSafeReturn(t *testing.T) {
+// Regression test for #189: the login returned to any http(s) host, an open redirect.
+func TestLoginReturnsOnlyToTheProxy(t *testing.T) {
+	proxy := []string{"localhost:8000", "127.0.0.1:8000"}
 	for in, want := range map[string]string{
 		"http://localhost:8000/x?y=1": "http://localhost:8000/x?y=1",
+		"http://127.0.0.1:8000/":      "http://127.0.0.1:8000/",
+		"http://127.0.0.1:8000":       "http://127.0.0.1:8000/",
+		"http://evil.example/x":       "/login",
+		"http://localhost:8001/":      "/login",
+		"http://localhost:8000@evil/": "/login",
+		"//evil.example/":             "/login",
+		"/x":                          "/login",
 		"javascript:alert(1)":         "/login",
 		"":                            "/login",
 	} {
-		if got := safeReturn(in); got != want {
-			t.Errorf("safeReturn(%q) = %q", in, got)
+		if got := safeReturn(in, proxy); got != want {
+			t.Errorf("safeReturn(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestBrowserHosts(t *testing.T) {
+	for listen, want := range map[string][]string{
+		"127.0.0.1:8000": {"localhost:8000", "127.0.0.1:8000"},
+		":8000":          {"localhost:8000", "127.0.0.1:8000"},
+		"0.0.0.0:8000":   {"localhost:8000", "127.0.0.1:8000"},
+		"porch.lan:8000": {"porch.lan:8000"},
+	} {
+		if got := browserHosts(listen); !reflect.DeepEqual(got, want) {
+			t.Errorf("browserHosts(%q) = %v, want %v", listen, got, want)
 		}
 	}
 }
