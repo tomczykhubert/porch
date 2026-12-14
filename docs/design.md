@@ -731,8 +731,8 @@ Each has a test in `web/e2e/session.spec.ts`:
   (label key, value, unit, bar, past the threshold). The server formats them, so no widget needs
   client code. How it fetches is one of two kinds:
   - a **recipe**, for an app whose figures are all numbers at fixed places in the JSON answers to
-    GET requests, or the counts of lists there that the app does not page (Seerr, Sonarr, Radarr):
-    a value in the app's own file, run by one engine (below);
+    GET requests, or the counts of lists there that the app does not page (Seerr, Sonarr, Radarr,
+    Paperless-ngx): a value in the app's own file, run by one engine (below);
   - **handwritten** Go, for anything else: a ratio (AdGuard Home's blocked share), a count of the
     items of a list that pass a condition (Proxmox's running guests), a label from the data
     (AdGuard Home's period), requests that depend on each other.
@@ -775,8 +775,8 @@ Each has a test in `web/e2e/session.spec.ts`:
   `fields` in the config picks up to three from its menu, in the order shown, and without `fields`
   the widget shows its defaults. Each name has a tested meaning and its threshold is fixed in code
   (Immich: disk ≥ 90%; Seerr: pending requests and open issues above 0; Sonarr and Radarr: health
-  entries and unmatched downloads above 0). The names and the defaults are the `enum` and
-  `default` tags of the type's `fields` key, so the schema, the configuration reference and
+  entries and unmatched downloads above 0; Paperless-ngx: documents in the inbox above 0). The names and the defaults are the
+  `enum` and `default` tags of the type's `fields` key, so the schema, the configuration reference and
   `porch validate` know them, with positions and "did you mean"; a test checks each recipe's menu
   against them.
 
@@ -801,7 +801,21 @@ Each has a test in `web/e2e/session.spec.ts`:
   need a manual import). Their queue, their missing items and their items waiting for an upgrade
   have no threshold: a download in the queue is work in progress, an item is missing between the
   day it airs and the day a release is found (in Radarr also before the movie is out), and the app
-  upgrades by itself.
+  upgrades by itself. Paperless-ngx's inbox passes (documents waiting to be sorted); its other
+  counts describe the library, and nothing in them waits for anyone.
+- **A count the app leaves out is no data, so it is not a default.** Paperless-ngx answers `null`
+  for its inbox count where no inbox tag exists (it creates none) or the token's user cannot see
+  one, and the engine fails a widget on a `null` figure. So `inbox` is on the menu with a doc that
+  says it needs an inbox tag, and the defaults (`documents`, `correspondents`, `tags`) work on
+  every installation; a test pins that a `null` inbox fails a tile only where `inbox` is chosen.
+  Rejected: `inbox` as a default (a new installation would show "No data"); reading `null` as 0
+  (a Paperless-ngx without an inbox would claim "0 in the inbox", the default for a missing value
+  that a recipe must not have); a handwritten widget for one `null`.
+- **Every recipe's secret is `api_key`, whatever the app calls it.** Paperless-ngx's is an "API
+  auth token", sent after `Token `; the config key stays `api_key` and its doc names the app's
+  word. Configs and the reference read alike across recipes, and the engine reads one secret
+  name. Rejected: a `token` key, which needs a secret name per recipe in the engine, or a
+  mapping that makes the server's log name a key the config does not have.
 - **Health counts every entry, notices included.** Sonarr's and Radarr's `/health` list holds one
   entry per kind of failing check, with a type: `error`, `warning` or `notice`. A notice is rare,
   a message meant for an admin to act on; nearly every check, an update available included, is a
