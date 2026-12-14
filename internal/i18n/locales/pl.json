@@ -57,5 +57,15 @@
   "widget.seerr.approved": "zatwierdzone",
   "widget.seerr.completed": "zrealizowane",
   "widget.seerr.total": "prośby",
+  "widget.sonarr.queue": "w kolejce",
+  "widget.sonarr.missing": "brakujące",
+  "widget.sonarr.health": "problemy",
+  "widget.sonarr.unknown": "nieprzypisane",
+  "widget.sonarr.cutoff": "do poprawy",
+  "widget.radarr.queue": "w kolejce",
+  "widget.radarr.missing": "brakujące",
+  "widget.radarr.health": "problemy",
+  "widget.radarr.unknown": "nieprzypisane",
+  "widget.radarr.cutoff": "do poprawy",
   "widget.needs_attention": "wymaga uwagi"
 }

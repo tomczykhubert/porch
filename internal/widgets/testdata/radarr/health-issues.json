@@ -1,0 +1,14 @@
+[
+  {
+    "source": "DownloadClientCheck",
+    "type": "error",
+    "message": "Unable to communicate with download-client-1.",
+    "wikiUrl": "https://wiki.servarr.com/radarr/system#download-clients-are-unavailable-due-to-failures"
+  },
+  {
+    "source": "PackageGlobalMessageCheck",
+    "type": "notice",
+    "message": "A message from the package maintainer.",
+    "wikiUrl": "https://wiki.servarr.com/radarr/system#system"
+  }
+]
