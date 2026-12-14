@@ -1187,14 +1187,14 @@ a.icon-link:hover {
 .palette-row-typed .palette-detail {
   flex: none;
 }
+/* A link glyph drawn like a logo: no square, the text colour, the stroke of the search field's
+   magnifier. */
 .palette-icon-url {
-  box-sizing: border-box; /* keeps the 1.75rem size with the padding */
-  padding: 0.25rem;
   fill: none;
-  stroke: var(--pill-active-text);
+  stroke: var(--text);
   stroke-width: 1.8;
   stroke-linecap: round;
-  background: var(--pill-active);
+  stroke-linejoin: round;
 }
 .palette-row mark {
   border-radius: 4px;

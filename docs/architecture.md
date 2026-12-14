@@ -150,7 +150,7 @@ every name a widget's menu has offered (`publishedFields`);
   `iconDarkUrl`); the page's images and the palette's rows then hold two `<img>` marked
   `light-only` and `dark-only`, and `page.css` shows the one of the page's theme. The server
   renders the field and the palette (`<dialog>`) with their words and icons (the "Visit URL"
-  globe is a sprite symbol, its label in `BootData.Labels`);
+  link glyph is a sprite symbol, its label in `BootData.Labels`);
   `search.ts` finds and ranks, recognises a typed address and fills the web search address (pure
   functions), `palette.ts` opens the palette on a click or the first typed character, draws the
   rows and handles the keys.
