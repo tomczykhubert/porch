@@ -192,8 +192,8 @@ list all audiences.
 
 An entry of an `audiences` list is a name, or a list of names a viewer must all be in:
 `[[admin, family], coworkers]` is for admins who are also in family, and for coworkers. A viewer
-passes the list when they pass one of its entries, and `[admin]` is the same as `[[admin]]`, so
-every list written before entries existed keeps its meaning. One function
+passes the list when they pass one of its entries, and `[admin]` is the same as `[[admin]]`, so a
+list of plain names means any of them. One function
 (`AudienceList.Admits`) answers it for the filter and the checks alike. An entry without names is
 an error rather than "everyone" or "no one", since neither is what an empty entry says. `everyone`
 among several names is an error too: every viewer is in it, so it changes nothing there while

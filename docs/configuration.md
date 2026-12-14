@@ -134,9 +134,8 @@ widget's list alone says who gets the figures; one that cannot is an error that 
 leaving it out, such as
 `"family" cannot see this tile: tabs[0].groups[0].tiles[0].audiences leaves it out`.
 
-The filtering happens on the server: a
-page, search index or widget response never contains items of an audience the viewer is not in.
-The reasons are in [`design.md` §4.4](design.md#44-authentication-and-audiences).
+The filtering happens on the server: a page, search index or widget response never contains items
+of an audience the viewer is not in. The reasons are in [`design.md` §4.4](design.md#44-authentication-and-audiences).
 
 ## Reload
 
