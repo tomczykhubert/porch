@@ -101,6 +101,11 @@ icon: { light: github-black.svg, dark: github-white.svg } # one file per theme
   missing one once; if both are missing, the initial shows.
 - Without an `icon`, or when its file is missing, a tile or a row of the search shows its initial
   on its colour.
+- Porch ships no logos of web search engines.
+  [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) has one for each of the
+  `search` engine presets, such as `svg/duckduckgo.svg`: copy the file into the icons directory and
+  name it, `icon: duckduckgo.svg`. Where the set has a file per theme
+  (`ecosia.svg` and `ecosia-light.svg`), use a pair as above.
 
 ## Forward auth
 
