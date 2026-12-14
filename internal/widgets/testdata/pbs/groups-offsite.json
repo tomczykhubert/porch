@@ -1,0 +1,103 @@
+{
+  "data": [
+    {
+      "backup-count": 11,
+      "backup-id": "201",
+      "backup-type": "vm",
+      "files": [
+        "qemu-server.conf.blob",
+        "fw.conf.blob",
+        "index.json.blob",
+        "client.log.blob",
+        "drive-scsi0.img.fidx"
+      ],
+      "last-backup": 1797033617,
+      "owner": "root@pam"
+    },
+    {
+      "backup-count": 11,
+      "backup-id": "202",
+      "backup-type": "vm",
+      "files": [
+        "fw.conf.blob",
+        "client.log.blob",
+        "drive-scsi0.img.fidx",
+        "qemu-server.conf.blob",
+        "index.json.blob"
+      ],
+      "last-backup": 1797033629,
+      "owner": "root@pam"
+    },
+    {
+      "backup-count": 11,
+      "backup-id": "200",
+      "backup-type": "vm",
+      "files": [
+        "fw.conf.blob",
+        "drive-scsi0.img.fidx",
+        "index.json.blob",
+        "qemu-server.conf.blob",
+        "client.log.blob"
+      ],
+      "last-backup": 1797033607,
+      "owner": "root@pam"
+    },
+    {
+      "backup-count": 11,
+      "backup-id": "204",
+      "backup-type": "vm",
+      "files": [
+        "drive-scsi0.img.fidx",
+        "client.log.blob",
+        "qemu-server.conf.blob",
+        "index.json.blob",
+        "fw.conf.blob"
+      ],
+      "last-backup": 1797033670,
+      "owner": "root@pam"
+    },
+    {
+      "backup-count": 11,
+      "backup-id": "203",
+      "backup-type": "vm",
+      "files": [
+        "qemu-server.conf.blob",
+        "index.json.blob",
+        "drive-scsi0.img.fidx",
+        "client.log.blob",
+        "fw.conf.blob"
+      ],
+      "last-backup": 1797033667,
+      "owner": "root@pam"
+    },
+    {
+      "backup-count": 8,
+      "backup-id": "209",
+      "backup-type": "vm",
+      "files": [
+        "fw.conf.blob",
+        "drive-scsi0.img.fidx",
+        "qemu-server.conf.blob",
+        "index.json.blob",
+        "client.log.blob"
+      ],
+      "last-backup": 1797033692,
+      "owner": "root@pam"
+    },
+    {
+      "backup-count": 10,
+      "backup-id": "208",
+      "backup-type": "ct",
+      "files": [
+        "client.log.blob",
+        "pct.conf.blob",
+        "index.json.blob",
+        "fw.conf.blob",
+        "catalog.pcat1.didx",
+        "root.pxar.didx"
+      ],
+      "last-backup": 1797033681,
+      "owner": "root@pam"
+    }
+  ]
+}
