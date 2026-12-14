@@ -32,7 +32,7 @@ func (d *decoder) validate(c *Config) {
 
 func (d *decoder) validateAuth(c *Config, audiences []string) {
 	a := &c.Auth
-	d.checkAudiences("auth.anonymous_audiences", a.AnonymousAudiences, audiences)
+	d.checkAudienceNames("auth.anonymous_audiences", a.AnonymousAudiences, audiences)
 	if a.Mode != "forward" {
 		return
 	}
@@ -194,11 +194,39 @@ func (d *decoder) validateLinks(path string, links []Link, audiences []string) {
 	}
 }
 
-func (d *decoder) checkAudiences(path string, names, known []string) {
-	for i, a := range names {
-		if !slices.Contains(known, a) {
-			d.at(fmt.Sprintf("%s[%d]", path, i), "unknown audience %q%s", a, didYouMean(a, known))
+// checkAudiences checks that every name in an item's audiences is an audience, each at its own
+// position.
+func (d *decoder) checkAudiences(path string, list AudienceList, known []string) {
+	for i, entry := range list {
+		for j, name := range entry {
+			if name != "" { // an empty name was reported when the list was read
+				d.checkAudienceName(d.namePath(path, i, j), name, known)
+			}
 		}
+	}
+}
+
+// namePath is where the j-th name of the i-th entry of an audiences list was written: the entry
+// itself when it is a plain name, so `[admn]` is reported at path[0] as it always was.
+func (d *decoder) namePath(path string, i, j int) string {
+	p := fmt.Sprintf("%s[%d]", path, i)
+	if n := d.nodes[p]; n != nil && n.Kind == yaml.SequenceNode {
+		return fmt.Sprintf("%s[%d]", p, j)
+	}
+	return p
+}
+
+// checkAudienceNames checks a plain list of audience names, such as the ones granted to anonymous
+// viewers.
+func (d *decoder) checkAudienceNames(path string, names, known []string) {
+	for i, name := range names {
+		d.checkAudienceName(fmt.Sprintf("%s[%d]", path, i), name, known)
+	}
+}
+
+func (d *decoder) checkAudienceName(path, name string, known []string) {
+	if !slices.Contains(known, name) {
+		d.at(path, "unknown audience %q%s", name, didYouMean(name, known))
 	}
 }
 

@@ -3,11 +3,11 @@ package config
 import "slices"
 
 // ForAudiences returns the part of the config a viewer in these audiences may see: tabs, groups,
-// tiles, links and sites whose audiences (at every level) include one of them. Groups and tabs
-// left empty are dropped. Responses are built from this copy, so an item another audience may
-// not see never reaches them. The shared config is not modified.
+// tiles, links and sites whose audiences, at every level, admit them (AudienceList.Admits). Groups
+// and tabs left empty are dropped. Responses are built from this copy, so an item another audience
+// may not see never reaches them. The shared config is not modified.
 func (c *Config) ForAudiences(audiences []string) *Config {
-	visible := func(of []string) bool { return len(of) == 0 || Overlaps(of, audiences) }
+	visible := func(of AudienceList) bool { return of.Admits(audiences) }
 	out := *c
 	// Slices are cloned before deleting from them: the originals belong to the shared config.
 	out.Header.Links = slices.DeleteFunc(slices.Clone(c.Header.Links), func(l Link) bool { return !visible(l.Audiences) })
@@ -25,7 +25,7 @@ func (c *Config) ForAudiences(audiences []string) *Config {
 	return &out
 }
 
-func visibleGroups(groups []Group, visible func([]string) bool) []Group {
+func visibleGroups(groups []Group, visible func(AudienceList) bool) []Group {
 	var out []Group
 	for _, g := range groups {
 		if !visible(g.Audiences) {

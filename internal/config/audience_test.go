@@ -83,6 +83,64 @@ func TestForAudiences(t *testing.T) {
 	}
 }
 
+// withEntriesOfSeveralNames has an entry of several names at every level that takes audiences.
+const withEntriesOfSeveralNames = `version: 1
+audiences:
+  admin: { groups: [admins] }
+  family: { groups: [family] }
+  coworkers: { groups: [coworkers] }
+header:
+  links:
+    - { name: Ledger, url: "https://ledger.example.com", audiences: [[admin, family]] }
+tabs:
+  - name: Household
+    audiences: [[admin, family]]
+    groups:
+      - name: Money
+        tiles:
+          - { name: Budget, url: "https://budget.example.com" }
+  - name: Home
+    groups:
+      - name: Shared
+        audiences: [[admin, family], coworkers]
+        tiles:
+          - { name: Calendar, url: "https://calendar.example.com" }
+      - name: Media
+        tiles:
+          - { name: News, url: "https://news.example.com" }
+          - { name: Photos, url: "https://photos.example.com", audiences: [[admin, family]] }
+          - { name: Wiki, url: "https://wiki.example.com", audiences: [coworkers, [admin, family]] }
+        links:
+          - { name: Uploads, url: "https://uploads.example.com", audiences: [[admin, family]] }
+sites:
+  - { name: Bank, url: "https://bank.example.com", audiences: [[admin, family]] }
+`
+
+// A viewer passes an entry of several names only when they are in all of them, at every level.
+func TestForAudiencesWithEntriesOfSeveralNames(t *testing.T) {
+	c := mustParse(t, withEntriesOfSeveralNames)
+	everything := names(c)
+	onlyNews := []string{"tab:Home", "group:Media", "tile:News"}
+	cases := []struct {
+		audiences []string
+		want      []string
+	}{
+		{[]string{Everyone}, onlyNews},
+		{[]string{Everyone, "admin"}, onlyNews},
+		{[]string{Everyone, "family"}, onlyNews},
+		{[]string{Everyone, "admin", "family"}, everything},
+		{[]string{Everyone, "coworkers"}, []string{"tab:Home", "group:Shared", "tile:Calendar", "group:Media", "tile:News", "tile:Wiki"}},
+	}
+	for _, tc := range cases {
+		if got := names(c.ForAudiences(tc.audiences)); !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("%v see %v\nwant %v", tc.audiences, got, tc.want)
+		}
+	}
+	if got := names(c); !reflect.DeepEqual(got, everything) {
+		t.Errorf("filtering changed the shared config: %v", got)
+	}
+}
+
 // An entry of an audiences list is the names a viewer must all be in; the list lets a viewer
 // through when one of its entries does.
 func TestAudienceListAdmits(t *testing.T) {

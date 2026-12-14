@@ -103,11 +103,11 @@ configuration reference. Everything else is derived from these types:
 | File | Does |
 | --- | --- |
 | `config.go` | The types, the forward-auth presets and `applyPresets`, `Slug`, and `Default()` (what the smallest valid file, `version: 1`, gives). |
-| `audience.go` | `ForAudiences`: the config as a viewer in given audiences may see it; `Overlaps`. |
+| `audience.go` | `ForAudiences`: the config as a viewer in given audiences may see it; `AudienceList.Admits`, the one rule for whether an `audiences` list lets a viewer through; `Overlaps`. |
 | `fields.go` | Reads the struct tags (`fieldsOf`) and applies defaults (`applyDefaults`). |
 | `load.go` | `Load(path)` and `Parse(name, data)`: YAML → node tree → decode → presets → validate → `*Config` or `*Errors` (sorted by position). |
 | `decode.go` | Walks the YAML node tree alongside the Go types (reflection), collecting every error with its position: unknown keys, keys given twice, wrong types, missing required keys, enum values. One function per kind of value (struct, list, map, scalar). Records where each value and map key came from, so later checks can point at them. |
-| `types.go` | Types that decode themselves: `URL`, `CIDR`, `Secret`, `Icon` (a file name or `{light, dark}`), `Monitor` (`false` or `{url}`), `Widget` (keeps its YAML for the widget to validate), `WidgetFields` (a widget's choice of up to three figures; the names it may hold and its defaults are the `enum` and `default` tags of its key, which work for a list of text as for text). Each also gives its JSON Schema. |
+| `types.go` | Types that decode themselves: `AudienceList` (an item's `audiences`: names, or lists of names a viewer must all be in), `URL`, `CIDR`, `Secret`, `Icon` (a file name or `{light, dark}`), `Monitor` (`false` or `{url}`), `Widget` (keeps its YAML for the widget to validate), `WidgetFields` (a widget's choice of up to three figures; the names it may hold and its defaults are the `enum` and `default` tags of its key, which work for a list of text as for text). Each also gives its JSON Schema. |
 | `widgets.go` | One struct per widget type, in `widgetConfigs`, and what every type answers the server: `Secrets`, `TLS`, `Address`, `Fields`. |
 | `validate.go` | Only checks, one function per section: forward auth needs header names and trusted proxies, audience names and references, search engine settings, weather ranges, icon names, colours. |
 | `schema.go` | Builds the JSON Schema from the types (`porch schema`, `make generate`). |

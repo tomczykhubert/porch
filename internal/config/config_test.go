@@ -31,7 +31,7 @@ func TestParseFullExample(t *testing.T) {
 	if c.Search.Engine != "google" || c.Weather == nil || c.Weather.Latitude != 50.06 || c.Weather.Units != "metric" {
 		t.Errorf("search/weather: %+v %+v", c.Search, c.Weather)
 	}
-	if len(c.Tabs) != 2 || c.Tabs[1].Audiences[0] != "admin" {
+	if len(c.Tabs) != 2 || !reflect.DeepEqual(c.Tabs[1].Audiences, AudienceList{{"admin"}}) {
 		t.Fatalf("tabs: %+v", c.Tabs)
 	}
 	photos := c.Tabs[0].Groups[0].Tiles[0]
@@ -65,7 +65,10 @@ func TestParseFullExample(t *testing.T) {
 	if got := c.Tabs[1].Groups[0].Links[0].Name; got != "Backblaze" {
 		t.Errorf("group link: %q", got)
 	}
-	if len(c.Sites) != 2 || c.Sites[1].Audiences[0] != "admin" {
+	if got := c.Header.Links[1].Audiences; !reflect.DeepEqual(got, AudienceList{{"admin", "family"}}) {
+		t.Errorf("header link of several audiences at once: %v", got)
+	}
+	if len(c.Sites) != 2 || !reflect.DeepEqual(c.Sites[1].Audiences, AudienceList{{"admin"}}) {
 		t.Errorf("sites: %+v", c.Sites)
 	}
 }
@@ -185,6 +188,27 @@ func TestErrors(t *testing.T) {
 			[]Error{{3, 21, "auth.trusted_proxies[0]", `"10.0.0.0/33" is not an IP address or CIDR (e.g. 172.18.0.0/16)`}}},
 		{"unknown audience", "version: 1\naudiences:\n  admin:\n    groups: [admins]\nsites:\n  - name: Router\n    url: https://192.168.1.1\n    audiences: [admn]\n",
 			[]Error{{8, 17, "sites[0].audiences[0]", `unknown audience "admn" (did you mean "admin"?)`}}},
+		{"audiences given as one name", siteAudiencesSrc("admin"),
+			[]Error{{8, 16, "sites[0].audiences", `expected a list, got "admin"`}}},
+		{"an empty audience", siteAudiencesSrc("[~]"),
+			[]Error{{8, 17, "sites[0].audiences[0]", `expected an audience's name, got "~"`}}},
+		{"an entry without names", siteAudiencesSrc("[[]]"),
+			[]Error{{8, 17, "sites[0].audiences[0]", "lists no audience; write a name, or the names a viewer must all be in"}}},
+		{"an entry that is a mapping", siteAudiencesSrc("[{a: b}]"),
+			[]Error{{8, 17, "sites[0].audiences[0]", "expected an audience's name or a list of names, got a mapping (key: value)"}}},
+		{"a list inside an entry", siteAudiencesSrc("[[admin, [family]]]"),
+			[]Error{{8, 25, "sites[0].audiences[0][1]", "expected an audience's name, got a list"}}},
+		{"an empty name in an entry", siteAudiencesSrc("[[admin, ~]]"),
+			[]Error{{8, 25, "sites[0].audiences[0][1]", `expected an audience's name, got "~"`}}},
+		{"everyone among names a viewer must all be in", siteAudiencesSrc("[[everyone, admin]]"),
+			[]Error{{8, 18, "sites[0].audiences[0][0]", `"everyone" changes nothing among names a viewer must all be in; leave it out`}}},
+		{"an unknown audience in an entry", siteAudiencesSrc("[[family, admn]]"),
+			[]Error{{8, 26, "sites[0].audiences[0][1]", `unknown audience "admn" (did you mean "admin"?)`}}},
+		{"an unknown audience after a wrong entry", siteAudiencesSrc("[[], admn]"),
+			[]Error{
+				{8, 17, "sites[0].audiences[0]", "lists no audience; write a name, or the names a viewer must all be in"},
+				{8, 21, "sites[0].audiences[1]", `unknown audience "admn" (did you mean "admin"?)`},
+			}},
 		{"reserved audience", "version: 1\naudiences:\n  everyone:\n    groups: [all]\n",
 			[]Error{{3, 3, "audiences.everyone", `"everyone" is built in; every viewer is in it`}}},
 		{"bad audience name", "version: 1\naudiences:\n  Admins:\n    groups: [admins]\n",
@@ -317,6 +341,63 @@ func TestIcon(t *testing.T) {
 	if got := block.Sites[0].Icon; got != (Icon{Light: "a.svg", Dark: "b.svg"}) {
 		t.Errorf("block style: got %+v", got)
 	}
+}
+
+// An entry of an audiences list is a name, or a list of names a viewer must all be in; a plain name
+// is an entry of that one name. Every item's audiences key reads them the same way.
+func TestAudienceEntries(t *testing.T) {
+	const known = "version: 1\naudiences:\n  admin: { groups: [a] }\n  family: { groups: [f] }\n  coworkers: { groups: [c] }\n"
+	places := []struct {
+		name      string
+		src       string // a config with AUDIENCES where the audiences go
+		audiences func(c *Config) AudienceList
+	}{
+		{"tab", "tabs:\n  - name: H\n    audiences: AUDIENCES\n",
+			func(c *Config) AudienceList { return c.Tabs[0].Audiences }},
+		{"group", "tabs:\n  - name: H\n    groups:\n      - audiences: AUDIENCES\n",
+			func(c *Config) AudienceList { return c.Tabs[0].Groups[0].Audiences }},
+		{"tile", "tabs:\n  - name: H\n    groups:\n      - tiles:\n          - { name: A, url: https://a.example, audiences: AUDIENCES }\n",
+			func(c *Config) AudienceList { return c.Tabs[0].Groups[0].Tiles[0].Audiences }},
+		{"header link", "header:\n  links:\n    - { name: A, url: https://a.example, audiences: AUDIENCES }\n",
+			func(c *Config) AudienceList { return c.Header.Links[0].Audiences }},
+		{"group link", "tabs:\n  - name: H\n    groups:\n      - links:\n          - { name: A, url: https://a.example, audiences: AUDIENCES }\n",
+			func(c *Config) AudienceList { return c.Tabs[0].Groups[0].Links[0].Audiences }},
+		{"site", "sites:\n  - { name: A, url: https://a.example, audiences: AUDIENCES }\n",
+			func(c *Config) AudienceList { return c.Sites[0].Audiences }},
+	}
+	forms := []struct {
+		name, audiences string
+		want            AudienceList
+	}{
+		{"names", "[admin, family]", AudienceList{{"admin"}, {"family"}}},
+		{"an entry of one name", "[[admin]]", AudienceList{{"admin"}}},
+		{"an entry of several names beside a name", "[[admin, family], coworkers]", AudienceList{{"admin", "family"}, {"coworkers"}}},
+		{"no entry", "[]", AudienceList{}},
+	}
+	for _, place := range places {
+		for _, form := range forms {
+			t.Run(place.name+", "+form.name, func(t *testing.T) {
+				c := mustParse(t, known+strings.ReplaceAll(place.src, "AUDIENCES", form.audiences))
+				if got := place.audiences(c); !reflect.DeepEqual(got, form.want) {
+					t.Errorf("got %v, want %v", got, form.want)
+				}
+			})
+		}
+	}
+	block := mustParse(t, known+"sites:\n  - name: A\n    url: https://a.example\n    audiences:\n      - - admin\n        - family\n      - coworkers\n")
+	if got, want := block.Sites[0].Audiences, (AudienceList{{"admin", "family"}, {"coworkers"}}); !reflect.DeepEqual(got, want) {
+		t.Errorf("block style: got %v, want %v", got, want)
+	}
+	alias := mustParse(t, known+"sites:\n  - { name: A, url: https://a.example, audiences: [&f [admin, family]] }\n  - { name: B, url: https://b.example, audiences: [*f, coworkers] }\n")
+	if got, want := alias.Sites[1].Audiences, (AudienceList{{"admin", "family"}, {"coworkers"}}); !reflect.DeepEqual(got, want) {
+		t.Errorf("an entry reused by an alias: got %v, want %v", got, want)
+	}
+}
+
+// siteAudiencesSrc is a config with audiences admin and family, and a site whose audiences key holds
+// audiences, on line 8 from column 16.
+func siteAudiencesSrc(audiences string) string {
+	return "version: 1\naudiences:\n  admin: { groups: [a] }\n  family: { groups: [f] }\nsites:\n  - name: A\n    url: https://a.example\n    audiences: " + audiences + "\n"
 }
 
 func TestErrorsAreAllReportedInOrder(t *testing.T) {

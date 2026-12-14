@@ -13,6 +13,8 @@ auth:
 audiences:
   admin:
     groups: [admins]
+  family:
+    groups: [family]
 
 search:
   engine: google
@@ -28,6 +30,9 @@ header:
       url: https://git.example.com/me/infra
       icon: { light: git-black.svg, dark: git-white.svg }
       audiences: [admin]
+    - name: Budget
+      url: https://budget.example.com
+      audiences: [[admin, family]]   # admins who are also in family
 
 tabs:
   - name: Home

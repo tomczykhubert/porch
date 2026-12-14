@@ -167,6 +167,8 @@ func (r *reference) typeLabel(path string, f field, t reflect.Type) string {
 		return fmt.Sprintf("[`%s`](#%s)", own, anchor(own))
 	}
 	switch {
+	case t == reflect.TypeOf(AudienceList(nil)):
+		return "[audiences](#audiences)"
 	case base == reflect.TypeOf(Widget{}):
 		return "[widget](#widgets)"
 	case base == reflect.TypeOf(Monitor{}):

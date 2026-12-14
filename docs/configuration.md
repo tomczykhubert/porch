@@ -113,8 +113,20 @@ headers each login service sends and why no path may skip the login:
 
 Every viewer is in the built-in audience `everyone` and in each audience in `audiences` whose
 `groups` contain one of the viewer's groups. An item (tab, group, tile, link or site) with
-`audiences` is shown only to viewers in one of them, and only if every level above it lets the
-viewer through; an item without `audiences` is for everyone. The filtering happens on the server: a
+`audiences` is shown only to viewers one of its entries lets through, and only if every level above
+it lets the viewer through too; an item without `audiences`, or with `[]`, is for everyone.
+
+An entry is an audience's name, or a list of names a viewer must all be in:
+
+```yaml
+audiences: [[admin, family], coworkers]   # admins who are also in family, and coworkers
+```
+
+`[admin]` and `[[admin]]` mean the same. An entry without names is an error, and so is `everyone`
+among several names, where it changes nothing. `auth.anonymous_audiences` grants audiences rather
+than testing them, so it is a plain list of names.
+
+The filtering happens on the server: a
 page, search index or widget response never contains items of an audience the viewer is not in.
 The reasons are in [`design.md` §4.4](design.md#44-authentication-and-audiences).
 
@@ -239,7 +251,7 @@ The same keys at `header.links[]` and `tabs[].groups[].links[]`.
 | `url` | [URL](#addresses) | **required** | Address the link opens. Example: `https://docs.example.com` |
 | `icon` | [icon](#icons) | — | Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme. Example: `docs.svg` |
 | `icon_only` | boolean | `false` | Show only the icon; the name becomes the tooltip and the label for screen readers. Needs icon. |
-| `audiences` | list of strings | — | Only these audiences see the link. Default: everyone. Example: `[admin]` |
+| `audiences` | [audiences](#audiences) | — | Only these audiences see the link. Default: everyone. Example: `[admin]` |
 
 ### `tabs[]`
 
@@ -248,7 +260,7 @@ Tabs of the page, each with groups of tiles.
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `name` | string | **required** | Name of the tab. It is also the tab's address on the page (#tab-name), so two tabs need names that differ in more than case and punctuation. Example: `Home` |
-| `audiences` | list of strings | — | Only these audiences see the tab. Default: everyone. Example: `[admin]` |
+| `audiences` | [audiences](#audiences) | — | Only these audiences see the tab. Default: everyone. Example: `[admin]` |
 | `groups` | list of [`tabs[].groups[]`](#tabsgroups) | — | Groups of tiles in the tab. |
 
 ### `tabs[].groups[]`
@@ -258,7 +270,7 @@ Groups of tiles in the tab.
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `name` | string | — | Name of the group. Example: `Media` |
-| `audiences` | list of strings | — | Only these audiences see the group. Default: everyone. Example: `[admin]` |
+| `audiences` | [audiences](#audiences) | — | Only these audiences see the group. Default: everyone. Example: `[admin]` |
 | `tiles` | list of [`tabs[].groups[].tiles[]`](#tabsgroupstiles) | — | Apps shown as tiles. |
 | `links` | list of [`header.links[]`](#headerlinks) | — | Small shortcuts shown in the group. |
 
@@ -273,7 +285,7 @@ Apps shown as tiles.
 | `url` | [URL](#addresses) | **required** | Address the tile opens. Example: `https://photos.example.com` |
 | `icon` | [icon](#icons) | — | Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme. Drawn whole on the tile, without a background; a square image fits best. Example: `photos.svg` |
 | `color` | string | — | Tint of the tile, '#rgb' or '#rrggbb' (quote it: a bare # starts a YAML comment). Example: `"#4250af"` |
-| `audiences` | list of strings | — | Only these audiences see the tile. Default: everyone. Example: `[admin]` |
+| `audiences` | [audiences](#audiences) | — | Only these audiences see the tile. Default: everyone. Example: `[admin]` |
 | `monitor` | `false` or [`tabs[].groups[].tiles[].monitor`](#tabsgroupstilesmonitor) | — | Status check. Default: probe 'url' (any answer below 500 is up). false turns it off; {url: ...} probes another address. |
 | `widget` | [widget](#widgets) | — | Live numbers from the app. 'type' selects the widget; the other keys depend on it. |
 
@@ -386,6 +398,6 @@ Entries never shown on the page, only found by search.
 | `url` | [URL](#addresses) | **required** | Address of the site. Example: `https://shop.example.com` |
 | `description` | string | — | Words the site is also found by. Example: `shop marketplace` |
 | `icon` | [icon](#icons) | — | Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme. Example: `shop.svg` |
-| `audiences` | list of strings | — | Only these audiences find the site. Default: everyone. Example: `[admin]` |
+| `audiences` | [audiences](#audiences) | — | Only these audiences find the site. Default: everyone. Example: `[admin]` |
 
 <!-- end generated keys -->
