@@ -244,8 +244,9 @@ test.describe("with the figures given by the test", () => {
   // Regression test for #116: every figure in its column, at every width. The answer holds the
   // longest figures the server writes (docs/design.md §7) in each locale's forms; the scales come
   // from the locale files.
-  // Regression test for #192: every label in its column too. Each figure's label is the locale's
-  // widest, as any recipe's label can be in any column.
+  // Regression test for #192: every label in its column too, and above a phone a widget's figures
+  // in one row. Each figure's label is the locale's widest, as any recipe's label can be in any
+  // column.
   for (const [name, forms] of Object.entries(LOCALES)) {
     test(`no figure or label runs into another or out of its tile, at any width, in ${name}`, async ({
       page,
@@ -512,12 +513,12 @@ async function widestLabel(labels: string[]): Promise<string> {
 
 /**
  * The widths at which to check the page: the first and the last of each band with one layout of
- * the widget tiles (tiles to a row, figures to a row, their size), and the narrowest and widest
- * windows. The bands are found on the page, not listed here, since the layout's breakpoints come
- * from its padding and gaps and would drift when the CSS changes: the layout is read every STEP px
- * and, where it changed, at halved distances down to the exact width. A layout changes only one
- * way as a tile widens, so no band hides between two reads; and within a band a column only widens
- * with the window, so a band's first width is the tightest for its figures.
+ * the widget tiles (tiles to a row, whether a widget tile takes the whole row, its rows of figures,
+ * their size), and the narrowest and widest windows. The bands are found on the page, not listed
+ * here, since the layout's breakpoints come from its padding and gaps and would drift when the CSS
+ * changes: the layout is read every STEP px and, where it changed, at halved distances down to the
+ * exact width. Within a band a tile only widens with the window, so its figures change rows only
+ * one way and no band hides between two reads, and a band's first width is the tightest for them.
  */
 async function layoutBands(page: Page): Promise<number[]> {
   const widths = new Set([NARROWEST, WIDEST]);
@@ -542,28 +543,29 @@ async function layoutBands(page: Page): Promise<number[]> {
   return [...widths].sort((a, b) => a - b);
 }
 
-/** How the widget tiles are laid out at a width: tiles to a row, then each tile's figures. */
+/**
+ * How the widget tiles are laid out at a width: tiles to a row, whether the tile takes the whole
+ * row, then on how many rows its figures are and their size.
+ */
 async function layoutAt(page: Page, width: number): Promise<string> {
   await page.setViewportSize({ width, height: 900 });
-  return page.evaluate(() => {
-    // The columns in use: auto-fit lists the empty ones as 0px.
-    const columns = (el: Element | null) =>
-      el
-        ? getComputedStyle(el)
-            .gridTemplateColumns.split(" ")
-            .filter((c) => parseFloat(c) > 0).length
-        : 0;
-    return [...document.querySelectorAll(".widget")]
-      .map((widget) =>
-        [
-          columns(widget.closest(".bento")),
-          columns(widget.closest(".tile")),
-          columns(widget.querySelector(".widget-figures")),
+  return page.evaluate(() =>
+    [...document.querySelectorAll(".widget")]
+      .map((widget) => {
+        const bento = widget.closest(".bento") as Element;
+        const slot = widget.closest(".bento > li") as Element;
+        const tops = [...widget.querySelectorAll(".widget-figure")].map((figure) =>
+          Math.round(figure.getBoundingClientRect().top),
+        );
+        return [
+          getComputedStyle(bento).gridTemplateColumns.split(" ").length,
+          getComputedStyle(slot).gridColumnStart,
+          new Set(tops).size,
           getComputedStyle(widget.querySelector(".widget-value") as Element).fontSize,
-        ].join(" "),
-      )
-      .join(", ");
-  });
+        ].join(" ");
+      })
+      .join(", "),
+  );
 }
 
 /** Where every tile is at each of the widths, the page resized to each in turn. */
@@ -579,12 +581,13 @@ async function tileBoxesAt(page: Page, widths: number[]): Promise<Map<number, Bo
 /**
  * What is wrong with the figures as drawn: a value whose text runs past its column (into the next
  * figure or out of the tile) or is cut short, a label whose drawn text runs past its column,
- * figures whose columns overlap, a column outside the tile's content box. Half a pixel is allowed
- * for rounding.
+ * figures whose columns overlap, a column outside the tile's content box, and above a phone a
+ * widget whose figures do not share one row. Half a pixel is allowed for rounding.
  */
 async function figureProblems(page: Page): Promise<string[]> {
   return page.locator(".widget").evaluateAll((widgets) => {
     const problems: string[] = [];
+    const phone = matchMedia("(max-width: 40em)").matches;
     for (const widget of widgets) {
       const tile = widget.closest(".tile") as HTMLElement;
       const style = getComputedStyle(tile);
@@ -593,6 +596,12 @@ async function figureProblems(page: Page): Promise<string[]> {
       const right = t.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
       const figures = [...widget.querySelectorAll<HTMLElement>(".widget-figure")];
       const boxes = figures.map((f) => f.getBoundingClientRect());
+      const rows = new Set(boxes.map((b) => Math.round(b.top))).size;
+      if (!phone && rows > 1) {
+        problems.push(
+          `${tile.querySelector(".tile-name")?.textContent} has figures on ${rows} rows`,
+        );
+      }
       figures.forEach((figure, i) => {
         const box = boxes[i] as DOMRect;
         // The value fills its column, so a text wider than the value runs past the column (cut

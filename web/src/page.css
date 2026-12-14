@@ -444,24 +444,54 @@ a.icon-link:hover {
 }
 
 /*
- * The bento grid: four columns of rows at least 12.5rem (200 px) tall, two columns of rows at least
- * 7.5rem (120 px) tall on a phone (below 40em: earlier when the reader's text is larger). A card
- * may span more columns (grid-column).
+ * The bento grid (docs/design.md §8): two, three or four columns of rows at least 12.5rem (200 px)
+ * tall, and two columns of rows at least 7.5rem (120 px) tall on a phone (below 40em). A card may
+ * span more columns (grid-column).
+ *
+ * Above the phone, a column is never narrower than the tile that holds a widget's three figures at
+ * the large size: content 16.5rem (three of 5rem and two gaps of 0.75rem, below), padding
+ * 2 x 1.5rem and border 2 x 1px, so 19.5rem + 2px = 314 px. That also leaves the name and
+ * description 12.625rem beside the icon, and the clock card (two columns) room for its date and
+ * weather on one line each. The window holds n such columns, n - 1 gaps of 1rem and the page's
+ * side padding, 2 x clamp(16px, 4vw, 56px):
+ *   four:  4 x 314 + 3 x 16 + 2 x 56           = 1416 px  ->  88.5em
+ *   three: 3 x 314 + 2 x 16 = W - 2 x 0.04 W   ->  W = 1058.7 px  ->  66.25em
+ * Breakpoints are in em, so they follow the reader's text size as the rem sizes do.
  */
 .bento {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: minmax(12.5rem, auto); /* taller only if a tile needs it */
   gap: 1rem;
 }
+@media (min-width: 66.25em) {
+  .bento {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 88.5em) {
+  .bento {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
 @media (max-width: 40em) {
   .bento {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: minmax(7.5rem, auto); /* a row with a widget grows to fit its figures */
     gap: 0.75rem;
+  }
+}
+/*
+ * Where a column is narrower than 314 px (above), a tile with a widget takes the whole row, and so
+ * does a plain tile the server marks as left without a partner by that, so no row has a hole and
+ * the order stays the config's. Two columns of 314 px need 2 x 314 + 16 = W - 2 x 0.04 W, so
+ * W = 700 px = 43.75em; below 40em (a phone) that holds too.
+ */
+@media (max-width: 43.75em) {
+  .bento > .row-wide {
+    grid-column: 1 / -1;
   }
 }
 
@@ -633,20 +663,26 @@ a.icon-link:hover {
   grid-area: 1 / 1; /* the figures and the message share one cell */
 }
 /*
- * As many figures to a row as columns of --figure-min fit (three, two or one): the width of the
- * longest figure at this size in the display face ("8888ms", "888 tys.", "128/128"), so none runs
- * into its neighbour. Narrow tiles set it below.
+ * The figures share the tile's width, each at least --figure-min (the width of the longest figure
+ * at this size in the display face: "8888ms", "888 tys.", "128/128") and at least its label's
+ * widest word, so neither a value nor a label runs into its neighbour, in any language. A figure
+ * that needs more room than that leaves fewer figures to the row. Only the labels count, not the
+ * values (contain: inline-size): the placeholder already has the labels, so nothing moves when
+ * the figures arrive. contain on the row keeps the labels' widths from widening the tile's icon
+ * column.
  */
 .widget-figures {
   --figure-min: 5rem;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(var(--figure-min), 100%), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.75rem;
+  contain: inline-size;
 }
 .widget-figure {
   display: flex;
+  flex: 1 1 var(--figure-min);
   flex-direction: column;
-  min-width: 0;
+  min-width: min-content;
 }
 .widget-value {
   font-family: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
@@ -654,6 +690,7 @@ a.icon-link:hover {
   font-weight: 600;
   line-height: 1.125;
   white-space: nowrap;
+  contain: inline-size; /* its text does not size the figure (above) */
   /* A last guard: a figure past the budget (a fallback font) is cut, never drawn over the next. */
   overflow: hidden;
   text-overflow: ellipsis;
@@ -747,28 +784,10 @@ a.icon-link:hover {
   }
 }
 /*
- * Narrow tiles (four columns on a mid-size window): below 12rem the icon goes above the name
- * again, as on a plain tile, and the status label needs no room beside the name. Both switches
- * follow the list item around the tile (tile-slot; a tile cannot query its own width), so they
- * happen at the same window width.
- */
-.bento > li {
-  container: tile-slot / inline-size;
-}
-@container tile-slot (max-width: 12rem) {
-  .tile-widget {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .tile-widget:has(.tile-status) .tile-text {
-    padding-right: 0;
-  }
-}
-/*
- * The figures follow the tile's content box (the tile is their container). Each size comes with
- * the width of its longest figure (--figure-min, a few pixels to spare), and the first step sits
- * where three columns of the large size stop fitting: three of 5rem and two gaps need 16.5rem. So
- * figures go three, two or one to a row by the tile's width alone, never by their text, and the
- * placeholder takes the same rows as the figures.
+ * The figures follow the tile's content box (the tile is their container). Where three columns of
+ * the large size stop fitting (three of 5rem and two gaps need 16.5rem: a widget tile across a
+ * phone's row), they are smaller, with the width of their longest figure (--figure-min, a few
+ * pixels to spare), so three still share the row.
  */
 @container (max-width: 16.5rem) {
   .widget-figures {
@@ -776,15 +795,6 @@ a.icon-link:hover {
   }
   .widget-value {
     font-size: 1.25rem;
-  }
-}
-@container (max-width: 12rem) {
-  .widget-figures {
-    --figure-min: 4.25rem;
-    gap: 0.5rem;
-  }
-  .widget-value {
-    font-size: 1.125rem;
   }
 }
 
@@ -799,14 +809,10 @@ a.icon-link:hover {
 }
 
 /*
- * Phone: a tile with a widget takes the whole row, laid out as on a desktop. A plain
- * tile left without a partner in its row (the server marks it) takes the whole row too, low, with
- * the icon beside the name, so no row has a hole and the order stays the config's.
+ * Phone: a tile with a widget is laid out as on a desktop, across the row (above). A plain tile
+ * left without a partner in its row is low, with the icon beside the name.
  */
 @media (max-width: 40em) {
-  .bento > .phone-wide {
-    grid-column: 1 / -1;
-  }
   .tile-lone {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);

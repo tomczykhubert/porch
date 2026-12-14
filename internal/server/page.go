@@ -54,7 +54,7 @@ type tileView struct {
 	Initial     string      // shown when there is no icon
 	Color       string      // from the config, else one of Porch's palette picked by the name
 	Widget      *widgetView // nil when the tile has no widget (or its secrets cannot be read)
-	Lone        bool        // no partner in its row on a phone: spans both columns there
+	Lone        bool        // no partner in its row where widget tiles take the row: spans it there
 }
 
 // widgetView is a tile's widget as the template renders it: placeholders only, as the page never
@@ -132,7 +132,7 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 }
 
 // newGroupView builds a group's tiles with their statuses and widgets, and marks the tiles left
-// without a partner in their row on a phone.
+// without a partner in their row where widget tiles take the whole row.
 func newGroupView(tab string, g config.Group, locale string, icon iconURL, states map[string]status.State, widgets map[string][]api.WidgetField) groupView {
 	group := groupView{Name: g.Name, Links: newLinkViews(g.Links, icon)}
 	colors := groupColors(g.Tiles)
@@ -160,9 +160,10 @@ func newGroupView(tab string, g config.Group, locale string, icon iconURL, state
 	return group
 }
 
-// loneTiles marks the plain tiles that would stand alone in a two-column row on a phone: a tile
-// with a widget takes the whole row there, so plain tiles pair up only within a run between widget
-// tiles, and the last tile of an odd run has no partner. Such a tile spans the row instead of
+// loneTiles marks the plain tiles that would stand alone in a two-column row where a tile with a
+// widget takes the whole row (a phone, and two columns too narrow for three figures): plain tiles
+// pair up only within a run between widget tiles there, and the last tile of an odd run has no
+// partner. Such a tile spans the row instead of
 // leaving a hole, and the order stays the config's.
 func loneTiles(tiles []config.Tile, hasWidget func(config.Tile) bool) []bool {
 	lone := make([]bool, len(tiles))
