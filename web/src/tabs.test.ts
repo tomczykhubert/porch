@@ -96,35 +96,45 @@ describe("tabsOnBar", () => {
 });
 
 describe("moreNameCut", () => {
-  // More is 30 px around a name and shows at most 160 px of it, in a room of 300 px.
+  // Two tabs of 100 px with gaps of 10 px: 220 px with the gap before More. More is 30 px around
+  // a name, in a room of 400 px; the cap only keeps room when counting tabs.
   const bar = {
-    widths: [],
+    widths: [100, 100, 100],
     names: [],
     gap: 10,
-    room: 300,
+    room: 400,
     moreWidth: 80,
     labelFrame: 30,
     nameCap: 160,
   };
   const cases = [
-    { name: "keeps a name within the cap and the room", width: 120, bar: {}, want: false },
-    { name: "keeps a name exactly at the cap", width: 160, bar: {}, want: false },
-    { name: "cuts a name past the cap", width: 161, bar: {}, want: true },
-    // 30 + 120 = 150 in a room of 140: More is squeezed into the pill.
     {
-      name: "cuts a name when More is wider than the room",
+      name: "keeps a name that fits beside the tabs",
+      shown: 2,
       width: 120,
-      bar: { room: 140 },
-      want: true,
-    },
-    {
-      name: "keeps a name when More fills the room exactly",
-      width: 110,
-      bar: { room: 140 },
+      room: 400,
       want: false,
     },
+    // 220 + 30 + 150 = 400: wider than the cap, but there is room for it.
+    {
+      name: "keeps a name past the cap when the row has room",
+      shown: 2,
+      width: 150,
+      room: 400,
+      want: false,
+    },
+    { name: "cuts a name the row has no room for", shown: 2, width: 151, room: 400, want: true },
+    {
+      name: "keeps the half pixel the browser rounds",
+      shown: 2,
+      width: 150,
+      room: 399.5,
+      want: false,
+    },
+    // 30 + 120 = 150 with no tab beside it, in a room of 140.
+    { name: "cuts a name wider than the whole pill", shown: 0, width: 120, room: 140, want: true },
   ];
   for (const c of cases) {
-    it(c.name, () => expect(moreNameCut({ ...bar, ...c.bar }, c.width)).toBe(c.want));
+    it(c.name, () => expect(moreNameCut({ ...bar, room: c.room }, c.shown, c.width)).toBe(c.want));
   }
 });

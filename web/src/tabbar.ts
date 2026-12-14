@@ -110,19 +110,19 @@ function showCurrent(parts: TabBar): void {
   });
   const currentName = at >= shown ? (names[at]?.textContent ?? "") : "";
   showOnMore(parts, tabs.length - shown, currentName);
-  setTitle(more, moreNameCut(sizes, sizes.names[at] ?? 0) ? currentName : "");
+  setTitle(more, moreNameCut(sizes, shown, sizes.names[at] ?? 0) ? currentName : "");
   more.hidden = shown === tabs.length;
   if (more.hidden) close(parts);
 }
 
 /**
  * Shows every tab and More, and reads in a first layout the tabs' widths and whole names, the
- * room in the pill and More's width with the largest number; in a second, More's width around an
- * empty name. More, after the tabs past the pill's edge, keeps its own width (page.css), so it is
- * measured in place.
+ * room in the pill and More's width with the largest number: with a number, More keeps its own
+ * width (page.css), so it is measured in place, after the tabs past the pill's edge. In a second
+ * layout it reads More's width around an empty name, with no tab beside it to squeeze it.
  */
 function measure(parts: TabBar): { sizes: BarSizes; cut: boolean[] } {
-  const { pill, tabs, names, more, moreName } = parts;
+  const { pill, tabs, names, more } = parts;
   for (const a of tabs) a.hidden = false;
   more.hidden = false;
   showOnMore(parts, tabs.length - 1, "");
@@ -135,7 +135,8 @@ function measure(parts: TabBar): { sizes: BarSizes; cut: boolean[] } {
   const nameWidths = names.map((name) => name.scrollWidth);
   const cut = names.map((name, i) => (nameWidths[i] ?? 0) > name.clientWidth);
 
-  // In the look More has with a name.
+  // With a name, More gives way when the row is full (page.css).
+  for (const a of tabs) a.hidden = true;
   more.toggleAttribute("data-current", true);
   const labelFrame = more.getBoundingClientRect().width;
   const sizes = {
@@ -145,7 +146,9 @@ function measure(parts: TabBar): { sizes: BarSizes; cut: boolean[] } {
     room,
     moreWidth,
     labelFrame,
-    nameCap: Number.parseFloat(getComputedStyle(moreName).maxWidth),
+    // Room for a name is kept up to 10rem: a long name in the menu would otherwise push several
+    // tabs off the bar. More may still show more of it, in room the tabs leave.
+    nameCap: 10 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
   };
   return { sizes, cut };
 }

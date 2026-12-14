@@ -54,38 +54,44 @@ test("More says how many tabs are in the menu", async ({ page }) => {
 //
 // The font files are blocked, so every page draws the fallback face: Inter is drawn only if it is
 // ready at once (`font-display: optional`), so two pages can end with different faces and fit
-// different tabs, whatever the current tab.
-for (const [count, width] of [
-  [8, 1024],
-  [50, 1280],
-  [50, 1920],
-] as const) {
-  test(`${count} tabs at ${width} px: the bar keeps its tabs whichever tab in the menu is current`, async ({
-    page,
-    context,
-  }) => {
-    await context.route(/\/fonts\//, (route) => route.abort());
-    await page.setViewportSize({ width, height: 800 });
-    await open(page, pageOf(count));
-    await expect.poll(() => layoutProblems(page)).toEqual([]);
-    const plain = await shownHrefs(page, ".tab-links > a");
-    const inMenu: [string, string][] = await page
-      .locator(".tab-menu li:not([hidden]) a")
-      .evaluateAll((all) => all.map((a) => [a.getAttribute("href") ?? "", a.textContent ?? ""]));
-    // With 50 tabs: the shortest name, the longest and the last tab.
-    const byLength = [...inMenu].sort(([, a], [, b]) => a.length - b.length);
-    const picks = count === 8 ? inMenu : [byLength[0], byLength.at(-1), inMenu.at(-1)];
-    for (const [href, name] of picks as [string, string][]) {
-      const fresh = await context.newPage();
-      await fresh.setViewportSize({ width, height: 800 });
-      await open(fresh, `${pageOf(count)}${href}`);
-      await expect.poll(() => layoutProblems(fresh)).toEqual([]);
-      expect(await shownHrefs(fresh, ".tab-links > a"), href).toEqual(plain);
-      await expect(fresh.locator(".tab-more")).toHaveAccessibleName(`${name} More`);
-      await fresh.close();
-    }
-  });
-}
+// different tabs, whatever the current tab. Service workers are blocked too: one installed by the
+// first page would fetch the fonts itself and serve them to the next.
+test.describe("with the fonts and service workers blocked", () => {
+  test.use({ serviceWorkers: "block" });
+
+  for (const [count, width] of [
+    [8, 768],
+    [8, 1024],
+    [50, 1280],
+    [50, 1920],
+  ] as const) {
+    test(`${count} tabs at ${width} px: the bar keeps its tabs whichever tab in the menu is current`, async ({
+      page,
+      context,
+    }) => {
+      await context.route(/\/fonts\//, (route) => route.abort());
+      await page.setViewportSize({ width, height: 800 });
+      await open(page, pageOf(count));
+      await expect.poll(() => layoutProblems(page)).toEqual([]);
+      const plain = await shownHrefs(page, ".tab-links > a");
+      const inMenu: [string, string][] = await page
+        .locator(".tab-menu li:not([hidden]) a")
+        .evaluateAll((all) => all.map((a) => [a.getAttribute("href") ?? "", a.textContent ?? ""]));
+      // With 50 tabs: the shortest name, the longest and the last tab.
+      const byLength = [...inMenu].sort(([, a], [, b]) => a.length - b.length);
+      const picks = count === 8 ? inMenu : [byLength[0], byLength.at(-1), inMenu.at(-1)];
+      for (const [href, name] of picks as [string, string][]) {
+        const fresh = await context.newPage();
+        await fresh.setViewportSize({ width, height: 800 });
+        await open(fresh, `${pageOf(count)}${href}`);
+        await expect.poll(() => layoutProblems(fresh)).toEqual([]);
+        expect(await shownHrefs(fresh, ".tab-links > a"), href).toEqual(plain);
+        await expect(fresh.locator(".tab-more")).toHaveAccessibleName(`${name} More`);
+        await fresh.close();
+      }
+    });
+  }
+});
 
 test("with the current tab in the menu, More shows its name whole, in the current tab's look", async ({
   page,
@@ -132,6 +138,29 @@ for (const [count, width, href] of [
     await expect.poll(() => layoutProblems(page)).toEqual([]);
   });
 }
+
+// More's name is cut only where the row has no room for it: room is kept for 10rem of a name when
+// counting the tabs, but the name may take any room the tabs leave.
+test("More shows as much of a long current name as the row has room for", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await open(page, pageOf(8));
+  await expect.poll(() => layoutProblems(page)).toEqual([]);
+  const sizes = await page.evaluate(() => {
+    const box = (selector: string) =>
+      (document.querySelector(selector) as Element).getBoundingClientRect();
+    return {
+      name: box(".tab-more-current").width,
+      more: box(".tab-more").right,
+      themeSwitch: box(".theme-switch").left,
+    };
+  });
+  expect(sizes.name).toBeGreaterThan(10 * 16);
+  expect(sizes.more).toBeLessThanOrEqual(sizes.themeSwitch);
+  await expect(page.locator(".tab-more")).toHaveAttribute(
+    "title",
+    "Monitoring and alerting for each machine in the house",
+  );
+});
 
 test("a name cut short on the bar has the whole name as its tooltip", async ({ page }) => {
   const long = "Monitoring and alerting for each machine in the house";

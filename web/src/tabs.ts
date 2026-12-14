@@ -27,7 +27,7 @@ export interface BarSizes {
   room: number; // the width the bar's content may take
   moreWidth: number; // More with the number of the other tabs
   labelFrame: number; // More around a name: its width with an empty one
-  nameCap: number; // the widest name More shows; a wider one is cut
+  nameCap: number; // the widest name room is kept for beside the tabs on the bar
 }
 
 /**
@@ -53,11 +53,12 @@ export function tabsOnBar(bar: BarSizes): number {
 }
 
 /**
- * Whether More cuts a name this wide: past its cap, or when More with it is wider than the pill's
- * room and is squeezed into it (with no tab beside it, on a narrow window or with large text).
+ * Whether More cuts a name this wide beside the first `shown` tabs: only when the row has no room
+ * for it, as More with a name gives way to the tabs (page.css).
  */
-export function moreNameCut(bar: BarSizes, nameWidth: number): boolean {
-  return nameWidth > bar.nameCap || !fits(bar.labelFrame + nameWidth, bar.room);
+export function moreNameCut(bar: BarSizes, shown: number, nameWidth: number): boolean {
+  const tabs = bar.widths.slice(0, shown).reduce((sum, width) => sum + width + bar.gap, 0);
+  return !fits(tabs + bar.labelFrame + nameWidth, bar.room);
 }
 
 /** Whether a width fits in the room, with half a pixel for the browser's rounding. */

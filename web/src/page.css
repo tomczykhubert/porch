@@ -349,8 +349,9 @@ a {
 /*
  * More looks like a tab. With the current tab in the menu it shows that tab's name instead, in the
  * current tab's look (data-current); "More" stays in its accessible name. The number is as wide
- * for 8 as for 11. More keeps its own width wherever it is, so the script measures it in place,
- * after tabs past the pill's edge; only a name wider than the whole pill is cut to fit.
+ * for 8 as for 11. With the number, More keeps its own width wherever it is, so the script
+ * measures it in place, after tabs past the pill's edge. With a name, it is as wide as the name
+ * and gives way when the row has no room for it: the name is cut, never a tab or the search field.
  */
 .tab-more {
   max-width: 100%;
@@ -361,9 +362,11 @@ a {
   font-family: inherit;
   cursor: pointer;
 }
+.tab-more[data-current] {
+  flex-shrink: 1;
+}
 .tab-more-current {
   min-width: 0;
-  max-width: 10rem;
   overflow: hidden;
   text-overflow: ellipsis;
 }
