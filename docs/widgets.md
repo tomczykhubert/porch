@@ -217,9 +217,11 @@ settings are on), as its *Wanted* pages do. Before 1.3, Bazarr's number of the s
 items.
 
 `health` is amber above 0: every entry is something for an admin to fix, such as a root folder
-Bazarr cannot reach or a missing languages profile. From Bazarr 1.6.3, an empty *Settings →
-General → Host → Allowed hosts* list is itself an entry, so the tile is amber until the list is
-filled. The other figures have no amber state: missing subtitles are filled in as providers
+Bazarr cannot reach or a missing languages profile. Bazarr 1.6.3 adds two
+entries: a *Settings → Application → General → Host → Allowed hosts* list that is empty or holds
+only `*` (the default is empty), so the tile is amber until the list names hosts; and Socket.IO
+handshakes refused for a scheme mismatch behind a proxy, which stays until Bazarr restarts. The
+other figures have no amber state: missing subtitles are filled in as providers
 publish them and are missing in most libraries most of the time, a paused provider resumes when
 its pause ends, and an announcement is news.
 
@@ -227,13 +229,13 @@ The widget is tested against the answers of Bazarr 1.6. The last column is the f
 whose source answers each name with this meaning. A name the app does not answer leaves the widget
 with no data, and the server's log names the path.
 
-The key is Bazarr's API key, in *Settings → General → Security → API Key*. Bazarr has one key, and
+The key is Bazarr's API key, in *Settings → Application → General → Security → API Key* (*Settings → General* before 1.6.1). Bazarr has one key, and
 it can do anything its API can: change settings, download and delete subtitles, and read every
 setting, including the API keys of the Sonarr and Radarr it connects to and the subtitle
 providers' passwords. The widget only reads counts. Keep the key in a secret. A wrong key is
 refused (401), and the log says so. The API asks for the key whatever Bazarr's own login is.
 
-From Bazarr 1.6.3, a filled-in *Allowed hosts* list must include the host name in the widget's
+From Bazarr 1.6.3, a filled-in *Settings → Application → General → Host → Allowed hosts* list must include the host name in the widget's
 `url` (`bazarr` in `http://bazarr:6767`): Bazarr answers other names with 400, and the tile has no
 data. An empty list accepts any name.
 

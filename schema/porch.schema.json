@@ -1409,7 +1409,7 @@
                             "additionalProperties": false,
                             "properties": {
                               "api_key": {
-                                "description": "Bazarr's API key (Settings → General → Security → API Key); it has full rights in Bazarr.",
+                                "description": "Bazarr's API key (Settings → Application → General → Security → API Key; Settings → General before 1.6.1); it has full rights in Bazarr.",
                                 "examples": [
                                   {
                                     "env": "BAZARR_API_KEY"

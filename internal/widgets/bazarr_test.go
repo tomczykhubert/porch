@@ -12,11 +12,14 @@ import (
 	"github.com/tomczykhubert/porch/internal/config"
 )
 
-// bazarrUnauthorized is Bazarr's answer to a wrong or missing key, as recorded.
+// bazarrUnauthorized is the start of the recorded body of Bazarr's answer to a wrong or missing key.
 const bazarrUnauthorized = `{"message":"The server could not verify that you are authorized to access the URL requested."}`
 
-// fakeBazarr answers like Bazarr from the files in testdata/bazarr, by path (the query is
-// ignored), and 401 with a JSON body to a request without the key. A path without a file is 404.
+// bazarrQueries is the query each path is asked with; a path not listed has none.
+var bazarrQueries = map[string]string{"/api/episodes/wanted": "length=1", "/api/movies/wanted": "length=1"}
+
+// fakeBazarr answers like Bazarr from the files in testdata/bazarr, by path, with the query the widget fixes,
+// and 401 with a JSON body to a request without the key. A path without a file is 404.
 func fakeBazarr(t *testing.T, files map[string]string) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -24,6 +27,11 @@ func fakeBazarr(t *testing.T, files map[string]string) *httptest.Server {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusUnauthorized)
 			_, _ = w.Write([]byte(bazarrUnauthorized))
+			return
+		}
+		// The wanted lists must be asked with a length of 1: without it Bazarr answers every item.
+		if want := bazarrQueries[r.URL.Path]; r.URL.RawQuery != want {
+			http.Error(w, "unexpected query "+r.URL.RawQuery, http.StatusBadRequest)
 			return
 		}
 		body, err := os.ReadFile("testdata/bazarr/" + files[r.URL.Path])
