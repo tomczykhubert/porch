@@ -47,13 +47,22 @@ const (
 	pbsTasks
 )
 
-// pbsMenu is what each name of the config's fields shows, and the request it is read from. Every
-// figure has a threshold.
+// The paths the widget asks; the groups' holds the datastore's name.
+const (
+	pbsUsagePath = "/api2/json/status/datastore-usage"
+	pbsTasksPath = "/api2/json/nodes/localhost/tasks"
+)
+
+func pbsGroupsPath(datastore string) string {
+	return "/api2/json/admin/datastore/" + datastore + "/groups"
+}
+
+// pbsMenu is what each name of the config's fields shows, and the request it is read from.
 var pbsMenu = map[string]pbsFigure{
-	"overdue":     {label: "widget.pbs.overdue", unit: Count, answer: pbsGroups, read: pbsOverdue},
-	"last_backup": {label: "widget.pbs.last_backup", unit: Age, answer: pbsGroups, read: pbsNewest},
-	"usage":       {label: "widget.pbs.usage", unit: Percent, bar: true, answer: pbsUsage, read: pbsUsed},
-	"failed":      {label: "widget.pbs.failed", unit: Count, answer: pbsTasks, read: pbsFailed},
+	"overdue":     {label: "widget.pbs.overdue", unit: Count, answer: pbsGroups},
+	"last_backup": {label: "widget.pbs.last_backup", unit: Age, answer: pbsGroups},
+	"usage":       {label: "widget.pbs.usage", unit: Percent, bar: true, answer: pbsUsage},
+	"failed":      {label: "widget.pbs.failed", unit: Count, answer: pbsTasks},
 }
 
 // pbsFigure is one figure on the menu.
@@ -62,28 +71,39 @@ type pbsFigure struct {
 	unit   Unit
 	bar    bool
 	answer pbsAnswer
-	// read fills in the figure's value (or instant) and whether it is past its threshold; oldest
-	// is the oldest a machine's newest backup may be without being overdue.
-	read func(a pbsAnswers, oldest time.Time, f *Field)
 }
 
 // pbsAnswers is what the figures read, from the requests they need.
 type pbsAnswers struct {
-	lastBackups []time.Time // each group's newest backup; never empty
-	usage       float64     // the share of the datastore's disk in use, in percent
-	failed      int         // failed tasks of the last 24 hours
+	overdue int       // machines whose newest backup is past the limit
+	newest  time.Time // the newest backup of all the machines
+	usage   float64   // the share of the datastore's disk in use, in percent
+	failed  int       // failed tasks of the last 24 hours
 }
 
 func (w pbs) Fetch(ctx context.Context, client *http.Client, secrets map[string]string) ([]Field, error) {
 	now := w.now()
-	a, err := w.ask(ctx, client, secrets, now)
+	oldest := now.Add(-w.maxAge) // the oldest a machine's newest backup may be without being overdue
+	a, err := w.ask(ctx, client, secrets, now, oldest)
 	if err != nil {
 		return nil, fmt.Errorf("pbs: %w", err)
 	}
 	fields := w.Placeholder()
 	for i, name := range w.shown {
-		pbsMenu[name].read(a, now.Add(-w.maxAge), &fields[i])
-		fields[i].WarnWords = needsAttention
+		f := &fields[i]
+		// Every figure has a threshold. last_backup's amber is decided here, its age when the
+		// answer is formatted, so right at the limit the two can disagree while an answer is kept.
+		switch name {
+		case "overdue":
+			f.Value, f.Warn = float64(a.overdue), a.overdue > 0
+		case "last_backup":
+			f.At, f.Warn = a.newest, a.newest.Before(oldest)
+		case "usage":
+			f.Value, f.Warn = a.usage, a.usage >= 90 // the store is running out of space
+		case "failed":
+			f.Value, f.Warn = float64(a.failed), a.failed > 0
+		}
+		f.WarnWords = needsAttention
 	}
 	return fields, nil
 }
@@ -98,58 +118,25 @@ func (w pbs) Placeholder() []Field {
 	return fields
 }
 
-// pbsOverdue counts the machines whose newest backup is older than the limit; one exactly at the
-// limit is not overdue yet.
-func pbsOverdue(a pbsAnswers, oldest time.Time, f *Field) {
-	for _, t := range a.lastBackups {
-		if t.Before(oldest) {
-			f.Value++
-		}
-	}
-	f.Warn = f.Value > 0
-}
-
-// pbsNewest is the newest backup of all the machines, amber when even it is past the limit. The
-// amber is decided at fetch time, the age when the answer is formatted, so right at the limit the
-// two can disagree for as long as an answer is kept.
-func pbsNewest(a pbsAnswers, oldest time.Time, f *Field) {
-	f.At = slices.MaxFunc(a.lastBackups, time.Time.Compare)
-	f.Warn = f.At.Before(oldest)
-}
-
-// pbsUsed is the share of the datastore's disk in use, amber from 90%, when the store is running out
-// of space.
-func pbsUsed(a pbsAnswers, _ time.Time, f *Field) {
-	f.Value = a.usage
-	f.Warn = a.usage >= 90
-}
-
-// pbsFailed is the number of failed tasks, amber above 0.
-func pbsFailed(a pbsAnswers, _ time.Time, f *Field) {
-	f.Value = float64(a.failed)
-	f.Warn = a.failed > 0
-}
-
 // ask makes the requests the shown figures need, all at once: one after another, their times
 // would add up against the single deadline of a widget's fetch. It returns the first failed
 // request's error, in the order of pbsAnswer.
-func (w pbs) ask(ctx context.Context, client *http.Client, secrets map[string]string, now time.Time) (pbsAnswers, error) {
+func (w pbs) ask(ctx context.Context, client *http.Client, secrets map[string]string, now, oldest time.Time) (pbsAnswers, error) {
 	header := http.Header{"Authorization": {"PBSAPIToken=" + secrets["token_id"] + ":" + secrets["token_secret"]}}
 	var a pbsAnswers
-	requests := [...]func() error{
-		pbsGroups: func() (err error) { a.lastBackups, err = w.lastBackups(ctx, client, header); return err },
-		pbsUsage:  func() (err error) { a.usage, err = w.usage(ctx, client, header); return err },
-		pbsTasks:  func() (err error) { a.failed, err = w.failedTasks(ctx, client, header, now); return err },
-	}
-	var errs [len(requests)]error
+	var groupsErr, usageErr, tasksErr error
 	var wg sync.WaitGroup
-	for answer, request := range requests {
-		if w.needs(pbsAnswer(answer)) {
-			wg.Go(func() { errs[answer] = request() })
-		}
+	if w.needs(pbsGroups) {
+		wg.Go(func() { a.overdue, a.newest, groupsErr = w.backups(ctx, client, header, oldest) })
+	}
+	if w.needs(pbsUsage) {
+		wg.Go(func() { a.usage, usageErr = w.usage(ctx, client, header) })
+	}
+	if w.needs(pbsTasks) {
+		wg.Go(func() { a.failed, tasksErr = w.failedTasks(ctx, client, header, now) })
 	}
 	wg.Wait()
-	for _, err := range errs {
+	for _, err := range []error{groupsErr, usageErr, tasksErr} {
 		if err != nil {
 			return pbsAnswers{}, err
 		}
@@ -162,13 +149,13 @@ func (w pbs) needs(answer pbsAnswer) bool {
 	return slices.ContainsFunc(w.shown, func(name string) bool { return pbsMenu[name].answer == answer })
 }
 
-// lastBackups asks for the datastore's backup groups, one per machine (vm, ct or host), and
-// returns each one's newest backup. Without a namespace PBS lists the root namespace only, so
-// backups in other namespaces are not read; a store with no backup there is an error, never a
-// reassuring 0 overdue. PBS gives a group without a finished backup the time 0, which counts as
-// overdue.
-func (w pbs) lastBackups(ctx context.Context, client *http.Client, header http.Header) ([]time.Time, error) {
-	path := "/api2/json/admin/datastore/" + w.datastore + "/groups"
+// backups asks for the datastore's backup groups, one per machine (vm, ct or host), and counts
+// those whose newest backup is older than oldest (one exactly at it is not overdue yet), and finds
+// the newest backup of all. Without a namespace PBS lists the root namespace only, so backups in
+// other namespaces are not read; a store with no backup there is an error, never a reassuring 0
+// overdue. PBS gives a group without a finished backup the time 0, which counts as overdue.
+func (w pbs) backups(ctx context.Context, client *http.Client, header http.Header, oldest time.Time) (overdue int, newest time.Time, err error) {
+	path := pbsGroupsPath(w.datastore)
 	where := "GET " + path + ": "
 	var answer struct {
 		Data *[]struct {
@@ -176,23 +163,28 @@ func (w pbs) lastBackups(ctx context.Context, client *http.Client, header http.H
 		} `json:"data"`
 	}
 	if err := getJSON(ctx, client, w.url, path, header, &answer); err != nil {
-		return nil, err
+		return 0, time.Time{}, err
 	}
 	if answer.Data == nil {
-		return nil, errors.New(where + "the answer has no data")
+		return 0, time.Time{}, errors.New(where + "the answer has no data")
 	}
-	times := make([]time.Time, len(*answer.Data))
-	newest := int64(0)
-	for i, g := range *answer.Data {
+	newest = time.Unix(0, 0)
+	for _, g := range *answer.Data {
 		if g.LastBackup == nil {
-			return nil, errors.New(where + "a group lacks its last-backup")
+			return 0, time.Time{}, errors.New(where + "a group lacks its last-backup")
 		}
-		times[i], newest = time.Unix(*g.LastBackup, 0), max(newest, *g.LastBackup)
+		last := time.Unix(*g.LastBackup, 0)
+		if last.Before(oldest) {
+			overdue++
+		}
+		if last.After(newest) {
+			newest = last
+		}
 	}
-	if newest == 0 {
-		return nil, fmt.Errorf(where+"datastore %q has no backups in its root namespace (backups in other namespaces are not counted)", w.datastore)
+	if newest.Unix() == 0 {
+		return 0, time.Time{}, fmt.Errorf(where+"datastore %q has no backups in its root namespace (backups in other namespaces are not counted)", w.datastore)
 	}
-	return times, nil
+	return overdue, newest, nil
 }
 
 // usage reads the datastore's row of every datastore's usage. On a filesystem store, used and
@@ -200,12 +192,11 @@ func (w pbs) lastBackups(ctx context.Context, client *http.Client, header http.H
 // there. PBS names the backend from 4.1.6; before that an S3 store looks like any other, so a row
 // without the backend is refused too.
 func (w pbs) usage(ctx context.Context, client *http.Client, header http.Header) (float64, error) {
-	const path = "/api2/json/status/datastore-usage"
-	const where = "GET " + path + ": "
+	const where = "GET " + pbsUsagePath + ": "
 	var answer struct {
 		Data *[]pbsStoreUsage `json:"data"`
 	}
-	if err := getJSON(ctx, client, w.url, path, header, &answer); err != nil {
+	if err := getJSON(ctx, client, w.url, pbsUsagePath, header, &answer); err != nil {
 		return 0, err
 	}
 	if answer.Data == nil {
@@ -238,13 +229,10 @@ type pbsStoreUsage struct {
 	Total       *float64 `json:"total"`
 }
 
-const (
-	pbsTasksPath = "/api2/json/nodes/localhost/tasks"
-	// pbsTasksLimit is how many tasks one answer may hold. A full answer may have left failures
-	// out, and PBS's total only says whether more may follow, so a full answer is an error rather
-	// than a count too low.
-	pbsTasksLimit = 500
-)
+// pbsTasksLimit is how many tasks one answer may hold. A full answer may have left failures out,
+// and PBS's total only says whether more may follow, so a full answer is an error rather than a
+// count too low.
+const pbsTasksLimit = 500
 
 // pbsBackupTasks are the types of the tasks that make and keep backups, as PBS names its workers:
 // a backup; a verification of a store, group or snapshot, or by a verify job; a sync, or by a sync

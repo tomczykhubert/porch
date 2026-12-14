@@ -21,11 +21,6 @@ import (
 // daily backup to local, and 24 hours after the one whose copies the sync brought to offsite.
 var pbsRecorded = time.Unix(1797120600, 0)
 
-const (
-	pbsGroupsPath = "/api2/json/admin/datastore/local/groups"
-	pbsUsagePath  = "/api2/json/status/datastore-usage"
-)
-
 // pbsApp answers each path with its body, 404 to any other, and records what it was asked.
 func pbsApp(t *testing.T, answers map[string]string) (*httptest.Server, func() []*http.Request) {
 	t.Helper()
@@ -142,9 +137,9 @@ func TestPBSFetch(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			srv, _ := pbsApp(t, map[string]string{
-				"/api2/json/admin/datastore/" + tc.datastore + "/groups": tc.groups,
-				pbsUsagePath: tc.usage,
-				pbsTasksPath: tc.tasks,
+				pbsGroupsPath(tc.datastore): tc.groups,
+				pbsUsagePath:                tc.usage,
+				pbsTasksPath:                tc.tasks,
 			})
 			got, err := pbsAt(t, srv.URL, tc.datastore, tc.maxAgeHours, tc.now, tc.fields...).Fetch(context.Background(), testClient(), nil)
 			if err != nil || !reflect.DeepEqual(got, tc.want) {
@@ -219,17 +214,17 @@ func TestPBSAsksOnlyWhatTheChosenFiguresNeed(t *testing.T) {
 		fields []string
 		want   []string
 	}{
-		{[]string{"overdue", "last_backup"}, []string{pbsGroupsPath}},
+		{[]string{"overdue", "last_backup"}, []string{pbsGroupsPath("local")}},
 		{[]string{"usage"}, []string{pbsUsagePath}},
 		{[]string{"failed"}, []string{pbsTasksPath}},
-		{[]string{"overdue", "last_backup", "failed"}, []string{pbsGroupsPath, pbsTasksPath}},
-		{[]string{"last_backup", "usage", "failed"}, []string{pbsGroupsPath, pbsTasksPath, pbsUsagePath}},
+		{[]string{"overdue", "last_backup", "failed"}, []string{pbsGroupsPath("local"), pbsTasksPath}},
+		{[]string{"last_backup", "usage", "failed"}, []string{pbsGroupsPath("local"), pbsTasksPath, pbsUsagePath}},
 	} {
 		t.Run(strings.Join(tc.fields, ","), func(t *testing.T) {
 			srv, asked := pbsApp(t, map[string]string{
-				pbsGroupsPath: groupsAt(pbsRecorded),
-				pbsUsagePath:  `{"data":[{"store":"local","backend-type":"filesystem","used":1,"total":2}]}`,
-				pbsTasksPath:  `{"data":[]}`,
+				pbsGroupsPath("local"): groupsAt(pbsRecorded),
+				pbsUsagePath:           `{"data":[{"store":"local","backend-type":"filesystem","used":1,"total":2}]}`,
+				pbsTasksPath:           `{"data":[]}`,
 			})
 			if _, err := pbsAt(t, srv.URL, "local", 26, pbsRecorded, tc.fields...).Fetch(context.Background(), testClient(), nil); err != nil {
 				t.Fatal(err)
@@ -249,9 +244,9 @@ func TestPBSAsksOnlyWhatTheChosenFiguresNeed(t *testing.T) {
 // that asked one after another would time out here.
 func TestPBSAsksItsAnswersAtOnce(t *testing.T) {
 	answers := map[string]string{
-		pbsGroupsPath: groupsAt(pbsRecorded),
-		pbsUsagePath:  `{"data":[{"store":"local","backend-type":"filesystem","used":1,"total":2}]}`,
-		pbsTasksPath:  `{"data":[]}`,
+		pbsGroupsPath("local"): groupsAt(pbsRecorded),
+		pbsUsagePath:           `{"data":[{"store":"local","backend-type":"filesystem","used":1,"total":2}]}`,
+		pbsTasksPath:           `{"data":[]}`,
 	}
 	var arrived atomic.Int32
 	all := make(chan struct{})
@@ -274,7 +269,7 @@ func TestPBSAsksItsAnswersAtOnce(t *testing.T) {
 
 // The token goes in PBS's own header, ID and secret joined by a colon, never in the address.
 func TestPBSSendsTheTokenOnlyInItsHeader(t *testing.T) {
-	srv, asked := pbsApp(t, map[string]string{pbsGroupsPath: groupsAt(pbsRecorded), pbsTasksPath: `{"data":[]}`})
+	srv, asked := pbsApp(t, map[string]string{pbsGroupsPath("local"): groupsAt(pbsRecorded), pbsTasksPath: `{"data":[]}`})
 	secrets := map[string]string{"token_id": "porch@pbs!dash", "token_secret": requestSecret}
 	if _, err := pbsAt(t, srv.URL, "local", 26, pbsRecorded, "overdue", "failed").Fetch(context.Background(), testClient(), secrets); err != nil {
 		t.Fatal(err)
