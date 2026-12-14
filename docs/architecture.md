@@ -46,7 +46,7 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | `docs/reverse-proxy.md` | Behind a reverse proxy: the rules for any proxy, the headers by login service and one section per example. Its code blocks are excerpts of `examples/proxies/`, checked by `TestReverseProxyPageQuotesTheExampleFiles`. |
 | `docs/configuration.md` | The configuration reference: hand-written text (secrets, addresses, audiences, reload) and a generated table of every key. |
 | `docs/releasing.md` | How a release happens, and the release checklist: what is checked by hand before and after a release. |
-| `.github/` | The CI workflows (see §5), the PR template and the issue forms (`ISSUE_TEMPLATE/`: a bug, a feature, a widget; blank issues stay allowed). How to contribute: [`CONTRIBUTING.md`](../CONTRIBUTING.md). |
+| `.github/` | The CI workflows (see §5), the PR template and the issue forms (`ISSUE_TEMPLATE/`: a bug, a feature, a widget; blank issues stay allowed), `CODEOWNERS` (who is asked to review every pull request) and `FUNDING.yml` (the links behind the "Sponsor" button). How to contribute: [`CONTRIBUTING.md`](../CONTRIBUTING.md). |
 | `release-please-config.json`, `.release-please-manifest.json`, `CHANGELOG.md` | The release settings, the last released version and the changelog, the last two written by release-please in its release PR (see §5). |
 
 Go commands name the packages explicitly (`./cmd/... ./internal/... ./tools/...`, see the
