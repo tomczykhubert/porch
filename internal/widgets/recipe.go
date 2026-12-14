@@ -9,10 +9,10 @@ import (
 )
 
 // The recipe engine. An app whose figures are numbers at fixed places in the JSON answers to GET
-// requests needs no code of its own: its widget is a recipe, a value in its own file (seerr.go)
-// that lists the figures it offers, and this file runs every recipe the same way. A recipe has no
-// arithmetic, expressions, filters, templated paths or methods but GET: an app that needs one gets
-// a handwritten widget (docs/design.md §7).
+// requests, or the length of a list, needs no code of its own: its widget is a recipe, a value in
+// its own file (seerr.go, for example) that lists the figures it offers, and this file runs every
+// recipe the same way. A recipe has no arithmetic, expressions, filters, templated paths or methods
+// but GET: an app that needs one gets a handwritten widget (docs/design.md §7).
 
 // recipe is an app's menu of figures.
 type recipe struct {
@@ -21,11 +21,16 @@ type recipe struct {
 	fields    map[string]recipeField // the menu, by the names the config's fields key uses
 }
 
-// recipeField is one figure on a recipe's menu: a number in the answer to a GET request.
+// recipeField is one figure on a recipe's menu: a number in the answer to a GET request, or how
+// many items a list in it holds.
 type recipeField struct {
 	path  string   // the request's path, fixed, joined to the widget's url
-	value []string // the keys from the answer down to the number, through objects only
-	label string   // i18n key
+	value []string // the keys from the answer down to the number (or the list), through objects only
+	// count makes the figure the number of items in the list at value. It is for a list the app
+	// does not split into pages, as a page holds only some of the items: where the app pages, it
+	// gives the total as a number. Every item counts, none is read and none is filtered.
+	count bool
+	label string // i18n key
 	unit  Unit
 	warn  threshold // nil when the figure never turns amber
 }
@@ -60,7 +65,7 @@ func (w recipeWidget) Fetch(ctx context.Context, client *http.Client, secrets ma
 	fields := w.Placeholder()
 	for i, name := range w.shown {
 		f := w.recipe.fields[name]
-		value, err := numberAt(answers[f.path], f.value)
+		value, err := f.read(answers[f.path])
 		if err != nil {
 			return nil, fmt.Errorf("%s: GET %s: %w", w.recipe.name, f.path, err)
 		}
@@ -70,6 +75,14 @@ func (w recipeWidget) Fetch(ctx context.Context, client *http.Client, secrets ma
 		}
 	}
 	return fields, nil
+}
+
+// read takes the figure from a decoded answer.
+func (f recipeField) read(answer any) (float64, error) {
+	if f.count {
+		return lengthAt(answer, f.value)
+	}
+	return numberAt(answer, f.value)
 }
 
 // Placeholder gives the shown figures' labels and units.
@@ -123,21 +136,44 @@ func (w recipeWidget) paths() []string {
 // an error that names the keys and the kind of JSON value found, never the value: an answer may
 // hold anything. A missing or null figure is an error, never a zero shown as if it were true.
 func numberAt(answer any, keys []string) (float64, error) {
-	v := answer
-	for i, key := range keys {
-		object, ok := v.(map[string]any)
-		if !ok {
-			return 0, fmt.Errorf("%s is %s, not an object", where(keys[:i]), jsonKind(v))
-		}
-		if v, ok = object[key]; !ok {
-			return 0, fmt.Errorf("%s is missing", where(keys[:i+1]))
-		}
+	v, err := valueAt(answer, keys)
+	if err != nil {
+		return 0, err
 	}
 	number, ok := v.(float64)
 	if !ok {
 		return 0, fmt.Errorf("%s is %s, not a number", where(keys), jsonKind(v))
 	}
 	return number, nil
+}
+
+// lengthAt follows keys down to a list and returns how many items it holds, with the errors of
+// numberAt. The items are never read, so nothing in them can reach an error.
+func lengthAt(answer any, keys []string) (float64, error) {
+	v, err := valueAt(answer, keys)
+	if err != nil {
+		return 0, err
+	}
+	list, ok := v.([]any)
+	if !ok {
+		return 0, fmt.Errorf("%s is %s, not a list", where(keys), jsonKind(v))
+	}
+	return float64(len(list)), nil
+}
+
+// valueAt follows keys down from a decoded JSON answer, through objects only, to what is there.
+func valueAt(answer any, keys []string) (any, error) {
+	v := answer
+	for i, key := range keys {
+		object, ok := v.(map[string]any)
+		if !ok {
+			return nil, fmt.Errorf("%s is %s, not an object", where(keys[:i]), jsonKind(v))
+		}
+		if v, ok = object[key]; !ok {
+			return nil, fmt.Errorf("%s is missing", where(keys[:i+1]))
+		}
+	}
+	return v, nil
 }
 
 // where names a place in an answer for an error: the keys that lead to it, or the answer itself.

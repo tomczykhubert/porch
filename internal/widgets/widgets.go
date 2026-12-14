@@ -54,6 +54,10 @@ func New(w config.Widget) (Widget, bool) {
 		return adguard{url: string(w.AdGuard.URL)}, true
 	case w.Seerr != nil:
 		return recipeWidget{recipe: seerr, url: string(w.Seerr.URL), shown: w.Seerr.Fields}, true
+	case w.Sonarr != nil:
+		return recipeWidget{recipe: sonarr, url: string(w.Sonarr.URL), shown: w.Sonarr.Fields}, true
+	case w.Radarr != nil:
+		return recipeWidget{recipe: radarr, url: string(w.Radarr.URL), shown: w.Radarr.Fields}, true
 	}
 	return nil, false
 }

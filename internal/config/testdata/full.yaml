@@ -56,6 +56,13 @@ tabs:
               url: http://seerr:5055
               api_key: { file: /run/secrets/seerr_api_key }
               fields: [pending, approved, issues]
+          - name: Movies
+            url: https://movies.example.com
+            widget:
+              type: radarr
+              url: http://radarr:7878
+              api_key: { env: RADARR_API_KEY }
+              fields: [health, queue]
 
   - name: Server
     audiences: [admin]

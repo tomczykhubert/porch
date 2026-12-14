@@ -158,6 +158,26 @@ tabs:
             url: https://backup-provider.example.com
           - name: Status page
             url: https://status.example.com
+      - name: Media management
+        tiles:
+          - name: Sonarr
+            description: TV series
+            url: https://series.example.com
+            monitor: false
+            icon: sonarr.svg
+            widget: # this one has health issues: the figure turns amber; fields: [...] picks others
+              type: sonarr
+              url: http://127.0.0.1:8090/sonarr-busy
+              api_key: { env: SONARR_API_KEY }
+          - name: Radarr
+            description: Films
+            url: https://movies.example.com
+            monitor: false
+            icon: radarr.svg
+            widget: # queue, missing movies and health issues
+              type: radarr
+              url: http://127.0.0.1:8090/radarr
+              api_key: { env: RADARR_API_KEY }
 
 sites:
   - name: Marketplace

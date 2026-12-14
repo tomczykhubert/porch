@@ -253,6 +253,8 @@ type Widget struct {
 	Proxmox *ProxmoxWidget
 	AdGuard *AdGuardWidget
 	Seerr   *SeerrWidget
+	Sonarr  *SonarrWidget
+	Radarr  *RadarrWidget
 }
 
 func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
@@ -280,6 +282,10 @@ func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 		d.decode(reflect.ValueOf(&w.AdGuard).Elem(), n, path)
 	case "seerr":
 		d.decode(reflect.ValueOf(&w.Seerr).Elem(), n, path)
+	case "sonarr":
+		d.decode(reflect.ValueOf(&w.Sonarr).Elem(), n, path)
+	case "radarr":
+		d.decode(reflect.ValueOf(&w.Radarr).Elem(), n, path)
 	default:
 		d.errorf(t, join(path, "type"), "unknown widget type %q%s; one of: %s",
 			w.Type, didYouMean(w.Type, WidgetTypes), strings.Join(WidgetTypes, ", "))

@@ -27,11 +27,11 @@ tabs:
               api_key: { env: IMMICH_API_KEY }  # or { file: /run/secrets/immich_api_key }
 ```
 
-- A widget shows up to three figures. Where a widget offers a menu (Seerr), `fields` picks up to
-  three of its names, shown in the order given; without `fields`, the widget shows its defaults. A
-  name, once offered, keeps working: a rename keeps the old name as an alias, with a warning in the
-  log, for at least one release. Each figure's threshold is fixed: the config holds where the app
-  is, its credentials and, where offered, the figures.
+- A widget shows up to three figures. Where a widget offers a menu (Seerr, Sonarr, Radarr),
+  `fields` picks up to three of its names, shown in the order given; without `fields`, the widget
+  shows its defaults. A name, once offered, keeps working: a rename keeps the old name as an alias,
+  with a warning in the log, for at least one release. Each figure's threshold is fixed: the config
+  holds where the app is, its credentials and, where offered, the figures.
 - The widget's `url` and the secret forms follow the rules in the reference's
   [Addresses](configuration.md#addresses) and [Secrets](configuration.md#secrets) sections: a
   secret that cannot be read leaves the widget out.
@@ -143,6 +143,57 @@ widget:
   fields: [pending, approved, issues] # leave out for pending, processing, issues
 ```
 
+## Sonarr and Radarr
+
+Shows counts from a Sonarr (TV series) or a Radarr (movies): by default, the downloads in the
+queue, the missing items and the entries of the health list. The counts cover the whole library,
+whoever looks at the tile. `fields` picks up to three of:
+
+| Name | Counts in Sonarr | Counts in Radarr | Amber | Default | Oldest version |
+| --- | --- | --- | --- | --- | --- |
+| `queue` | downloads in the queue, those the app cannot match to a series or movie included, and releases a delay profile holds back | the same, for movies | — | yes | Sonarr 3, Radarr 3.0 |
+| `missing` | monitored episodes that have aired and have no file | monitored movies without a file, released or not | — | yes | Sonarr 3, Radarr 5.6 |
+| `health` | entries in *System → Status → Health* | the same | above 0 | yes | Sonarr 3, Radarr 3.0 |
+| `unknown` | queued downloads the app cannot match to a series or movie, which usually need a manual import | the same, for movies | above 0 | | Sonarr 3, Radarr 3.0 |
+| `cutoff` | monitored episodes whose file is below the quality cutoff, waiting for an upgrade | the same, for movies | — | | Sonarr 3, Radarr 5.6 |
+
+The health list has one entry per kind of problem, so three failing indexers are one entry.
+Notices count too, though the app shows a notice alone in blue: a notice is a rare message meant
+for an admin to act on, and a tile that turns amber for one is pointing at something to read.
+`queue`, `missing` and `cutoff` have no amber state: a download in the queue is work in progress,
+an item is missing between the day it airs and the day a release is found (in Radarr also before
+the movie is out), and the app upgrades items below the cutoff by itself.
+
+The widget is tested against the answers of Sonarr 4.0 and Radarr 7.0. The last column is the
+first release whose source answers each name. Before 5.6, Radarr does not answer `missing` or
+`cutoff`: a name the app does not answer leaves the widget with no data, and the server's log
+names the path.
+
+The key is the app's API key, in *Settings → General → Security → API Key*. Sonarr and Radarr have
+one key, and it can do anything the web interface can, such as changing settings and deleting series
+or movies with their files. Other tools you connect (Prowlarr, Seerr, Bazarr) use the same key. The
+widget only reads counts. Keep the key in a secret: anyone who has it controls the app, and
+regenerating it in the app means updating every tool that uses it. A wrong key is refused (401), and
+the log says so. The API asks for the key even when the app leaves its login to a proxy
+(*Authentication: External*).
+
+If the app runs under a URL base, put it in `url`:
+
+```yaml
+widget:
+  type: sonarr
+  url: http://sonarr:8989           # or http://sonarr:8989/sonarr under a URL base
+  api_key: { env: SONARR_API_KEY }
+  fields: [queue, unknown, health]  # leave out for queue, missing, health
+```
+
+```yaml
+widget:
+  type: radarr
+  url: http://radarr:7878
+  api_key: { env: RADARR_API_KEY }
+```
+
 ## Certificates
 
 A widget checks the app's certificate like a browser does. An app with a certificate from a public
@@ -188,7 +239,9 @@ searched or filtered, a label from the data, a request that depends on another's
 2. **Fetching, for a recipe.** In `internal/widgets/<type>.go`, a `recipe` value: the header that
    carries the `api_key`, and for each name on the menu a `recipeField` with the request's path (a
    constant, which may hold a fixed query), the keys from the answer down to the number, the label
-   key, the unit and the threshold (`moreThan(0)`, or none). Add it to `recipes` in
+   key, the unit and the threshold (`moreThan(0)`, or none). A figure that is the length of a list
+   sets `count: true` and its keys lead to the list (none, when the answer is the list): only for a
+   list the app does not page, as every item counts. Add it to `recipes` in
    `recipe_test.go`, which checks it against its config and the locale files, and its case to
    `New` (`widgets.go`), returning a `recipeWidget`. What the engine can read, and what it never
    will, is in [design §7](design.md#7-widgets); a recipe that needs a reading the engine does not
