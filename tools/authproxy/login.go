@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 )
 
 // Login is the identity provider's side: the login page, logout, and the control API tests use
@@ -128,8 +129,9 @@ func safeReturn(rd string, proxyHosts []string) string {
 	}
 	for _, host := range proxyHosts {
 		if u.Host == host {
-			// Built from the proxy's host, so only the path and query come from rd.
-			return "http://" + host + u.RequestURI()
+			// Built from the proxy's host, so only the path and query come from rd. The "/" is
+			// written out after the host, so a reader (and CodeQL) can see where rd begins.
+			return "http://" + host + "/" + strings.TrimPrefix(u.RequestURI(), "/")
 		}
 	}
 	return "/login"
