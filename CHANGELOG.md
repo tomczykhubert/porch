@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.2](https://github.com/tomczykhubert/porch/compare/v0.2.1...v0.2.2) (2026-12-14)
+
+
+### Features
+
+* **config:** audiences for a widget, and entries a viewer must all be in ([#209](https://github.com/tomczykhubert/porch/issues/209)) ([ad3858b](https://github.com/tomczykhubert/porch/commit/ad3858b4fc41306c86542c52ca3633621343356c))
+
+
+### Bug fixes
+
+* **ui:** tabs that do not fit stay reachable ([#211](https://github.com/tomczykhubert/porch/issues/211)) ([d6edd54](https://github.com/tomczykhubert/porch/commit/d6edd548561471a58c276ba5fc2637278d69cb56))
+
 ## [0.2.1](https://github.com/tomczykhubert/porch/compare/v0.2.0...v0.2.1) (2026-12-14)
 
 
