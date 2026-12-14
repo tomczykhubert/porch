@@ -15,6 +15,7 @@ var widgetConfigs = []struct {
 	{"seerr", SeerrWidget{}},
 	{"sonarr", SonarrWidget{}},
 	{"radarr", RadarrWidget{}},
+	{"bazarr", BazarrWidget{}},
 }
 
 // WidgetTypes lists the known widget types.
@@ -121,6 +122,21 @@ func (w RadarrWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"api_key": w.APIKey}
 }
 
+// BazarrWidget shows Bazarr's missing subtitles and health: up to three counts, chosen from a menu.
+type BazarrWidget struct {
+	Type          string       `yaml:"type" required:"true" enum:"bazarr" doc:"Selects this widget."`
+	URL           URL          `yaml:"url" required:"true" doc:"Bazarr's address as the Porch server reaches it." example:"http://bazarr:6767"`
+	APIKey        Secret       `yaml:"api_key" required:"true" doc:"Bazarr's API key (Settings → General → Security → API Key); it has full rights in Bazarr." example:"{ env: BAZARR_API_KEY }"`
+	Fields        WidgetFields `yaml:"fields" enum:"episode_subtitles,movie_subtitles,health,providers,announcements,episodes,movies" default:"episode_subtitles,movie_subtitles,health" doc:"Up to three figures, shown in this order: episode_subtitles (subtitles missing from episodes, one for each language the profiles ask for and an episode lacks; Bazarr 1.3 or later), movie_subtitles (the same for movies; Bazarr 1.3 or later), health (entries in System → Status → Health; amber above 0), providers (subtitle providers Bazarr has paused after errors or limits), announcements (announcements not dismissed), episodes (episodes missing at least one subtitle, each counted once) and movies (movies missing at least one subtitle, each counted once)."`
+	CA            *Secret      `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
+	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+}
+
+// Secrets lists the widget's secrets by name.
+func (w BazarrWidget) Secrets() map[string]Secret {
+	return map[string]Secret{"api_key": w.APIKey}
+}
+
 // WidgetTLS is how a widget checks the app's certificate: also trusting CA, or not checking at
 // all. Every widget type has the same two options.
 type WidgetTLS struct {
@@ -144,6 +160,8 @@ func (w Widget) Secrets() map[string]Secret {
 		return w.Sonarr.Secrets()
 	case w.Radarr != nil:
 		return w.Radarr.Secrets()
+	case w.Bazarr != nil:
+		return w.Bazarr.Secrets()
 	}
 	return nil
 }
@@ -163,6 +181,8 @@ func (w Widget) TLS() WidgetTLS {
 		return WidgetTLS{CA: w.Sonarr.CA, SkipVerify: w.Sonarr.SkipTLSVerify}
 	case w.Radarr != nil:
 		return WidgetTLS{CA: w.Radarr.CA, SkipVerify: w.Radarr.SkipTLSVerify}
+	case w.Bazarr != nil:
+		return WidgetTLS{CA: w.Bazarr.CA, SkipVerify: w.Bazarr.SkipTLSVerify}
 	}
 	return WidgetTLS{}
 }
@@ -182,6 +202,8 @@ func (w Widget) Address() string {
 		return string(w.Sonarr.URL)
 	case w.Radarr != nil:
 		return string(w.Radarr.URL)
+	case w.Bazarr != nil:
+		return string(w.Bazarr.URL)
 	}
 	return ""
 }
@@ -196,6 +218,8 @@ func (w Widget) Fields() []string {
 		return w.Sonarr.Fields
 	case w.Radarr != nil:
 		return w.Radarr.Fields
+	case w.Bazarr != nil:
+		return w.Bazarr.Fields
 	}
 	return nil
 }

@@ -1404,6 +1404,138 @@
                               "api_key"
                             ],
                             "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "api_key": {
+                                "description": "Bazarr's API key (Settings → General → Security → API Key); it has full rights in Bazarr.",
+                                "examples": [
+                                  {
+                                    "env": "BAZARR_API_KEY"
+                                  }
+                                ],
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "ca": {
+                                "description": "A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate.",
+                                "examples": [
+                                  {
+                                    "file": "/run/secrets/ca.pem"
+                                  }
+                                ],
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "fields": {
+                                "default": [
+                                  "episode_subtitles",
+                                  "movie_subtitles",
+                                  "health"
+                                ],
+                                "description": "Up to three figures, shown in this order: episode_subtitles (subtitles missing from episodes, one for each language the profiles ask for and an episode lacks; Bazarr 1.3 or later), movie_subtitles (the same for movies; Bazarr 1.3 or later), health (entries in System → Status → Health; amber above 0), providers (subtitle providers Bazarr has paused after errors or limits), announcements (announcements not dismissed), episodes (episodes missing at least one subtitle, each counted once) and movies (movies missing at least one subtitle, each counted once).",
+                                "items": {
+                                  "enum": [
+                                    "episode_subtitles",
+                                    "movie_subtitles",
+                                    "health",
+                                    "providers",
+                                    "announcements",
+                                    "episodes",
+                                    "movies"
+                                  ],
+                                  "type": "string"
+                                },
+                                "maxItems": 3,
+                                "minItems": 1,
+                                "type": "array",
+                                "uniqueItems": true
+                              },
+                              "skip_tls_verify": {
+                                "default": false,
+                                "description": "Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set.",
+                                "type": "boolean"
+                              },
+                              "type": {
+                                "description": "Selects this widget.",
+                                "enum": [
+                                  "bazarr"
+                                ],
+                                "type": "string"
+                              },
+                              "url": {
+                                "description": "Bazarr's address as the Porch server reaches it.",
+                                "examples": [
+                                  "http://bazarr:6767"
+                                ],
+                                "format": "uri",
+                                "pattern": "^https?://[^/]+",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "url",
+                              "api_key"
+                            ],
+                            "type": "object"
                           }
                         ]
                       }
