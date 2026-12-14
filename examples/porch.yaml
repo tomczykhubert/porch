@@ -178,6 +178,15 @@ tabs:
               type: radarr
               url: http://127.0.0.1:8090/radarr
               api_key: { env: RADARR_API_KEY }
+          - name: Bazarr
+            description: Subtitles
+            url: https://subtitles.example.com
+            monitor: false
+            icon: bazarr.svg
+            widget: # missing subtitles of episodes and movies, and health issues
+              type: bazarr
+              url: http://127.0.0.1:8090/bazarr
+              api_key: { env: BAZARR_API_KEY }
 
 sites:
   - name: Marketplace
