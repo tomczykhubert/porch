@@ -66,7 +66,7 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
       {{- if .Tiles}}
       <ul class="bento">
       {{- range .Tiles}}
-        <li{{if or .Widget .Lone}} class="phone-wide"{{end}}>
+        <li{{if or .Widget .Lone}} class="row-wide"{{end}}>
           <a class="tile card{{if .Widget}} tile-widget{{else if .Lone}} tile-lone{{end}}" href="{{.URL}}" style="--tile-color: {{.Color}}">
             {{- if .StatusKey}}
             <span class="tile-status" data-status-key="{{.StatusKey}}" data-status="{{.Status}}" title="{{.StatusLabel}}">{{if eq .Status "unknown"}}<svg class="status-checking" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.25"/><circle cx="12" cy="12" r="2.25"/><circle cx="19" cy="12" r="2.25"/></svg>{{else}}<svg aria-hidden="true"><use href="#status-{{.Status}}"></use></svg>{{end}}<span class="tile-status-text visually-hidden">{{.StatusLabel}}</span></span>

@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import type { APIRequestContext, Page } from "@playwright/test";
+import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import type { WidgetField } from "../src/generated/api";
 import { E2E } from "./ports";
 import { expect, test } from "./test";
@@ -61,6 +61,16 @@ function longestFigures(forms: Forms): Figure[][] {
     [count("128", "/128"), percent("100"), percent("100")],
     [count(tenths, say("number.million")), count("888", say("number.thousand")), ms("8888")],
   ];
+}
+
+/**
+ * A locale's widget labels as the server writes them, a period's {n} as two digits. The words read
+ * aloud past a threshold ("widget.immich.disk_warn") are never drawn, so they are left out.
+ */
+function widgetLabels(forms: Forms): string[] {
+  return Object.entries(forms)
+    .filter(([key]) => /^widget\.\w+\.\w+$/.test(key) && !key.endsWith("_warn"))
+    .map(([, label]) => label.replace("{n}", "88"));
 }
 
 const tile = (page: Page, name: string) =>
@@ -234,29 +244,28 @@ test.describe("with the figures given by the test", () => {
   // Regression test for #116: every figure in its column, at every width. The answer holds the
   // longest figures the server writes (docs/design.md §7) in each locale's forms; the scales come
   // from the locale files.
+  // Regression test for #192: every label in its column too, and above a phone a widget's figures
+  // in one row. Each figure's label is the locale's widest, as any recipe's label can be in any
+  // column.
+  // Regression test for #200: figures crossing their thresholds leave every tile's size as it was.
   for (const [name, forms] of Object.entries(LOCALES)) {
-    test(`no figure runs into another or out of its tile, at any width, in ${name}`, async ({
+    test(`no figure or label runs into another or out of its tile, at any width, in ${name}`, async ({
       page,
     }) => {
       const figures = longestFigures(forms);
       await page.route("**/api/widgets", async (route) => {
-        // The page asks once it is drawn, so its widgets and their labels can be read.
-        const widgets = await page.locator("[data-widget-key]").evaluateAll((els) =>
-          els.map((el) => ({
-            key: (el as HTMLElement).dataset.widgetKey ?? "",
-            labels: [...el.querySelectorAll(".widget-label")].map((l) => l.textContent ?? ""),
-          })),
-        );
+        // The page asks once it is drawn, so its widgets can be read and the labels measured.
+        const keys = await page
+          .locator("[data-widget-key]")
+          .evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.widgetKey ?? ""));
+        const label = await page.evaluate(widestLabel, widgetLabels(forms));
         await route.fulfill({
           json: Object.fromEntries(
-            widgets.map(({ key, labels }, i) => [
+            keys.map((key, i) => [
               key,
               {
                 state: "ok",
-                fields: (figures[i % figures.length] ?? []).map((f, j) => ({
-                  ...f,
-                  label: labels[j] ?? "",
-                })),
+                fields: (figures[i % figures.length] ?? []).map((f) => ({ ...f, label })),
               },
             ]),
           ),
@@ -272,6 +281,9 @@ test.describe("with the figures given by the test", () => {
       for (const width of await layoutBands(page)) {
         await page.setViewportSize({ width, height: 900 });
         problems.push(...(await figureProblems(page)).map((p) => `${width} px: ${p}`));
+        if (await thresholdResizesTiles(page)) {
+          problems.push(`${width} px: a tile changes size when its figures cross their thresholds`);
+        }
       }
       expect(problems).toEqual([]);
     });
@@ -336,6 +348,11 @@ test("a value past its threshold is marked, with words for screen readers", asyn
   await expect(disk).toHaveClass(/widget-warn/, { timeout: 5000 });
   await expect(disk.locator(".widget-value")).toHaveText("96%");
   await expect(disk.locator(".visually-hidden")).toHaveText("almost full");
+  // The ▲ by the label shows only past the threshold; it keeps its room either way (#200).
+  const marker = (figure: Locator) =>
+    figure.locator(".widget-label").evaluate((el) => getComputedStyle(el, "::after").visibility);
+  expect(await marker(disk)).toBe("visible");
+  expect(await marker(tile(page, "Archive").locator(".widget-figure").nth(1))).toBe("hidden");
 });
 
 test("a widget whose app fails says it has no data, quietly", async ({ page }) => {
@@ -393,24 +410,37 @@ test("a widget of another audience is in neither the page nor /api/widgets", asy
   expect([adminCount, bobs]).toEqual([WIDGETS, WIDGETS - 1]);
 });
 
-test("on a phone, widget tiles and a plain tile without a partner span the row, in config order", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  const names = ["Library", "Notes", "Archive", "Backup", "Tasks", "Mail"];
-  const boxes = await Promise.all(names.map((n) => box(page, n)));
-  const [library, , , , tasks, mail] = boxes as [Box, Box, Box, Box, Box, Box];
-  const widths = Object.fromEntries(
-    names.map((n, i) => [n, Math.round(((boxes[i]?.width ?? 0) / library.width) * 2) / 2]),
-  );
-  // Whole row for the widgets and for Notes (alone between two widgets); Tasks and Mail pair up.
-  expect(widths).toEqual({ Library: 1, Notes: 1, Archive: 1, Backup: 1, Tasks: 0.5, Mail: 0.5 });
-  const tops = boxes.slice(0, 5).map((b) => b.y);
-  expect(tops).toEqual([...tops].sort((a, b) => a - b));
-  expect(tasks.y).toBe(mail.y);
-  expect(tasks.x).toBeLessThan(mail.x);
-});
+// Where two columns are too narrow for a widget's three figures (a phone, and up to the span
+// breakpoint in page.css), widget tiles take the whole row, and so does Notes, left alone between
+// two of them; Tasks and Mail pair up. Wider, every tile is one column again.
+const ACROSS = { Library: 1, Notes: 1, Archive: 1, Backup: 1, Tasks: 0.5, Mail: 0.5 };
+const PAIRED = { Library: 0.5, Notes: 0.5, Archive: 0.5, Backup: 0.5, Tasks: 0.5, Mail: 0.5 };
+for (const { width, where, shares } of [
+  { width: 390, where: "on a phone", shares: ACROSS },
+  { width: 680, where: "in two columns too narrow for three figures", shares: ACROSS },
+  { width: 730, where: "in two columns wide enough", shares: PAIRED },
+]) {
+  test(`${where} (${width} px), tiles take their share of the row, in config order`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    const names = Object.keys(shares);
+    const boxes = await Promise.all(names.map((n) => box(page, n)));
+    const [, , , , tasks, mail] = boxes as [Box, Box, Box, Box, Box, Box];
+    const row = await tile(page, "Library").evaluate(
+      (li) => (li.parentElement as Element).getBoundingClientRect().width,
+    );
+    const taken = Object.fromEntries(
+      names.map((n, i) => [n, Math.round(((boxes[i]?.width ?? 0) / row) * 2) / 2]),
+    );
+    expect(taken).toEqual(shares);
+    const tops = boxes.slice(0, 5).map((b) => b.y);
+    expect(tops).toEqual([...tops].sort((a, b) => a - b));
+    expect(tasks.y).toBe(mail.y);
+    expect(tasks.x).toBeLessThan(mail.x);
+  });
+}
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -477,13 +507,41 @@ function drawnInDisplayFace(): boolean {
 }
 
 /**
+ * Of the labels, the one with the widest unbreakable piece as drawn on the page: a label wraps only
+ * where a line can break (at a space, or after a hyphen or a slash, which stays on the line), so
+ * its widest piece is the least room it needs. Measured once the face has every letter (Polish
+ * ones come in a file of their own).
+ */
+async function widestLabel(labels: string[]): Promise<string> {
+  const label = document.querySelector(".widget-label") as HTMLElement;
+  const probe = label.cloneNode() as HTMLElement;
+  probe.style.position = "absolute";
+  probe.style.whiteSpace = "nowrap";
+  label.after(probe);
+  // Drawing every letter once starts the loads that document.fonts.ready then waits for.
+  probe.textContent = labels.join(" ");
+  probe.getBoundingClientRect();
+  await document.fonts.ready;
+  const widestWord = (text: string) =>
+    Math.max(
+      ...text.split(/\s|(?<=[-/])/).map((word) => {
+        probe.textContent = word;
+        return probe.getBoundingClientRect().width;
+      }),
+    );
+  const widths = labels.map(widestWord);
+  probe.remove();
+  return labels[widths.indexOf(Math.max(...widths))] ?? "";
+}
+
+/**
  * The widths at which to check the page: the first and the last of each band with one layout of
- * the widget tiles (tiles to a row, figures to a row, their size), and the narrowest and widest
- * windows. The bands are found on the page, not listed here, since the layout's breakpoints come
- * from its padding and gaps and would drift when the CSS changes: the layout is read every STEP px
- * and, where it changed, at halved distances down to the exact width. A layout changes only one
- * way as a tile widens, so no band hides between two reads; and within a band a column only widens
- * with the window, so a band's first width is the tightest for its figures.
+ * the widget tiles (tiles to a row, whether a widget tile takes the whole row, its rows of figures,
+ * their size), and the narrowest and widest windows. The bands are found on the page, not listed
+ * here, since the layout's breakpoints come from its padding and gaps and would drift when the CSS
+ * changes: the layout is read every STEP px and, where it changed, at halved distances down to the
+ * exact width. Within a band a tile only widens with the window, so its figures change rows only
+ * one way and no band hides between two reads, and a band's first width is the tightest for them.
  */
 async function layoutBands(page: Page): Promise<number[]> {
   const widths = new Set([NARROWEST, WIDEST]);
@@ -508,28 +566,29 @@ async function layoutBands(page: Page): Promise<number[]> {
   return [...widths].sort((a, b) => a - b);
 }
 
-/** How the widget tiles are laid out at a width: tiles to a row, then each tile's figures. */
+/**
+ * How the widget tiles are laid out at a width: tiles to a row, whether the tile takes the whole
+ * row, then on how many rows its figures are and their size.
+ */
 async function layoutAt(page: Page, width: number): Promise<string> {
   await page.setViewportSize({ width, height: 900 });
-  return page.evaluate(() => {
-    // The columns in use: auto-fit lists the empty ones as 0px.
-    const columns = (el: Element | null) =>
-      el
-        ? getComputedStyle(el)
-            .gridTemplateColumns.split(" ")
-            .filter((c) => parseFloat(c) > 0).length
-        : 0;
-    return [...document.querySelectorAll(".widget")]
-      .map((widget) =>
-        [
-          columns(widget.closest(".bento")),
-          columns(widget.closest(".tile")),
-          columns(widget.querySelector(".widget-figures")),
+  return page.evaluate(() =>
+    [...document.querySelectorAll(".widget")]
+      .map((widget) => {
+        const bento = widget.closest(".bento") as Element;
+        const slot = widget.closest(".bento > li") as Element;
+        const tops = [...widget.querySelectorAll(".widget-figure")].map((figure) =>
+          Math.round(figure.getBoundingClientRect().top),
+        );
+        return [
+          getComputedStyle(bento).gridTemplateColumns.split(" ").length,
+          getComputedStyle(slot).gridColumnStart,
+          new Set(tops).size,
           getComputedStyle(widget.querySelector(".widget-value") as Element).fontSize,
-        ].join(" "),
-      )
-      .join(", ");
-  });
+        ].join(" ");
+      })
+      .join(", "),
+  );
 }
 
 /** Where every tile is at each of the widths, the page resized to each in turn. */
@@ -544,12 +603,16 @@ async function tileBoxesAt(page: Page, widths: number[]): Promise<Map<number, Bo
 
 /**
  * What is wrong with the figures as drawn: a value whose text runs past its column (into the next
- * figure or out of the tile) or is cut short, figures whose columns overlap, a column outside the
- * tile's content box. Half a pixel is allowed for rounding.
+ * figure or out of the tile) or is cut short, a label whose drawn text runs past its column,
+ * figures whose columns overlap, a column outside the tile's content box, and above a phone a
+ * widget whose figures do not share one row. Half a pixel is allowed for rounding.
  */
 async function figureProblems(page: Page): Promise<string[]> {
   return page.locator(".widget").evaluateAll((widgets) => {
     const problems: string[] = [];
+    // The phone layout is a product concept (docs/design.md §7), and its 40em the one breakpoint
+    // this spec names; the others it finds on the page (layoutBands).
+    const phone = matchMedia("(max-width: 40em)").matches;
     for (const widget of widgets) {
       const tile = widget.closest(".tile") as HTMLElement;
       const style = getComputedStyle(tile);
@@ -558,6 +621,12 @@ async function figureProblems(page: Page): Promise<string[]> {
       const right = t.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
       const figures = [...widget.querySelectorAll<HTMLElement>(".widget-figure")];
       const boxes = figures.map((f) => f.getBoundingClientRect());
+      const rows = new Set(boxes.map((b) => Math.round(b.top))).size;
+      if (!phone && rows > 1) {
+        problems.push(
+          `${tile.querySelector(".tile-name")?.textContent} has figures on ${rows} rows`,
+        );
+      }
       figures.forEach((figure, i) => {
         const box = boxes[i] as DOMRect;
         // The value fills its column, so a text wider than the value runs past the column (cut
@@ -566,6 +635,17 @@ async function figureProblems(page: Page): Promise<string[]> {
         const what = `${tile.querySelector(".tile-name")?.textContent} "${value.textContent}"`;
         const over = value.scrollWidth - value.clientWidth;
         if (over > 0) problems.push(`${what} needs ${over} px more than its column`);
+        // A label may wrap between words; what is drawn of it stays in the column.
+        const label = figure.querySelector(".widget-label") as HTMLElement;
+        const text = document.createRange();
+        text.selectNodeContents(label);
+        const drawn = text.getBoundingClientRect();
+        const past = Math.max(box.left - drawn.left, drawn.right - box.right);
+        if (past > 0.5) {
+          problems.push(
+            `${what}: "${label.textContent}" runs ${past.toFixed(1)} px past its column`,
+          );
+        }
         if (box.left < left - 0.5 || box.right > right + 0.5) {
           problems.push(`${what} leaves the tile`);
         }
@@ -582,6 +662,23 @@ async function figureProblems(page: Page): Promise<string[]> {
     }
     return problems;
   });
+}
+
+/**
+ * Whether a tile changes size when every figure crosses its threshold, marked as widgets.ts marks
+ * it (widget-warn), and back.
+ */
+async function thresholdResizesTiles(page: Page): Promise<boolean> {
+  const figures = page.locator(".widget-figure");
+  const before = await tileBoxes(page);
+  await figures.evaluateAll((els) => {
+    for (const el of els) el.classList.add("widget-warn");
+  });
+  const after = await tileBoxes(page);
+  await figures.evaluateAll((els) => {
+    for (const el of els) el.classList.remove("widget-warn");
+  });
+  return JSON.stringify(after) !== JSON.stringify(before);
 }
 
 /** Writes a state and its word on every status label, as status.ts does. */

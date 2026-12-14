@@ -929,36 +929,54 @@ Each has a test in `web/e2e/session.spec.ts`:
 - **Desktop:** the 3rem icon beside the name and description, then up to three big figures in the
   display face, each with a short label under it, and a thin bar under a share of a whole. A unit
   or scale after a number is small and muted. Rows are at least 12.5rem, so widget and plain tiles
-  share a row; on a narrow tile the icon goes above the name. The status label is the glyph alone
-  ([§4.8](#48-tile-status)), with room kept for it beside the name. A long name is cut with "…",
-  never wrapped, so rows keep their heights. A test checks at every band edge, in every locale,
-  that no status label covers a tile's name.
-- **Figures never overlap.** How many figures go to a row (three, two or one) follows the tile's
-  width alone, each column as wide as the longest figure the format allows in Space Grotesk, and
-  figures get smaller as the tile narrows. The format bounds the width: a count is in full below
-  10 000 and compact above it with at most three digits ("284 tys.", "284K"), and milliseconds
-  have at most four digits. Anything wider (a fallback face, an extreme value) is cut with "…",
-  never drawn over its neighbour. The placeholder takes the same rows, so nothing moves when the
-  figures arrive. An e2e test checks the longest figures of every locale at both edges of every
-  band from 320 to 1920 px. Cost accepted: at some mid-size widths a widget tile has one figure
-  per row and grows taller. Rejected: columns sized for fallback faces (they differ per system);
-  columns sized to their content (labels move when figures arrive); wrapping a long figure (the
-  tile grows); a smaller size for a long value (CSS cannot size by text length); a shorter Polish
-  scale ("k": colloquial, and CLDR has nothing shorter than "tys."); three significant digits
-  (wider for no more meaning); the scale in the big type (fewer figures per row).
+  share a row. The icon is always beside the name: a widget tile is never narrower than the grid's
+  smallest column above a phone ([§8](#8-look)), which leaves the name and description 12.625rem
+  (10.625rem beside a status label).
+  The status label is the glyph alone ([§4.8](#48-tile-status)), with room kept for it beside the
+  name. A long name is cut with "…", never wrapped, so rows keep their heights. A test checks at
+  every band edge, in every locale, that no status label covers a tile's name.
+- **Figures never overlap.** The figures share the tile's width, each at least as wide as the
+  longest figure the format allows in Space Grotesk and as its label's widest word; figures get
+  smaller only where a tile is too narrow for three at the large size (a phone's row). The format
+  bounds the width: a count is in full below 10 000 and compact above it with at most three digits
+  ("284 tys.", "284K"), and milliseconds have at most four digits. Anything wider (a fallback face,
+  an extreme value) is cut with "…", never drawn over its neighbour. A label wraps only between
+  words and never runs past its figure, in any language, with no word or width written in the
+  CSS. Above a phone, a widget's figures always share one row (the grid in [§8](#8-look) gives
+  them the room); on a phone, a figure whose label needs more room leaves fewer to the row. The
+  layout follows the labels, not the values, and the placeholder already has the labels, so
+  nothing moves when the figures arrive. An e2e test checks the longest figures of every locale,
+  under each locale's widest label, at both edges of every band from 320 to 1920 px. Rejected:
+  columns sized for fallback faces (they differ per system); columns sized to the values (labels
+  move when figures arrive); wrapping a long figure (the tile grows); a smaller size for a long
+  value (CSS cannot size by text length); a shorter Polish scale ("k": colloquial, and CLDR has
+  nothing shorter than "tys."); three significant digits (wider for no more meaning); the scale in
+  the big type (fewer figures per row). For labels: shorter words (every new locale would need its
+  own); wider fixed columns (every locale pays for the longest word of any, with taller tiles);
+  smaller labels (below a comfortable size); one figure per row with the label beside its value
+  (every tile taller, and a long word still pushes the value down); balanced lines with
+  hyphenation (breaks words that would fit, and Chromium on Linux, where CI runs, has no
+  hyphenation dictionaries).
 - **Past a threshold:** the big figure and its bar turn amber (`#f5b754` dark, `#8f5200` light) and
   the label gets a "▲"; screen readers get words ("almost full"). Every recipe's figures share
   one phrase, "needs attention", as the label already says what is counted. Colour is never the
-  only sign, and the bold figure and bar need 3:1, checked on every tile tint. Rejected: an
-  all-amber figure and label (`#704000` to pass 4.5:1 on tinted tiles), which reads as brown in the
-  light theme, and amber only on the bar, which is too quiet.
-- **Phone:** a widget tile takes the whole row, laid out as on a desktop; plain tiles stay two to a
-  row. A plain tile left without a partner (the last of an odd run between widget tiles, or at the
-  end of a group) takes the whole row too, low, with the icon beside the name, so no row has a hole
-  and the order stays the config's; its status label sits beside the name, which keeps 2rem for it.
-  This applies to every group, with or without widgets. Rejected: letting the grid fill holes by
-  moving later tiles up (`grid-auto-flow: dense`), which changes the order and still leaves a hole
-  at the end of a group.
+  only sign, and the bold figure and bar need 3:1, checked on every tile tint. The "▲" is in the
+  layout from the start and only shows past the threshold, so the label is as wide before as with
+  it and a figure crossing its threshold never changes its tile's size; an e2e test marks every
+  figure at every band edge, in every locale, and compares. Rejected: an all-amber figure and label
+  (`#704000` to pass 4.5:1 on tinted tiles), which reads as brown in the light theme; amber only on
+  the bar, which is too quiet; colour alone (colour is never the only sign; WCAG 1.4.1); a colour
+  ramp by percentage (counts have no scale, still colour alone, and amber means "act", not "close
+  to acting"); the marker beside the figure, or another shape (a visible design change for a
+  layout bug).
+- **Phone, and two columns too narrow for three figures:** a widget tile takes the whole row,
+  laid out as on a desktop; plain tiles stay two to a row. A plain tile left without a partner (the
+  last of an odd run between widget tiles, or at the end of a group) takes the whole row too, so no
+  row has a hole and the order stays the config's; on a phone it is low, with the icon beside the
+  name, and its status label sits beside the name, which keeps 2rem for it. This applies to every
+  group, with or without widgets. Rejected: letting the grid fill holes by moving later tiles up
+  (`grid-auto-flow: dense`), which changes the order and still leaves a hole at the end of a group;
+  a widget tile in one column there (its figures would not share a row).
 
 ## 8. Look
 
@@ -983,7 +1001,21 @@ Each has a test in `web/e2e/session.spec.ts`:
 - Tokens live in `web/src/page.css`; a test checks text contrast on cards in both themes,
   including cards tinted by every palette colour, and that the two dark-theme blocks agree.
 
-"Bento Glass": cards of different sizes on a 4-column grid (2 on a phone), restrained glass
+- **The grid has two, three or four columns by window width** (two on a phone), and above a phone a
+  column is never narrower than 19.5rem + 2px: the tile that holds a widget's three figures at the
+  large size, which also leaves a widget tile's name and description beside its icon and the clock
+  card (two columns) its date and weather on one line each. Four columns from 89.625em, three from
+  67.375em; the arithmetic is in `web/src/page.css`. Where two columns are narrower than that (40em
+  to 45em), a widget tile takes the whole row, as on a phone. Each breakpoint allows for a classic
+  scrollbar of 17 px (Windows, Linux): a media query counts its width, the page cannot use it, and
+  without the allowance a column just above a breakpoint would fall short and its figures would be
+  a size smaller. Cost accepted: on a laptop of
+  1280 px there are three tiles to a row, not four, and pages are taller. Rejected: four columns
+  from 40em (tiles of about 135 px at 641 px: names, descriptions and the clock's date cut or
+  wrapped, figures one per row); two columns, then four from about 64em (tiles of about 223 px at
+  1024 px, still too narrow for three figures).
+
+"Bento Glass": cards of different sizes on a grid of two to four columns, restrained glass
 (translucent cards, ~1px light border, thin top highlight, a light tint per app colour), big figures
 in a geometric display face over a neutral UI sans, all fonts self-hosted. Dark and light themes
 are both first-class: the system preference by default, a default in config (`theme`) and a switch
@@ -1016,8 +1048,8 @@ both (a first visit drew the fallback in 38 of 39 loads). Measurements: #129.
   logged out answers with a 302 to a login on another origin, or a 401. Every row of the table in
   [§5.2](#52-design) and every failure in [§5.4](#54-failure-modes-the-tests-cover) is a test.
   Widget tests cover the placeholder, "Offline", "No data", and that nothing moves when figures,
-  words or the Space Grotesk file arrive, at every band from 320 to 1920 px. How each check works
-  is in the specs' comments.
+  words or the Space Grotesk file arrive or a figure crosses its threshold, at every band from 320
+  to 1920 px. How each check works is in the specs' comments.
   - **A face is checked by the width it draws**, not with `document.fonts.check`, which is true in
     Chromium and WebKit while the page draws a fallback (#129).
   - Playwright's WebKit is not Safari: a manual Safari check is on the
