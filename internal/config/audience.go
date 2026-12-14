@@ -40,6 +40,15 @@ func visibleGroups(groups []Group, visible func([]string) bool) []Group {
 	return out
 }
 
+// Admits reports whether a viewer in these audiences passes the list: it is empty, or the viewer is
+// in every name of one of its entries. An entry is never empty in a valid config; were it, it
+// would admit no one rather than everyone.
+func (a AudienceList) Admits(viewer []string) bool {
+	return len(a) == 0 || slices.ContainsFunc(a, func(entry []string) bool {
+		return len(entry) > 0 && !slices.ContainsFunc(entry, func(name string) bool { return !slices.Contains(viewer, name) })
+	})
+}
+
 // Overlaps reports whether a and b have an element in common.
 func Overlaps(a, b []string) bool {
 	return slices.ContainsFunc(a, func(x string) bool { return slices.Contains(b, x) })

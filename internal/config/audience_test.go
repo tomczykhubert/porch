@@ -83,6 +83,33 @@ func TestForAudiences(t *testing.T) {
 	}
 }
 
+// An entry of an audiences list is the names a viewer must all be in; the list lets a viewer
+// through when one of its entries does.
+func TestAudienceListAdmits(t *testing.T) {
+	cases := []struct {
+		name   string
+		list   AudienceList
+		viewer []string
+		want   bool
+	}{
+		{"no list admits anyone", nil, []string{Everyone}, true},
+		{"a viewer in the one name", AudienceList{{"admin"}}, []string{Everyone, "admin"}, true},
+		{"a viewer outside the one name", AudienceList{{"admin"}}, []string{Everyone}, false},
+		{"a viewer in only one of an entry's names", AudienceList{{"admin", "family"}}, []string{Everyone, "admin"}, false},
+		{"a viewer in all of an entry's names", AudienceList{{"admin", "family"}}, []string{Everyone, "admin", "family"}, true},
+		{"a viewer in another entry", AudienceList{{"admin", "family"}, {"coworkers"}}, []string{Everyone, "coworkers"}, true},
+		{"everyone, written out", AudienceList{{Everyone}}, []string{Everyone}, true},
+		{"an empty entry admits no one", AudienceList{{}}, []string{Everyone, "admin"}, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := tc.list.Admits(tc.viewer); got != tc.want {
+				t.Errorf("%v admits %v: %v, want %v", tc.list, tc.viewer, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestOverlaps(t *testing.T) {
 	if !Overlaps([]string{"a", "b"}, []string{"c", "b"}) || Overlaps([]string{"a"}, []string{"b"}) || Overlaps(nil, []string{"a"}) {
 		t.Error("Overlaps is wrong")

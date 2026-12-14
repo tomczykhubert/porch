@@ -200,6 +200,10 @@ func (Monitor) jsonSchema() map[string]any {
 	}
 }
 
+// AudienceList is who an item is for: each entry is a name, or names a viewer must all be in, and
+// a viewer passes when they match one entry.
+type AudienceList [][]string
+
 // WidgetFields is a widget's choice of figures, by name, in the order its tile shows them. The
 // names a widget type offers, and its defaults, are the enum and default tags of its fields key.
 type WidgetFields []string
