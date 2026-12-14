@@ -19,11 +19,35 @@ var seerrFiles = map[string]map[string]string{
 	"seerr-busy": {"/api/v1/request/count": "request-count-pending.json", "/api/v1/issue/count": "issue-count-open.json"},
 }
 
+// servarrFiles maps a variant, as it starts the URL, to its app's folder in the test data and to the
+// answer of each Sonarr or Radarr API path (without its query).
+var servarrFiles = map[string]struct {
+	app   string
+	files map[string]string
+}{
+	"sonarr":      {"sonarr", servarrAnswers("wanted-missing.json", "queue-status.json", "health.json", "wanted-cutoff.json")},
+	"sonarr-busy": {"sonarr", servarrAnswers("wanted-missing-busy.json", "queue-status-busy.json", "health-issues.json", "wanted-cutoff-busy.json")},
+	"radarr":      {"radarr", servarrAnswers("wanted-missing.json", "queue-status.json", "health.json", "wanted-cutoff.json")},
+	"radarr-busy": {"radarr", servarrAnswers("wanted-missing.json", "queue-status-busy.json", "health-issues.json", "wanted-cutoff-busy.json")},
+}
+
+// servarrAnswers lists the files that answer a Sonarr or Radarr's four API paths.
+func servarrAnswers(missing, queue, health, cutoff string) map[string]string {
+	return map[string]string{
+		"/api/v3/wanted/missing": missing,
+		"/api/v3/queue/status":   queue,
+		"/api/v3/health":         health,
+		"/api/v3/wanted/cutoff":  cutoff,
+	}
+}
+
 // New answers like the apps, from the recorded answers under dir (internal/widgets/testdata).
 // Immich: /ok/... as recorded, /full/... with a disk past the widget's threshold, /down/... with
 // 500, and 401 to a request without key. Proxmox: /pve/... as recorded, for any token whose secret
 // is key. AdGuard Home: /adguard/... as recorded, with no credentials, as one behind an SSO proxy.
 // Seerr: /seerr/... as recorded, /seerr-busy/... with pending requests and an open issue, and 403
+// to a request without key. Sonarr and Radarr: /sonarr/... and /radarr/... as recorded, /sonarr-busy/...
+// and /radarr-busy/... with a busy queue, unmatched downloads and health issues, and 401 with no body
 // to a request without key.
 func New(dir, key string) http.Handler {
 	mux := http.NewServeMux()
@@ -73,6 +97,20 @@ func New(dir, key string) http.Handler {
 				return
 			}
 			serveFile(w, filepath.Join(dir, "seerr", file))
+		})
+	}
+	for variant, v := range servarrFiles {
+		mux.HandleFunc("GET /"+variant+"/", func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("X-Api-Key") != key {
+				w.WriteHeader(http.StatusUnauthorized) // as both apps: no body
+				return
+			}
+			file, ok := v.files[r.URL.Path[len(variant)+1:]]
+			if !ok {
+				http.NotFound(w, r)
+				return
+			}
+			serveFile(w, filepath.Join(dir, v.app, file))
 		})
 	}
 	return mux

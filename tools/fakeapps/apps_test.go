@@ -2,8 +2,10 @@ package main
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"testing"
 )
 
@@ -105,6 +107,66 @@ func TestFakeSeerr(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestFakeServarr(t *testing.T) {
+	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
+	t.Cleanup(srv.Close)
+	for _, tc := range []struct {
+		name, path, key string
+		status          int
+		want            string // the answer's total (or its number of entries, for a list), when it is 200
+	}{
+		{"Sonarr's recorded queue", "/sonarr/api/v3/queue/status?x=1", "test-key", 200, "0"},
+		{"Radarr's recorded missing movies", "/radarr/api/v3/wanted/missing?pageSize=1", "test-key", 200, "3"},
+		{"Sonarr's recorded health", "/sonarr/api/v3/health", "test-key", 200, "0"},
+		{"a busy Sonarr's missing episodes", "/sonarr-busy/api/v3/wanted/missing?pageSize=1", "test-key", 200, "12"},
+		{"a busy Sonarr's cutoff list", "/sonarr-busy/api/v3/wanted/cutoff?pageSize=1", "test-key", 200, "5"},
+		{"a busy Radarr's health issues", "/radarr-busy/api/v3/health", "test-key", 200, "2"},
+		{"a busy Radarr's queue", "/radarr-busy/api/v3/queue/status", "test-key", 200, "3"},
+		{"a wrong key, refused as both apps do", "/sonarr/api/v3/queue/status", "wrong", 401, ""},
+		{"an unknown path", "/radarr/api/v3/system/status", "test-key", 404, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req, _ := http.NewRequest("GET", srv.URL+tc.path, nil)
+			req.Header.Set("X-Api-Key", tc.key)
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer res.Body.Close()
+			if res.StatusCode != tc.status {
+				t.Fatalf("status %d, want %d", res.StatusCode, tc.status)
+			}
+			body, _ := io.ReadAll(res.Body)
+			if tc.status == 401 && (len(body) != 0 || res.Header.Get("Content-Type") != "") {
+				t.Errorf("a refused request got %q (%s), want an empty answer", body, res.Header.Get("Content-Type"))
+			}
+			if tc.want != "" && servarrTotal(t, body) != tc.want {
+				t.Errorf("total %s, want %s", servarrTotal(t, body), tc.want)
+			}
+		})
+	}
+}
+
+// servarrTotal reads the number of a Sonarr or Radarr answer: totalCount of the queue, totalRecords
+// of a wanted list, or the length of the health list.
+func servarrTotal(t *testing.T, body []byte) string {
+	t.Helper()
+	var answer any
+	if err := json.Unmarshal(body, &answer); err != nil {
+		t.Fatal(err)
+	}
+	if list, ok := answer.([]any); ok {
+		return strconv.Itoa(len(list))
+	}
+	object, _ := answer.(map[string]any)
+	for _, key := range []string{"totalRecords", "totalCount"} {
+		if n, ok := object[key].(float64); ok {
+			return strconv.Itoa(int(n))
+		}
+	}
+	return ""
 }
 
 func TestFakeAdGuard(t *testing.T) {
