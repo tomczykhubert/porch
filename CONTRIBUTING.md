@@ -119,12 +119,14 @@ under `bin/` and its traces to `web/test-results-<base>/`.
   run `make generate` and commit the result.
 - A bug fix starts with a test that fails without the fix.
 
-CI runs four jobs on every PR: "lint, test, build" (`make lint`, `make check-generated`,
-`make check-examples`, `make test`, `make build`), which must pass to merge, "end to end",
-"speed" and "build image" (`.github/workflows/image.yml`), which builds the image for both
-platforms and runs the quick start against it. One more runs only when its files change:
-"validate proxy configs" (`.github/workflows/examples.yml`, when `examples/proxies/` changes). The job "govulncheck" (`.github/workflows/vulncheck.yml`) also runs weekly and is
-not required: a new advisory in the standard library can fail it on a PR that did not cause it.
+CI runs these jobs on every PR. "lint, test, build" (`make lint`, `make check-generated`,
+`make check-examples`, `make test`, `make build`) and "conventional title" (the PR title, which
+becomes the changelog line) must pass to merge. "end to end", "speed", "build image"
+(`.github/workflows/image.yml`, which builds the image for both platforms and runs the quick start
+against it) and "govulncheck" (`.github/workflows/vulncheck.yml`, also weekly) are not required;
+govulncheck is not because a new advisory in the standard library can fail it on a PR that did
+not cause it. "validate proxy configs" (`.github/workflows/examples.yml`) runs only when
+`examples/proxies/` changes.
 
 To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
 
@@ -177,9 +179,10 @@ that release-please keeps open. The steps are in [`docs/releasing.md`](docs/rele
 ## Adding a widget
 
 A widget is a config struct and one Go file, with tests against recorded answers of the app: a
-recipe, when every figure is a number at a fixed place in the app's JSON answers, or handwritten
-code. The steps are in [`docs/widgets.md`](docs/widgets.md#adding-a-widget), and the decisions
-behind them in [design §7](docs/design.md#7-widgets):
+recipe, when every figure is a number at a fixed place in the app's JSON answers (or the count of
+a list there that the app does not page), or handwritten code. The steps are in
+[`docs/widgets.md`](docs/widgets.md#adding-a-widget), and the decisions behind them in
+[design §7](docs/design.md#7-widgets):
 
 - a widget shows up to three figures, fixed or chosen from a menu of tested names;
 - a figure turns amber only past a threshold the viewer should act on;

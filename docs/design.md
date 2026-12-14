@@ -74,7 +74,7 @@ belong to the code.
  └─────────────────────────┘      │ session is gone   │        │ widget data (cached)     │
                                   └───────────────────┘        │ status probes, weather   │
                                                                └────────────┬─────────────┘
-                                                                            │ read-only tokens
+                                                                            │ the apps' credentials
                                                                             ▼
                                                                upstream services, Open-Meteo
 ```
@@ -476,15 +476,16 @@ Dependency updates and vulnerability checks are GitHub's own features plus one G
 third-party app has write access to the repository.
 
 - **Dependabot** opens version updates monthly, one grouped pull request per ecosystem (Go, npm,
-  Actions, Docker), with a 7-day cooldown so a release that is pulled or fixed in its first days
-  is not proposed. Security updates are a repository setting: one pull request per alert, outside
-  the schedule and ungrouped, so each can be read and retitled on its own. The commit prefixes
-  `chore(deps)` and `ci(deps)` keep routine bumps out of the changelog; an update that fixes
-  something users run is retitled `fix(deps): …` before merging ([releasing](releasing.md#dependency-updates)).
-  Rejected: always `fix(deps)` for Go and Docker (a release every month for digest churn).
-- **Dependabot ignores** the major of `node` (Node 26 is named in `.node-version` and CI; the next
-  release is not an LTS) and the minor and major of `golang` (Go 1.27 is named in `go.mod`); a
-  change of either is deliberate. Digest updates still arrive, and with them the Go patch releases
+  Actions, Docker) for minor and patch updates (a major comes on its own), with a 7-day cooldown so
+  a release that is pulled or fixed in its first days is not proposed. Security updates are a
+  repository setting: one pull request per alert, outside the schedule and ungrouped, so each can be
+  read and retitled on its own. The commit prefixes `chore(deps)` and `ci(deps)` keep routine bumps
+  out of the changelog; an update that fixes something users run is retitled `fix(deps): …` before
+  merging ([releasing](releasing.md#dependency-updates)). Rejected: always `fix(deps)` for Go and
+  Docker (a release every month for digest churn).
+- **Dependabot ignores** the major of `node` (the one named in `.node-version` and CI, moved only
+  to an LTS release) and the minor and major of `golang` (the one named in `go.mod`); a change of
+  either is deliberate. Digest updates still arrive, and with them the Go patch releases
   and distroless fixes of the shipped image. The `docker-compose` ecosystem is not used: the
   example images are pinned to minor tags on purpose, and a test keeps the excerpts in the docs
   equal to the files, so a bump from Dependabot would fail CI.
@@ -730,7 +731,8 @@ Each has a test in `web/e2e/session.spec.ts`:
   (label key, value, unit, bar, past the threshold). The server formats them, so no widget needs
   client code. How it fetches is one of two kinds:
   - a **recipe**, for an app whose figures are all numbers at fixed places in the JSON answers to
-    GET requests (Seerr, Sonarr, Radarr): a value in the app's own file, run by one engine (below);
+    GET requests, or the counts of lists there that the app does not page (Seerr, Sonarr, Radarr):
+    a value in the app's own file, run by one engine (below);
   - **handwritten** Go, for anything else: a ratio (AdGuard Home's blocked share), a count of the
     items of a list that pass a condition (Proxmox's running guests), a label from the data
     (AdGuard Home's period), requests that depend on each other.
@@ -805,12 +807,11 @@ Each has a test in `web/e2e/session.spec.ts`:
   warning or an error. So the figure is the length of the list,
   amber above 0. It is the number on the app's own System badge, which shows blue when only
   notices are present; the cost, accepted, is that a notice alone turns the tile amber.
-  Rejected: counting only warnings and errors in a handwritten widget, about a hundred lines for
-  two apps whose other figures are plain recipe, which would split Sonarr and Radarr across both
-  kinds of widget (the right home if notices should ever be left out); a filter in the engine,
-  which the limits above forbid by name and which would be the first crack in the limits that keep
-  a future raw JSON widget safe; a second figure for warnings and errors only, which needs the
-  same filter.
+  Rejected: counting only warnings and errors in a handwritten widget, for two apps whose other
+  figures are plain recipe, which would split Sonarr and Radarr across both kinds of widget (the
+  right home if notices should ever be left out); a filter in the engine, which the limits above
+  forbid by name and which would be the first crack in the limits that keep recipes safe; a second
+  figure for warnings and errors only, which needs the same filter.
 - **One store for fetched values.** Widgets, the weather and the tile status keep their values in
   one shared store (`internal/live`): the last value is served at once, a stale one is refreshed
   by one background fetch per key, and the last good value stays through a failure. Widgets

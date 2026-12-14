@@ -158,9 +158,6 @@ minor release (`0.1.x` to `0.2.0`):
   docker compose up -d --pull missing
   ```
 
-  While the package is private, log in to GHCR first (`docker login ghcr.io`, with a token that
-  can read packages).
-
 ## After the release
 
 - **The image.** The Image workflow's run for the release passed.
@@ -170,53 +167,24 @@ minor release (`0.1.x` to `0.2.0`):
 - **Quick start on a clean machine**, logged out of GHCR: `docker compose up -d`, open the page,
   `docker compose run --rm porch validate`. This also checks that the image can be pulled.
 
-## The first release (v0.1.0)
+## A dry run with a pre-release
 
-v0.1.0 is what is on `main` now (#117 is in). It is released while the repository is private;
-the repository and the package become public right after it, in the same session (#54).
+When the Release or Image workflow changes, try it with a pre-release before the next release.
+Release immutability is on, so a published release's tag can never be reused: the pre-release
+gets a tag of its own.
 
-1. **Set up the Release workflow** ([above](#setting-up-the-release-workflow)), then merge the PR
-   that adds it.
-2. **Dry run.**
-   - The Release workflow opens the release PR `chore: release 0.1.0`. Leave it unmerged. Its
-     checks run, "The quick start names this release" among them, and its changelog lists the
-     features and fixes since the first commit.
-   - Publish a pre-release from `main`:
-
-     ```sh
-     gh release create v0.1.0-rc.1 --prerelease --target main --title "v0.1.0-rc.1 (dry run)" \
-       --notes "Dry run of the release process; deleted after it."
-     ```
-
-   - The Image workflow runs on the `release` event and pushes only `:0.1.0-rc.1`. The package is
-     still private, so log in to GHCR first (`docker login ghcr.io`, with a token that can read
-     packages). Then:
-     - `:0.1` and `:latest` must not exist yet: `docker buildx imagetools inspect` reports them
-       not found;
-     - `docker buildx imagetools inspect ghcr.io/tomczykhubert/porch:0.1.0-rc.1` lists
-       `linux/amd64` and `linux/arm64`;
-     - `docker run --rm ghcr.io/tomczykhubert/porch:0.1.0-rc.1` logs `version=v0.1.0-rc.1` (stop
-       it with Ctrl-C).
-   - Delete the pre-release and its tag: `gh release delete v0.1.0-rc.1 --cleanup-tag --yes`.
-     The `0.1.0-rc.1` image can be deleted in the package's settings.
-   - If something failed, fix it in a PR and repeat with `v0.1.0-rc.2`.
-3. **Enable release immutability** (Settings, General, Releases, "Enable release immutability"):
-   after the dry run and after deleting its pre-release and tag, before merging the v0.1.0
-   release PR. A published release's tag can then not be moved or deleted. Deleting an immutable
-   release burns its tag name for good, which is why the pre-release goes first. The other
-   settings of the switch to public are in #54.
-4. **Release.** Go through [the checklist](#before-merging-the-release-pr) and merge the release
-   PR. Check the image and the release page as in [After the release](#after-the-release), logged
-   in to GHCR; the logged-out quick start waits for step 6. Add a short introduction at the top of
-   the GitHub Release (the changelog keeps only the generated lines):
+1. Publish a pre-release from `main`, with the coming version and `-rc.N`:
 
    ```sh
-   gh release view v0.1.0 --json body --jq .body > notes.md
-   # Write two lines at the top of notes.md: the first public beta, and the README's feature list.
-   gh release edit v0.1.0 --notes-file notes.md
+   gh release create vX.Y.Z-rc.1 --prerelease --target main --title "vX.Y.Z-rc.1 (dry run)" \
+     --notes "Dry run of the release process; deleted after it."
    ```
 
-5. **Make the repository and the GHCR package public** (#54). A public package cannot be made
-   private again.
-6. **Logged out**: the [quick start on a clean machine](#after-the-release); the JSON Schema
-   address in `docs/configuration.md` and the schema's `$id` resolve; the README's links work.
+2. The Image workflow runs on the `release` event and pushes only `:X.Y.Z-rc.1`:
+   - `docker buildx imagetools inspect ghcr.io/tomczykhubert/porch:X.Y.Z-rc.1` lists
+     `linux/amd64` and `linux/arm64`, and `:X.Y` and `:latest` still show the last release;
+   - `docker run --rm ghcr.io/tomczykhubert/porch:X.Y.Z-rc.1` logs `version=vX.Y.Z-rc.1` (stop it
+     with Ctrl-C).
+3. Delete the pre-release (`gh release delete vX.Y.Z-rc.1 --yes`) and its image in the
+   package's settings. Its tag name cannot be used again, so if something failed, fix it in a PR
+   and repeat with `-rc.2`.
