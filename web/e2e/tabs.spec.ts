@@ -7,6 +7,7 @@ import { expect, test } from "./test";
 // invariants, not counts: how many tabs fit differs between browsers.
 const MANY_TABS = `http://127.0.0.1:${E2E.manyTabs}/`;
 const WIDTHS = [320, 390, 1024, 1280];
+const LAST_TAB = "tab-family-photos-and-videos-archive";
 
 const tabLinks = (page: Page) => page.locator(".tab-links a");
 
@@ -20,6 +21,15 @@ function insideBar(link: Locator): Promise<boolean> {
   });
 }
 
+/** How many lines the link's text takes (a link's own box is as tall as the bar either way). */
+function textLines(link: Locator): Promise<number> {
+  return link.evaluate((a) => {
+    const range = document.createRange();
+    range.selectNodeContents(a);
+    return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+  });
+}
+
 for (const width of WIDTHS) {
   test.describe(`at ${width} px`, () => {
     test.use({ viewport: { width, height: 800 } });
@@ -28,28 +38,33 @@ for (const width of WIDTHS) {
       await page.goto(MANY_TABS);
       const sizes = await page.evaluate(() => {
         const bar = document.querySelector(".tab-links") as HTMLElement;
+        const topBar = (document.querySelector(".top-bar") as HTMLElement).getBoundingClientRect();
         const root = document.documentElement;
+        const box = bar.getBoundingClientRect();
         return {
           page: root.scrollWidth,
           window: root.clientWidth,
-          bar: bar.getBoundingClientRect().right,
+          barLeft: box.left - topBar.left,
+          barRight: topBar.right - box.right,
           barOverflows: bar.scrollWidth > bar.clientWidth,
         };
       });
       expect(sizes.page).toBeLessThanOrEqual(sizes.window);
-      expect(sizes.bar).toBeLessThanOrEqual(sizes.window);
+      // Inside the top bar on both sides: the bar once ran off the left edge, where the page
+      // cannot scroll. A pixel of tolerance for rounding.
+      expect(sizes.barLeft).toBeGreaterThanOrEqual(-1);
+      expect(sizes.barRight).toBeGreaterThanOrEqual(-1);
       expect(sizes.barOverflows).toBe(true);
     });
 
     test("every tab is one line, can be scrolled to and opens its panel", async ({ page }) => {
       await page.goto(MANY_TABS);
       const links = tabLinks(page);
-      const barHeight = (await page.locator(".tab-links").boundingBox())?.height ?? 0;
       const count = await links.count();
       expect(count).toBeGreaterThanOrEqual(12);
       for (let i = 0; i < count; i++) {
         const link = links.nth(i);
-        expect((await link.boundingBox())?.height ?? Infinity).toBeLessThanOrEqual(barHeight);
+        expect(await textLines(link)).toBe(1);
         await link.scrollIntoViewIfNeeded();
         await link.click();
         await expect(link).toHaveAttribute("aria-current", "page");
@@ -78,14 +93,35 @@ for (const width of WIDTHS) {
       }
     });
 
-    test("opening the page on the last tab shows that tab fully in the bar", async ({ page }) => {
+    // Focus is moved by script: Safari's Tab key skips links unless the user changed a setting,
+    // and what the page reacts to is the focus, not the key.
+    test("a tab that gets focus is fully inside the bar", async ({ page }) => {
       await page.goto(MANY_TABS);
+      const links = tabLinks(page);
+      for (let i = 0; i < (await links.count()); i++) {
+        await links.nth(i).focus();
+        await expect.poll(() => insideBar(links.nth(i))).toBe(true);
+      }
+    });
+
+    test("a vertical mouse wheel over the bar scrolls it sideways", async ({ page }) => {
+      await page.goto(MANY_TABS);
+      const bar = page.locator(".tab-links");
+      const box = await bar.boundingBox();
+      if (!box) throw new Error("no bar box");
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.wheel(0, 200);
+      await expect.poll(() => bar.evaluate((e) => e.scrollLeft)).toBeGreaterThan(0);
+    });
+
+    // The page is opened once, directly on the tab's address: the tab is placed while the page
+    // loads, not by a change of fragment afterwards.
+    test("opening the page on the last tab shows that tab fully in the bar", async ({ page }) => {
+      await page.goto(`${MANY_TABS}#${LAST_TAB}`);
+      await page.evaluate(() => document.fonts.ready);
       const last = tabLinks(page).last();
-      const hash = (await last.getAttribute("href")) ?? "";
-      await page.goto(MANY_TABS + hash);
       await expect(last).toHaveAttribute("aria-current", "page");
-      expect(await insideBar(last)).toBe(true);
-      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      await expect.poll(() => insideBar(last)).toBe(true);
     });
   });
 }

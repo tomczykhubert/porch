@@ -44,12 +44,7 @@ tabs:
         [
           {
             links:
-              [
-                {
-                  name: "A rather long tab name that goes on and on link",
-                  url: "https://x.example.com",
-                },
-              ],
+              [{ name: "Family photos and videos archive link", url: "https://x.example.com" }],
           },
         ],
     }
