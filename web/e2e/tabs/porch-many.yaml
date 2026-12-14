@@ -1,0 +1,55 @@
+# Configuration for the tab bar test (web/e2e/tabs.spec.ts): more tabs than fit at any width, with
+# two-word names and one long name. Nothing here reaches the internet.
+version: 1
+locale: en
+
+auth:
+  mode: none
+
+tabs:
+  - { name: "Home", groups: [{ links: [{ name: "Home link", url: "https://x.example.com" }] }] }
+  - {
+      name: "Smart home",
+      groups: [{ links: [{ name: "Smart home link", url: "https://x.example.com" }] }],
+    }
+  - { name: "Media", groups: [{ links: [{ name: "Media link", url: "https://x.example.com" }] }] }
+  - {
+      name: "Downloads",
+      groups: [{ links: [{ name: "Downloads link", url: "https://x.example.com" }] }],
+    }
+  - { name: "Server", groups: [{ links: [{ name: "Server link", url: "https://x.example.com" }] }] }
+  - {
+      name: "Network",
+      groups: [{ links: [{ name: "Network link", url: "https://x.example.com" }] }],
+    }
+  - {
+      name: "Monitoring",
+      groups: [{ links: [{ name: "Monitoring link", url: "https://x.example.com" }] }],
+    }
+  - {
+      name: "Documents",
+      groups: [{ links: [{ name: "Documents link", url: "https://x.example.com" }] }],
+    }
+  - { name: "Photos", groups: [{ links: [{ name: "Photos link", url: "https://x.example.com" }] }] }
+  - {
+      name: "Family calendar",
+      groups: [{ links: [{ name: "Family calendar link", url: "https://x.example.com" }] }],
+    }
+  - { name: "Notes", groups: [{ links: [{ name: "Notes link", url: "https://x.example.com" }] }] }
+  - { name: "Tools", groups: [{ links: [{ name: "Tools link", url: "https://x.example.com" }] }] }
+  - { name: "Games", groups: [{ links: [{ name: "Games link", url: "https://x.example.com" }] }] }
+  - {
+      name: "Family photos and videos archive",
+      groups:
+        [
+          {
+            links:
+              [
+                {
+                  name: "A rather long tab name that goes on and on link",
+                  url: "https://x.example.com",
+                },
+              ],
+          },
+        ],
+    }

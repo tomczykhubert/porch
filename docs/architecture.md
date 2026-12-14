@@ -222,6 +222,8 @@ every name a widget's menu has offered (`publishedFields`);
   fake-apps address changed, written to `bin/e2e-<base>/porch.yaml` beside a link to the icons).
   That config reaches nothing outside: no weather, status checks only of the fake apps, and the
   tests answer every `*.example.com` address themselves. Its icons are in `web/e2e/icons`.
+  `tabs.spec.ts` opens a second Porch on base + 81, without the stand-in (`auth: none`), with
+  `web/e2e/tabs/porch-many.yaml`: more tabs than fit, to check the tab bar at several widths.
 - `make perf` measures how fast a new tab becomes usable (`web/perf`, Playwright, Chromium only:
   it presses keys over CDP), with the same config behind the stand-in at 200 ms per request, on
   ports 19080/19000 (the e2e base plus 1000), its widgets reading its own `tools/fakeapps` on 19190
