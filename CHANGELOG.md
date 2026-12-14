@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.1](https://github.com/tomczykhubert/porch/compare/v0.2.0...v0.2.1) (2026-12-14)
+
+
+### Features
+
+* **widgets:** a Bazarr widget ([#198](https://github.com/tomczykhubert/porch/issues/198)) ([a71cc30](https://github.com/tomczykhubert/porch/commit/a71cc30fc3976db978d47ca3d5ac6549d10a2dab))
+* **widgets:** a Paperless-ngx widget ([#197](https://github.com/tomczykhubert/porch/issues/197)) ([48d6d24](https://github.com/tomczykhubert/porch/commit/48d6d244971c4ee3289edd88de81a86cf2ebb4c4))
+
+
+### Bug fixes
+
+* **ui:** tiles and their figures fit at every width ([#201](https://github.com/tomczykhubert/porch/issues/201)) ([c152d55](https://github.com/tomczykhubert/porch/commit/c152d556216d521deec2648419c72311ae33e906))
+
 ## [0.2.0](https://github.com/tomczykhubert/porch/compare/v0.1.0...v0.2.0) (2026-12-14)
 
 
