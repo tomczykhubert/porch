@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -32,7 +33,7 @@ func (d *decoder) validate(c *Config) {
 
 func (d *decoder) validateAuth(c *Config, audiences []string) {
 	a := &c.Auth
-	d.checkAudiences("auth.anonymous_audiences", a.AnonymousAudiences, audiences)
+	d.checkAudienceNames("auth.anonymous_audiences", a.AnonymousAudiences, audiences)
 	if a.Mode != "forward" {
 		return
 	}
@@ -95,6 +96,14 @@ func (d *decoder) validateWeather(w *Weather) {
 	}
 }
 
+// audienceLevel is the audiences of a tab, group or tile, where they were written, and whether
+// they are sound (checkAudiences).
+type audienceLevel struct {
+	path      string
+	audiences AudienceList
+	sound     bool
+}
+
 // validateItems checks every tab, group, tile, link and site: icons, colours, and that the
 // audiences they name exist.
 func (d *decoder) validateItems(c *Config, audiences []string) {
@@ -103,12 +112,13 @@ func (d *decoder) validateItems(c *Config, audiences []string) {
 	for ti, tab := range c.Tabs {
 		tp := fmt.Sprintf("tabs[%d]", ti)
 		d.checkTabName(tp, tab.Name, tabs)
-		d.checkAudiences(tp+".audiences", tab.Audiences, audiences)
+		tabLevel := audienceLevel{tp + ".audiences", tab.Audiences, d.checkAudiences(tp+".audiences", tab.Audiences, audiences)}
 		for gi, g := range tab.Groups {
 			gp := fmt.Sprintf("%s.groups[%d]", tp, gi)
-			d.checkAudiences(gp+".audiences", g.Audiences, audiences)
+			groupLevel := audienceLevel{gp + ".audiences", g.Audiences, d.checkAudiences(gp+".audiences", g.Audiences, audiences)}
+			above := []audienceLevel{tabLevel, groupLevel}
 			for i, t := range g.Tiles {
-				d.validateTile(fmt.Sprintf("%s.tiles[%d]", gp, i), t, audiences)
+				d.validateTile(fmt.Sprintf("%s.tiles[%d]", gp, i), t, audiences, above)
 			}
 			d.validateLinks(gp+".links", g.Links, audiences)
 		}
@@ -136,17 +146,25 @@ func (d *decoder) checkTabName(path, name string, seen map[string]string) {
 	}
 }
 
-func (d *decoder) validateTile(path string, t Tile, audiences []string) {
+// validateTile checks a tile and its widget; above is the audiences of its tab and group.
+func (d *decoder) validateTile(path string, t Tile, audiences []string, above []audienceLevel) {
 	d.checkIcon(path, t.Icon)
 	if t.Color != "" && !colorValue.MatchString(t.Color) {
 		d.at(path+".color", "%q is not a colour; use '#rgb' or '#rrggbb' in quotes", t.Color)
 	}
-	d.checkAudiences(path+".audiences", t.Audiences, audiences)
+	tileLevel := audienceLevel{path + ".audiences", t.Audiences, d.checkAudiences(path+".audiences", t.Audiences, audiences)}
 	if t.Widget != nil {
 		d.validateWidgetURL(path+".widget.url", t.Widget.Address())
 		d.validateWidgetTLS(path+".widget", t.Widget.TLS())
 		if t.Widget.AdGuard != nil {
 			d.validateAdGuard(path+".widget", *t.Widget.AdGuard)
+		}
+		// A mistake in a level's own audiences is reported there; judging the widget against that
+		// level would only add a misleading second error.
+		levels := slices.Concat(above, []audienceLevel{tileLevel})
+		sound := !slices.ContainsFunc(levels, func(l audienceLevel) bool { return !l.sound })
+		if figures := t.Widget.Audiences(); d.checkAudiences(path+".widget.audiences", figures, audiences) && sound {
+			d.checkWidgetAudiences(path+".widget.audiences", figures, levels)
 		}
 	}
 }
@@ -175,6 +193,27 @@ func (d *decoder) validateWidgetTLS(path string, tls WidgetTLS) {
 	}
 }
 
+// checkWidgetAudiences makes each entry of a widget's audiences one that can see the tile: a viewer
+// in exactly that entry's audiences passes every level. An entry that cannot would read as giving
+// the figures to viewers who never see them, and the widget's list would no longer say on its own
+// who gets them. The list and every level are sound (checkAudiences).
+func (d *decoder) checkWidgetAudiences(path string, list AudienceList, levels []audienceLevel) {
+	for i, entry := range list {
+		viewer := append(slices.Clone(entry), Everyone)
+		if l := slices.IndexFunc(levels, func(l audienceLevel) bool { return !l.audiences.Admits(viewer) }); l >= 0 {
+			d.at(fmt.Sprintf("%s[%d]", path, i), "%s cannot see this tile: %s leaves it out", describeEntry(entry), levels[l].path)
+		}
+	}
+}
+
+// describeEntry names an audiences entry as it is written: "admin", or [admin, family].
+func describeEntry(entry []string) string {
+	if len(entry) == 1 {
+		return strconv.Quote(entry[0])
+	}
+	return "[" + strings.Join(entry, ", ") + "]"
+}
+
 // validateAdGuard checks that AdGuard's optional credentials come together: a name without its
 // password would only ever be refused.
 func (d *decoder) validateAdGuard(path string, a AdGuardWidget) {
@@ -194,12 +233,47 @@ func (d *decoder) validateLinks(path string, links []Link, audiences []string) {
 	}
 }
 
-func (d *decoder) checkAudiences(path string, names, known []string) {
-	for i, a := range names {
-		if !slices.Contains(known, a) {
-			d.at(fmt.Sprintf("%s[%d]", path, i), "unknown audience %q%s", a, didYouMean(a, known))
+// checkAudiences checks that every name in an item's audiences is an audience, each at its own
+// position, and reports whether the list is sound: every entry and name read, and every name known.
+func (d *decoder) checkAudiences(path string, list AudienceList, known []string) bool {
+	sound := true
+	for i, entry := range list {
+		sound = sound && len(entry) > 0 // an entry that could not be read was reported then
+		for j, name := range entry {
+			if name == "" { // likewise a name
+				sound = false
+				continue
+			}
+			sound = d.checkAudienceName(d.namePath(path, i, j), name, known) && sound
 		}
 	}
+	return sound
+}
+
+// namePath is where the j-th name of the i-th entry of an audiences list was written: the entry
+// itself when it is a plain name, so `[admn]` is reported at path[0] as it always was.
+func (d *decoder) namePath(path string, i, j int) string {
+	p := fmt.Sprintf("%s[%d]", path, i)
+	if n := d.nodes[p]; n != nil && n.Kind == yaml.SequenceNode {
+		return fmt.Sprintf("%s[%d]", p, j)
+	}
+	return p
+}
+
+// checkAudienceNames checks a plain list of audience names, such as the ones granted to anonymous
+// viewers.
+func (d *decoder) checkAudienceNames(path string, names, known []string) {
+	for i, name := range names {
+		d.checkAudienceName(fmt.Sprintf("%s[%d]", path, i), name, known)
+	}
+}
+
+func (d *decoder) checkAudienceName(path, name string, known []string) bool {
+	if !slices.Contains(known, name) {
+		d.at(path, "unknown audience %q%s", name, didYouMean(name, known))
+		return false
+	}
+	return true
 }
 
 // checkIcon checks the file names of the icon of the item at path: the one name, or each of a

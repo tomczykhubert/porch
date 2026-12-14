@@ -49,7 +49,8 @@ proxy or none.
 - **Behind any forward-auth proxy, or none.** Presets for authentik, Authelia and oauth2-proxy,
   or any header names; working setups for Caddy and Traefik. [Reverse proxy](docs/reverse-proxy.md)
 - **Each person sees only their own items.** Tabs, tiles and sites can be limited to audiences
-  made from the proxy's groups. The server builds each page, search list and widget answer for the
+  made from the proxy's groups, or to viewers in several at once, and a tile's figures to fewer
+  audiences than the tile. The server builds each page, search list and widget answer for the
   viewer, so other audiences' items never reach the browser. [Audiences](docs/configuration.md#audiences)
 - **Live status and figures.** Each tile can show whether its app is up, and widgets show up to
   three figures from Immich, Proxmox VE, AdGuard Home, Seerr, Sonarr, Radarr, Bazarr and Paperless-ngx,

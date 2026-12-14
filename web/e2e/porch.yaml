@@ -108,6 +108,7 @@ tabs:
               url: "http://127.0.0.1:18090/seerr-busy"
               api_key: { env: E2E_SEERR_KEY }
               fields: [pending, completed, issues]
+              audiences: [admin] # the figures for admins only; everyone else gets the plain tile
 
 sites:
   - { name: Shop, description: marketplace, url: "https://shop.example.com", icon: shop.svg }

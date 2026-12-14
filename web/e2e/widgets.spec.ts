@@ -6,12 +6,14 @@ import { expect, test } from "./test";
 
 // Widgets (docs/design.md §7) against the fake apps (tools/fakeapps): "Library" reads a recorded
 // Immich, "Archive" (admins only) one whose disk is past the threshold, "Backup" one that fails;
-// "Requests" reads a Seerr with figures past their thresholds, chosen from its menu. The server's
-// store is shared by every test and both browsers: a test may find its figures fresh or older than
-// the 30 s after which the server fetches them again.
+// "Requests" reads a Seerr with figures past their thresholds, chosen from its menu, for admins only
+// (everyone else sees the tile without them). The server's store is shared by every test and both
+// browsers: a test may find its figures fresh or older than the 30 s after which the server fetches
+// them again.
 
 const CONTROL = `http://127.0.0.1:${E2E.loginPage}/_control`;
-// The widget tiles of porch.yaml an admin sees; everyone else sees all but Archive.
+// The widget tiles of porch.yaml an admin sees; everyone else sees all but Archive, and Requests as
+// a plain tile.
 const WIDGETS = 6;
 
 test.beforeEach(async ({ request }) => as(request, "alice", ["admins"]));
@@ -407,7 +409,28 @@ test("a widget of another audience is in neither the page nor /api/widgets", asy
   await page.goto("/");
   await expect(tile(page, "Archive")).toHaveCount(0);
   const bobs = Object.keys(await (await request.get("/api/widgets")).json()).length;
-  expect([adminCount, bobs]).toEqual([WIDGETS, WIDGETS - 1]);
+  expect([adminCount, bobs]).toEqual([WIDGETS, WIDGETS - 2]);
+});
+
+test("a viewer outside a widget's audiences gets its tile without the widget", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  const requests = tile(page, "Requests");
+  await expect(requests.locator(".widget-value")).toHaveText(["2", "21", "1"], { timeout: 5000 });
+  const key = (await requests.locator("[data-widget-key]").getAttribute("data-widget-key")) ?? "";
+  expect(key).not.toBe("");
+  expect(Object.keys(await (await request.get("/api/widgets")).json())).toContain(key);
+
+  await as(request, "bob", ["users"]);
+  await page.goto("/");
+  const plain = tile(page, "Requests");
+  await expect(plain).toBeVisible();
+  await expect(plain.locator(".widget")).toHaveCount(0);
+  await expect(plain.locator(".tile")).not.toHaveClass(/tile-widget/);
+  expect(await (await request.get("/")).text()).not.toContain(key);
+  expect(Object.keys(await (await request.get("/api/widgets")).json())).not.toContain(key);
 });
 
 // Where two columns are too narrow for a widget's three figures (a phone, and up to the span

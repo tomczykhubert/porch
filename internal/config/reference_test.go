@@ -211,6 +211,7 @@ func TestReferenceShowsWhatEachKeyNeeds(t *testing.T) {
 		"| `api_key` | [secret](#secrets) | **required** |",
 		"| `groups_separator` | string | — | Separator between groups in the groups header. Default: from the preset, else ','. Example: `\"\\|\"` |",
 		"| `authentik` | `X-authentik-username` | `X-authentik-groups` | `\\|` |",
+		"| `audiences` | [audiences](#audiences) | — |",
 		"#### Widget: proxmox",
 		"| `fields` | list of any of `pending`, `processing`, `issues`, `approved`, `completed`, `total` | `[pending, processing, issues]` |",
 	} {
