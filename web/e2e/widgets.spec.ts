@@ -48,7 +48,8 @@ const LOCALES: Record<string, Forms> = Object.fromEntries(
 /**
  * The longest figures the server writes (docs/design.md §7), three per widget, in a locale's forms:
  * a count in full below 10 000, a compact one with at most three digits and its scale, a
- * percentage with at most three digits, milliseconds with up to four, a count with its total.
+ * percentage with at most three digits, milliseconds with up to four, a count with its total, an
+ * age in minutes, hours or days.
  */
 function longestFigures(forms: Forms): Figure[][] {
   const say = (key: string) => forms[key] ?? "";
@@ -56,12 +57,14 @@ function longestFigures(forms: Forms): Figure[][] {
   const count = (value: string, unit = ""): Figure => ({ value, unit });
   const percent = (value: string): Figure => ({ value, unit: "%", bar: 1 });
   const ms = (value: string): Figure => ({ value, unit: "ms" });
+  const age = (value: string, unit: string): Figure => ({ value, unit: say(unit) });
   return [
     [count("888", say("number.thousand")), count("888", say("number.million")), percent("100")],
     [count("888", say("number.billion")), percent(tenths), ms("888")],
     [count("8888"), percent("100"), ms(tenths)],
     [count("128", "/128"), percent("100"), percent("100")],
     [count(tenths, say("number.million")), count("888", say("number.thousand")), ms("8888")],
+    [age("999", "age.days"), age("47", "age.hours"), age("59", "age.minutes")],
   ];
 }
 
