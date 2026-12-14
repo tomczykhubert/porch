@@ -38,7 +38,7 @@ export interface BarSizes {
  * the browser's rounding of fractional widths.
  */
 export function tabsOnBar(bar: BarSizes): number {
-  const { widths, names, gap, room, moreWidth, labelFrame, nameCap } = bar;
+  const { widths, names, gap, room, moreWidth } = bar;
   const limit = room + 0.5;
   // Every tab, each followed by a gap: the last one's gap is before More, or not there.
   let used = widths.reduce((sum, width) => sum + width + gap, 0);
@@ -47,7 +47,12 @@ export function tabsOnBar(bar: BarSizes): number {
   for (let k = widths.length - 1; k >= 0; k--) {
     used -= (widths[k] ?? 0) + gap;
     widestName = Math.max(widestName, names[k] ?? 0);
-    if (used + Math.max(moreWidth, labelFrame + Math.min(widestName, nameCap)) <= limit) return k;
+    if (used + Math.max(moreWidth, moreWithName(bar, widestName)) <= limit) return k;
   }
   return 0;
+}
+
+/** More's width with a name this wide, which it cuts at its cap. */
+export function moreWithName(bar: BarSizes, nameWidth: number): number {
+  return bar.labelFrame + Math.min(nameWidth, bar.nameCap);
 }

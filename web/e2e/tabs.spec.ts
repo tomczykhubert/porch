@@ -64,11 +64,11 @@ for (const [count, width] of [
     await open(page, pageOf(count));
     await expect.poll(() => layoutProblems(page)).toEqual([]);
     const plain = await shownHrefs(page, ".tab-links > a");
-    const inMenu = await page
+    const inMenu: [string, string][] = await page
       .locator(".tab-menu li:not([hidden]) a")
       .evaluateAll((all) => all.map((a) => [a.getAttribute("href") ?? "", a.textContent ?? ""]));
     // With 50 tabs: the shortest name, the longest and the last tab.
-    const byLength = [...inMenu].sort(([, a], [, b]) => (a ?? "").length - (b ?? "").length);
+    const byLength = [...inMenu].sort(([, a], [, b]) => a.length - b.length);
     const picks = count === 8 ? inMenu : [byLength[0], byLength.at(-1), inMenu.at(-1)];
     for (const [href, name] of picks as [string, string][]) {
       const fresh = await context.newPage();
@@ -101,8 +101,8 @@ test("with the current tab in the menu, More shows its name whole, in the curren
   expect(await colours(page, ".tab-more")).toEqual(await colours(page, inMenu));
 });
 
-// Regression test: WebKit fires no `loadingdone` for the stylesheet's fonts, so a bar fitted with
-// the fallback font was not fitted again once Inter was applied. The fonts are held back a little,
+// WebKit fires no `loadingdone` for the stylesheet's fonts: a bar fitted with the fallback font
+// must still be fitted again once Inter is applied. The fonts are held back a little,
 // to arrive after the first fit; the bar must then be as a fit with the final font makes it, which
 // a resize forces.
 for (const [count, width, href] of [
@@ -260,13 +260,9 @@ test("nothing below the top bar moves when the tabs go into the menu", async ({
   const bare = await context.newPage();
   await open(bare, pageOf(8));
   expect(await clockTop(bare)).toBe(withScript);
-  const sizes = await bare.evaluate(() => ({
-    page: document.documentElement.scrollWidth,
-    window: document.documentElement.clientWidth,
-    themeSwitch: (document.querySelector(".theme-switch") as Element).getBoundingClientRect().right,
-  }));
-  expect(sizes.page).toBeLessThanOrEqual(sizes.window);
-  expect(sizes.themeSwitch).toBeLessThanOrEqual(sizes.window);
+  expect(await topBarProblems(bare)).toEqual([]);
+  const themeSwitch = await bare.locator(".theme-switch").boundingBox();
+  expect((themeSwitch?.x ?? 0) + (themeSwitch?.width ?? 0)).toBeLessThanOrEqual(viewport.width);
   await context.close();
 });
 
@@ -451,16 +447,12 @@ function clockTop(page: Page): Promise<number> {
 }
 
 /** What the bar shows: the tabs on it, and More's words. */
-function barState(page: Page): Promise<{ tabs: string[]; more: string }> {
-  return page.evaluate(() => {
-    const more = document.querySelector(".tab-more") as HTMLElement;
-    return {
-      tabs: [...document.querySelectorAll<HTMLAnchorElement>(".tab-links > a")]
-        .filter((a) => !a.hidden)
-        .map((a) => a.hash),
-      more: more.hidden ? "" : (more.textContent ?? "").replace(/\s+/g, " ").trim(),
-    };
-  });
+async function barState(page: Page): Promise<{ tabs: string[]; more: string }> {
+  const more = page.locator(".tab-more");
+  return {
+    tabs: await shownHrefs(page, ".tab-links > a"),
+    more: (await more.isVisible()) ? ((await more.textContent()) ?? "").replace(/\s+/g, " ") : "",
+  };
 }
 
 /** Waits two frames: long enough for the resize observer to have fitted the bar. */

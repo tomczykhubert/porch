@@ -1,4 +1,4 @@
-import { type BarSizes, currentTab, tabsOnBar } from "./tabs";
+import { type BarSizes, currentTab, moreWithName, tabsOnBar } from "./tabs";
 
 /** The tab bar's elements, as the server renders them (templates/page.html), found once. */
 interface TabBar {
@@ -11,6 +11,7 @@ interface TabBar {
   moreCount: HTMLElement; // where More shows the number of the other tabs
   menu: HTMLElement;
   menuLinks: HTMLAnchorElement[]; // one per tab, in the same order
+  fitted?: { sizes: BarSizes; shown: number }; // the last fit: what was measured, how many fit
 }
 
 /**
@@ -23,11 +24,11 @@ export function mountTabBar(): void {
   if (!parts) return;
   fitOnResize(parts);
   // Inter can arrive after the first fit, in the short wait `font-display: optional` allows
-  // (page.css), and it changes the tabs' widths. Neither signal is enough alone: `fonts.ready` is
-  // already settled when the fonts have not started loading yet, and WebKit fires no `loadingdone`
-  // for a stylesheet's fonts.
-  document.fonts.addEventListener("loadingdone", () => fitBar(parts));
-  document.fonts.ready.then(() => fitBar(parts));
+  // (page.css), and it changes the tabs' widths. Once fonts start loading, `fonts.ready` settles
+  // when they are in, in every engine (WebKit fires no `loadingdone` for a stylesheet's fonts).
+  const fitWhenLoaded = () => document.fonts.ready.then(() => fitBar(parts));
+  document.fonts.addEventListener("loading", fitWhenLoaded);
+  if (document.fonts.status === "loading") fitWhenLoaded();
   wireMenu(parts);
 }
 
@@ -71,31 +72,46 @@ function fitOnResize(parts: TabBar): void {
 }
 
 /**
- * Marks the current tab and shows as many tabs as fit, the rest in the menu. Which tabs fit
- * depends only on the room (tabsOnBar); More then shows the number, or the current tab's name
- * when that tab is in the menu.
+ * Shows as many tabs as fit and the rest in the menu, then shows the current tab. Which tabs fit
+ * depends only on the widths (tabsOnBar), so a change of tab needs no new fit.
  */
 function fitBar(parts: TabBar): void {
-  const { tabs, names, more, menuLinks } = parts;
-  const at = currentTab(
-    tabs.map((a) => a.hash),
-    location.hash,
-  );
+  const { tabs, names, menuLinks } = parts;
   const { sizes, cut } = measure(parts);
   const shown = tabsOnBar(sizes);
   tabs.forEach((a, i) => {
     a.hidden = i >= shown;
-    markCurrent(a, i === at);
     setTitle(a, cut[i] ? (names[i]?.textContent ?? "") : "");
   });
   menuLinks.forEach((a, i) => {
     (a.parentElement as HTMLElement).hidden = i < shown;
+  });
+  parts.fitted = { sizes, shown };
+  showCurrent(parts);
+}
+
+/**
+ * Marks the current tab, on the bar and in the menu, and sets More: the number of the tabs in the
+ * menu, or the current tab's name when that tab is one of them.
+ */
+function showCurrent(parts: TabBar): void {
+  const { tabs, names, more, menuLinks, fitted } = parts;
+  if (!fitted) return;
+  const { sizes, shown } = fitted;
+  const at = currentTab(
+    tabs.map((a) => a.hash),
+    location.hash,
+  );
+  tabs.forEach((a, i) => {
+    markCurrent(a, i === at);
+  });
+  menuLinks.forEach((a, i) => {
     markCurrent(a, i === at);
   });
   const currentName = at >= shown ? (names[at]?.textContent ?? "") : "";
   const nameWidth = sizes.names[at] ?? 0;
   // More cuts the name past its cap, and when it is squeezed into a pill narrower than itself.
-  const moreCut = nameWidth > sizes.nameCap || sizes.labelFrame + nameWidth > sizes.room;
+  const moreCut = nameWidth > sizes.nameCap || moreWithName(sizes, nameWidth) > sizes.room;
   showOnMore(parts, tabs.length - shown, currentName);
   setTitle(more, moreCut ? currentName : "");
   more.hidden = shown === tabs.length;
@@ -104,9 +120,8 @@ function fitBar(parts: TabBar): void {
 
 /**
  * Shows every tab and More, and reads in one layout the tabs' widths and whole names, the room in
- * the pill and More's width with the largest number; then, in a second layout, More's width
- * around an empty name. More, after the tabs past the pill's edge, keeps its own width (page.css),
- * so it is measured in place.
+ * the pill and More's width with the largest number. More, after the tabs past the pill's edge,
+ * keeps its own width (page.css), so it is measured in place.
  */
 function measure(parts: TabBar): { sizes: BarSizes; cut: boolean[] } {
   const { pill, tabs, names, more, moreName } = parts;
@@ -119,17 +134,19 @@ function measure(parts: TabBar): { sizes: BarSizes; cut: boolean[] } {
   const widths = tabs.map((a) => a.getBoundingClientRect().width);
   const room = pill.getBoundingClientRect().width - padding;
   const moreWidth = more.getBoundingClientRect().width;
-  const cut = names.map((name) => name.scrollWidth > name.clientWidth);
   const nameWidths = names.map((name) => name.scrollWidth);
+  const cut = names.map((name, i) => (nameWidths[i] ?? 0) > name.clientWidth);
 
+  // A second layout: More around an empty name, in the look it has with one.
   more.toggleAttribute("data-current", true);
+  const labelFrame = more.getBoundingClientRect().width;
   const sizes = {
     widths,
     names: nameWidths,
     gap: Number.parseFloat(style.columnGap) || 0,
     room,
     moreWidth,
-    labelFrame: more.getBoundingClientRect().width,
+    labelFrame,
     nameCap: Number.parseFloat(getComputedStyle(moreName).maxWidth),
   };
   return { sizes, cut };
@@ -159,7 +176,7 @@ function setTitle(e: HTMLElement, title: string): void {
  * Opens and closes the menu: the button toggles it; Escape closes it and gives the focus back to
  * the button; focus or a press anywhere outside the bar closes it (typing a search moves the focus
  * to the palette). Tab goes from the button through the menu's links, which follow it in the page.
- * A change of tab, from the menu or not, fits the bar again and closes the menu.
+ * A change of tab, from the menu or not, closes the menu and shows the new current tab.
  */
 function wireMenu(parts: TabBar): void {
   const { bar, more, menu } = parts;
@@ -175,16 +192,17 @@ function wireMenu(parts: TabBar): void {
   let fromMenu = false;
   menu.addEventListener("click", (e) => {
     const link = e.target instanceof Element ? e.target.closest("a") : null;
-    const elsewhere = e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey;
-    fromMenu = !!link && !elsewhere && link.hash !== location.hash;
-    if (!link || elsewhere || fromMenu) return;
+    fromMenu = false;
+    if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    fromMenu = link.hash !== location.hash;
+    if (fromMenu) return;
     e.preventDefault();
     close(parts);
     more.focus();
   });
   window.addEventListener("hashchange", () => {
     close(parts);
-    fitBar(parts);
+    showCurrent(parts);
     if (fromMenu) more.focus();
     fromMenu = false;
   });
