@@ -1,9 +1,24 @@
 /**
  * Which tab link is current: the one whose fragment is in the URL, else the first. The tabs
- * themselves switch in CSS (page.css); this only marks the link, which CSS cannot know.
+ * themselves switch in CSS (page.css); this only marks the link, which CSS cannot know. CSS
+ * compares the decoded id, so fragments are compared decoded too: a URL may spell the same name
+ * with other percent-encoding case or a written-out letter. A fragment that does not decode
+ * compares as written.
  */
 export function currentTab(linkHashes: string[], urlHash: string): number {
-  return Math.max(linkHashes.indexOf(urlHash), 0);
+  const wanted = decodeFragment(urlHash);
+  return Math.max(
+    linkHashes.findIndex((hash) => decodeFragment(hash) === wanted),
+    0,
+  );
+}
+
+function decodeFragment(hash: string): string {
+  try {
+    return decodeURIComponent(hash);
+  } catch {
+    return hash;
+  }
 }
 
 /**
