@@ -1043,6 +1043,13 @@ Each has a test in `web/e2e/session.spec.ts`:
   tint on tiles with a logo (loses the colour cue between tiles). A logo that vanishes on one
   theme gets a file per theme, not a filter, which would recolour marks whose owners forbid it.
 - Touch targets follow AGENTS.md.
+- **Tabs that do not fit** scroll sideways inside the tab bar, which is never wider than the top bar
+  and shows no scrollbar; a tab's name stays on one line, and the current tab is scrolled into view
+  when the page opens, when the tab changes, and again once the tabs' sizes are final (fonts
+  loaded, window resized). A tab that gets keyboard focus is scrolled into view the same way, and a
+  vertical mouse wheel over the bar scrolls it sideways. The bar's outline is an inset shadow, not
+  a border, because a scrolling box clips at its padding edge and a border would cut the tabs' 3rem
+  clickable areas.
 - Tokens live in `web/src/page.css`; a test checks text contrast on cards in both themes,
   including cards tinted by every palette colour, and that the two dark-theme blocks agree.
 

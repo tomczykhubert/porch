@@ -38,6 +38,11 @@ export default defineConfig({
       } as Record<string, string>,
     },
     {
+      // Many tabs, no proxy (auth: none): the tab bar test opens it directly.
+      command: `exec ../bin/porch -listen 127.0.0.1:${E2E.manyTabs} -config e2e/tabs/porch-many.yaml`,
+      url: `http://127.0.0.1:${E2E.manyTabs}/healthz`,
+    },
+    {
       // The apps the widgets read (tools/fakeapps); it answers 401 without a key, which is ready.
       command: `../bin/fakeapps -listen 127.0.0.1:${E2E.fakeApps} -dir ../internal/widgets/testdata -key test-key`,
       url: `http://127.0.0.1:${E2E.fakeApps}/ok/api/server/statistics`,

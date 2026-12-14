@@ -251,7 +251,7 @@ a {
   gap: 0.5rem;
 }
 /*
- * The clickable area of a tab button: over the switcher's padding (0.25rem) and border (1px), and
+ * The clickable area of a tab button: over the switcher's padding (0.25rem and the 1px outline), and
  * halfway into the gaps between buttons.
  */
 .tab-links a::after {
@@ -292,19 +292,34 @@ a {
  * Every clickable area in the top bar and in link lists is at least 3rem × 3rem (AGENTS.md). The
  * tab switcher is 3rem tall; the buttons inside look smaller (an inset pill), and each one's
  * clickable area reaches the switcher's edges.
+ *
+ * Tabs that do not fit scroll sideways inside the switcher (it is never wider than the top bar),
+ * without a scrollbar; tabs keep their width and their name stays on one line. A scrolling box
+ * clips at its padding edge, so the outline is an inset shadow, not a border: a border would cut
+ * the clickable areas by 1px at the top and bottom.
  */
 .tab-links {
   display: flex;
   gap: 0.25rem;
   box-sizing: border-box;
   height: 3rem;
-  padding: 0.25rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: calc(0.25rem + 1px);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
   border-radius: 14px;
   background: var(--pill);
-  border: 1px solid var(--card-edge);
+  box-shadow: inset 0 0 0 1px var(--card-edge);
+}
+.tab-links::-webkit-scrollbar {
+  display: none;
 }
 .tab-links a {
   position: relative;
+  flex: none;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   justify-content: center;

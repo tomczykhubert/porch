@@ -20,11 +20,13 @@ function readBase(value: string | undefined): number {
 export const BASE = readBase(process.env.PORCH_TEST_PORTS);
 
 // Named by what listens there: the forward-auth stand-in (the address the tests open), its login
-// page, Porch behind it, and the apps the widgets read (tools/fakeapps).
+// page, Porch behind it, a second Porch with many tabs and no proxy (e2e/tabs.spec.ts), and the
+// apps the widgets read (tools/fakeapps).
 export const E2E = {
   standIn: BASE,
   loginPage: BASE + 1,
   porch: BASE + 80,
+  manyTabs: BASE + 81,
   fakeApps: BASE + 90,
 };
 
