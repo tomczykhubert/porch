@@ -190,7 +190,8 @@ every name a widget's menu has offered (`publishedFields`);
   every 2 s while an answer is `pending` (a round of at most 10 s), then every minute while
   visible, without following redirects; `widgetstate.ts` decides, as pure functions, what each
   answer means ("Offline", "No data", figures kept through a refresh), and `renderWidget` draws
-  it. `loneTiles` (`page.go`) marks the plain tiles that span the row on a phone.
+  it. `loneTiles` (`page.go`) marks the plain tiles that span the row where widget tiles take the
+  whole row (a phone, and two columns below the span breakpoint in `page.css`).
 - **Tile status.** The page shows each monitored tile's last known state (the page request also
   starts the checks that are due), and `GET /api/status` (through `scoped`, so only the viewer's
   tiles) returns the states by key, never the checked addresses; the client (`status.ts`)

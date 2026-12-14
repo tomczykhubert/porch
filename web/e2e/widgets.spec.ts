@@ -410,24 +410,37 @@ test("a widget of another audience is in neither the page nor /api/widgets", asy
   expect([adminCount, bobs]).toEqual([WIDGETS, WIDGETS - 1]);
 });
 
-test("on a phone, widget tiles and a plain tile without a partner span the row, in config order", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  const names = ["Library", "Notes", "Archive", "Backup", "Tasks", "Mail"];
-  const boxes = await Promise.all(names.map((n) => box(page, n)));
-  const [library, , , , tasks, mail] = boxes as [Box, Box, Box, Box, Box, Box];
-  const widths = Object.fromEntries(
-    names.map((n, i) => [n, Math.round(((boxes[i]?.width ?? 0) / library.width) * 2) / 2]),
-  );
-  // Whole row for the widgets and for Notes (alone between two widgets); Tasks and Mail pair up.
-  expect(widths).toEqual({ Library: 1, Notes: 1, Archive: 1, Backup: 1, Tasks: 0.5, Mail: 0.5 });
-  const tops = boxes.slice(0, 5).map((b) => b.y);
-  expect(tops).toEqual([...tops].sort((a, b) => a - b));
-  expect(tasks.y).toBe(mail.y);
-  expect(tasks.x).toBeLessThan(mail.x);
-});
+// Where two columns are too narrow for a widget's three figures (a phone, and up to the span
+// breakpoint in page.css), widget tiles take the whole row, and so does Notes, left alone between
+// two of them; Tasks and Mail pair up. Wider, every tile is one column again.
+const ACROSS = { Library: 1, Notes: 1, Archive: 1, Backup: 1, Tasks: 0.5, Mail: 0.5 };
+const PAIRED = { Library: 0.5, Notes: 0.5, Archive: 0.5, Backup: 0.5, Tasks: 0.5, Mail: 0.5 };
+for (const { width, where, shares } of [
+  { width: 390, where: "on a phone", shares: ACROSS },
+  { width: 680, where: "in two columns too narrow for three figures", shares: ACROSS },
+  { width: 730, where: "in two columns wide enough", shares: PAIRED },
+]) {
+  test(`${where} (${width} px), tiles take their share of the row, in config order`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    const names = Object.keys(shares);
+    const boxes = await Promise.all(names.map((n) => box(page, n)));
+    const [, , , , tasks, mail] = boxes as [Box, Box, Box, Box, Box, Box];
+    const row = await tile(page, "Library").evaluate(
+      (li) => (li.parentElement as Element).getBoundingClientRect().width,
+    );
+    const taken = Object.fromEntries(
+      names.map((n, i) => [n, Math.round(((boxes[i]?.width ?? 0) / row) * 2) / 2]),
+    );
+    expect(taken).toEqual(shares);
+    const tops = boxes.slice(0, 5).map((b) => b.y);
+    expect(tops).toEqual([...tops].sort((a, b) => a - b));
+    expect(tasks.y).toBe(mail.y);
+    expect(tasks.x).toBeLessThan(mail.x);
+  });
+}
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -494,9 +507,10 @@ function drawnInDisplayFace(): boolean {
 }
 
 /**
- * Of the labels, the one with the widest word as drawn on the page: a label wraps only between
- * words, so its widest word is the least room it needs. Measured once the face has every letter
- * (Polish ones come in a file of their own).
+ * Of the labels, the one with the widest unbreakable piece as drawn on the page: a label wraps only
+ * where a line can break (at a space, or after a hyphen or a slash, which stays on the line), so
+ * its widest piece is the least room it needs. Measured once the face has every letter (Polish
+ * ones come in a file of their own).
  */
 async function widestLabel(labels: string[]): Promise<string> {
   const label = document.querySelector(".widget-label") as HTMLElement;
@@ -510,7 +524,7 @@ async function widestLabel(labels: string[]): Promise<string> {
   await document.fonts.ready;
   const widestWord = (text: string) =>
     Math.max(
-      ...text.split(" ").map((word) => {
+      ...text.split(/\s|(?<=[-/])/).map((word) => {
         probe.textContent = word;
         return probe.getBoundingClientRect().width;
       }),
@@ -596,6 +610,8 @@ async function tileBoxesAt(page: Page, widths: number[]): Promise<Map<number, Bo
 async function figureProblems(page: Page): Promise<string[]> {
   return page.locator(".widget").evaluateAll((widgets) => {
     const problems: string[] = [];
+    // The phone layout is a product concept (docs/design.md §7), and its 40em the one breakpoint
+    // this spec names; the others it finds on the page (layoutBands).
     const phone = matchMedia("(max-width: 40em)").matches;
     for (const widget of widgets) {
       const tile = widget.closest(".tile") as HTMLElement;

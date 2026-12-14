@@ -451,12 +451,18 @@ a.icon-link:hover {
  * Above the phone, a column is never narrower than the tile that holds a widget's three figures at
  * the large size: content 16.5rem (three of 5rem and two gaps of 0.75rem, below), padding
  * 2 x 1.5rem and border 2 x 1px, so 19.5rem + 2px = 314 px. That also leaves the name and
- * description 12.625rem beside the icon, and the clock card (two columns) room for its date and
- * weather on one line each. The window holds n such columns, n - 1 gaps of 1rem and the page's
- * side padding, 2 x clamp(16px, 4vw, 56px):
- *   four:  4 x 314 + 3 x 16 + 2 x 56           = 1416 px  ->  88.5em
- *   three: 3 x 314 + 2 x 16 = W - 2 x 0.04 W   ->  W = 1058.7 px  ->  66.25em
- * Breakpoints are in em, so they follow the reader's text size as the rem sizes do.
+ * description 12.625rem beside the icon (10.625rem beside a status label), and the clock card (two
+ * columns) room for its date and weather on one line each. The window W holds n such columns,
+ * n - 1 gaps of 1rem, the page's side padding (2 x clamp(16px, 4vw, 56px)) and a classic
+ * scrollbar of up to 17 px (Windows, Linux), which a media query counts in W but the page cannot
+ * use; each breakpoint is rounded up to the next 0.125em:
+ *   four:  4 x 314 + 3 x 16 + 2 x 56 + 17          = 1433 px  ->  89.625em (1434 px)
+ *   three: 3 x 314 + 2 x 16 + 17 = W - 2 x 0.04 W  ->  W = 1077.2 px  ->  67.375em (1078 px)
+ * Breakpoints are in em, so they follow the reader's text size as the rem sizes do. The sums
+ * assume the default 16 px: the side padding's 56 px and the border are px, so with a smaller
+ * default they weigh more, and with a scrollbar a column just above a breakpoint can be up to
+ * about 1 px short (at 14 px), its figures one size smaller in that band. Without a scrollbar the
+ * allowance covers it.
  */
 .bento {
   list-style: none;
@@ -467,12 +473,12 @@ a.icon-link:hover {
   grid-auto-rows: minmax(12.5rem, auto); /* taller only if a tile needs it */
   gap: 1rem;
 }
-@media (min-width: 66.25em) {
+@media (min-width: 67.375em) {
   .bento {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (min-width: 88.5em) {
+@media (min-width: 89.625em) {
   .bento {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -487,9 +493,10 @@ a.icon-link:hover {
  * Where a column is narrower than 314 px (above), a tile with a widget takes the whole row, so its
  * three figures still share one. So does a plain tile that this leaves without a partner in its
  * row (the server marks it), so no row has a hole and the order stays the config's. Two columns
- * of 314 px need 2 x 314 + 16 = W - 2 x 0.04 W, so W = 700 px = 43.75em; a phone is below it.
+ * of 314 px, with the scrollbar's allowance, need 2 x 314 + 16 + 17 = W - 2 x 0.04 W, so
+ * W = 718.5 px, rounded up to 45em (720 px); a phone is below it.
  */
-@media (max-width: 43.75em) {
+@media (max-width: 45em) {
   .bento > .row-wide {
     grid-column: 1 / -1;
   }
@@ -797,7 +804,7 @@ a.icon-link:hover {
  * phone's row), they are smaller, with the width of their longest figure (--figure-min, a few
  * pixels to spare), so three still share the row.
  */
-@container (max-width: 16.5rem) {
+@container (width < 16.5rem) {
   .widget-figures {
     --figure-min: 4.5rem;
   }
@@ -923,7 +930,7 @@ a.icon-link:hover {
     font-size: 1.875rem;
   }
 }
-@container (max-width: 22.5rem) {
+@container (width < 22.5rem) {
   .clock-time {
     font-size: 3.5rem;
   }
@@ -934,7 +941,7 @@ a.icon-link:hover {
     font-size: 1.875rem;
   }
 }
-@container (max-width: 16.25rem) {
+@container (width < 16.25rem) {
   .clock-time {
     font-size: 2.5rem;
   }

@@ -930,7 +930,8 @@ Each has a test in `web/e2e/session.spec.ts`:
   display face, each with a short label under it, and a thin bar under a share of a whole. A unit
   or scale after a number is small and muted. Rows are at least 12.5rem, so widget and plain tiles
   share a row. The icon is always beside the name: a widget tile is never narrower than the grid's
-  smallest column above a phone ([§8](#8-look)), which leaves the name and description 12.625rem.
+  smallest column above a phone ([§8](#8-look)), which leaves the name and description 12.625rem
+  (10.625rem beside a status label).
   The status label is the glyph alone ([§4.8](#48-tile-status)), with room kept for it beside the
   name. A long name is cut with "…", never wrapped, so rows keep their heights. A test checks at
   every band edge, in every locale, that no status label covers a tile's name.
@@ -1003,9 +1004,12 @@ Each has a test in `web/e2e/session.spec.ts`:
 - **The grid has two, three or four columns by window width** (two on a phone), and above a phone a
   column is never narrower than 19.5rem + 2px: the tile that holds a widget's three figures at the
   large size, which also leaves a widget tile's name and description beside its icon and the clock
-  card (two columns) its date and weather on one line each. Four columns from 88.5em, three from
-  66.25em; the arithmetic is in `web/src/page.css`. Where two columns are narrower than that (40em
-  to 43.75em), a widget tile takes the whole row, as on a phone. Cost accepted: on a laptop of
+  card (two columns) its date and weather on one line each. Four columns from 89.625em, three from
+  67.375em; the arithmetic is in `web/src/page.css`. Where two columns are narrower than that (40em
+  to 45em), a widget tile takes the whole row, as on a phone. Each breakpoint allows for a classic
+  scrollbar of 17 px (Windows, Linux): a media query counts its width, the page cannot use it, and
+  without the allowance a column just above a breakpoint would fall short and its figures would be
+  a size smaller. Cost accepted: on a laptop of
   1280 px there are three tiles to a row, not four, and pages are taller. Rejected: four columns
   from 40em (tiles of about 135 px at 641 px: names, descriptions and the clock's date cut or
   wrapped, figures one per row); two columns, then four from about 64em (tiles of about 223 px at
