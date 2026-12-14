@@ -227,34 +227,62 @@ function shownHrefs(page: Page, selector: string): Promise<string[]> {
 
 /**
  * What breaks the tab bar's rules at the page's current width, as messages; none when it keeps
- * them. Read in one go, so it can be polled until the bar is fitted.
+ * them. It can be polled until the bar is fitted.
  */
-function layoutProblems(page: Page): Promise<string[]> {
+async function layoutProblems(page: Page): Promise<string[]> {
+  return [...(await topBarProblems(page)), ...(await tabProblems(page))];
+}
+
+/** The page and the top bar: no sideways scroll, one row, and where its parts are. */
+function topBarProblems(page: Page): Promise<string[]> {
   return page.evaluate((phoneMax) => {
     const problems: string[] = [];
-    const rect = (e: Element | null) => (e as Element).getBoundingClientRect();
+    const rect = (selector: string) =>
+      (document.querySelector(selector) as Element).getBoundingClientRect();
     const root = document.documentElement;
     const width = root.clientWidth;
     if (root.scrollWidth > width) {
       problems.push(`the page scrolls sideways: ${root.scrollWidth} px in ${width}`);
     }
-    const topBar = rect(document.querySelector(".top-bar"));
-    const tabBar = rect(document.querySelector(".top-bar nav"));
-    const strip = document.querySelector(".tab-links") as HTMLElement;
-    const pill = rect(strip);
+    const topBar = rect(".top-bar");
+    const tabBar = rect(".top-bar nav");
     if (Math.abs(topBar.height - 48) > 1) {
       problems.push(`the top bar is ${topBar.height} px tall, not one row of 3rem`);
     }
     if (tabBar.left < topBar.left - 1 || tabBar.right > topBar.right + 1) {
       problems.push("the tab bar sticks out of the top bar");
     }
-    const shown = [...strip.querySelectorAll(":scope > a, :scope > button")].filter(
+    if (width > phoneMax) {
+      const least = Math.max(256, topBar.width / 4);
+      const search = rect(".search-field").width;
+      if (search < least - 1) problems.push(`the search field is ${search} px wide, not ${least}`);
+    } else {
+      if (Math.abs(tabBar.left - topBar.left) > 1) problems.push("the tab bar is not at the left");
+      if (Math.abs(rect(".theme-switch").right - topBar.right) > 1) {
+        problems.push("the theme switch is not at the right");
+      }
+    }
+    return problems;
+  }, PHONE_MAX);
+}
+
+/**
+ * Each tab and More shown on the bar: inside the pill and the window, a name on one line, and a
+ * clickable area of the pill's full height (3rem).
+ */
+function tabProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const problems: string[] = [];
+    const pill = document.querySelector(".tab-links") as HTMLElement;
+    const edges = pill.getBoundingClientRect();
+    const shown = [...pill.querySelectorAll(":scope > a, :scope > button")].filter(
       (e) => e.getClientRects().length > 0,
     );
     for (const item of shown) {
-      const box = rect(item);
+      const box = item.getBoundingClientRect();
       const name = item.getAttribute("href") ?? "More";
-      if (box.left < pill.left - 1 || box.right > pill.right + 1 || box.right > width + 1) {
+      const outside = box.left < edges.left - 1 || box.right > edges.right + 1;
+      if (outside || box.right > document.documentElement.clientWidth + 1) {
         problems.push(`${name} is cut off`);
       }
       // A flex item's box is stretched to the bar's height either way; its text's lines are not.
@@ -264,29 +292,15 @@ function layoutProblems(page: Page): Promise<string[]> {
         const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
         if (lines > 1) problems.push(`${name} takes ${lines} lines`);
       }
-      // The clickable area is the bar's full height (3rem).
-      const x = Math.min(Math.max((box.left + box.right) / 2, pill.left + 1), pill.right - 1);
-      for (const y of [pill.top + 1, pill.bottom - 1]) {
+      const x = Math.min(Math.max((box.left + box.right) / 2, edges.left + 1), edges.right - 1);
+      for (const y of [edges.top + 1, edges.bottom - 1]) {
         if (document.elementFromPoint(x, y)?.closest("a, button") !== item) {
           problems.push(`${name} cannot be clicked at y ${Math.round(y)}`);
         }
       }
     }
-    const search = rect(document.querySelector(".search-field"));
-    if (width > phoneMax) {
-      const least = Math.max(256, topBar.width / 4);
-      if (search.width < least - 1) {
-        problems.push(`the search field is ${search.width} px wide, less than ${least}`);
-      }
-    } else {
-      if (Math.abs(tabBar.left - topBar.left) > 1) problems.push("the tab bar is not at the left");
-      const themeSwitch = rect(document.querySelector(".theme-switch"));
-      if (Math.abs(themeSwitch.right - topBar.right) > 1) {
-        problems.push("the theme switch is not at the right");
-      }
-    }
     return problems;
-  }, PHONE_MAX);
+  });
 }
 
 /**

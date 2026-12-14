@@ -37,12 +37,12 @@ export interface BarSizes {
 export function tabsOnBar(bar: BarSizes): number {
   const { widths, gap, room, moreWidth, currentMoreWidth, current } = bar;
   const limit = room + 0.5;
-  let used = widths.reduce((sum, w) => sum + w, 0) + Math.max(widths.length - 1, 0) * gap;
-  if (used <= limit) return widths.length;
-  for (let k = widths.length - 1; k >= 0; k--) {
-    // The first k tabs, each followed by a gap: the last one's gap is before More.
-    used = widths.slice(0, k).reduce((sum, w) => sum + w + gap, 0);
-    if (used + (current >= k ? currentMoreWidth : moreWidth) <= limit) return k;
+  // The first k tabs, each followed by a gap: the last one's gap is before More, or not there.
+  let shown = 0;
+  let used = 0;
+  for (const [k, width] of widths.entries()) {
+    if (used + (current >= k ? currentMoreWidth : moreWidth) <= limit) shown = k;
+    used += width + gap;
   }
-  return 0;
+  return used - gap <= limit ? widths.length : shown;
 }
