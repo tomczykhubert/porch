@@ -44,6 +44,23 @@ tabs:
 - When the browser cannot reach Porch, the tile says it is offline; figures it showed less than 2
   minutes before stay.
 - Widgets need JavaScript: without it, a widget tile shows as a plain tile.
+- `audiences` on the widget gives the figures to fewer viewers than the tile. Here everyone sees
+  the Requests tile, and only admins get its figures; everyone else gets a plain tile, and the
+  server sends them neither the widget nor its figures:
+
+  ```yaml
+  - name: Requests
+    url: https://requests.example.com
+    widget:
+      type: seerr
+      url: http://seerr:5055
+      api_key: { env: SEERR_API_KEY }
+      audiences: [admin]
+  ```
+
+  Each entry must be able to see the tile: under a tile for `[admin]`, `audiences: [family]` is an
+  error. The entries are written as on any item
+  ([Audiences](configuration.md#audiences)).
 
 ## Immich
 
@@ -339,14 +356,15 @@ answer to a GET request, or the count of a list there that the app does not page
 request that depends on another's answer) is **handwritten** Go.
 
 1. **Config.** In `internal/config/widgets.go`, add a struct with a `type` field, the app's keys
-   (secrets as `Secret`) and the two TLS fields every widget has, `CA` and `SkipTLSVerify`, tagged
-   as in the other structs, with `doc` and `example` tags that read well in the reference. Add it to
+   (secrets as `Secret`) and the fields every widget has: `CA`, `SkipTLSVerify` and `Audiences`,
+   tagged as in the other structs, with `doc` and `example` tags that read well in the reference.
+   Add it to
    `widgetConfigs` (which gives `WidgetTypes`, the schema and the reference), a pointer to it in the
    `Widget` struct, and its case to `Widget.unmarshalNode` (`types.go`), `Widget.Secrets`,
-   `Widget.Address` and `Widget.TLS`. Run
+   `Widget.Address`, `Widget.TLS` and `Widget.Audiences`. Run
    `make generate`, which writes the schema and the reference. Add error cases with positions to
    `config_test.go`, and the type's required keys to `widgetRequiredKeys`, which the tests
-   covering every type share (TLS options, and a `url` that is only an address).
+   covering every type share (TLS options, audiences, and a `url` that is only an address).
 
    A recipe also has a `Fields WidgetFields` key, its menu of figures: its `enum` tag lists the
    names, its `default` tag the up to three shown without it, and its `doc` tag says what each name

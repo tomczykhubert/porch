@@ -88,47 +88,47 @@ type Header struct {
 
 // Tab is a tab of the page.
 type Tab struct {
-	Name      string   `yaml:"name" required:"true" doc:"Name of the tab. It is also the tab's address on the page (#tab-name), so two tabs need names that differ in more than case and punctuation." example:"Home"`
-	Audiences []string `yaml:"audiences" doc:"Only these audiences see the tab. Default: everyone." example:"[admin]"`
-	Groups    []Group  `yaml:"groups" doc:"Groups of tiles in the tab."`
+	Name      string       `yaml:"name" required:"true" doc:"Name of the tab. It is also the tab's address on the page (#tab-name), so two tabs need names that differ in more than case and punctuation." example:"Home"`
+	Audiences AudienceList `yaml:"audiences" doc:"Only these audiences see the tab. Default: everyone." example:"[admin]"`
+	Groups    []Group      `yaml:"groups" doc:"Groups of tiles in the tab."`
 }
 
 // Group is a group of tiles and links within a tab.
 type Group struct {
-	Name      string   `yaml:"name" doc:"Name of the group." example:"Media"`
-	Audiences []string `yaml:"audiences" doc:"Only these audiences see the group. Default: everyone." example:"[admin]"`
-	Tiles     []Tile   `yaml:"tiles" doc:"Apps shown as tiles."`
-	Links     []Link   `yaml:"links" doc:"Small shortcuts shown in the group."`
+	Name      string       `yaml:"name" doc:"Name of the group." example:"Media"`
+	Audiences AudienceList `yaml:"audiences" doc:"Only these audiences see the group. Default: everyone." example:"[admin]"`
+	Tiles     []Tile       `yaml:"tiles" doc:"Apps shown as tiles."`
+	Links     []Link       `yaml:"links" doc:"Small shortcuts shown in the group."`
 }
 
 // Tile is an app on the page.
 type Tile struct {
-	Name        string   `yaml:"name" required:"true" doc:"Name of the app." example:"Photos"`
-	Description string   `yaml:"description" doc:"Short description, also matched by search." example:"Photo library"`
-	URL         URL      `yaml:"url" required:"true" doc:"Address the tile opens." example:"https://photos.example.com"`
-	Icon        Icon     `yaml:"icon" doc:"Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme. Drawn whole on the tile, without a background; a square image fits best." example:"photos.svg"`
-	Color       string   `yaml:"color" doc:"Tint of the tile, '#rgb' or '#rrggbb' (quote it: a bare # starts a YAML comment)." example:"\"#4250af\""`
-	Audiences   []string `yaml:"audiences" doc:"Only these audiences see the tile. Default: everyone." example:"[admin]"`
-	Monitor     *Monitor `yaml:"monitor" doc:"Status check. Default: probe 'url' (any answer below 500 is up). false turns it off; {url: ...} probes another address."`
-	Widget      *Widget  `yaml:"widget" doc:"Live numbers from the app. 'type' selects the widget; the other keys depend on it."`
+	Name        string       `yaml:"name" required:"true" doc:"Name of the app." example:"Photos"`
+	Description string       `yaml:"description" doc:"Short description, also matched by search." example:"Photo library"`
+	URL         URL          `yaml:"url" required:"true" doc:"Address the tile opens." example:"https://photos.example.com"`
+	Icon        Icon         `yaml:"icon" doc:"Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme. Drawn whole on the tile, without a background; a square image fits best." example:"photos.svg"`
+	Color       string       `yaml:"color" doc:"Tint of the tile, '#rgb' or '#rrggbb' (quote it: a bare # starts a YAML comment)." example:"\"#4250af\""`
+	Audiences   AudienceList `yaml:"audiences" doc:"Only these audiences see the tile. Default: everyone." example:"[admin]"`
+	Monitor     *Monitor     `yaml:"monitor" doc:"Status check. Default: probe 'url' (any answer below 500 is up). false turns it off; {url: ...} probes another address."`
+	Widget      *Widget      `yaml:"widget" doc:"Live numbers from the app. 'type' selects the widget; audiences, ca and skip_tls_verify are the same on every type, the other keys depend on it."`
 }
 
 // Link is a small shortcut (top bar or group).
 type Link struct {
-	Name      string   `yaml:"name" required:"true" doc:"Name of the link, also matched by search." example:"Docs"`
-	URL       URL      `yaml:"url" required:"true" doc:"Address the link opens." example:"https://docs.example.com"`
-	Icon      Icon     `yaml:"icon" doc:"Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme." example:"docs.svg"`
-	IconOnly  bool     `yaml:"icon_only" default:"false" doc:"Show only the icon; the name becomes the tooltip and the label for screen readers. Needs icon."`
-	Audiences []string `yaml:"audiences" doc:"Only these audiences see the link. Default: everyone." example:"[admin]"`
+	Name      string       `yaml:"name" required:"true" doc:"Name of the link, also matched by search." example:"Docs"`
+	URL       URL          `yaml:"url" required:"true" doc:"Address the link opens." example:"https://docs.example.com"`
+	Icon      Icon         `yaml:"icon" doc:"Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme." example:"docs.svg"`
+	IconOnly  bool         `yaml:"icon_only" default:"false" doc:"Show only the icon; the name becomes the tooltip and the label for screen readers. Needs icon."`
+	Audiences AudienceList `yaml:"audiences" doc:"Only these audiences see the link. Default: everyone." example:"[admin]"`
 }
 
 // Site is an entry found only by search.
 type Site struct {
-	Name        string   `yaml:"name" required:"true" doc:"Name of the site." example:"Shop"`
-	URL         URL      `yaml:"url" required:"true" doc:"Address of the site." example:"https://shop.example.com"`
-	Description string   `yaml:"description" doc:"Words the site is also found by." example:"shop marketplace"`
-	Icon        Icon     `yaml:"icon" doc:"Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme." example:"shop.svg"`
-	Audiences   []string `yaml:"audiences" doc:"Only these audiences find the site. Default: everyone." example:"[admin]"`
+	Name        string       `yaml:"name" required:"true" doc:"Name of the site." example:"Shop"`
+	URL         URL          `yaml:"url" required:"true" doc:"Address of the site." example:"https://shop.example.com"`
+	Description string       `yaml:"description" doc:"Words the site is also found by." example:"shop marketplace"`
+	Icon        Icon         `yaml:"icon" doc:"Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme." example:"shop.svg"`
+	Audiences   AudienceList `yaml:"audiences" doc:"Only these audiences find the site. Default: everyone." example:"[admin]"`
 }
 
 // Preset holds the header names of a known forward-auth proxy.

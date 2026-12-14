@@ -13,6 +13,8 @@ auth:
 audiences:
   admin:
     groups: [admins]
+  family:
+    groups: [family]
 
 search:
   engine: google
@@ -28,6 +30,9 @@ header:
       url: https://git.example.com/me/infra
       icon: { light: git-black.svg, dark: git-white.svg }
       audiences: [admin]
+    - name: Budget
+      url: https://budget.example.com
+      audiences: [[admin, family]]   # admins who are also in family
 
 tabs:
   - name: Home
@@ -56,6 +61,7 @@ tabs:
               url: http://seerr:5055
               api_key: { file: /run/secrets/seerr_api_key }
               fields: [pending, approved, issues]
+              audiences: [admin]   # everyone else gets the plain tile
           - name: Movies
             url: https://movies.example.com
             widget:
