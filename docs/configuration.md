@@ -354,6 +354,17 @@ A tile's `widget` is an object whose `type` selects one of the types below; the 
 | `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
 | `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
 
+#### Widget: paperless
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `type` | `paperless` | **required** | Selects this widget. |
+| `url` | [URL](#addresses) | **required** | Paperless-ngx's address as the Porch server reaches it, by a host name Paperless-ngx accepts (PAPERLESS_URL, PAPERLESS_ALLOWED_HOSTS). Example: `http://paperless:8000` |
+| `api_key` | [secret](#secrets) | **required** | The API auth token of the Paperless-ngx user Porch counts as (My Profile → API Auth Token); it has all of that user's rights, and the counts cover what that user may see. Example: `{ env: PAPERLESS_API_KEY }` |
+| `fields` | list of any of `documents`, `inbox`, `characters`, `tags`, `correspondents`, `document_types`, `storage_paths` | `[documents, correspondents, tags]` | Up to three figures, shown in this order: documents (documents the user may see), inbox (documents with an inbox tag; amber above 0; needs an inbox tag the user can see, as Paperless-ngx creates none, and without one the widget has no data), characters (characters of text in the documents; Paperless-ngx 1.14 or later), tags, correspondents and document_types (how many the user may see; Paperless-ngx 2.0 or later) and storage_paths (the same; Paperless-ngx 2.0 or later). |
+| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
+| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+
 ### `sites[]`
 
 Entries never shown on the page, only found by search.
