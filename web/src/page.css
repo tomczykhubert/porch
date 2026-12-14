@@ -484,10 +484,10 @@ a.icon-link:hover {
   }
 }
 /*
- * Where a column is narrower than 314 px (above), a tile with a widget takes the whole row, and so
- * does a plain tile the server marks as left without a partner by that, so no row has a hole and
- * the order stays the config's. Two columns of 314 px need 2 x 314 + 16 = W - 2 x 0.04 W, so
- * W = 700 px = 43.75em; below 40em (a phone) that holds too.
+ * Where a column is narrower than 314 px (above), a tile with a widget takes the whole row, so its
+ * three figures still share one. So does a plain tile that this leaves without a partner in its
+ * row (the server marks it), so no row has a hole and the order stays the config's. Two columns
+ * of 314 px need 2 x 314 + 16 = W - 2 x 0.04 W, so W = 700 px = 43.75em; a phone is below it.
  */
 @media (max-width: 43.75em) {
   .bento > .row-wide {

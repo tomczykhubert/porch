@@ -163,8 +163,7 @@ func newGroupView(tab string, g config.Group, locale string, icon iconURL, state
 // loneTiles marks the plain tiles that would stand alone in a two-column row where a tile with a
 // widget takes the whole row (a phone, and two columns too narrow for three figures): plain tiles
 // pair up only within a run between widget tiles there, and the last tile of an odd run has no
-// partner. Such a tile spans the row instead of
-// leaving a hole, and the order stays the config's.
+// partner. Such a tile spans the row instead of leaving a hole, and the order stays the config's.
 func loneTiles(tiles []config.Tile, hasWidget func(config.Tile) bool) []bool {
 	lone := make([]bool, len(tiles))
 	run := 0
