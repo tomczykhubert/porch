@@ -3,6 +3,7 @@ package config
 import (
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -14,12 +15,14 @@ func alertFilterSrc(filter string) string {
 }
 
 // A matcher is taken as written, and in the order written: the text is what Alertmanager gets.
+// The escapes \\, \" and \n, which every Alertmanager parser reads alike, are accepted.
 func TestAlertFilterTakesMatchersAsWritten(t *testing.T) {
 	want := []string{`severity!="none"`, `alertname=~"Watchdog|InfoInhibitor"`, `team="a b"`, `job=""`,
-		`summary=~"say \"hi\""`, `_x="y"`, `path=~"C:\\\\temp"`}
-	src := alertFilterSrc("\n                - 'severity!=\"none\"'\n                - 'alertname=~\"Watchdog|InfoInhibitor\"'\n" +
-		"                - 'team=\"a b\"'\n                - 'job=\"\"'\n                - 'summary=~\"say \\\"hi\\\"\"'\n" +
-		"                - '_x=\"y\"'\n                - 'path=~\"C:\\\\\\\\temp\"'")
+		`summary=~"say \"hi\""`, `_x="y"`, `path=~"C:\\\\temp"`, `instance=~"host\\d+"`, `text="two\nlines"`, `city="Kraków"`}
+	src := alertFilterSrc("")
+	for _, matcher := range want {
+		src = strings.Replace(src, "\n              type:", "\n                - '"+matcher+"'\n              type:", 1)
+	}
 	c, err := Parse("test.yaml", []byte(src))
 	if err != nil {
 		t.Fatal(err)
@@ -60,8 +63,26 @@ func TestAlertFilterErrors(t *testing.T) {
 			atFirst(`"alertname=~\"Disk(\"": the regex "Disk(" does not compile: missing closing )`)},
 		{"no closing quote", ` ['severity="none']`,
 			atFirst(`"severity=\"none": the value's closing quote is missing`)},
-		{"a backslash that starts no escape", ` ['instance=~"host\d+"']`,
-			atFirst(`"instance=~\"host\\d+\"": a \ in the value starts no escape; write \\ for a backslash, as in \\d`)},
+		{"a space after the operator", ` ['severity!= "none"']`,
+			atFirst(`"severity!= \"none\"": no spaces around the operator or after the value`)},
+		{"a space after the value", ` ['severity!="none" ']`,
+			atFirst(`"severity!=\"none\" ": no spaces around the operator or after the value`)},
+		{"two operators", ` ['a=="x"']`,
+			atFirst(`"a==\"x\"": after the label name, want one of = != =~ !~ (no spaces)`)},
+		{"a line break in the value", ` ["a=\"x\ny\""]`,
+			atFirst(`"a=\"x\ny\"": the value holds a line break; write it as \n`)},
+		// The classic parser, which Alertmanager's default mode prefers, keeps the backslash of
+		// any escape but these three: \x41 would match the text \x41 there, not "A".
+		{"a regex's \\d", ` ['instance=~"host\d+"']`,
+			atFirst(`"instance=~\"host\\d+\"": \d is not an escape every Alertmanager reads alike: only \\, \" and \n are; write \\ for a backslash, as in \\d`)},
+		{"a hex escape", ` ['instance="\x41"']`,
+			atFirst(`"instance=\"\\x41\"": \x is not an escape every Alertmanager reads alike: only \\, \" and \n are; write \\ for a backslash, as in \\d`)},
+		{"a tab escape", ` ['text="a\tb"']`,
+			atFirst(`"text=\"a\\tb\"": \t is not an escape every Alertmanager reads alike: only \\, \" and \n are; write \\ for a backslash, as in \\d`)},
+		{"a Unicode escape", ` ['city="Krak\u00f3w"']`,
+			atFirst(`"city=\"Krak\\u00f3w\"": \u is not an escape every Alertmanager reads alike: only \\, \" and \n are; write \\ for a backslash, as in \\d`)},
+		{"an escaped letter beyond ASCII", ` ['city="Krak\ów"']`,
+			atFirst(`"city=\"Krak\\ów\"": \ó is not an escape every Alertmanager reads alike: only \\, \" and \n are; write \\ for a backslash, as in \\d`)},
 		{"the second item wrong, the first right", "\n                - 'severity!=\"none\"'\n                - 'job=x'",
 			[]Error{{11, 19, path + "[1]", `"job=x": the value goes in double quotes: job="x"`}}},
 		{"an empty list", " []",

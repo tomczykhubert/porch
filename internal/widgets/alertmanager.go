@@ -91,22 +91,23 @@ func (w alertmanager) Placeholder() []Field {
 // statuses asks for the alerts the filter matches and returns their statuses, each checked to
 // have everything the figures read. An error names no value from the answer: it may hold anything.
 func (w alertmanager) statuses(ctx context.Context, client *http.Client, secrets map[string]string) ([]alertStatus, error) {
+	const where = "GET " + alertmanagerPath + ": "
 	var alerts *[]alertmanagerAlert
 	query := url.Values{"filter": w.filter} // no filter: no query
 	if err := getJSONQuery(ctx, client, w.url, alertmanagerPath, query, alertmanagerHeader(secrets), &alerts); err != nil {
 		return nil, err
 	}
 	if alerts == nil {
-		return nil, errors.New("GET " + alertmanagerPath + ": the answer is null, not a list")
+		return nil, errors.New(where + "the answer is null, not a list")
 	}
 	statuses := make([]alertStatus, len(*alerts))
 	for i, a := range *alerts {
 		s := a.Status
 		if s == nil || s.State == nil || s.SilencedBy == nil || s.InhibitedBy == nil {
-			return nil, errors.New("GET " + alertmanagerPath + ": an alert lacks its status")
+			return nil, errors.New(where + "an alert lacks its status")
 		}
 		if *s.State != "active" && *s.State != "unprocessed" && *s.State != "suppressed" {
-			return nil, errors.New("GET " + alertmanagerPath + ": an alert's state is none of active, unprocessed, suppressed")
+			return nil, errors.New(where + "an alert's state is none of active, unprocessed, suppressed")
 		}
 		statuses[i] = alertStatus{
 			active:    *s.State != "suppressed",

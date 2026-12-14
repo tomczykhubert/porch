@@ -213,7 +213,8 @@ func widgetKey(tab, group string, t config.Tile) string {
 		parts = append(parts, "fields="+strings.Join(fields, ","))
 	}
 	for _, option := range t.Widget.KeyOptions() {
-		// Quoted, so a comma or NUL in a value cannot make two lists of options read alike.
+		// Quoted: the parts are joined with NUL, so a NUL inside a value could make two lists of
+		// options read alike.
 		parts = append(parts, strconv.Quote(option))
 	}
 	secrets := t.Widget.Secrets()

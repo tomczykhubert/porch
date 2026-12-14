@@ -911,16 +911,19 @@ Each has a test in `web/e2e/session.spec.ts`:
   never asked, as it holds the whole configuration, receivers' webhook addresses and tokens
   included; a test pins it.
 - **Alertmanager's filter is its own matcher syntax, checked at load.** One matcher per item, as
-  Alertmanager's docs write them: a label name, `=`, `!=`, `=~` or `!~`, and a double-quoted value
-  read as Go reads a quoted string, with a regex compiled anchored as Alertmanager anchors it. A
-  mistake is a config error with its position and, where it is clear, the fix. The text is sent as
-  written. `getJSONQuery` keeps the query out of errors and logs; the path stays a constant.
-  Rejected: importing Alertmanager's parser (a dependency tree for one check); a syntax of Porch's
-  own (`{severity: {not: none}}`), which differs from Alertmanager's docs and must be translated;
-  no check, which leaves a mistake to a 400 whose body the log never quotes; the filter inside the
-  path, which would put it into every error. Accepted: an escape Go reads and Alertmanager may not
-  (`\x41`) passes the check and gets a 400; Porch asks for `\\d` where Alertmanager's default
-  mode also takes `\d`, a form every Alertmanager reads alike.
+  Alertmanager's docs write them: a label name, `=`, `!=`, `=~` or `!~`, and a double-quoted value,
+  with a regex compiled anchored as Alertmanager anchors it. A mistake is a config error with its
+  position and, where it is clear, the fix. The text is sent as written. `getJSONQuery` keeps the
+  query out of errors and logs; the path stays a constant. The value takes only the escapes `\\`,
+  `\"` and `\n`, the ones every Alertmanager parser reads the same way: its classic parser, which
+  its default mode prefers when the two disagree, keeps the backslash of any other escape, so
+  `\x41` would match the text `\x41` and not `A`, a count of other alerts with no error anywhere.
+  A regex's `\d` is written `\\d`. Rejected: importing Alertmanager's parser (a dependency tree
+  for one check); a syntax of Porch's own (`{severity: {not: none}}`), which differs from
+  Alertmanager's docs and must be translated; no check, which leaves a mistake to a 400 whose body
+  the log never quotes; the filter inside the path, which would put it into every error; reading
+  the value as Go reads a quoted string (`strconv.Unquote`), which takes escapes the classic parser
+  reads differently.
 - **Alertmanager's credentials: a token or a login, never both.** Grafana takes a service
   account's token as a bearer token; Alertmanager's own basic auth takes a username and password;
   most Alertmanagers take none. Both at once is a config error, as which one counts would be the
@@ -991,8 +994,9 @@ Each has a test in `web/e2e/session.spec.ts`:
   figures, and a tile whose choice of figures changed never shows the old choice's figures or
   labels after a reload; leaving `fields` out and writing the defaults give the same key. Any key
   that changes what a widget fetches or shows joins the key with it (`Widget.KeyOptions`:
-  Alertmanager's `filter`, one part per matcher, each quoted, so a comma inside one cannot make two
-  filters read alike). The widget's `audiences` stay
+  Alertmanager's `filter`, one part per matcher; the key's parts are joined with NUL, so each
+  option is quoted and a NUL inside a value cannot make two filters read alike). The widget's
+  `audiences` stay
   out: they decide who is sent the figures, not what they are, so every viewer who gets them shares
   one fetch. The key reveals neither the address nor the credentials.
 - **Failure is quiet.** A secret that cannot be read leaves the widget out: the tile shows as a

@@ -135,7 +135,7 @@ source. `fields` picks up to three of:
 
 | Name | Counts | Amber | Default | Oldest version |
 | --- | --- | --- | --- | --- |
-| `active` | alerts Alertmanager notifies about: firing, neither silenced nor inhibited, and new ones it has not processed yet | above 0 | yes | 0.16 |
+| `active` | alerts Alertmanager notifies about: firing, neither silenced nor inhibited, and new ones it has not processed yet | above 0 | yes | 0.17 |
 | `silenced` | alerts a silence matches | — | yes | 0.17 |
 | `inhibited` | alerts another firing alert inhibits | — | | 0.17 |
 
@@ -146,10 +146,9 @@ checkboxes of Alertmanager's own page show it. An alert muted by a time interval
 turns amber: a firing alert is something to act on, and silencing it is the act; a silenced or
 inhibited alert has been dealt with already, or its cause shows on its own.
 
-The widget is tested against the answers of Alertmanager 0.35, directly and through Grafana 13.4.
-The API it reads dates from Alertmanager 0.16, which first answers `active`; the last column gives
-the first release whose changelog says it fills in silenced and inhibited alerts. Through Grafana,
-the address takes the data source's UID from Grafana 9.0.
+The widget is for Alertmanager 0.17 or later, and is tested against the answers of Alertmanager
+0.35, directly and through Grafana 13.4. The API it reads dates from 0.16, but before 0.17 an
+alert's state, silences and inhibitions in the answer were not kept current.
 
 **The filter.** `filter` narrows what is counted, with Alertmanager's own matchers, one per item;
 an alert counts when it matches them all. Each is a label name, one of `=`, `!=`, `=~` and `!~`
@@ -157,11 +156,12 @@ with no spaces around it, and the value in double quotes: `severity!="none"`,
 `alertname=~"Disk.*|Ssd.*"`. A regex matches the whole value, as in Alertmanager. Porch checks
 each matcher when it reads the config, and the error says where and what is wrong. Write the list
 as a block, with each item in single quotes, so YAML leaves the double quotes alone; a flow list
-(`[...]`) splits an item at a comma inside its value. The value is read as Go reads a quoted text:
-a backslash is written `\\`, as in `instance=~"host\\d+"`, which every Alertmanager reads the same
-way; Alertmanager's default mode also takes `\d` alone, Porch does not. A rare escape such as `\x41`
-passes Porch's check, and an Alertmanager that refuses it answers 400: the tile has no data and the
-log names the 400.
+(`[...]`) splits an item at a comma inside its value. Inside the value, a backslash starts one of
+three escapes: `\\` for a backslash, `\"` for a double quote and `\n` for a line break, the only
+ones every Alertmanager reads the same way. A regex's backslash is written `\\`, as in
+`instance=~"host\\d+"`; Porch refuses `\d` and any other escape, which Alertmanager's default mode
+would take as the text it is (`\x41` as those four characters, not `A`), quietly counting other
+alerts.
 
 Many setups have an alert that always fires, a dead man's switch (`Watchdog`, often with
 `severity: none`), which proves the alerting works. Without a filter it keeps the tile amber all

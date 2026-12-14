@@ -1233,14 +1233,14 @@
                                 "uniqueItems": true
                               },
                               "filter": {
-                                "description": "Matchers in Alertmanager's syntax, one per item: a label name, one of = != =~ !~ and a value in double quotes. An alert counts when it matches them all. Default: every alert.",
+                                "description": "Matchers in Alertmanager's syntax, one per item: a label name, one of = != =~ !~ and a value in double quotes, in which a backslash escapes only a backslash, a double quote or n (a line break); a regex's backslash is written twice. An alert counts when it matches them all. Default: every alert.",
                                 "examples": [
                                   [
                                     "severity!=\"none\""
                                   ]
                                 ],
                                 "items": {
-                                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*(=|!=|=~|!~)\"([^\"\\\\]|\\\\.)*\"$",
+                                  "pattern": "^[A-Za-z_][A-Za-z0-9_]*(=|!=|=~|!~)\"([^\"\\\\\\n]|\\\\[\\\\\"n])*\"$",
                                   "type": "string"
                                 },
                                 "minItems": 1,
