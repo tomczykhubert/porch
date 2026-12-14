@@ -18,8 +18,8 @@ import (
 	"github.com/tomczykhubert/porch/internal/i18n"
 )
 
-// testRecipe runs the engine's tests: four figures from three paths, one of them nested, one with
-// a threshold and one that counts the items of a list.
+// testRecipe runs the engine's tests: five figures from four paths, one of them nested, one with
+// a threshold and two that count the items of a list, one of them nested.
 var testRecipe = recipe{
 	name:      "test",
 	keyHeader: "X-Test-Key",
@@ -28,11 +28,12 @@ var testRecipe = recipe{
 		"two":   {path: "/api/a", value: []string{"nested", "two"}, label: "widget.test.two", unit: Count},
 		"three": {path: "/api/b", value: []string{"three"}, label: "widget.test.three", unit: Count},
 		"four":  {path: "/api/c", count: true, label: "widget.test.four", unit: Count},
+		"five":  {path: "/api/d", value: []string{"nested", "list"}, count: true, label: "widget.test.five", unit: Count},
 	},
 }
 
 // testAnswers are the test app's good answers, by path.
-var testAnswers = map[string]string{"/api/a": `{"one":1,"nested":{"two":2}}`, "/api/b": `{"three":3}`, "/api/c": `[{"x":1},{"x":2}]`}
+var testAnswers = map[string]string{"/api/a": `{"one":1,"nested":{"two":2}}`, "/api/b": `{"three":3}`, "/api/c": `[{"x":1},{"x":2}]`, "/api/d": `{"nested":{"list":[1,2,3]}}`}
 
 // testApp answers like the test recipe's app: answers by path, testAnswers for the others, and 401
 // without the key in its header.
@@ -98,11 +99,13 @@ func TestRecipeErrors(t *testing.T) {
 		{"a counted list that is an object", "/api/c", answer(200, `{"x":`+marker+`}`), "test: GET /api/c: the answer is an object, not a list"},
 		{"a counted list that is null", "/api/c", answer(200, `null`), "test: GET /api/c: the answer is null, not a list"},
 		{"a counted list that is text", "/api/c", answer(200, marker), "test: GET /api/c: the answer is text, not a list"},
+		{"a counted list that is missing", "/api/d", answer(200, `{"nested":{"other":`+marker+`}}`), `test: GET /api/d: "nested" → "list" is missing`},
+		{"a counted list that is an object inside an object", "/api/d", answer(200, `{"nested":{"list":{"x":`+marker+`}}}`), `test: GET /api/d: "nested" → "list" is an object, not a list`},
 		{"a counted list that is a number", "/api/c", answer(200, `3`), "test: GET /api/c: the answer is a number, not a list"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			srv := testApp(t, map[string]http.HandlerFunc{tc.path: tc.answer})
-			got, err := fetchRecipe(t, context.Background(), srv.URL, "one", "two", "three", "four")
+			got, err := fetchRecipe(t, context.Background(), srv.URL, "one", "two", "three", "four", "five")
 			if err == nil || !strings.HasPrefix(err.Error(), tc.wantError) {
 				t.Fatalf("got %+v, %v; want an error starting %q", got, err, tc.wantError)
 			}
@@ -131,12 +134,13 @@ func TestRecipeShowsTheChosenFiguresInTheirOrder(t *testing.T) {
 	two := Field{Label: "widget.test.two", Value: 2, Unit: Count}
 	three := Field{Label: "widget.test.three", Value: 3, Unit: Count}
 	four := Field{Label: "widget.test.four", Value: 2, Unit: Count}
+	five := Field{Label: "widget.test.five", Value: 3, Unit: Count}
 	for _, tc := range []struct {
 		name  string
 		shown []string
 		want  []Field
 	}{
-		{"all four, in the menu's order", []string{"one", "two", "three", "four"}, []Field{one, two, three, four}},
+		{"all five, in the menu's order", []string{"one", "two", "three", "four", "five"}, []Field{one, two, three, four, five}},
 		{"in another order", []string{"four", "three", "one"}, []Field{four, three, one}},
 		{"one figure", []string{"two"}, []Field{two}},
 	} {

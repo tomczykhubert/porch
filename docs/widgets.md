@@ -27,11 +27,11 @@ tabs:
               api_key: { env: IMMICH_API_KEY }  # or { file: /run/secrets/immich_api_key }
 ```
 
-- A widget shows up to three figures. Where a widget offers a menu (Seerr, Sonarr, Radarr), `fields` picks up to
-  three of its names, shown in the order given; without `fields`, the widget shows its defaults. A
-  name, once offered, keeps working: a rename keeps the old name as an alias, with a warning in the
-  log, for at least one release. Each figure's threshold is fixed: the config holds where the app
-  is, its credentials and, where offered, the figures.
+- A widget shows up to three figures. Where a widget offers a menu (Seerr, Sonarr, Radarr),
+  `fields` picks up to three of its names, shown in the order given; without `fields`, the widget
+  shows its defaults. A name, once offered, keeps working: a rename keeps the old name as an alias,
+  with a warning in the log, for at least one release. Each figure's threshold is fixed: the config
+  holds where the app is, its credentials and, where offered, the figures.
 - The widget's `url` and the secret forms follow the rules in the reference's
   [Addresses](configuration.md#addresses) and [Secrets](configuration.md#secrets) sections: a
   secret that cannot be read leaves the widget out.
@@ -158,10 +158,11 @@ whoever looks at the tile. `fields` picks up to three of:
 | `cutoff` | monitored episodes whose file is below the quality cutoff, waiting for an upgrade | the same, for movies | — | | Sonarr 3, Radarr 5.6 |
 
 The health list has one entry per kind of problem, so three failing indexers are one entry.
-Notices count too, though the app shows a notice alone in blue: a notice is a message from whoever
-packaged the app or from the app's own servers, and a tile that turns amber for one is pointing at
-something to read. `queue` and `missing` have no amber state: a download in the queue is work in
-progress, and an item is missing between the day it airs and the day a release is found.
+Notices count too, though the app shows a notice alone in blue: a notice is a rare message meant
+for an admin to act on, and a tile that turns amber for one is pointing at something to read.
+`queue`, `missing` and `cutoff` have no amber state: a download in the queue is work in progress,
+an item is missing between the day it airs and the day a release is found (in Radarr also before
+the movie is out), and the app upgrades items below the cutoff by itself.
 
 The widget is tested against the answers of Sonarr 4.0 and Radarr 7.0. The last column is the
 first release whose source answers each name. Before 5.6, Radarr does not answer `missing` or

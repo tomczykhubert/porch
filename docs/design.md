@@ -739,8 +739,8 @@ Each has a test in `web/e2e/session.spec.ts`:
 - **Recipes are data in Go, run by one engine.** A recipe (`internal/widgets/seerr.go`) gives the
   header that carries the key and, for each figure on its menu, a fixed request path, the keys down
   to the number (a Go `[]string`, through objects only; or to a list whose items it counts), a
-  label, a unit and a threshold. The engine (`recipe.go`) asks each path the shown figures need once, all at once within the widget's one
-  deadline, through the request helper (below), and reads each figure. A figure that is missing,
+  label, a unit and a threshold. The engine (`recipe.go`) asks each path the shown figures need
+  once, all at once within the widget's one deadline, through the request helper (below), and reads each figure. A figure that is missing,
   `null` or anything but a JSON number fails the whole widget, with an error that names the path,
   the keys and the kind of value found, never the value: an answer may hold anything. A figure is
   never read as 0 because it is absent. Rejected: a tile showing the figures that arrived, with
@@ -772,10 +772,10 @@ Each has a test in `web/e2e/session.spec.ts`:
   `fields` in the config picks up to three from its menu, in the order shown, and without `fields`
   the widget shows its defaults. Each name has a tested meaning and its threshold is fixed in code
   (Immich: disk ≥ 90%; Seerr: pending requests and open issues above 0; Sonarr and Radarr: health
-  entries and unmatched downloads above 0). The names and the
-  defaults are the `enum` and `default` tags of the type's `fields` key, so the schema, the
-  configuration reference and `porch validate` know them, with positions and "did you mean"; a test
-  checks each recipe's menu against them.
+  entries and unmatched downloads above 0). The names and the defaults are the `enum` and
+  `default` tags of the type's `fields` key, so the schema, the configuration reference and
+  `porch validate` know them, with positions and "did you mean"; a test checks each recipe's menu
+  against them.
 
   Names are public, since configs name them: a name is never removed or renamed without an alias
   that keeps the old name working, with a warning in the log, for at least one release; a test
@@ -800,10 +800,9 @@ Each has a test in `web/e2e/session.spec.ts`:
   day it airs and the day a release is found (in Radarr also before the movie is out), and the app
   upgrades by itself.
 - **Health counts every entry, notices included.** Sonarr's and Radarr's `/health` list holds one
-  entry per kind of failing check, with a type: `error`, `warning` or `notice`. Only two things
-  raise a notice: a message from whoever packaged the app, and a message from the app's own
-  servers; both are rare, and both are text an admin is meant to read. Every other check, an
-  update available included, is a warning or an error. So the figure is the length of the list,
+  entry per kind of failing check, with a type: `error`, `warning` or `notice`. A notice is rare,
+  a message meant for an admin to act on; nearly every check, an update available included, is a
+  warning or an error. So the figure is the length of the list,
   amber above 0. It is the number on the app's own System badge, which shows blue when only
   notices are present; the cost, accepted, is that a notice alone turns the tile amber.
   Rejected: counting only warnings and errors in a handwritten widget, about a hundred lines for

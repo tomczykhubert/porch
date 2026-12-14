@@ -59,6 +59,8 @@ func fakeServarr(t *testing.T, app string, files servarrFiles) *httptest.Server 
 	return srv
 }
 
+// servarrAt builds the widget the way the server does, through New and the config's struct for the
+// type, so a type missing from New fails here.
 func servarrAt(t *testing.T, app string, srv *httptest.Server, fields ...string) Widget {
 	t.Helper()
 	var w config.Widget
@@ -76,6 +78,9 @@ func servarrAt(t *testing.T, app string, srv *httptest.Server, fields ...string)
 	return widget
 }
 
+// Both apps share one table because they answer the same requests in the same shapes; each app
+// has its own files and expected figures, so a recipe that read a wrong key in one of them fails
+// in that app's rows.
 func TestServarrFetch(t *testing.T) {
 	recorded := servarrRecorded()
 	busy := servarrFiles{
