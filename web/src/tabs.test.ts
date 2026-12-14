@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentTab, scrollToShow, sidewaysWheelDistance } from "./tabs";
+import { currentTab, tabsOnBar } from "./tabs";
 
 describe("currentTab", () => {
   const links = ["#tab-home", "#tab-server"];
@@ -44,40 +44,42 @@ describe("currentTab", () => {
   }
 });
 
-describe("scrollToShow", () => {
-  const bar = { left: 100, right: 300 };
+describe("tabsOnBar", () => {
+  // Four tabs of 100 px with gaps of 10 px: 430 px for all of them.
+  const bar = {
+    widths: [100, 100, 100, 100],
+    gap: 10,
+    room: 430,
+    moreWidth: 80,
+    currentMoreWidth: 80,
+    current: 0,
+  };
   const cases = [
-    { name: "leaves a tab that is fully visible", scroll: 50, tab: [120, 200], want: 50 },
-    { name: "leaves a tab flush with both edges", scroll: 50, tab: [100, 300], want: 50 },
-    { name: "brings in a tab cut off on the left", scroll: 50, tab: [80, 160], want: 30 },
-    { name: "brings in a tab beyond the left edge", scroll: 300, tab: [-100, -20], want: 100 },
-    { name: "brings in a tab cut off on the right", scroll: 50, tab: [250, 330], want: 80 },
-    { name: "brings in a tab beyond the right edge", scroll: 0, tab: [500, 600], want: 300 },
-    { name: "shows a tab wider than the bar from its start", scroll: 0, tab: [150, 450], want: 50 },
+    { name: "keeps all tabs that fit with room to spare", bar: { room: 500 }, want: 4 },
+    { name: "keeps all tabs that fit exactly", bar: {}, want: 4 },
+    { name: "keeps all tabs within half a pixel of rounding", bar: { room: 429.5 }, want: 4 },
+    // 3 tabs and More: 3 × 110 + 80 = 410.
+    { name: "moves one tab when one is too many", bar: { room: 420 }, want: 3 },
+    // More is wider than the last tab: 3 × 110 + 120 = 450 > 420, so two tabs go.
     {
-      name: "shows a wider tab that starts left of the bar from its start",
-      scroll: 90,
-      tab: [60, 400],
-      want: 50,
+      name: "moves two tabs when More is wider than the last",
+      bar: { room: 420, moreWidth: 120 },
+      want: 2,
     },
+    {
+      name: "uses the name's width when the current tab goes into the menu",
+      bar: { room: 420, current: 3, currentMoreWidth: 150 },
+      want: 2, // 2 × 110 + 150 = 370; 3 × 110 + 150 = 480
+    },
+    {
+      name: "uses the number's width when the current tab stays on the bar",
+      bar: { room: 420, current: 1, currentMoreWidth: 150 },
+      want: 3,
+    },
+    { name: "keeps only More when not even one tab fits beside it", bar: { room: 150 }, want: 0 },
+    { name: "keeps none in a room of 0", bar: { room: 0 }, want: 0 },
   ];
   for (const c of cases) {
-    it(c.name, () => {
-      const [left, right] = c.tab as [number, number];
-      expect(scrollToShow(c.scroll, bar, { left, right })).toBe(c.want);
-    });
-  }
-});
-
-describe("sidewaysWheelDistance", () => {
-  const cases = [
-    { name: "turns a vertical wheel into its distance", dx: 0, dy: 100, want: 100 },
-    { name: "keeps the direction of an upward wheel", dx: 0, dy: -40, want: -40 },
-    { name: "leaves a sideways swipe to the browser", dx: 80, dy: 5, want: 0 },
-    { name: "leaves a diagonal swipe that is mostly sideways", dx: 30, dy: 20, want: 0 },
-    { name: "ignores no movement", dx: 0, dy: 0, want: 0 },
-  ];
-  for (const c of cases) {
-    it(c.name, () => expect(sidewaysWheelDistance(c.dx, c.dy)).toBe(c.want));
+    it(c.name, () => expect(tabsOnBar({ ...bar, ...c.bar })).toBe(c.want));
   }
 });

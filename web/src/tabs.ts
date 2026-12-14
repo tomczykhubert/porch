@@ -19,80 +19,30 @@ function decodeFragment(hash: string): string {
   }
 }
 
+/** The widths the tab bar is fitted by, in px, as the page lays them out. */
+export interface BarSizes {
+  widths: number[]; // each tab's width on the bar, in order
+  gap: number; // between two tabs, and between the last tab and More
+  room: number; // the width the bar's content may take
+  moreWidth: number; // More with the number of the other tabs
+  currentMoreWidth: number; // More with the current tab's name, used when that tab is not on the bar
+  current: number; // the current tab's index
+}
+
 /**
- * The bar's new scrollLeft. The bar's and the tab's edges are in the window's coordinates. A tab
- * wider than the bar is shown from its start.
+ * How many tabs, from the first, stay on the bar: all when they fit in `room`; otherwise the most
+ * that fit beside the More button, which shows the current tab's name when that tab is among the
+ * rest. Half a pixel of slack absorbs the browser's rounding of fractional widths.
  */
-export function scrollToShow(
-  scrollLeft: number,
-  bar: { left: number; right: number },
-  tab: { left: number; right: number },
-): number {
-  if (tab.left < bar.left) return scrollLeft - (bar.left - tab.left);
-  if (tab.right > bar.right) {
-    return scrollLeft + Math.min(tab.right - bar.right, tab.left - bar.left);
+export function tabsOnBar(bar: BarSizes): number {
+  const { widths, gap, room, moreWidth, currentMoreWidth, current } = bar;
+  const limit = room + 0.5;
+  let used = widths.reduce((sum, w) => sum + w, 0) + Math.max(widths.length - 1, 0) * gap;
+  if (used <= limit) return widths.length;
+  for (let k = widths.length - 1; k >= 0; k--) {
+    // The first k tabs, each followed by a gap: the last one's gap is before More.
+    used = widths.slice(0, k).reduce((sum, w) => sum + w + gap, 0);
+    if (used + (current >= k ? currentMoreWidth : moreWidth) <= limit) return k;
   }
-  return scrollLeft;
-}
-
-/**
- * A mainly vertical turn (a mouse wheel) scrolls the bar sideways; a sideways one (a trackpad
- * swipe) is left to the browser.
- */
-export function sidewaysWheelDistance(deltaX: number, deltaY: number): number {
-  return Math.abs(deltaY) > Math.abs(deltaX) ? deltaY : 0;
-}
-
-/** Marks the current tab link and keeps the tab bar (not the page) scrolled to it. */
-export function markCurrentTab(): void {
-  const links = () => [...document.querySelectorAll<HTMLAnchorElement>(".tab-links a")];
-  const currentLink = () => {
-    const all = links();
-    return all[
-      currentTab(
-        all.map((a) => a.hash),
-        location.hash,
-      )
-    ];
-  };
-  const update = () => {
-    const current = currentLink();
-    for (const a of links()) {
-      if (a === current) a.setAttribute("aria-current", "page");
-      else a.removeAttribute("aria-current");
-    }
-    showInBar(current);
-  };
-  update();
-  window.addEventListener("hashchange", update);
-
-  const bar = document.querySelector<HTMLElement>(".tab-links");
-  if (!bar) return;
-  // The tabs' sizes are final only after layout and fonts. The observer's first callback and every
-  // later size change put the current tab in view again.
-  const sizes = new ResizeObserver(() => showInBar(currentLink()));
-  for (const a of links()) sizes.observe(a);
-  bar.addEventListener("focusin", (e) => {
-    if (e.target instanceof HTMLAnchorElement) showInBar(e.target);
-  });
-  bar.addEventListener(
-    "wheel",
-    (e) => {
-      const distance = sidewaysWheelDistance(e.deltaX, e.deltaY);
-      if (distance === 0 || bar.scrollWidth <= bar.clientWidth) return;
-      bar.scrollLeft += distance;
-      e.preventDefault();
-    },
-    { passive: false },
-  );
-}
-
-function showInBar(link: HTMLAnchorElement | undefined): void {
-  const bar = link?.parentElement;
-  if (!link || !bar) return;
-  // Inside the bar's padding, so the tab does not end flush with the pill's edge.
-  const box = bar.getBoundingClientRect();
-  const padding = parseFloat(getComputedStyle(bar).paddingLeft);
-  const visible = { left: box.left + padding, right: box.right - padding };
-  bar.scrollLeft = scrollToShow(bar.scrollLeft, visible, link.getBoundingClientRect());
+  return 0;
 }

@@ -277,7 +277,7 @@ Tabs of the page, each with groups of tiles.
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `name` | string | **required** | Name of the tab. It is also the tab's address on the page (#tab-name), so two tabs need names that differ in more than case and punctuation. Example: `Home` |
+| `name` | string | **required** | Name of the tab. It is also the tab's address on the page (#tab-name), so two tabs need names that differ in more than case and punctuation. A long name is shortened on the tab bar, with the whole name as its tooltip; the More menu shows names whole. Example: `Home` |
 | `audiences` | [audiences](#audiences) | — | Only these audiences see the tab. Default: everyone. Example: `[admin]` |
 | `groups` | list of [`tabs[].groups[]`](#tabsgroups) | — | Groups of tiles in the tab. |
 

@@ -1,0 +1,62 @@
+# The tab bar test's page with 50 tabs, more than fit at any width (web/e2e/tabs.spec.ts). Nothing
+# here reaches the internet.
+version: 1
+locale: en
+
+auth:
+  mode: none
+
+tabs:
+  - { name: "Home", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Media", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Downloads", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Server", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Network", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Smart home", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Documents", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Photos", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Music", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Books", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Notes", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Tools", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Games", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Backups", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Security", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Cameras", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Calendar", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Recipes", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Finance", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Kids", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Garden", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Weather", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Printing", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Storage", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Mail", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Chat", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Passwords", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Development", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Wiki", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Monitoring", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Logs", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Alerts", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Containers", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - {
+      name: "Virtual machines",
+      groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }],
+    }
+  - { name: "DNS", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "VPN", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Certificates", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Updates", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Energy", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Heating", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Lights", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Car", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Travel", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Shopping", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Health", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Fitness", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "School", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Work", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Archive", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Lab", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }

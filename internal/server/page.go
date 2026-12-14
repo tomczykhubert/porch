@@ -22,6 +22,7 @@ type pageView struct {
 	HasWeather      bool             // the config has a place
 	HasStatusGlyphs bool             // some tile has a status label or a widget (its warning glyph)
 	Tabs            []tabView
+	TabWords        tabWords // the More button's and its menu's words
 	Search          searchView
 	CSSURL          string // versioned (assetIndex.URL)
 	JSURL           string
@@ -34,6 +35,12 @@ type tabView struct {
 	ID     string // the panel's element id, from the name so links survive reordering (#tab-home)
 	Name   string
 	Groups []groupView
+}
+
+// tabWords are the tab bar's words in the page's locale: the More button's, and the name of the
+// menu it opens. The server renders them, so the client never writes words.
+type tabWords struct {
+	More, Menu string
 }
 
 type groupView struct {
@@ -113,6 +120,7 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 		Theme:       cfg.Theme,
 		ThemeSwitch: newThemeSwitchView(cfg),
 		HasWeather:  cfg.Weather != nil,
+		TabWords:    tabWords{More: i18n.T(cfg.Locale, "tabs.more"), Menu: i18n.T(cfg.Locale, "tabs.menu")},
 	}
 	for _, t := range cfg.Tabs {
 		tab := tabView{ID: "tab-" + config.Slug(t.Name), Name: t.Name}

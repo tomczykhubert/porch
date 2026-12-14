@@ -14,8 +14,9 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
 </script>
 {{- end}}
 <link rel="stylesheet" href="{{.CSSURL}}">
-{{- /* Without the script a widget tile is a plain tile, not a placeholder forever. */}}
-<noscript><style>.widget { display: none; }</style></noscript>
+{{- /* Without the script a widget tile is a plain tile, not a placeholder forever, and the tabs
+       that do not fit scroll in the bar. */}}
+<noscript><style>.widget { display: none; } .tab-links { overflow-x: auto; }</style></noscript>
 <script type="application/json" id="porch-boot">{{.Boot}}</script>
 <script type="module" src="{{.JSURL}}"></script>
 </head>
@@ -29,10 +30,26 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
   </button>
   {{- end}}
 {{- if gt (len .Tabs) 1}}
-  <nav class="tab-links">
-  {{- range .Tabs}}
-    <a href="#{{.ID}}">{{.Name}}</a>
-  {{- end}}
+  {{- /* The tabs that do not fit go into the menu (tabbar.ts): both list every tab, and the script
+         only hides them. The menu is outside the pill, which clips sideways. Its id is not of the
+         form tab-<slug>, the panels' ids, so no tab's name can take it. */}}
+  <nav class="tab-bar">
+    <div class="tab-links">
+    {{- range .Tabs}}
+      <a href="#{{.ID}}"><span class="tab-name">{{.Name}}</span></a>
+    {{- end}}
+      <button class="tab-more" type="button" aria-expanded="false" aria-controls="tabs-more" hidden>
+        {{- /* Spaces between the parts, for the button's accessible name ("More 7", "Monitoring
+               More"); a flex container does not draw them. */}}
+        <span class="tab-more-current"></span> <span class="tab-more-word">{{.TabWords.More}}</span> <span class="tab-more-count"></span>
+        <svg class="tab-more-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+    </div>
+    <ul class="tab-menu" id="tabs-more" aria-label="{{.TabWords.Menu}}" hidden>
+    {{- range .Tabs}}
+      <li><a href="#{{.ID}}">{{.Name}}</a></li>
+    {{- end}}
+    </ul>
   </nav>
 {{- end}}
 {{- with .ThemeSwitch}}
