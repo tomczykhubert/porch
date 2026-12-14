@@ -493,6 +493,13 @@ email address the provider marks unverified, and the page names the flag that li
 that flag in the example, which would turn the check off for every reader, while a provider that
 marks addresses verified needs no flag.
 
+oauth2-proxy trusts forwarded headers only from `--trusted-proxy-ip`, which the example sets to
+Caddy's one address on the network the two share: the example is what readers copy, and without
+the flag a setup where oauth2-proxy is reachable directly would believe any client's
+`X-Forwarded-*`. Rejected: explaining in the docs why it is not needed (only Caddy reaches it in
+the example, but the reader's copy may differ, and the warning stays in the log); the network's
+subnet (it includes the gateway, as for Porch).
+
 Checks: Go tests and `docker compose config` on every PR ([architecture
 §1](architecture.md#1-the-parts)); the proxies' own validators when the examples change. Rejected:
 starting the full stacks with login services in CI (images of hundreds of MB, real TLS and DNS, an
