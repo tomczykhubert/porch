@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentTab, tabsOnBar } from "./tabs";
+import { currentTab, moreNameCut, tabsOnBar } from "./tabs";
 
 describe("currentTab", () => {
   const links = ["#tab-home", "#tab-server"];
@@ -92,5 +92,29 @@ describe("tabsOnBar", () => {
   ];
   for (const c of cases) {
     it(c.name, () => expect(tabsOnBar({ ...bar, ...c.bar })).toBe(c.want));
+  }
+});
+
+describe("moreNameCut", () => {
+  // More is 30 px around a name and shows at most 160 px of it, in a room of 300 px.
+  const bar = {
+    widths: [],
+    names: [],
+    gap: 10,
+    room: 300,
+    moreWidth: 80,
+    labelFrame: 30,
+    nameCap: 160,
+  };
+  const cases = [
+    { name: "keeps a name within the cap and the room", width: 120, room: 300, want: false },
+    { name: "keeps a name exactly at the cap", width: 160, room: 300, want: false },
+    { name: "cuts a name past the cap", width: 161, room: 300, want: true },
+    // 30 + 120 = 150 in a room of 140: More is squeezed into the pill.
+    { name: "cuts a name when More is wider than the room", width: 120, room: 140, want: true },
+    { name: "keeps a name when More fills the room exactly", width: 110, room: 140, want: false },
+  ];
+  for (const c of cases) {
+    it(c.name, () => expect(moreNameCut({ ...bar, room: c.room }, c.width)).toBe(c.want));
   }
 });

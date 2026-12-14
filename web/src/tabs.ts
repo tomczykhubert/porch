@@ -53,6 +53,14 @@ export function tabsOnBar(bar: BarSizes): number {
 }
 
 /** More's width with a name this wide, which it cuts at its cap. */
-export function moreWithName(bar: BarSizes, nameWidth: number): number {
+function moreWithName(bar: BarSizes, nameWidth: number): number {
   return bar.labelFrame + Math.min(nameWidth, bar.nameCap);
+}
+
+/**
+ * Whether More cuts a name this wide: past its cap, or when More with it is wider than the pill's
+ * room and is squeezed into it (with no tab beside it, on a narrow window or with large text).
+ */
+export function moreNameCut(bar: BarSizes, nameWidth: number): boolean {
+  return nameWidth > bar.nameCap || moreWithName(bar, nameWidth) > bar.room;
 }

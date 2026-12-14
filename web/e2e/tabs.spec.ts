@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Page, Route } from "@playwright/test";
 import { E2E } from "./ports";
 import { expect, test } from "./test";
 
@@ -101,29 +101,37 @@ test("with the current tab in the menu, More shows its name whole, in the curren
   expect(await colours(page, ".tab-more")).toEqual(await colours(page, inMenu));
 });
 
-// WebKit fires no `loadingdone` for the stylesheet's fonts: a bar fitted with the fallback font
-// must still be fitted again once Inter is applied. The fonts are held back a little,
-// to arrive after the first fit; the bar must then be as a fit with the final font makes it, which
-// a resize forces.
+// Inter can arrive after the first fit and change the tabs' widths, and WebKit fires no
+// `loadingdone` for the stylesheet's fonts: the bar must be fitted again once the fonts are in.
+// The font files are held until the bar has been fitted with the fallback font, then let through;
+// every fit rewrites More's number, so a change to it after `fonts.ready` shows that a fit ran.
 for (const [count, width, href] of [
   [8, 390, "#tab-media"],
   [50, 1920, "#tab-garden"],
 ] as const) {
-  test(`${count} tabs at ${width} px are fitted again when the fonts arrive late`, async ({
-    page,
-  }) => {
-    await page.route(/\/fonts\//, async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 40));
-      await route.continue();
+  test(`${count} tabs at ${width} px are fitted again once the fonts are in`, async ({ page }) => {
+    const held: Route[] = [];
+    let holding = true;
+    await page.route(/\/fonts\//, (route) => (holding ? held.push(route) : route.continue()));
+    await page.setViewportSize({ width, height: 800 });
+    // Not to the load event, which waits for the held fonts.
+    await page.goto(`${pageOf(count)}${href}`, { waitUntil: "domcontentloaded" });
+    await expect(page.locator(".tab-more")).toBeVisible();
+    await page.evaluate(() => {
+      const w = window as unknown as { fitsAfter: number };
+      w.fitsAfter = 0;
+      new MutationObserver(() => {
+        w.fitsAfter++;
+      }).observe(document.querySelector(".tab-more-count") as Node, { childList: true });
     });
-    await page.setViewportSize({ width, height: 800 });
-    await open(page, `${pageOf(count)}${href}`);
+    expect(held.length).toBeGreaterThan(0);
+    holding = false;
+    for (const route of held) await route.continue();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { fitsAfter: number }).fitsAfter))
+      .toBeGreaterThan(0);
     await expect.poll(() => layoutProblems(page)).toEqual([]);
-    const fitted = await barState(page);
-    await page.setViewportSize({ width: width - 1, height: 800 });
-    await page.setViewportSize({ width, height: 800 });
-    await nextFrames(page);
-    expect(await barState(page)).toEqual(fitted);
   });
 }
 
@@ -179,8 +187,9 @@ test("the menu works with the keyboard", async ({ page, browserName }) => {
 });
 
 // A click with a modifier key opens the link elsewhere: it must not leave the menu's focus rule
-// waiting, to move the focus to More on the next change of tab.
-test("after a click with a modifier key in the menu, a tab on the bar keeps the focus", async ({
+// waiting, to move the focus to More on the next change of tab. The change of tab is awaited by
+// its mark, set in the same handler as that focus.
+test("a click with a modifier key in the menu does not send the focus to More later", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -194,7 +203,7 @@ test("after a click with a modifier key in the menu, a tab on the bar keeps the 
   const second = page.locator(".tab-links > a").nth(1);
   await second.focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(new RegExp(`${await second.getAttribute("href")}$`));
+  await expect(second).toHaveAttribute("aria-current", "page");
   await expect(more).not.toBeFocused();
 });
 
@@ -444,20 +453,4 @@ function colours(page: Page, selector: string): Promise<{ color: string; backgro
 
 function clockTop(page: Page): Promise<number> {
   return page.locator(".clock").evaluate((e) => e.getBoundingClientRect().top);
-}
-
-/** What the bar shows: the tabs on it, and More's words. */
-async function barState(page: Page): Promise<{ tabs: string[]; more: string }> {
-  const more = page.locator(".tab-more");
-  return {
-    tabs: await shownHrefs(page, ".tab-links > a"),
-    more: (await more.isVisible()) ? ((await more.textContent()) ?? "").replace(/\s+/g, " ") : "",
-  };
-}
-
-/** Waits two frames: long enough for the resize observer to have fitted the bar. */
-function nextFrames(page: Page): Promise<unknown> {
-  return page.evaluate(
-    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-  );
 }

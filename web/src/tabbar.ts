@@ -1,4 +1,4 @@
-import { type BarSizes, currentTab, moreWithName, tabsOnBar } from "./tabs";
+import { type BarSizes, currentTab, moreNameCut, tabsOnBar } from "./tabs";
 
 /** The tab bar's elements, as the server renders them (templates/page.html), found once. */
 interface TabBar {
@@ -110,18 +110,17 @@ function showCurrent(parts: TabBar): void {
   });
   const currentName = at >= shown ? (names[at]?.textContent ?? "") : "";
   const nameWidth = sizes.names[at] ?? 0;
-  // More cuts the name past its cap, and when it is squeezed into a pill narrower than itself.
-  const moreCut = nameWidth > sizes.nameCap || moreWithName(sizes, nameWidth) > sizes.room;
   showOnMore(parts, tabs.length - shown, currentName);
-  setTitle(more, moreCut ? currentName : "");
+  setTitle(more, moreNameCut(sizes, nameWidth) ? currentName : "");
   more.hidden = shown === tabs.length;
   if (more.hidden) close(parts);
 }
 
 /**
- * Shows every tab and More, and reads in one layout the tabs' widths and whole names, the room in
- * the pill and More's width with the largest number. More, after the tabs past the pill's edge,
- * keeps its own width (page.css), so it is measured in place.
+ * Shows every tab and More, and reads in a first layout the tabs' widths and whole names, the
+ * room in the pill and More's width with the largest number; in a second, More's width around an
+ * empty name. More, after the tabs past the pill's edge, keeps its own width (page.css), so it is
+ * measured in place.
  */
 function measure(parts: TabBar): { sizes: BarSizes; cut: boolean[] } {
   const { pill, tabs, names, more, moreName } = parts;
@@ -192,7 +191,6 @@ function wireMenu(parts: TabBar): void {
   let fromMenu = false;
   menu.addEventListener("click", (e) => {
     const link = e.target instanceof Element ? e.target.closest("a") : null;
-    fromMenu = false;
     if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     fromMenu = link.hash !== location.hash;
     if (fromMenu) return;
