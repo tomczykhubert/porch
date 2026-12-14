@@ -159,7 +159,7 @@ tabs:
               token_id: { env: PBS_TOKEN_ID }
               token_secret: { env: PBS_TOKEN_SECRET }
               datastore: local
-              fields: [overdue, usage, failed]
+              fields: [overdue, last_backup, failed]
           - name: Uptime Kuma
             description: Status checks
             url: https://uptime.example.com

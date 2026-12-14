@@ -130,6 +130,9 @@ func TestPBSFetch(t *testing.T) {
 		{"a failure PBS could not read the end of (unknown) counts", "local", 26, pbsRecorded,
 			"", "", `{"data":[{"worker_type":"backup","status":"unknown"},{"worker_type":"backup"}]}`, []string{"failed"},
 			[]Field{failed(1)}},
+		{"exactly as many unsuccessful tasks as the widget reads: a complete answer", "local", 26, pbsRecorded,
+			"", "", `{"data":[` + strings.TrimSuffix(strings.Repeat(`{"worker_type":"backup","status":"x"},`, pbsTasksLimit), ",") + `]}`,
+			[]string{"failed"}, []Field{failed(pbsTasksLimit)}},
 		{"every figure, in another order", "local", 26, pbsRecorded,
 			recording("groups-local.json"), recording("datastore-usage.json"), recording("tasks-errors-30d.json"),
 			[]string{"failed", "usage", "last_backup"},
@@ -153,8 +156,8 @@ func TestPBSFetch(t *testing.T) {
 // token, an answer's body or the address.
 func TestPBSFetchErrors(t *testing.T) {
 	recording := func(name string) string { return readFile(t, "testdata/pbs/"+name) }
-	fullPage := `{"data":[` + strings.Repeat(`{"worker_type":"reader","status":"`+bodyMarker+`"},`, pbsTasksLimit-1) +
-		`{"worker_type":"reader","status":"x"}],"total":501}`
+	moreThanTheLimit := `{"data":[` + strings.Repeat(`{"worker_type":"reader","status":"`+bodyMarker+`"},`, pbsTasksLimit) +
+		`{"worker_type":"reader","status":"x"}],"total":502}`
 	for _, tc := range []struct {
 		name      string
 		datastore string
@@ -179,12 +182,21 @@ func TestPBSFetchErrors(t *testing.T) {
 			`pbs: GET /api2/json/status/datastore-usage: usage is not available on datastore "offsite": it is not on a filesystem`},
 		{"usage of a store PBS does not list", "other", 200, recording("datastore-usage.json"), []string{"usage"},
 			`pbs: GET /api2/json/status/datastore-usage: datastore "other" is not listed: there is no such datastore, or the token may not audit it`},
-		{"usage of a store not mounted", "local", 200, `{"data":[{"store":"local","backend-type":"filesystem","mount-status":"notmounted"}]}`, []string{"usage"},
-			`pbs: GET /api2/json/status/datastore-usage: datastore "local" has no usage figures (is it mounted?)`},
+		{"usage of a removable store not mounted", "local", 200, `{"data":[{"store":"local","backend-type":"filesystem","mount-status":"notmounted"}]}`, []string{"usage"},
+			`pbs: GET /api2/json/status/datastore-usage: datastore "local" has no usage figures: it is not mounted`},
+		{"usage of a store PBS could not open: its error is not repeated", "local", 200,
+			`{"data":[{"store":"local","backend-type":"filesystem","mount-status":"nonremovable","error":"` + bodyMarker + `"}]}`, []string{"usage"},
+			`pbs: GET /api2/json/status/datastore-usage: datastore "local" has no usage figures: PBS could not open it (its page in PBS says why)`},
+		{"usage of a store the token may see but not audit", "local", 200, `{"data":[{"store":"local","backend-type":"filesystem","mount-status":"nonremovable"}]}`, []string{"usage"},
+			`pbs: GET /api2/json/status/datastore-usage: datastore "local" has no usage figures: the token may not audit it (it needs the Audit role on /)`},
+		{"usage with used but no total", "local", 200, `{"data":[{"store":"local","backend-type":"filesystem","used":1}]}`, []string{"usage"},
+			`pbs: GET /api2/json/status/datastore-usage: datastore "local" has no usage figures`},
+		{"usage of a store whose size is 0", "local", 200, `{"data":[{"store":"local","backend-type":"filesystem","used":0,"total":0}]}`, []string{"usage"},
+			`pbs: GET /api2/json/status/datastore-usage: datastore "local" reports a size of 0`},
 		{"usage before PBS 4.1.6, which does not name the backend", "local", 200, `{"data":[{"store":"local","used":1,"total":2}]}`, []string{"usage"},
 			`pbs: GET /api2/json/status/datastore-usage: datastore "local" has no backend type: usage needs PBS 4.1.6 or later`},
-		{"a full page of failed tasks, which may leave some out", "local", 200, fullPage, []string{"failed"},
-			"pbs: GET /api2/json/nodes/localhost/tasks: more failed tasks in 24 hours than one answer holds (500)"},
+		{"more unsuccessful tasks than the widget reads, which may leave failures out", "local", 200, moreThanTheLimit, []string{"failed"},
+			"pbs: GET /api2/json/nodes/localhost/tasks: more than 500 unsuccessful tasks in 24 hours, too many to count"},
 		{"a task without its type", "local", 200, `{"data":[{"status":"` + bodyMarker + `"}]}`, []string{"failed"},
 			"pbs: GET /api2/json/nodes/localhost/tasks: a task lacks its type"},
 	} {
@@ -203,6 +215,42 @@ func TestPBSFetchErrors(t *testing.T) {
 				t.Fatalf("got %+v, %v; want an error starting %q", got, err, tc.wantError)
 			}
 			checkErrorLeaksNothing(t, err)
+			if strings.Contains(err.Error(), secrets["token_id"]) {
+				t.Errorf("error %q holds the token ID", err)
+			}
+		})
+	}
+}
+
+// One failed request of several fails the whole widget, and when more fail, the error is always
+// the same one: the groups', then the usage's, then the tasks'.
+func TestPBSFailsWhenOneOfItsRequestsFails(t *testing.T) {
+	groups := groupsAt(pbsRecorded)
+	usage := `{"data":[{"store":"local","backend-type":"filesystem","used":1,"total":2}]}`
+	for _, tc := range []struct {
+		name      string
+		refuse    []string // paths answered with 401
+		wantError string
+	}{
+		{"the tasks refused, the groups answered", []string{pbsTasksPath}, "pbs: GET /api2/json/nodes/localhost/tasks: 401 Unauthorized"},
+		{"the usage and the tasks refused", []string{pbsUsagePath, pbsTasksPath}, "pbs: GET /api2/json/status/datastore-usage: 401 Unauthorized"},
+		{"all refused", []string{pbsGroupsPath("local"), pbsUsagePath, pbsTasksPath}, "pbs: GET /api2/json/admin/datastore/local/groups: 401 Unauthorized"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if slices.Contains(tc.refuse, r.URL.Path) {
+					w.WriteHeader(http.StatusUnauthorized)
+					return
+				}
+				_, _ = w.Write([]byte(map[string]string{pbsGroupsPath("local"): groups, pbsUsagePath: usage, pbsTasksPath: `{"data":[]}`}[r.URL.Path]))
+			}))
+			t.Cleanup(srv.Close)
+			for range 5 { // the requests finish in any order; the error must not depend on it
+				got, err := pbsAt(t, srv.URL, "local", 26, pbsRecorded, "overdue", "usage", "failed").Fetch(context.Background(), testClient(), nil)
+				if err == nil || err.Error() != tc.wantError {
+					t.Fatalf("got %+v, %v; want the error %q", got, err, tc.wantError)
+				}
+			}
 		})
 	}
 }
@@ -291,7 +339,7 @@ func TestPBSAsksForTheLast24HoursOfFailures(t *testing.T) {
 	if _, err := pbsAt(t, srv.URL, "local", 26, pbsRecorded, "failed").Fetch(context.Background(), testClient(), nil); err != nil {
 		t.Fatal(err)
 	}
-	want := url.Values{"since": {strconv.FormatInt(pbsRecorded.Unix()-86400, 10)}, "errors": {"1"}, "limit": {"500"}}
+	want := url.Values{"since": {strconv.FormatInt(pbsRecorded.Unix()-86400, 10)}, "errors": {"1"}, "limit": {"501"}}
 	if r := asked(); len(r) != 1 || !reflect.DeepEqual(r[0].URL.Query(), want) {
 		t.Errorf("asked %v, want one request with the query %v", r, want)
 	}

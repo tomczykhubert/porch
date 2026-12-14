@@ -66,8 +66,8 @@ func TestWidgetTLS(t *testing.T) {
 
 // A certificate like Proxmox Backup Server's own (self-signed, not a CA, naming the host but not
 // the address clients use) works as the widget's ca when the url uses a name it holds; by an
-// address it does not name, the app is refused. httptest's own certificate is a CA, so it does not
-// show this.
+// address it does not name, or without ca, the app is refused. httptest's own certificate is a CA,
+// so it does not show this.
 func TestWidgetTrustsASelfSignedLeafAsItsCA(t *testing.T) {
 	cert, certPEM := selfSignedLeaf(t, "localhost")
 	var hits atomic.Int32
@@ -77,18 +77,20 @@ func TestWidgetTrustsASelfSignedLeafAsItsCA(t *testing.T) {
 	t.Cleanup(app.Close)
 	port := app.Listener.Addr().(*net.TCPAddr).Port
 	files := map[string][]byte{"/run/proxy.pem": certPEM}
+	const trusted = "\n              ca: { file: /run/proxy.pem }"
 	env := map[string]string{"IMMICH_KEY": immichKey}
 
 	for _, tc := range []struct {
-		name, host, state, logged string
+		name, host, options, state, logged string
 	}{
-		{"by a name it holds: the figures", "localhost", "ok", ""},
-		{"by an address it does not name: refused", "127.0.0.1", "unavailable", "x509"},
+		{"by a name it holds: the figures", "localhost", trusted, "ok", ""},
+		{"by an address it does not name: refused", "127.0.0.1", trusted, "unavailable", "x509"},
+		{"not given as ca: refused", "localhost", "", "unavailable", "x509"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var logs bytes.Buffer
 			url := fmt.Sprintf("https://%s:%d", tc.host, port)
-			srv, w := widgetServer(t, tlsConfig(url, "\n              ca: { file: /run/proxy.pem }"), env, files, &logs)
+			srv, w := widgetServer(t, tlsConfig(url, tc.options), env, files, &logs)
 			askWidgets(t, srv)
 			w.store.Settle()
 			if got := onlyWidget(t, askWidgets(t, srv)); got.State != tc.state {

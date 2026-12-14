@@ -209,12 +209,14 @@ func (w pbs) usage(ctx context.Context, client *http.Client, header http.Header)
 		return 0, fmt.Errorf(where+"datastore %q is not listed: there is no such datastore, or the token may not audit it", w.datastore)
 	}
 	switch s := (*answer.Data)[i]; {
+	case s.Used == nil || s.Total == nil:
+		return 0, fmt.Errorf(where+"datastore %q has no usage figures: %s", w.datastore, s.whyNoFigures())
+	case *s.Total <= 0:
+		return 0, fmt.Errorf(where+"datastore %q reports a size of 0", w.datastore)
 	case s.BackendType == nil:
 		return 0, fmt.Errorf(where+"datastore %q has no backend type: usage needs PBS 4.1.6 or later", w.datastore)
 	case *s.BackendType != "filesystem":
 		return 0, fmt.Errorf(where+"usage is not available on datastore %q: it is not on a filesystem, and on S3 PBS's used and total describe the local cache", w.datastore)
-	case s.Used == nil || s.Total == nil || *s.Total <= 0:
-		return 0, fmt.Errorf(where+"datastore %q has no usage figures (is it mounted?)", w.datastore)
 	default:
 		return *s.Used / *s.Total * 100, nil
 	}
@@ -227,11 +229,27 @@ type pbsStoreUsage struct {
 	BackendType *string  `json:"backend-type"` // filesystem or s3
 	Used        *float64 `json:"used"`         // bytes
 	Total       *float64 `json:"total"`
+	MountStatus *string  `json:"mount-status"` // mounted, notmounted or nonremovable
+	Error       *string  `json:"error"`        // why PBS could not open the store
 }
 
-// pbsTasksLimit is how many tasks one answer may hold. A full answer may have left failures out,
-// and PBS's total only says whether more may follow, so a full answer is an error rather than a
-// count too low.
+// whyNoFigures says why PBS sent a store's row without used and total: a removable store that is
+// not mounted, a store PBS could not open (its error text is not repeated: an answer may hold
+// anything), or a token that may see the store but not audit it.
+func (s pbsStoreUsage) whyNoFigures() string {
+	switch {
+	case s.MountStatus != nil && *s.MountStatus == "notmounted":
+		return "it is not mounted"
+	case s.Error != nil:
+		return "PBS could not open it (its page in PBS says why)"
+	default:
+		return "the token may not audit it (it needs the Audit role on /)"
+	}
+}
+
+// pbsTasksLimit is how many unsuccessful tasks the widget reads. It asks for one more: an answer
+// that holds more may have left failures out, and PBS's total only says whether more may follow,
+// so it is an error rather than a count too low.
 const pbsTasksLimit = 500
 
 // pbsBackupTasks are the types of the tasks that make and keep backups, as PBS names its workers:
@@ -247,15 +265,16 @@ var pbsBackupTasks = []string{
 }
 
 // failedTasks counts the tasks of pbsBackupTasks's types, on the whole server, that started in
-// the 24 hours before now and failed. errors=1 leaves out the tasks that are running or ended OK;
-// of the rest, those that ended with warnings ("WARNINGS: n") are not failures. Any other status,
+// the 24 hours before now and failed. errors=1 leaves out the tasks that ended OK, and from PBS
+// 4.2.8 the running ones, which before that come without a status and are skipped here. Of the
+// rest, those that ended with warnings ("WARNINGS: n") are not failures. Any other status,
 // "unknown" included, is one.
 func (w pbs) failedTasks(ctx context.Context, client *http.Client, header http.Header, now time.Time) (int, error) {
 	const where = "GET " + pbsTasksPath + ": "
 	query := url.Values{
 		"since":  {strconv.FormatInt(now.Add(-24*time.Hour).Unix(), 10)},
 		"errors": {"1"},
-		"limit":  {strconv.Itoa(pbsTasksLimit)},
+		"limit":  {strconv.Itoa(pbsTasksLimit + 1)},
 	}
 	var answer struct {
 		Data *[]struct {
@@ -269,8 +288,8 @@ func (w pbs) failedTasks(ctx context.Context, client *http.Client, header http.H
 	if answer.Data == nil {
 		return 0, errors.New(where + "the answer has no data")
 	}
-	if len(*answer.Data) >= pbsTasksLimit {
-		return 0, fmt.Errorf(where+"more failed tasks in 24 hours than one answer holds (%d)", pbsTasksLimit)
+	if len(*answer.Data) > pbsTasksLimit {
+		return 0, fmt.Errorf(where+"more than %d unsuccessful tasks in 24 hours, too many to count", pbsTasksLimit)
 	}
 	failed := 0
 	for _, t := range *answer.Data {

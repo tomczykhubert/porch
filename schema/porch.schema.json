@@ -1482,7 +1482,7 @@
                               },
                               "max_age_hours": {
                                 "default": 26,
-                                "description": "A machine whose newest backup is older than this many hours is overdue; at least 1. 26 suits a daily backup, with time for the run and a sync after it.",
+                                "description": "A machine whose newest backup is older than this many hours is overdue; from 1 to 8760 (a year). 26 suits a daily backup, with time for the run and a sync after it.",
                                 "type": "integer"
                               },
                               "skip_tls_verify": {

@@ -949,14 +949,16 @@ Each has a test in `web/e2e/session.spec.ts`:
   is clearer, and the defaults would differ per store); checking at load that the datastore
   exists (the config cannot reach the app).
 - **How old a backup may be is the one threshold in the config.** PBS does not know when backups
-  are due: the schedules live in Proxmox VE or another client. So `max_age_hours` (a whole number,
-  at least 1, default 26) is the limit past which a machine is overdue, strictly older, and past
-  which `last_backup` is amber. 26 covers a daily backup with time for the run and for a sync to a
-  second datastore, whose copies are as old as the backups they copy until the next sync ends.
-  Rejected: a fixed 24 h (amber every day while the next backup or sync runs); a fixed 26 h (wrong
-  for a weekly schedule); `26h` as a duration type for one key; days (too coarse for a daily
-  schedule); a limit per group (keys for a choice few need); reading PBS's own job schedules,
-  which cover prune, sync and verify, not when a client sends backups.
+  are due: the schedules live in Proxmox VE or another client. So `max_age_hours` (a whole number
+  from 1 to 8760, a year: no schedule needs more, and a far larger one would overflow as a
+  duration and make every machine overdue; default 26) is the limit past which a machine is
+  overdue, strictly older, and past which `last_backup` is amber. 26 covers a daily backup with
+  time for the run and for a sync to a second datastore, whose copies are as old as the backups
+  they copy until the next sync ends. Rejected: a fixed 24 h (amber every day while the next
+  backup or sync runs); a fixed 26 h (wrong for a weekly schedule); `26h` as a duration type for
+  one key; days (too coarse for a daily schedule); a limit per group (keys for a choice few need);
+  reading PBS's own job schedules, which cover prune, sync and verify, not when a client sends
+  backups.
 - **Proxmox Backup Server's counts.** `overdue` counts the backup groups (one per machine) in the
   datastore's root namespace whose newest backup is past the limit; a group without a finished
   backup is overdue, and a datastore with no backups in its root namespace is an error, never a
@@ -965,14 +967,21 @@ Each has a test in `web/e2e/session.spec.ts`:
   whole server that started in the last 24 hours, of the types that make and keep backups (backup,
   verify, sync, prune, garbage collection), whose status is neither OK nor warnings; "unknown"
   (an end PBS could not read) counts, a running task does not. PBS's own `errors` filter leaves
-  out the tasks that ended OK; a full page of 500 is an error, as it may have left failures out.
+  out the tasks that ended OK (and from 4.2.8 the running ones, which before that come without a
+  status and are skipped). The widget reads up to 500 unsuccessful tasks and asks for 501: more
+  than 500 is an error, as the answer may have left failures out.
   Rejected: PBS's `total` (it is the length of the page, plus one while more may follow: a paging
   hint, not a count); counting every unsuccessful task (a restore's reader fails whenever a client
   goes away, and warnings are not failures); a `store` filter for the tile's datastore (no recording
   shows what it keeps of a job that touches two stores, such as a sync). `usage` is for filesystem
   datastores: on S3, PBS's used and total describe the local cache, and before PBS 4.1.6 the answer
   does not say which backend a store has, so either is an error naming why. So it is on the menu,
-  not a default, which must work on every install.
+  not a default, which must work on every install. A store without figures is an error that says
+  why, from its row: not mounted, an error PBS reports, or else a token that may see the store but
+  not audit it. `status/datastore-usage` answers every store with a month of history, so a few
+  dozen stores pass the 1 MiB cap, which the docs state. Rejected: `admin/datastore/<store>/status`,
+  one store's figures alone (no recording of it; a missing or unmounted store would be a bare 400
+  instead of a reason; no deployment is near the cap).
 - **One store for fetched values.** Widgets, the weather and the tile status keep their values in
   one shared store (`internal/live`): the last value is served at once, a stale one is refreshed
   by one background fetch per key, and the last good value stays through a failure. Widgets

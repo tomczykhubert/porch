@@ -275,9 +275,11 @@ func TestErrors(t *testing.T) {
 		{"pbs with a datastore of 33 characters", pbsSrc(`datastore: ` + strings.Repeat("a", 33)),
 			[]Error{{8, 118, "tabs[0].groups[0].tiles[0].widget.datastore", pbsNameError(`"` + strings.Repeat("a", 33) + `"`)}}},
 		{"pbs with a limit of 0", pbsSrc(`datastore: local, max_age_hours: 0`),
-			[]Error{{8, 140, "tabs[0].groups[0].tiles[0].widget.max_age_hours", "must be at least 1 (hours)"}}},
+			[]Error{{8, 140, "tabs[0].groups[0].tiles[0].widget.max_age_hours", "must be from 1 to 8760 (hours, a year)"}}},
 		{"pbs with a negative limit", pbsSrc(`datastore: local, max_age_hours: -1`),
-			[]Error{{8, 140, "tabs[0].groups[0].tiles[0].widget.max_age_hours", "must be at least 1 (hours)"}}},
+			[]Error{{8, 140, "tabs[0].groups[0].tiles[0].widget.max_age_hours", "must be from 1 to 8760 (hours, a year)"}}},
+		{"pbs with a limit past a year", pbsSrc(`datastore: local, max_age_hours: 8761`),
+			[]Error{{8, 140, "tabs[0].groups[0].tiles[0].widget.max_age_hours", "must be from 1 to 8760 (hours, a year)"}}},
 		{"pbs with a limit written as a duration", pbsSrc(`datastore: local, max_age_hours: 26h`),
 			[]Error{{8, 140, "tabs[0].groups[0].tiles[0].widget.max_age_hours", `expected a whole number, got "26h"`}}},
 		{"pbs with a misspelt field", pbsSrc(`datastore: local, fields: [overdu]`),
@@ -942,6 +944,7 @@ func TestPBSDatastoreAndLimit(t *testing.T) {
 	}{
 		{"datastore: abc", "abc", 26, []string{"datastore=abc", "max_age_hours=26"}},
 		{"datastore: _a.b-c_1, max_age_hours: 1", "_a.b-c_1", 1, []string{"datastore=_a.b-c_1", "max_age_hours=1"}},
+		{"datastore: abc, max_age_hours: 8760", "abc", 8760, []string{"datastore=abc", "max_age_hours=8760"}},
 		{"datastore: " + strings.Repeat("a", 32) + ", max_age_hours: 168", strings.Repeat("a", 32), 168,
 			[]string{"datastore=" + strings.Repeat("a", 32), "max_age_hours=168"}},
 	} {

@@ -119,10 +119,11 @@ The widget is tested against the answers of PBS 4.2. The last column is the firs
 source answers each name.
 
 **How old a backup may be.** PBS does not know when backups are due: the schedules live in Proxmox
-VE, or in whatever sends the backups. So `max_age_hours` (a whole number of hours, at least 1;
-default 26) says how old a machine's newest backup may be; older is overdue. 26 suits a daily
-backup: a day, the time the run takes, and a sync to a second datastore after it, whose copies are
-as old as the backups they copy until the next sync ends. For a weekly backup, something like 170.
+VE, or in whatever sends the backups. So `max_age_hours` (a whole number of hours from 1 to 8760,
+a year; default 26) says how old a machine's newest backup may be; older is overdue. 26 suits a
+daily backup: a day, the time the run takes, and a sync to a second datastore after it, whose
+copies are as old as the backups they copy until the next sync ends. For a weekly backup,
+something like 170.
 
 **What is counted.**
 - Only the datastore's root namespace is read: backups in other namespaces are not counted, and a
@@ -137,6 +138,10 @@ as old as the backups they copy until the next sync ends. For a weekly backup, s
 - `usage` is for a datastore on a filesystem. On an S3 datastore PBS's used and total describe its
   local cache, not the bucket, so a tile showing `usage` has no data; and before 4.1.6 PBS does
   not say whether a datastore is on S3, so `usage` needs 4.1.6. That is why it is not a default.
+  PBS answers the usage of every datastore at once, each with a month of history, so with a few
+  dozen datastores the answer passes Porch's 1 MiB cap and `usage` has no data. A datastore
+  without figures has no data too, and the log says why: not mounted, not readable by PBS, or not
+  auditable by the token.
 
 **The token.** The widget needs an API token with the Audit role on `/`, which reads statuses,
 lists backups (never their contents) and changes nothing. On the PBS host, a user for Porch and a
@@ -559,8 +564,9 @@ request that depends on another's answer) is **handwritten** Go.
    `handwrittenMenus` (`recipe_test.go`) checks it against its config and the locale files.
 
    Either way, units are `Count`, `Percent`, `Ms` and `Age` (an instant, set in `At`, shown as how
-   long ago it was), and every figure must fit a column of the page: a widget that brings a longer figure (a new unit, a count with a large total) adds it to
-   the longest figures in `web/e2e/widgets.spec.ts`, whose test checks them at every width.
+   long ago it was), and every figure must fit a column of the page: a widget that brings a longer
+   figure (a new unit, a count with a large total) adds it to the longest figures in
+   `web/e2e/widgets.spec.ts`, whose test checks them at every width.
 4. **Recorded answers.** Record real responses of the app (read-only), and anonymise them before
    committing: no deployment's names, hosts, users or clients
    ([design §4.11](design.md#411-neutral-examples)).
