@@ -105,3 +105,35 @@ func TestSymlinkOutsideIsRefused(t *testing.T) {
 		t.Errorf("symlink out of the directory served: %d", res.StatusCode)
 	}
 }
+
+// Regression test for #134: an old or missing version was served `immutable`, so a browser
+// holding an old address could keep the file's new content under it for good.
+func TestOnlyTheCurrentVersionIsKeptForGood(t *testing.T) {
+	d := newDir(t)
+	old := d.URL("photos.svg")
+	write(t, filepath.Join(string(d), "photos.svg"), strings.Replace(svg, "rect", "circle", 2), time.Unix(2000, 0))
+	current := d.URL("photos.svg")
+
+	tests := []struct {
+		name   string
+		target string
+		want   string
+	}{
+		{"the current version is kept for good", current, "private, max-age=31536000, immutable"},
+		{"an old version is checked every time", old, "private, no-cache"},
+		{"a made-up version is checked every time", "/icons/photos.svg?v=1", "private, no-cache"},
+		{"an empty version is checked every time", "/icons/photos.svg?v=", "private, no-cache"},
+		{"a missing version is checked every time", "/icons/photos.svg", "private, no-cache"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			res := serve(t, d, tc.target)
+			if res.StatusCode != 200 {
+				t.Fatalf("status %d, want 200 with the file's content", res.StatusCode)
+			}
+			if got := res.Header.Get("Cache-Control"); got != tc.want {
+				t.Errorf("Cache-Control = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
