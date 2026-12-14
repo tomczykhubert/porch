@@ -83,6 +83,7 @@ func parseFlags() (Options, addresses, error) {
 	return Options{
 		Upstream:     up,
 		LoginURL:     &url.URL{Scheme: "http", Host: publicHost(a.login)},
+		ProxyHosts:   browserHosts(a.proxy),
 		UserHeader:   *userHeader,
 		GroupsHeader: *groupsHeader,
 		Separator:    *separator,
@@ -103,6 +104,16 @@ func publicHost(listen string) string {
 		return "localhost" + listen[strings.LastIndex(listen, ":"):]
 	}
 	return listen
+}
+
+// browserHosts lists the hosts a browser may use for a listen address: on loopback or every
+// interface both localhost and 127.0.0.1 (make dev prints the first; the tests open the second).
+func browserHosts(listen string) []string {
+	public := publicHost(listen)
+	if public == listen {
+		return []string{listen}
+	}
+	return []string{public, "127.0.0.1" + listen[strings.LastIndex(listen, ":"):]}
 }
 
 // parseUsers reads "alice=admins|ops,bob=users,guest=".
