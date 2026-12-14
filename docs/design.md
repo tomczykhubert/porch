@@ -730,7 +730,7 @@ Each has a test in `web/e2e/session.spec.ts`:
   (label key, value, unit, bar, past the threshold). The server formats them, so no widget needs
   client code. How it fetches is one of two kinds:
   - a **recipe**, for an app whose figures are all numbers at fixed places in the JSON answers to
-    GET requests (Seerr): a value in the app's own file, run by one engine (below);
+    GET requests (Seerr, Sonarr, Radarr): a value in the app's own file, run by one engine (below);
   - **handwritten** Go, for anything else: a ratio (AdGuard Home's blocked share), a count of the
     items of a list that pass a condition (Proxmox's running guests), a label from the data
     (AdGuard Home's period), requests that depend on each other.
@@ -771,7 +771,8 @@ Each has a test in `web/e2e/session.spec.ts`:
 - **A menu of figures, thresholds in code.** A widget may offer more figures than a tile shows:
   `fields` in the config picks up to three from its menu, in the order shown, and without `fields`
   the widget shows its defaults. Each name has a tested meaning and its threshold is fixed in code
-  (Immich: disk ≥ 90%; Seerr: pending requests and open issues above 0). The names and the
+  (Immich: disk ≥ 90%; Seerr: pending requests and open issues above 0; Sonarr and Radarr: health
+  entries and unmatched downloads above 0). The names and the
   defaults are the `enum` and `default` tags of the type's `fields` key, so the schema, the
   configuration reference and `porch validate` know them, with positions and "did you mean"; a test
   checks each recipe's menu against them.
@@ -793,6 +794,24 @@ Each has a test in `web/e2e/session.spec.ts`:
   it, so amber would be on most of the time and mean nothing. Rejected: memory ≥ 90%, and any higher
   memory threshold, which have the same fault. Seerr's pending requests pass (an admin should
   approve or decline them), and so do its open issues (someone reported a problem to look at).
+  Sonarr's and Radarr's health entries pass, and so do their unmatched downloads (they usually
+  need a manual import). Their queue, their missing items and their items waiting for an upgrade
+  have no threshold: a download in the queue is work in progress, an item is missing between the
+  day it airs and the day a release is found (in Radarr also before the movie is out), and the app
+  upgrades by itself.
+- **Health counts every entry, notices included.** Sonarr's and Radarr's `/health` list holds one
+  entry per kind of failing check, with a type: `error`, `warning` or `notice`. Only two things
+  raise a notice: a message from whoever packaged the app, and a message from the app's own
+  servers; both are rare, and both are text an admin is meant to read. Every other check, an
+  update available included, is a warning or an error. So the figure is the length of the list,
+  amber above 0. It is the number on the app's own System badge, which shows blue when only
+  notices are present; the cost, accepted, is that a notice alone turns the tile amber.
+  Rejected: counting only warnings and errors in a handwritten widget, about a hundred lines for
+  two apps whose other figures are plain recipe, which would split Sonarr and Radarr across both
+  kinds of widget (the right home if notices should ever be left out); a filter in the engine,
+  which the limits above forbid by name and which would be the first crack in the limits that keep
+  a future raw JSON widget safe; a second figure for warnings and errors only, which needs the
+  same filter.
 - **One store for fetched values.** Widgets, the weather and the tile status keep their values in
   one shared store (`internal/live`): the last value is served at once, a stale one is refreshed
   by one background fetch per key, and the last good value stays through a failure. Widgets
