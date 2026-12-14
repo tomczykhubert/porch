@@ -324,46 +324,53 @@ var recipes = map[string]recipe{
 	"paperless": paperless,
 }
 
-// handwrittenMenus lists, by widget type, each handwritten widget that offers a menu: the names on
-// it, and the widget showing a choice of them, for the checks below. Such a widget is added here.
-var handwrittenMenus = map[string]struct {
-	names  []string
+// menu is a widget type's menu of figures, for the checks below: the names on it, and the widget
+// showing a choice of them.
+type menu struct {
+	names  []string // sorted
 	widget func(shown []string) Widget
-}{
+}
+
+// handwrittenMenus lists, by widget type, each handwritten widget that offers a menu. Such a widget
+// is added here; recipes join the checks through recipes.
+var handwrittenMenus = map[string]menu{
 	"alertmanager": {slices.Sorted(maps.Keys(alertmanagerMenu)), func(shown []string) Widget { return alertmanager{shown: shown} }},
 }
 
-// Every widget type whose fields key has a menu is a recipe or a handwritten widget with a menu,
-// so no menu skips the checks below.
-func TestEveryMenuIsChecked(t *testing.T) {
-	for typ := range schemaMenus(t) {
-		_, recipe := recipes[typ]
-		_, handwritten := handwrittenMenus[typ]
-		if !recipe && !handwritten {
+// menus lists every widget type's menu: the recipes' and the handwritten ones.
+func menus() map[string]menu {
+	out := maps.Clone(handwrittenMenus)
+	for typ, r := range recipes {
+		out[typ] = menu{slices.Sorted(maps.Keys(r.fields)), func(shown []string) Widget { return recipeWidget{recipe: r, shown: shown} }}
+	}
+	return out
+}
+
+// Every menu agrees with its config and the locale files: its names are the ones its fields key
+// accepts, its defaults are among them, and every label has words. Every widget type whose fields
+// key has a menu is a recipe or in handwrittenMenus, so no menu skips these checks.
+func TestEveryMenuMatchesItsConfig(t *testing.T) {
+	inSchema, inCode := schemaMenus(t), menus()
+	for typ := range inSchema {
+		if _, ok := inCode[typ]; !ok {
 			t.Errorf("%s has a menu of fields but is neither in recipes nor in handwrittenMenus", typ)
 		}
 	}
-}
-
-// Every handwritten menu agrees with its config and the locale files: its names are the ones its
-// fields key accepts, its defaults are among them, and every label has words.
-func TestEveryHandwrittenMenuMatchesItsConfig(t *testing.T) {
-	menus := schemaMenus(t)
-	for typ, h := range handwrittenMenus {
-		menu, ok := menus[typ]
+	for typ, m := range inCode {
+		schema, ok := inSchema[typ]
 		if !ok {
 			t.Errorf("%s: no widget type of that name has a fields key", typ)
 			continue
 		}
-		if !slices.Equal(h.names, slices.Sorted(slices.Values(menu.names))) {
-			t.Errorf("%s: the widget offers %v, the config accepts %v", typ, h.names, menu.names)
+		if !slices.Equal(m.names, slices.Sorted(slices.Values(schema.names))) {
+			t.Errorf("%s: the widget offers %v, the config accepts %v", typ, m.names, schema.names)
 		}
-		for _, name := range menu.defaults {
-			if !slices.Contains(h.names, name) {
+		for _, name := range schema.defaults {
+			if !slices.Contains(m.names, name) {
 				t.Errorf("%s: the default %q is not on the widget's menu", typ, name)
 			}
 		}
-		for _, f := range h.widget(h.names).Placeholder() {
+		for _, f := range m.widget(m.names).Placeholder() {
 			for _, key := range []string{f.Label, needsAttention} {
 				if i18n.T("en", key) == key {
 					t.Errorf("%s: %q has no words in the locale files", typ, key)
@@ -373,35 +380,16 @@ func TestEveryHandwrittenMenuMatchesItsConfig(t *testing.T) {
 	}
 }
 
-// Every recipe agrees with its config and the locale files: its menu is the names its fields key
-// accepts, its defaults are on that menu, every label has words, and its paths and keys are plain.
-func TestEveryRecipeMatchesItsConfig(t *testing.T) {
-	menus := schemaMenus(t)
+// Every recipe is named after its widget type, sends its key in a header, and asks fixed paths for
+// plain keys.
+func TestEveryRecipeIsPlain(t *testing.T) {
 	for typ, r := range recipes {
-		menu, ok := menus[typ]
-		if !ok {
-			t.Errorf("%s: no widget type of that name has a fields key", typ)
-			continue
-		}
-		if got := slices.Sorted(maps.Keys(r.fields)); !slices.Equal(got, slices.Sorted(slices.Values(menu.names))) {
-			t.Errorf("%s: the recipe offers %v, the config accepts %v", typ, got, menu.names)
-		}
-		for _, name := range menu.defaults {
-			if _, ok := r.fields[name]; !ok {
-				t.Errorf("%s: the default %q is not on the recipe's menu", typ, name)
-			}
-		}
 		if r.name != typ || r.keyHeader == "" {
 			t.Errorf("%s: name %q, key header %q", typ, r.name, r.keyHeader)
 		}
 		for name, f := range r.fields {
 			if !strings.HasPrefix(f.path, "/") || strings.Contains(f.path, "{") || (len(f.value) == 0 && !f.count) {
 				t.Errorf("%s.%s: path %q and value %v: want a fixed path and at least one key, unless it counts a list", typ, name, f.path, f.value)
-			}
-			for _, key := range []string{f.label, needsAttention} {
-				if i18n.T("en", key) == key {
-					t.Errorf("%s.%s: %q has no words in the locale files", typ, name, key)
-				}
 			}
 		}
 	}

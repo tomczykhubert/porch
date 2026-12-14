@@ -991,8 +991,8 @@ Each has a test in `web/e2e/session.spec.ts`:
   figures, and a tile whose choice of figures changed never shows the old choice's figures or
   labels after a reload; leaving `fields` out and writing the defaults give the same key. Any key
   that changes what a widget fetches or shows joins the key with it (`Widget.KeyOptions`:
-  Alertmanager's `filter`, each matcher quoted, so a comma inside one cannot make two filters read
-  alike). The widget's `audiences` stay
+  Alertmanager's `filter`, one part per matcher, each quoted, so a comma inside one cannot make two
+  filters read alike). The widget's `audiences` stay
   out: they decide who is sent the figures, not what they are, so every viewer who gets them shares
   one fetch. The key reveals neither the address nor the credentials.
 - **Failure is quiet.** A secret that cannot be read leaves the widget out: the tile shows as a

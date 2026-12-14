@@ -206,13 +206,16 @@ func (s *Widgets) resolve(cw config.Widget) (map[string]string, error) {
 // It covers where the secrets come from (never their values), so two tiles that differ only in
 // credentials (a different token for each audience) never share figures; the chosen figures in
 // their order, so the figures or last known labels of another choice are never shown; and the
-// other keys that change what is fetched (Alertmanager's filter).
+// other keys that change what is fetched (config.Widget.KeyOptions).
 func widgetKey(tab, group string, t config.Tile) string {
 	parts := []string{tab, group, t.Name, t.Widget.Type, t.Widget.Address()}
 	if fields := t.Widget.Fields(); fields != nil {
 		parts = append(parts, "fields="+strings.Join(fields, ","))
 	}
-	parts = append(parts, t.Widget.KeyOptions()...)
+	for _, option := range t.Widget.KeyOptions() {
+		// Quoted, so a comma or NUL in a value cannot make two lists of options read alike.
+		parts = append(parts, strconv.Quote(option))
+	}
 	secrets := t.Widget.Secrets()
 	for _, name := range slices.Sorted(maps.Keys(secrets)) {
 		parts = append(parts, name+"=env:"+secrets[name].Env+",file:"+secrets[name].File)

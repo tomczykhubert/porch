@@ -26,33 +26,37 @@ const alertmanagerPath = "/api/v2/alerts"
 // alertmanagerMenu is what each name of the config's fields counts. The counts are independent: an
 // alert both silenced and inhibited counts in both, as the checkboxes of Alertmanager's own page do.
 var alertmanagerMenu = map[string]alertmanagerFigure{
-	// active counts the alerts Alertmanager notifies about: processed and neither silenced nor
-	// inhibited ("active"), and new ones it has not processed yet ("unprocessed"). An alert muted
-	// by a time interval is still "active".
-	"active": {label: "widget.alertmanager.active", warn: moreThan(0), counts: func(s alertmanagerStatus) bool {
-		return *s.State == "active" || *s.State == "unprocessed"
-	}},
-	"silenced":  {label: "widget.alertmanager.silenced", counts: func(s alertmanagerStatus) bool { return len(*s.SilencedBy) > 0 }},
-	"inhibited": {label: "widget.alertmanager.inhibited", counts: func(s alertmanagerStatus) bool { return len(*s.InhibitedBy) > 0 }},
+	"active":    {label: "widget.alertmanager.active", warn: moreThan(0), counts: func(s alertStatus) bool { return s.active }},
+	"silenced":  {label: "widget.alertmanager.silenced", counts: func(s alertStatus) bool { return s.silenced }},
+	"inhibited": {label: "widget.alertmanager.inhibited", counts: func(s alertStatus) bool { return s.inhibited }},
 }
 
 // alertmanagerFigure is one figure on the menu: the alerts it counts, its label, its threshold.
 type alertmanagerFigure struct {
 	label  string // i18n key
 	warn   threshold
-	counts func(alertmanagerStatus) bool // whether an alert of this status counts
+	counts func(alertStatus) bool // whether an alert of this status counts
 }
 
-// alertmanagerAlert is the part of an alert the widget reads; pointers tell a missing field from
-// an empty one. mutedBy is not read: the alerts endpoint leaves it empty, and Grafana drops it.
+// alertStatus is what the figures read of one alert.
+type alertStatus struct {
+	// active is true for the alerts Alertmanager notifies about: processed and neither silenced
+	// nor inhibited (state "active"), and new ones it has not processed yet ("unprocessed"). An
+	// alert muted by a time interval is still "active".
+	active    bool
+	silenced  bool // a silence matches it
+	inhibited bool // another firing alert inhibits it
+}
+
+// alertmanagerAlert is the part of an alert in the answer that the widget reads; pointers tell a
+// missing field from an empty one. mutedBy is not read: the alerts endpoint leaves it empty, and
+// Grafana drops it.
 type alertmanagerAlert struct {
-	Status *alertmanagerStatus `json:"status"`
-}
-
-type alertmanagerStatus struct {
-	State       *string   `json:"state"`
-	SilencedBy  *[]string `json:"silencedBy"`
-	InhibitedBy *[]string `json:"inhibitedBy"`
+	Status *struct {
+		State       *string   `json:"state"`
+		SilencedBy  *[]string `json:"silencedBy"`
+		InhibitedBy *[]string `json:"inhibitedBy"`
+	} `json:"status"`
 }
 
 func (w alertmanager) Fetch(ctx context.Context, client *http.Client, secrets map[string]string) ([]Field, error) {
@@ -86,27 +90,29 @@ func (w alertmanager) Placeholder() []Field {
 
 // statuses asks for the alerts the filter matches and returns their statuses, each checked to
 // have everything the figures read. An error names no value from the answer: it may hold anything.
-func (w alertmanager) statuses(ctx context.Context, client *http.Client, secrets map[string]string) ([]alertmanagerStatus, error) {
-	var query url.Values
-	if len(w.filter) > 0 {
-		query = url.Values{"filter": w.filter}
-	}
+func (w alertmanager) statuses(ctx context.Context, client *http.Client, secrets map[string]string) ([]alertStatus, error) {
 	var alerts *[]alertmanagerAlert
+	query := url.Values{"filter": w.filter} // no filter: no query
 	if err := getJSONQuery(ctx, client, w.url, alertmanagerPath, query, alertmanagerHeader(secrets), &alerts); err != nil {
 		return nil, err
 	}
 	if alerts == nil {
 		return nil, errors.New("GET " + alertmanagerPath + ": the answer is null, not a list")
 	}
-	statuses := make([]alertmanagerStatus, len(*alerts))
+	statuses := make([]alertStatus, len(*alerts))
 	for i, a := range *alerts {
-		if a.Status == nil || a.Status.State == nil || a.Status.SilencedBy == nil || a.Status.InhibitedBy == nil {
+		s := a.Status
+		if s == nil || s.State == nil || s.SilencedBy == nil || s.InhibitedBy == nil {
 			return nil, errors.New("GET " + alertmanagerPath + ": an alert lacks its status")
 		}
-		if s := *a.Status.State; s != "active" && s != "unprocessed" && s != "suppressed" {
+		if *s.State != "active" && *s.State != "unprocessed" && *s.State != "suppressed" {
 			return nil, errors.New("GET " + alertmanagerPath + ": an alert's state is none of active, unprocessed, suppressed")
 		}
-		statuses[i] = *a.Status
+		statuses[i] = alertStatus{
+			active:    *s.State != "suppressed",
+			silenced:  len(*s.SilencedBy) > 0,
+			inhibited: len(*s.InhibitedBy) > 0,
+		}
 	}
 	return statuses, nil
 }

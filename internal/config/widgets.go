@@ -1,7 +1,5 @@
 package config
 
-import "strconv"
-
 // The widgets a tile can carry, one struct per type: the keys each needs, decoded and validated like
 // the rest of the file, with positions. The fetching is in internal/widgets.
 
@@ -113,12 +111,11 @@ func (w AlertmanagerWidget) Secrets() map[string]Secret {
 	return secrets
 }
 
-// keyOptions gives each matcher of the filter as its own part, quoted, so a comma or NUL inside a
-// matcher cannot make two filters read alike.
+// keyOptions gives each matcher of the filter as its own part, in order.
 func (w AlertmanagerWidget) keyOptions() []string {
 	options := make([]string, len(w.Filter))
 	for i, matcher := range w.Filter {
-		options[i] = "filter=" + strconv.Quote(matcher)
+		options[i] = "filter=" + matcher
 	}
 	return options
 }
@@ -333,7 +330,8 @@ func (w Widget) Fields() []string {
 }
 
 // KeyOptions lists the keys besides fields that change what the widget fetches, as name=value
-// parts, for the widget's key; nil for a type that has none.
+// parts with the values as written, for the widget's key; nil for a type that has none. A list
+// gives one part per item.
 func (w Widget) KeyOptions() []string {
 	switch {
 	case w.Alertmanager != nil:

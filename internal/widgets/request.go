@@ -28,8 +28,8 @@ func getJSON(ctx context.Context, client *http.Client, base, path string, header
 // as long as the config makes it, and the path stays the constant the widget's code holds.
 func getJSONQuery(ctx context.Context, client *http.Client, base, path string, query url.Values, header http.Header, out any) error {
 	address := strings.TrimSuffix(base, "/") + path
-	if len(query) > 0 {
-		address += "?" + query.Encode()
+	if q := query.Encode(); q != "" {
+		address += "?" + q
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {

@@ -32,34 +32,36 @@ func TestAlertFilterTakesMatchersAsWritten(t *testing.T) {
 // Each mistake is reported at its item, with what is wrong and, where it is clear, the fix.
 func TestAlertFilterErrors(t *testing.T) {
 	const path = "tabs[0].groups[0].tiles[0].widget.filter"
+	// atFirst is one error at the first item of a flow list on the key's line.
+	atFirst := func(msg string) []Error { return []Error{{9, 24, path + "[0]", msg}} }
 	for _, tc := range []struct {
 		name, filter string
 		want         []Error
 	}{
 		{"a label name alone", " ['severity']",
-			[]Error{{9, 24, path + "[0]", `"severity": after the label name, want one of = != =~ !~ (no spaces)`}}},
+			atFirst(`"severity": after the label name, want one of = != =~ !~ (no spaces)`)},
 		{"a value without quotes", " ['severity!=none']",
-			[]Error{{9, 24, path + "[0]", `"severity!=none": the value goes in double quotes: severity!="none"`}}},
+			atFirst(`"severity!=none": the value goes in double quotes: severity!="none"`)},
 		{"a value in single quotes", ` ["severity!='none'"]`,
-			[]Error{{9, 24, path + "[0]", `"severity!='none'": the value goes in double quotes: severity!="none"`}}},
+			atFirst(`"severity!='none'": the value goes in double quotes: severity!="none"`)},
 		{"a value in backquotes", " ['severity=~`a|b`']",
-			[]Error{{9, 24, path + "[0]", "\"severity=~`a|b`\": the value goes in double quotes: severity=~\"a|b\""}}},
+			atFirst("\"severity=~`a|b`\": the value goes in double quotes: severity=~\"a|b\"")},
 		{"braces", ` ['{severity!="none"}']`,
-			[]Error{{9, 24, path + "[0]", `"{severity!=\"none\"}": one matcher per item, without braces`}}},
+			atFirst(`"{severity!=\"none\"}": one matcher per item, without braces`)},
 		{"two matchers in one item", ` ['severity!="none",job="x"']`,
-			[]Error{{9, 24, path + "[0]", `"severity!=\"none\",job=\"x\"": one matcher per item: write each as its own item`}}},
+			atFirst(`"severity!=\"none\",job=\"x\"": one matcher per item: write each as its own item`)},
 		{"a quoted label name", ` ['"severity"="x"']`,
-			[]Error{{9, 24, path + "[0]", `"\"severity\"=\"x\"": a label name is letters, digits and _, not starting with a digit`}}},
+			atFirst(`"\"severity\"=\"x\"": a label name is letters, digits and _, not starting with a digit`)},
 		{"a label name starting with a digit", ` ['1a="x"']`,
-			[]Error{{9, 24, path + "[0]", `"1a=\"x\"": a label name is letters, digits and _, not starting with a digit`}}},
+			atFirst(`"1a=\"x\"": a label name is letters, digits and _, not starting with a digit`)},
 		{"spaces around the operator", ` ['severity != "none"']`,
-			[]Error{{9, 24, path + "[0]", `"severity != \"none\"": after the label name, want one of = != =~ !~ (no spaces)`}}},
+			atFirst(`"severity != \"none\"": after the label name, want one of = != =~ !~ (no spaces)`)},
 		{"a regex that does not compile", ` ['alertname=~"Disk("']`,
-			[]Error{{9, 24, path + "[0]", `"alertname=~\"Disk(\"": the regex "Disk(" does not compile: missing closing )`}}},
+			atFirst(`"alertname=~\"Disk(\"": the regex "Disk(" does not compile: missing closing )`)},
 		{"no closing quote", ` ['severity="none']`,
-			[]Error{{9, 24, path + "[0]", `"severity=\"none": the value's closing quote is missing`}}},
+			atFirst(`"severity=\"none": the value's closing quote is missing`)},
 		{"a backslash that starts no escape", ` ['instance=~"host\d+"']`,
-			[]Error{{9, 24, path + "[0]", `"instance=~\"host\\d+\"": a \ in the value starts no escape; write \\ for a backslash, as in \\d`}}},
+			atFirst(`"instance=~\"host\\d+\"": a \ in the value starts no escape; write \\ for a backslash, as in \\d`)},
 		{"the second item wrong, the first right", "\n                - 'severity!=\"none\"'\n                - 'job=x'",
 			[]Error{{11, 19, path + "[1]", `"job=x": the value goes in double quotes: job="x"`}}},
 		{"an empty list", " []",
@@ -67,9 +69,9 @@ func TestAlertFilterErrors(t *testing.T) {
 		{"text, not a list", ` 'severity!="none"'`,
 			[]Error{{9, 23, path, `expected a list, got "severity!=\"none\""`}}},
 		{"an empty item", " [~]",
-			[]Error{{9, 24, path + "[0]", `expected a matcher, got "~"`}}},
+			atFirst(`expected a matcher, got "~"`)},
 		{"a mapping as an item", " [{severity: none}]",
-			[]Error{{9, 24, path + "[0]", "expected text, got a mapping (key: value)"}}},
+			atFirst("expected text, got a mapping (key: value)")},
 		// A plain scalar in a flow list ends at a comma, so a value holding one splits in two;
 		// the docs advise a block list with each item in single quotes.
 		{"a comma in a flow list's plain item", ` [alertname=~"a,b"]`,

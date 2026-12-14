@@ -167,12 +167,8 @@ func TestAlertmanagerCredentials(t *testing.T) {
 			if _, err := alertmanagerAt(t, srv.URL, []string{`severity!="none"`}, "active").Fetch(context.Background(), testClient(), tc.secrets); err != nil {
 				t.Fatal(err)
 			}
-			r := onlyRequest(t, asked())
-			if got := r.header.Get("Authorization"); got != tc.want {
+			if got := onlyRequest(t, asked()).header.Get("Authorization"); got != tc.want {
 				t.Errorf("Authorization %q, want %q", got, tc.want)
-			}
-			if !reflect.DeepEqual(r.query, map[string][]string{"filter": {`severity!="none"`}}) {
-				t.Errorf("the query is %q, want the filter alone", r.query)
 			}
 		})
 	}

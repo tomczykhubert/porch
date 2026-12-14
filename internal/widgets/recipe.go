@@ -45,11 +45,6 @@ func moreThan(limit float64) threshold {
 	return func(value float64) bool { return value > limit }
 }
 
-// needsAttention is the i18n key of the words read to screen readers for a count past its
-// threshold, a recipe's or a handwritten widget's (Alertmanager's active alerts): one phrase for
-// all, as a figure's label already says what it counts.
-const needsAttention = "widget.needs_attention"
-
 // recipeWidget is a recipe at an app's address, showing the chosen figures in their order.
 type recipeWidget struct {
 	recipe recipe
