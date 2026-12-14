@@ -18,6 +18,7 @@ import (
 type recipe struct {
 	name      string                 // the widget type, which starts every error
 	keyHeader string                 // the header that carries the widget's api_key
+	keyPrefix string                 // written before the key in that header, as is ("Token "); usually empty
 	fields    map[string]recipeField // the menu, by the names the config's fields key uses
 }
 
@@ -101,7 +102,7 @@ func (w recipeWidget) Placeholder() []Field {
 func (w recipeWidget) ask(ctx context.Context, client *http.Client, key string) (map[string]any, error) {
 	paths := w.paths()
 	header := http.Header{}
-	header.Set(w.recipe.keyHeader, key)
+	header.Set(w.recipe.keyHeader, w.recipe.keyPrefix+key)
 	answers := make([]any, len(paths))
 	errs := make([]error, len(paths))
 	var wg sync.WaitGroup

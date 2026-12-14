@@ -1404,6 +1404,138 @@
                               "api_key"
                             ],
                             "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "api_key": {
+                                "description": "The API auth token of the Paperless-ngx user Porch counts as (My Profile → API Auth Token); it has all of that user's rights, and the counts cover what that user may see.",
+                                "examples": [
+                                  {
+                                    "env": "PAPERLESS_API_KEY"
+                                  }
+                                ],
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "ca": {
+                                "description": "A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate.",
+                                "examples": [
+                                  {
+                                    "file": "/run/secrets/ca.pem"
+                                  }
+                                ],
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "fields": {
+                                "default": [
+                                  "documents",
+                                  "correspondents",
+                                  "tags"
+                                ],
+                                "description": "Up to three figures, shown in this order: documents (documents the user may see), inbox (documents with an inbox tag; amber above 0; needs an inbox tag the user can see, as Paperless-ngx creates none, and without one the widget has no data), characters (characters of text in the documents; Paperless-ngx 1.14 or later, where before 3.0 there is no data while the user sees no documents), tags, correspondents and document_types (how many the user may see; Paperless-ngx 2.0 or later) and storage_paths (the same; Paperless-ngx 2.0 or later).",
+                                "items": {
+                                  "enum": [
+                                    "documents",
+                                    "inbox",
+                                    "characters",
+                                    "tags",
+                                    "correspondents",
+                                    "document_types",
+                                    "storage_paths"
+                                  ],
+                                  "type": "string"
+                                },
+                                "maxItems": 3,
+                                "minItems": 1,
+                                "type": "array",
+                                "uniqueItems": true
+                              },
+                              "skip_tls_verify": {
+                                "default": false,
+                                "description": "Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set.",
+                                "type": "boolean"
+                              },
+                              "type": {
+                                "description": "Selects this widget.",
+                                "enum": [
+                                  "paperless"
+                                ],
+                                "type": "string"
+                              },
+                              "url": {
+                                "description": "Paperless-ngx's address as the Porch server reaches it, by a host name Paperless-ngx accepts (PAPERLESS_URL, PAPERLESS_ALLOWED_HOSTS).",
+                                "examples": [
+                                  "http://paperless:8000"
+                                ],
+                                "format": "uri",
+                                "pattern": "^https?://[^/]+",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "url",
+                              "api_key"
+                            ],
+                            "type": "object"
                           }
                         ]
                       }

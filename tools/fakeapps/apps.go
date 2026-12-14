@@ -48,7 +48,8 @@ func servarrAnswers(missing, queue, health, cutoff string) map[string]string {
 // Seerr: /seerr/... as recorded, /seerr-busy/... with pending requests and an open issue, and 403
 // to a request without key. Sonarr and Radarr: /sonarr/... and /radarr/... as recorded, /sonarr-busy/...
 // and /radarr-busy/... with a busy queue, unmatched downloads and health issues, and 401 with no body
-// to a request without key.
+// to a request without key. Paperless-ngx: /paperless/api/statistics/ as recorded, and 401 to a
+// request without "Token " and key in Authorization.
 func New(dir, key string) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /down/", func(w http.ResponseWriter, _ *http.Request) {
@@ -113,6 +114,16 @@ func New(dir, key string) http.Handler {
 			serveFile(w, filepath.Join(dir, v.app, file))
 		})
 	}
+	mux.HandleFunc("GET /paperless/api/statistics/{$}", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Token "+key {
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("WWW-Authenticate", "Token")
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"detail":"Invalid token."}`))
+			return
+		}
+		serveFile(w, filepath.Join(dir, "paperless", "statistics.json"))
+	})
 	return mux
 }
 

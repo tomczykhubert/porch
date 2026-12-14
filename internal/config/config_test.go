@@ -51,6 +51,10 @@ func TestParseFullExample(t *testing.T) {
 		!slices.Equal(radarr.Fields(), []string{"health", "queue"}) {
 		t.Errorf("radarr widget: %+v", radarr)
 	}
+	if paperless := c.Tabs[0].Groups[0].Tiles[4].Widget; paperless == nil || paperless.Paperless == nil || paperless.Paperless.APIKey.Env != "PAPERLESS_API_KEY" ||
+		!slices.Equal(paperless.Fields(), []string{"inbox", "correspondents"}) {
+		t.Errorf("paperless widget: %+v", paperless)
+	}
 	if seerr := c.Tabs[0].Groups[0].Tiles[2].Widget; seerr == nil || seerr.Seerr == nil || seerr.Seerr.APIKey.File != "/run/secrets/seerr_api_key" ||
 		!slices.Equal(seerr.Fields(), []string{"pending", "approved", "issues"}) {
 		t.Errorf("seerr widget: %+v", seerr)
@@ -223,7 +227,7 @@ func TestErrors(t *testing.T) {
 		{"widget url with a fragment", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich:2283/#top\", api_key: { env: K } }\n",
 			[]Error{{8, 42, "tabs[0].groups[0].tiles[0].widget.url", "must not hold a query (?…) or fragment (#…); give the app's address only"}}},
 		{"unknown widget type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: imich, url: \"http://immich:2283\" }\n",
-			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, seerr, sonarr, radarr`}}},
+			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, seerr, sonarr, radarr, paperless`}}},
 		{"a misspelt field", seerrFieldsSrc("[pendng]"),
 			[]Error{{8, 87, "tabs[0].groups[0].tiles[0].widget.fields[0]", `unknown value "pendng" (did you mean "pending"?); one of: pending, processing, issues, approved, completed, total`}}},
 		{"four fields", seerrFieldsSrc("[pending, total, issues, approved]"),
@@ -483,12 +487,13 @@ func iconNames(c *Config) []string {
 // widgetRequiredKeys is each widget type's required keys besides type and url, for the tests that
 // cover every type: a new type must be added here.
 var widgetRequiredKeys = map[string]string{
-	"immich":  "api_key: { env: K }",
-	"proxmox": "token_id: { env: I }, token_secret: { env: S }",
-	"adguard": "",
-	"seerr":   "api_key: { env: K }",
-	"sonarr":  "api_key: { env: K }",
-	"radarr":  "api_key: { env: K }",
+	"immich":    "api_key: { env: K }",
+	"proxmox":   "token_id: { env: I }, token_secret: { env: S }",
+	"adguard":   "",
+	"seerr":     "api_key: { env: K }",
+	"sonarr":    "api_key: { env: K }",
+	"radarr":    "api_key: { env: K }",
+	"paperless": "api_key: { env: K }",
 }
 
 // seerrFieldsSrc is a config with one Seerr widget whose fields key holds fields, on line 8.
@@ -507,6 +512,7 @@ func TestWidgetFields(t *testing.T) {
 		{"without the key, the defaults", widgetTileSrc(t, "seerr", "http://seerr", ""), []string{"pending", "processing", "issues"}},
 		{"sonarr without the key, the defaults", widgetTileSrc(t, "sonarr", "http://sonarr", ""), []string{"queue", "missing", "health"}},
 		{"radarr without the key, the defaults", widgetTileSrc(t, "radarr", "http://radarr", ""), []string{"queue", "missing", "health"}},
+		{"paperless without the key, the defaults", widgetTileSrc(t, "paperless", "http://paperless", ""), []string{"documents", "correspondents", "tags"}},
 		{"an empty value, the defaults", seerrFieldsSrc("~"), []string{"pending", "processing", "issues"}},
 		{"a choice, in its order", seerrFieldsSrc("[total, pending]"), []string{"total", "pending"}},
 		{"a widget without a menu", widgetTileSrc(t, "immich", "http://immich", ""), nil},
@@ -528,9 +534,10 @@ func TestWidgetFields(t *testing.T) {
 // release (docs/widgets.md, "Adding a widget"). This list only grows, and a name added to a menu is
 // added here too.
 var publishedFields = map[string][]string{
-	"seerr":  {"pending", "processing", "issues", "approved", "completed", "total"},
-	"sonarr": {"queue", "missing", "health", "unknown", "cutoff"},
-	"radarr": {"queue", "missing", "health", "unknown", "cutoff"},
+	"seerr":     {"pending", "processing", "issues", "approved", "completed", "total"},
+	"sonarr":    {"queue", "missing", "health", "unknown", "cutoff"},
+	"radarr":    {"queue", "missing", "health", "unknown", "cutoff"},
+	"paperless": {"documents", "inbox", "characters", "tags", "correspondents", "document_types", "storage_paths"},
 }
 
 func TestPublishedFieldNamesStayInTheirMenus(t *testing.T) {
