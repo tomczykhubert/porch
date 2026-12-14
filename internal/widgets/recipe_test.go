@@ -18,8 +18,8 @@ import (
 	"github.com/tomczykhubert/porch/internal/i18n"
 )
 
-// testRecipe runs the engine's tests: three figures from two paths, one of them nested and one
-// with a threshold.
+// testRecipe runs the engine's tests: four figures from three paths, one of them nested, one with
+// a threshold and one that counts the items of a list.
 var testRecipe = recipe{
 	name:      "test",
 	keyHeader: "X-Test-Key",
@@ -27,11 +27,12 @@ var testRecipe = recipe{
 		"one":   {path: "/api/a", value: []string{"one"}, label: "widget.test.one", unit: Count, warn: moreThan(0)},
 		"two":   {path: "/api/a", value: []string{"nested", "two"}, label: "widget.test.two", unit: Count},
 		"three": {path: "/api/b", value: []string{"three"}, label: "widget.test.three", unit: Count},
+		"four":  {path: "/api/c", count: true, label: "widget.test.four", unit: Count},
 	},
 }
 
 // testAnswers are the test app's good answers, by path.
-var testAnswers = map[string]string{"/api/a": `{"one":1,"nested":{"two":2}}`, "/api/b": `{"three":3}`}
+var testAnswers = map[string]string{"/api/a": `{"one":1,"nested":{"two":2}}`, "/api/b": `{"three":3}`, "/api/c": `[{"x":1},{"x":2}]`}
 
 // testApp answers like the test recipe's app: answers by path, testAnswers for the others, and 401
 // without the key in its header.
@@ -94,10 +95,14 @@ func TestRecipeErrors(t *testing.T) {
 		{"the value a list", "/api/b", answer(200, `{"three":[`+marker+`]}`), `test: GET /api/b: "three" is a list, not a number`},
 		{"the way to the value through text", "/api/a", answer(200, `{"one":1,"nested":`+marker+`}`), `test: GET /api/a: "nested" is text, not an object`},
 		{"an answer that is not an object", "/api/b", answer(200, `[`+marker+`]`), `test: GET /api/b: the answer is a list, not an object`},
+		{"a counted list that is an object", "/api/c", answer(200, `{"x":`+marker+`}`), "test: GET /api/c: the answer is an object, not a list"},
+		{"a counted list that is null", "/api/c", answer(200, `null`), "test: GET /api/c: the answer is null, not a list"},
+		{"a counted list that is text", "/api/c", answer(200, marker), "test: GET /api/c: the answer is text, not a list"},
+		{"a counted list that is a number", "/api/c", answer(200, `3`), "test: GET /api/c: the answer is a number, not a list"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			srv := testApp(t, map[string]http.HandlerFunc{tc.path: tc.answer})
-			got, err := fetchRecipe(t, context.Background(), srv.URL, "one", "two", "three")
+			got, err := fetchRecipe(t, context.Background(), srv.URL, "one", "two", "three", "four")
 			if err == nil || !strings.HasPrefix(err.Error(), tc.wantError) {
 				t.Fatalf("got %+v, %v; want an error starting %q", got, err, tc.wantError)
 			}
@@ -125,19 +130,44 @@ func TestRecipeShowsTheChosenFiguresInTheirOrder(t *testing.T) {
 	one := Field{Label: "widget.test.one", Value: 1, Unit: Count, Warn: true, WarnWords: needsAttention}
 	two := Field{Label: "widget.test.two", Value: 2, Unit: Count}
 	three := Field{Label: "widget.test.three", Value: 3, Unit: Count}
+	four := Field{Label: "widget.test.four", Value: 2, Unit: Count}
 	for _, tc := range []struct {
 		name  string
 		shown []string
 		want  []Field
 	}{
-		{"all three, in the menu's order", []string{"one", "two", "three"}, []Field{one, two, three}},
-		{"in another order", []string{"three", "one"}, []Field{three, one}},
+		{"all four, in the menu's order", []string{"one", "two", "three", "four"}, []Field{one, two, three, four}},
+		{"in another order", []string{"four", "three", "one"}, []Field{four, three, one}},
 		{"one figure", []string{"two"}, []Field{two}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := fetchRecipe(t, context.Background(), testApp(t, nil).URL, tc.shown...)
 			if err != nil || !reflect.DeepEqual(got, tc.want) {
 				t.Errorf("got %+v, %v\nwant %+v", got, err, tc.want)
+			}
+		})
+	}
+}
+
+// A counted figure is how many items the list holds, whatever the items are: their content is
+// never read.
+func TestRecipeCountsTheItemsOfAList(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		body string
+		want float64
+	}{
+		{"an empty list", `[]`, 0},
+		{"one item", `[{"x":"` + bodyMarker + `"}]`, 1},
+		{"items of any kind", `[1,"a",null,{},[]]`, 5},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := testApp(t, map[string]http.HandlerFunc{"/api/c": func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(tc.body))
+			}})
+			got, err := fetchRecipe(t, context.Background(), srv.URL, "four")
+			if err != nil || len(got) != 1 || got[0].Value != tc.want {
+				t.Errorf("got %+v, %v; want the value %v", got, err, tc.want)
 			}
 		})
 	}
@@ -172,6 +202,7 @@ func TestRecipeAsksEachChosenPathOnce(t *testing.T) {
 		{[]string{"one", "two"}, map[string]int32{"/api/a": 1}},
 		{[]string{"three"}, map[string]int32{"/api/b": 1}},
 		{[]string{"one", "three", "two"}, map[string]int32{"/api/a": 1, "/api/b": 1}},
+		{[]string{"four"}, map[string]int32{"/api/c": 1}},
 	} {
 		var mu sync.Mutex
 		hits := map[string]int32{}
@@ -181,7 +212,7 @@ func TestRecipeAsksEachChosenPathOnce(t *testing.T) {
 			mu.Unlock()
 			_, _ = w.Write([]byte(testAnswers[r.URL.Path]))
 		}
-		srv := testApp(t, map[string]http.HandlerFunc{"/api/a": count, "/api/b": count})
+		srv := testApp(t, map[string]http.HandlerFunc{"/api/a": count, "/api/b": count, "/api/c": count})
 		if _, err := fetchRecipe(t, context.Background(), srv.URL, tc.shown...); err != nil {
 			t.Fatal(err)
 		}
@@ -281,8 +312,8 @@ func TestEveryRecipeMatchesItsConfig(t *testing.T) {
 			t.Errorf("%s: name %q, key header %q", typ, r.name, r.keyHeader)
 		}
 		for name, f := range r.fields {
-			if !strings.HasPrefix(f.path, "/") || strings.Contains(f.path, "{") || len(f.value) == 0 {
-				t.Errorf("%s.%s: path %q and value %v: want a fixed path and at least one key", typ, name, f.path, f.value)
+			if !strings.HasPrefix(f.path, "/") || strings.Contains(f.path, "{") || (len(f.value) == 0 && !f.count) {
+				t.Errorf("%s.%s: path %q and value %v: want a fixed path and at least one key, unless it counts a list", typ, name, f.path, f.value)
 			}
 			for _, key := range []string{f.label, needsAttention} {
 				if i18n.T("en", key) == key {

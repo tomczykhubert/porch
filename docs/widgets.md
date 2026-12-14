@@ -188,7 +188,9 @@ searched or filtered, a label from the data, a request that depends on another's
 2. **Fetching, for a recipe.** In `internal/widgets/<type>.go`, a `recipe` value: the header that
    carries the `api_key`, and for each name on the menu a `recipeField` with the request's path (a
    constant, which may hold a fixed query), the keys from the answer down to the number, the label
-   key, the unit and the threshold (`moreThan(0)`, or none). Add it to `recipes` in
+   key, the unit and the threshold (`moreThan(0)`, or none). A figure that is the length of a list
+   sets `count: true` and its keys lead to the list (none, when the answer is the list): only for a
+   list the app does not page, as every item counts. Add it to `recipes` in
    `recipe_test.go`, which checks it against its config and the locale files, and its case to
    `New` (`widgets.go`), returning a `recipeWidget`. What the engine can read, and what it never
    will, is in [design §7](design.md#7-widgets); a recipe that needs a reading the engine does not

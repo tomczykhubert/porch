@@ -738,8 +738,8 @@ Each has a test in `web/e2e/session.spec.ts`:
   How to add one: [`widgets.md`](widgets.md#adding-a-widget).
 - **Recipes are data in Go, run by one engine.** A recipe (`internal/widgets/seerr.go`) gives the
   header that carries the key and, for each figure on its menu, a fixed request path, the keys down
-  to the number (a Go `[]string`, through objects only), a label, a unit and a threshold. The engine
-  (`recipe.go`) asks each path the shown figures need once, all at once within the widget's one
+  to the number (a Go `[]string`, through objects only; or to a list whose items it counts), a
+  label, a unit and a threshold. The engine (`recipe.go`) asks each path the shown figures need once, all at once within the widget's one
   deadline, through the request helper (below), and reads each figure. A figure that is missing,
   `null` or anything but a JSON number fails the whole widget, with an error that names the path,
   the keys and the kind of value found, never the value: an answer may hold anything. A figure is
@@ -750,10 +750,12 @@ Each has a test in `web/e2e/session.spec.ts`:
   What a recipe cannot do, on purpose: arithmetic of any kind (sums, ratios), expressions, filters,
   dates computed at fetch time, paths built from the config, text values, a default for a missing
   value, any method but GET, picking the viewer's own row of an answer. An app that needs one of
-  these gets a handwritten widget. The engine reads only what a recipe in the repository needs, and
-  grows only within these limits, with the recipe that needs the new reading: counting the items of
-  a list the app does not split into pages, numbers sent as plain decimal text, a fixed prefix
-  before the key in its header, a threshold in another direction.
+  these gets a handwritten widget. The engine reads a number, or counts the items of a list the app
+  does not split into pages (every item counts, none is read, and a value that is not a list is an
+  error naming its kind, never its content); where the app pages, the recipe reads its total. The
+  engine reads only what a recipe in the repository needs, and grows only within these limits, with
+  the recipe that needs the new reading: numbers sent as plain decimal text, a fixed prefix before
+  the key in its header, a threshold in another direction.
 
   Why an engine: near-identical handwritten widgets drift apart (a missing figure read as 0, an
   error that quotes the answer), and one engine makes the error rules hold once for every recipe,
