@@ -149,7 +149,7 @@ class ResultList {
     return this.row(m.item.url, ...content);
   }
 
-  /** The typed address's row: a globe, the address it opens, and "Visit URL". */
+  /** The typed address's row: a link glyph, the address it opens, and "Visit URL". */
   private urlRow(address: string): HTMLAnchorElement {
     return this.typedRow(address, [urlIcon()], address, this.visitLabel);
   }
@@ -193,7 +193,7 @@ class ResultList {
   }
 }
 
-/** The globe of the typed address's row, from the palette's sprite. */
+/** The link glyph of the typed address's row, from the palette's sprite. */
 function urlIcon(): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.classList.add("palette-icon", "palette-icon-url");

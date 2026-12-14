@@ -244,7 +244,8 @@ background. Details and the rejected alternatives are in [§5](#5-instant-load-a
 Icons are files the deployer puts in the `icons/` directory next to the config file
 (`icon: immich.svg`); a tile without one shows its initial on its colour. Porch serves them
 itself, so the browser never fetches an icon from a third party. URLs carry a version derived
-from the file (so browsers keep them for good and a replaced file shows at once), and icon
+from the file (a replaced file shows at once; only the current version is kept for good, see
+[§5](#5-instant-load-and-the-session)), and icon
 responses forbid scripts (an SVG can carry them).
 
 Rejected: a built-in icon set (tens of MB, its licence, a release per new icon) and fetching icons
@@ -606,13 +607,15 @@ later logout leaves at once.
 **How the cache is built**:
 
 - **Versioned addresses**: the server hashes each client file at start and the page links
-  `/assets/main.js?v=<hash>`, as icons already have. A versioned address names one exact file, so
-  it can be kept for good. Only a matching `?v=` is served `immutable`, so an old page can never pin
-  new content under its old address. Rejected: content-hashed file names from the build, which
-  give the same result with more parts (Go reading a manifest, names changing every build) while
-  icons would still need versions; and CSS and JS inlined into the page, which adds ~23 KB to
-  every page and every background refresh, makes a strict CSP harder, and still leaves fonts and
-  icons as separate files.
+  `/assets/main.js?v=<hash>`, and `/icons/<name>?v=<version>` carries a version of the icon file
+  (its modification time and size). A versioned address names one exact file, so it can be kept for
+  good. Only a `?v=` matching the file's current version is served `immutable`, for client files
+  and icons alike; an old, missing or unknown one gets the current content with `no-cache`, so an
+  old page can never pin new content under its old address. Rejected: content-hashed file names
+  from the build, which give the same result with more parts (Go reading a manifest, names
+  changing every build) while icons would still need versions; and CSS and JS inlined into the
+  page, which adds ~23 KB to every page and every background refresh, makes a strict CSP harder,
+  and still leaves fonts and icons as separate files.
 - **One cache per version**, holding the page and its files together. A new worker stores the files
   and then the page and the icons it links when it installs, and drops the old caches, pages
   included, when it takes over, so a cached page is never served with files the cache lacks. The
