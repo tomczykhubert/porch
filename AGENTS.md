@@ -70,6 +70,8 @@ The aim is code a newcomer can read top to bottom. In practice:
   setting; breakpoints in `em`. Borders, shadows and decoration stay in px.
 - **TypeScript**: the same rules; logic (search, folding, ranking) in pure functions, separate
   from code that touches the page.
+- **Formatting** only with the repository's tools (`make fmt`: gofmt, and Biome with
+  `web/biome.json`); another formatter rewraps lines the change never touched.
 - **Before opening a PR**, reread the whole diff as a reviewer would and run a simplification pass
   (agents: `/simplify`); fix what it finds before asking for review.
 
