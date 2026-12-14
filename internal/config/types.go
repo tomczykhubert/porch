@@ -255,6 +255,7 @@ type Widget struct {
 	Seerr     *SeerrWidget
 	Sonarr    *SonarrWidget
 	Radarr    *RadarrWidget
+	Bazarr    *BazarrWidget
 	Paperless *PaperlessWidget
 }
 
@@ -287,6 +288,8 @@ func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 		d.decode(reflect.ValueOf(&w.Sonarr).Elem(), n, path)
 	case "radarr":
 		d.decode(reflect.ValueOf(&w.Radarr).Elem(), n, path)
+	case "bazarr":
+		d.decode(reflect.ValueOf(&w.Bazarr).Elem(), n, path)
 	case "paperless":
 		d.decode(reflect.ValueOf(&w.Paperless).Elem(), n, path)
 	default:

@@ -354,6 +354,17 @@ A tile's `widget` is an object whose `type` selects one of the types below; the 
 | `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
 | `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
 
+#### Widget: bazarr
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `type` | `bazarr` | **required** | Selects this widget. |
+| `url` | [URL](#addresses) | **required** | Bazarr's address as the Porch server reaches it. Example: `http://bazarr:6767` |
+| `api_key` | [secret](#secrets) | **required** | Bazarr's API key (Settings → Application → General → Security → API Key; Settings → General before 1.6.1); it has full rights in Bazarr. Example: `{ env: BAZARR_API_KEY }` |
+| `fields` | list of any of `episode_subtitles`, `movie_subtitles`, `health`, `providers`, `announcements`, `episodes`, `movies` | `[episode_subtitles, movie_subtitles, health]` | Up to three figures, shown in this order: episode_subtitles (subtitles missing from episodes, one for each language the profiles ask for and an episode lacks; Bazarr 1.3 or later), movie_subtitles (the same for movies; Bazarr 1.3 or later), health (entries in System → Status → Health; amber above 0), providers (subtitle providers Bazarr has paused after errors or limits), announcements (announcements not dismissed), episodes (episodes missing at least one subtitle, each counted once) and movies (movies missing at least one subtitle, each counted once). |
+| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
+| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+
 #### Widget: paperless
 
 | Key | Type | Default | Description |

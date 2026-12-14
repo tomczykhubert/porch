@@ -109,6 +109,46 @@ func TestFakeSeerr(t *testing.T) {
 	}
 }
 
+func TestFakeBazarr(t *testing.T) {
+	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
+	t.Cleanup(srv.Close)
+	for _, tc := range []struct {
+		name, path, key string
+		status          int
+		figure          string  // a number in the answer, when it is 200
+		want            float64 // and its value
+	}{
+		{"the recorded badges", "/bazarr/api/badges", "test-key", 200, "episodes", 145},
+		{"a busy Bazarr's health issues", "/bazarr-busy/api/badges", "test-key", 200, "status", 1},
+		{"the wanted episodes, with the query the widget sends", "/bazarr/api/episodes/wanted?length=1", "test-key", 200, "total", 144},
+		{"a busy Bazarr's wanted movies", "/bazarr-busy/api/movies/wanted?length=1", "test-key", 200, "total", 7},
+		{"a wrong key, refused as Bazarr does", "/bazarr/api/badges", "wrong", 401, "", 0},
+		{"an unknown path", "/bazarr/api/system/status", "test-key", 404, "", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req, _ := http.NewRequest("GET", srv.URL+tc.path, nil)
+			req.Header.Set("X-API-KEY", tc.key)
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer res.Body.Close()
+			if res.StatusCode != tc.status {
+				t.Fatalf("status %d, want %d", res.StatusCode, tc.status)
+			}
+			if tc.status == 401 && res.Header.Get("Content-Type") != "application/json" {
+				t.Errorf("a refused request got %q, want JSON as Bazarr answers", res.Header.Get("Content-Type"))
+			}
+			if tc.figure != "" {
+				var body map[string]any
+				if err := json.NewDecoder(res.Body).Decode(&body); err != nil || body[tc.figure] != tc.want {
+					t.Errorf("%s %v (%v), want %v", tc.figure, body[tc.figure], err, tc.want)
+				}
+			}
+		})
+	}
+}
+
 func TestFakeServarr(t *testing.T) {
 	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
 	t.Cleanup(srv.Close)

@@ -320,6 +320,7 @@ var recipes = map[string]recipe{
 	"seerr":     seerr,
 	"sonarr":    sonarr,
 	"radarr":    radarr,
+	"bazarr":    bazarr,
 	"paperless": paperless,
 }
 

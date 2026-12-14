@@ -21,6 +21,7 @@ Bjorn Lammers, Meier Lukas, Thomas Camlong and Homarr Labs"; a copy of the licen
 | `adguard-home.svg` | `svg/adguard-home.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/adguard-home.svg) | [AdGuard Home](https://adguard.com/adguard-home/overview.html) | |
 | `sonarr.svg` | `svg/sonarr.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/sonarr.svg) | [Sonarr](https://sonarr.tv) | The project's logos are in its GPL-3.0 repository ([`Logo/`](https://github.com/Sonarr/Sonarr/tree/HEAD/Logo)). |
 | `radarr.svg` | `svg/radarr.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/radarr.svg) | [Radarr](https://radarr.video) | The project's logos are in its GPL-3.0 repository ([`Logo/`](https://github.com/Radarr/Radarr/tree/HEAD/Logo)). |
+| `bazarr.svg` | `svg/bazarr.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/bazarr.svg) | [Bazarr](https://www.bazarr.media) | The project's logos are in its GPL-3.0 repository ([`frontend/public/images/`](https://github.com/morpheus65535/bazarr/tree/master/frontend/public/images)). |
 
 ## Jellyfin
 

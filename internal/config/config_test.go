@@ -227,7 +227,7 @@ func TestErrors(t *testing.T) {
 		{"widget url with a fragment", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich:2283/#top\", api_key: { env: K } }\n",
 			[]Error{{8, 42, "tabs[0].groups[0].tiles[0].widget.url", "must not hold a query (?…) or fragment (#…); give the app's address only"}}},
 		{"unknown widget type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: imich, url: \"http://immich:2283\" }\n",
-			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, seerr, sonarr, radarr, paperless`}}},
+			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, seerr, sonarr, radarr, bazarr, paperless`}}},
 		{"a misspelt field", seerrFieldsSrc("[pendng]"),
 			[]Error{{8, 87, "tabs[0].groups[0].tiles[0].widget.fields[0]", `unknown value "pendng" (did you mean "pending"?); one of: pending, processing, issues, approved, completed, total`}}},
 		{"four fields", seerrFieldsSrc("[pending, total, issues, approved]"),
@@ -493,6 +493,7 @@ var widgetRequiredKeys = map[string]string{
 	"seerr":     "api_key: { env: K }",
 	"sonarr":    "api_key: { env: K }",
 	"radarr":    "api_key: { env: K }",
+	"bazarr":    "api_key: { env: K }",
 	"paperless": "api_key: { env: K }",
 }
 
@@ -512,6 +513,7 @@ func TestWidgetFields(t *testing.T) {
 		{"without the key, the defaults", widgetTileSrc(t, "seerr", "http://seerr", ""), []string{"pending", "processing", "issues"}},
 		{"sonarr without the key, the defaults", widgetTileSrc(t, "sonarr", "http://sonarr", ""), []string{"queue", "missing", "health"}},
 		{"radarr without the key, the defaults", widgetTileSrc(t, "radarr", "http://radarr", ""), []string{"queue", "missing", "health"}},
+		{"bazarr without the key, the defaults", widgetTileSrc(t, "bazarr", "http://bazarr", ""), []string{"episode_subtitles", "movie_subtitles", "health"}},
 		{"paperless without the key, the defaults", widgetTileSrc(t, "paperless", "http://paperless", ""), []string{"documents", "correspondents", "tags"}},
 		{"an empty value, the defaults", seerrFieldsSrc("~"), []string{"pending", "processing", "issues"}},
 		{"a choice, in its order", seerrFieldsSrc("[total, pending]"), []string{"total", "pending"}},
@@ -537,6 +539,7 @@ var publishedFields = map[string][]string{
 	"seerr":     {"pending", "processing", "issues", "approved", "completed", "total"},
 	"sonarr":    {"queue", "missing", "health", "unknown", "cutoff"},
 	"radarr":    {"queue", "missing", "health", "unknown", "cutoff"},
+	"bazarr":    {"episode_subtitles", "movie_subtitles", "health", "providers", "announcements", "episodes", "movies"},
 	"paperless": {"documents", "inbox", "characters", "tags", "correspondents", "document_types", "storage_paths"},
 }
 

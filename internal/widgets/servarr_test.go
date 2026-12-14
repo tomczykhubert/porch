@@ -39,6 +39,12 @@ func (f servarrFiles) with(changes servarrFiles) servarrFiles {
 	return out
 }
 
+// servarrQueries is the query each path is asked with; a path not listed has none.
+var servarrQueries = map[string]string{
+	"/api/v3/wanted/missing": "pageSize=1",
+	"/api/v3/wanted/cutoff":  "pageSize=1",
+}
+
 // fakeServarr answers like Sonarr or Radarr from the files in testdata/<app>, and with 401 and no
 // body to a request without the key in X-Api-Key, as both apps do.
 func fakeServarr(t *testing.T, app string, files servarrFiles) *httptest.Server {
@@ -46,6 +52,12 @@ func fakeServarr(t *testing.T, app string, files servarrFiles) *httptest.Server 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("X-Api-Key") != testKey {
 			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		// The wanted lists must be asked with a page size of 1, as the widget's paths fix: without it
+		// the app answers every record.
+		if r.URL.RawQuery != servarrQueries[r.URL.Path] {
+			http.Error(w, "unexpected query "+r.URL.RawQuery, http.StatusBadRequest)
 			return
 		}
 		body, err := os.ReadFile("testdata/" + app + "/" + files[r.URL.Path])
