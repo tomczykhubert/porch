@@ -35,9 +35,14 @@ func (d Dir) URL(name string) string {
 	if err != nil {
 		return ""
 	}
+	return fmt.Sprintf("/icons/%s?v=%s", name, version(info))
+}
+
+// version names the file's current content: it changes when the file is replaced.
+func version(info fs.FileInfo) string {
 	h := fnv.New64a()
 	fmt.Fprintf(h, "%d/%d", info.ModTime().UnixNano(), info.Size())
-	return fmt.Sprintf("/icons/%s?v=%x", name, h.Sum64())
+	return fmt.Sprintf("%x", h.Sum64())
 }
 
 // Handler serves GET /icons/{name}.
@@ -55,8 +60,9 @@ func (d Dir) Handler() http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		// An SVG can hold scripts; if one is opened on its own, nothing in it may run.
 		h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
-		// A versioned URL names this exact file, so it can be kept; an unversioned one is checked.
-		if r.URL.Query().Get("v") != "" {
+		// Only an address naming the file as it is now can be kept: a stale or missing version is
+		// checked every time, so an old page can never pin new content under its old address.
+		if r.URL.Query().Get("v") == version(info) {
 			h.Set("Cache-Control", "private, max-age=31536000, immutable")
 		} else {
 			h.Set("Cache-Control", "private, no-cache")
