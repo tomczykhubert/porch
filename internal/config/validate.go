@@ -157,9 +157,10 @@ func (d *decoder) validateTile(path string, t Tile, audiences []string, above []
 		if t.Widget.AdGuard != nil {
 			d.validateAdGuard(path+".widget", *t.Widget.AdGuard)
 		}
-		d.checkAudiences(path+".widget.audiences", t.Widget.Audiences(), audiences)
-		levels := slices.Concat(above, []audienceLevel{{path + ".audiences", t.Audiences}})
-		d.checkWidgetAudiences(path+".widget.audiences", t.Widget.Audiences(), audiences, levels)
+		if figures := t.Widget.Audiences(); d.checkAudiences(path+".widget.audiences", figures, audiences) {
+			levels := slices.Concat(above, []audienceLevel{{path + ".audiences", t.Audiences}})
+			d.checkWidgetAudiences(path+".widget.audiences", figures, levels)
+		}
 	}
 }
 
@@ -190,12 +191,9 @@ func (d *decoder) validateWidgetTLS(path string, tls WidgetTLS) {
 // checkWidgetAudiences makes each entry of a widget's audiences one that can see the tile: a viewer
 // in exactly that entry's audiences passes every level. An entry that cannot would read as giving
 // the figures to viewers who never see them, and the widget's list would no longer say on its own
-// who gets them. Entries with a name already reported (unknown or empty) are skipped.
-func (d *decoder) checkWidgetAudiences(path string, list AudienceList, known []string, levels []audienceLevel) {
+// who gets them. The list's names are known audiences (checkAudiences).
+func (d *decoder) checkWidgetAudiences(path string, list AudienceList, levels []audienceLevel) {
 	for i, entry := range list {
-		if len(entry) == 0 || slices.ContainsFunc(entry, func(name string) bool { return !slices.Contains(known, name) }) {
-			continue
-		}
 		viewer := append(slices.Clone(entry), Everyone)
 		if l := slices.IndexFunc(levels, func(l audienceLevel) bool { return !l.audiences.Admits(viewer) }); l >= 0 {
 			d.at(fmt.Sprintf("%s[%d]", path, i), "%s cannot see this tile: %s leaves it out", describeEntry(entry), levels[l].path)
@@ -231,15 +229,20 @@ func (d *decoder) validateLinks(path string, links []Link, audiences []string) {
 }
 
 // checkAudiences checks that every name in an item's audiences is an audience, each at its own
-// position.
-func (d *decoder) checkAudiences(path string, list AudienceList, known []string) {
+// position, and reports whether the list is sound: every entry and name read, and every name known.
+func (d *decoder) checkAudiences(path string, list AudienceList, known []string) bool {
+	sound := true
 	for i, entry := range list {
+		sound = sound && len(entry) > 0 // an entry that could not be read was reported then
 		for j, name := range entry {
-			if name != "" { // an empty name was reported when the list was read
-				d.checkAudienceName(d.namePath(path, i, j), name, known)
+			if name == "" { // likewise a name
+				sound = false
+				continue
 			}
+			sound = d.checkAudienceName(d.namePath(path, i, j), name, known) && sound
 		}
 	}
+	return sound
 }
 
 // namePath is where the j-th name of the i-th entry of an audiences list was written: the entry
@@ -260,10 +263,12 @@ func (d *decoder) checkAudienceNames(path string, names, known []string) {
 	}
 }
 
-func (d *decoder) checkAudienceName(path, name string, known []string) {
+func (d *decoder) checkAudienceName(path, name string, known []string) bool {
 	if !slices.Contains(known, name) {
 		d.at(path, "unknown audience %q%s", name, didYouMean(name, known))
+		return false
 	}
+	return true
 }
 
 // checkIcon checks the file names of the icon of the item at path: the one name, or each of a

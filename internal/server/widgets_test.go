@@ -460,9 +460,8 @@ func TestWidgetsFollowAudiences(t *testing.T) {
 			if got := strings.Contains(page, "https://photos.example.com"); got != tc.bobSeesTile {
 				t.Errorf("bob's page has the tile: %v, want %v", got, tc.bobSeesTile)
 			}
-			var got map[string]api.Widget
-			if err := json.Unmarshal([]byte(askAs(t, srv, "/api/widgets", "bob", "users")), &got); err != nil || len(got) != 0 {
-				t.Errorf("/api/widgets for bob: %v %v, want empty", got, err)
+			if got := askWidgetsAs(t, srv, "bob", "users"); len(got) != 0 {
+				t.Errorf("/api/widgets for bob: %v, want empty", got)
 			}
 		})
 	}
