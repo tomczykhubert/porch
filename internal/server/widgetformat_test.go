@@ -69,6 +69,65 @@ func TestCompactCountHasAtMostThreeDigits(t *testing.T) {
 	}
 }
 
+// A size is in the smallest binary step in which it shows below 1000 after rounding, with three
+// digits as a compact count and the locale's decimal separator; bytes themselves are whole, and
+// past TiB the number grows. The symbols are the same in every locale.
+func TestFormatBytes(t *testing.T) {
+	const kib, mib, gib, tib = 1 << 10, 1 << 20, 1 << 30, 1 << 40
+	for _, tc := range []struct {
+		name   string
+		value  float64
+		en, pl string
+	}{
+		{"nothing", 0, "0 B", "0 B"},
+		{"bytes are whole", 5, "5 B", "5 B"},
+		{"the most bytes below 1000", 999, "999 B", "999 B"},
+		{"1000 bytes round to 1000: a KiB, not \"1000 B\"", 1000, "1.0 KiB", "1,0 KiB"},
+		{"a byte short of a KiB", 1023, "1.0 KiB", "1,0 KiB"},
+		{"a KiB", kib, "1.0 KiB", "1,0 KiB"},
+		{"one and a half KiB", 1.5 * kib, "1.5 KiB", "1,5 KiB"},
+		{"9.95 KiB round up to 10, so no decimal", 9.95 * kib, "10 KiB", "10 KiB"},
+		{"the most KiB below 1000", 999.4 * kib, "999 KiB", "999 KiB"},
+		{"999.5 KiB round to 1000: a MiB", 999.5 * kib, "1.0 MiB", "1,0 MiB"},
+		{"the recorded Backrest's 30 days", 286_266_768, "273 MiB", "273 MiB"},
+		{"1023.6 MiB: a GiB", 1023.6 * mib, "1.0 GiB", "1,0 GiB"},
+		{"9.9 GiB", 9.9 * gib, "9.9 GiB", "9,9 GiB"},
+		{"a TiB", tib, "1.0 TiB", "1,0 TiB"},
+		{"past TiB the number grows", 1500 * tib, "1500 TiB", "1500 TiB"},
+	} {
+		for _, l := range []struct{ locale, want string }{{"en", tc.en}, {"pl", tc.pl}} {
+			if number, scale := formatNumber(tc.value, widgets.Bytes, l.locale); number+scale != l.want {
+				t.Errorf("%s, %s: %q %q, want %q", tc.name, l.locale, number, scale, l.want)
+			}
+		}
+	}
+	f := widgets.Field{Label: "widget.backrest.added", Value: 286_266_768, Unit: widgets.Bytes}
+	if got := formatField(f, time.Time{}, "pl"); got.Value != "273" || got.Unit != " MiB" || got.Label != "dodane, 30 dni" {
+		t.Errorf("field: %+v, want 273 with the unit MiB", got)
+	}
+	if got := placeholderField(f, "en"); got.Value != "–" || got.Unit != "" {
+		t.Errorf("placeholder: %+v, want a dash without a unit", got)
+	}
+}
+
+// The page budgets a size's width for three digits, as a compact count's: no size from a KiB up
+// to 999 TiB shows more, on either side of each boundary where its form changes.
+func TestSizeHasAtMostThreeDigits(t *testing.T) {
+	const limit = 999 * (1 << 40)
+	for v := 1000.0; v < limit; v *= 2 {
+		for _, near := range []float64{v, v * 0.99949, v * 0.9995, v * 1.0005, v * 9.9949, v * 9.995, v * 1.024} {
+			if near < 1000 || near >= limit { // whole bytes below 1000; past 999 TiB, the number grows
+				continue
+			}
+			for _, locale := range []string{"pl", "en"} {
+				if number, scale := formatNumber(near, widgets.Bytes, locale); digits(number) > 3 || scale == "" {
+					t.Errorf("%s %v: %q %q, want at most three digits and a symbol", locale, near, number, scale)
+				}
+			}
+		}
+	}
+}
+
 func digits(s string) int {
 	n := 0
 	for _, r := range s {

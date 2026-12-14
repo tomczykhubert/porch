@@ -65,23 +65,45 @@ func fieldLabel(f widgets.Field, locale string) string {
 }
 
 // formatNumber writes a figure and the scale shown after it, within the width the page budgets
-// (docs/design.md §7). A count is in full below 10 000 and compact above ("48" "K", "1.2" "M").
-// Compact counts and percentages have at most three digits: one decimal below 10, none from 10 up
-// ("12%", not "12.05%"). Milliseconds show four digits from 1000 ("1250") rather than switch to
-// seconds.
+// (docs/design.md §7). A count is in full below 10 000 and compact above ("48" "K", "1.2" "M"); a
+// size is in binary steps ("273" " MiB"). Compact counts, sizes and percentages have at most three
+// digits: one decimal below 10, none from 10 up ("12%", not "12.05%"). Milliseconds show four
+// digits from 1000 ("1250") rather than switch to seconds.
 func formatNumber(v float64, unit widgets.Unit, locale string) (number, scale string) {
 	decimal := i18n.T(locale, "number.decimal")
-	if unit != widgets.Count {
-		return threeDigits(math.Round(v*10), math.Round(v), decimal), ""
+	switch unit {
+	case widgets.Count:
+		return formatCount(math.Round(v), locale, decimal)
+	case widgets.Bytes:
+		return formatBytes(math.Round(v), decimal)
 	}
-	n := math.Round(v)
+	return threeDigits(math.Round(v*10), math.Round(v), decimal), ""
+}
+
+// formatCount writes a whole count: in full below 10 000, compact in the locale's scales above.
+func formatCount(n float64, locale, decimal string) (number, scale string) {
 	if n < 10_000 {
 		return strconv.Itoa(int(n)), "" // no thousands separator below 10 000, in any locale
 	}
-	// Tenths are worked out from n, not from the quotient, so 9 950 000 is exactly 99.5 tenths of
-	// a million, which rounds to "10".
-	s := countScale(n)
-	return threeDigits(math.Round(n/(s.size/10)), math.Round(n/s.size), decimal), i18n.T(locale, s.key)
+	s := scaleFor(n, countScales)
+	return inScale(n, s, decimal), i18n.T(locale, s.name)
+}
+
+// formatBytes writes a whole number of bytes in the smallest binary step in which it shows below
+// 1000 ("999 KiB"; 1000 KiB is "1.0 MiB"), with three digits as a compact count; bytes themselves
+// are whole ("0 B", "999 B").
+func formatBytes(n float64, decimal string) (number, scale string) {
+	s := scaleFor(n, byteScales)
+	if s.size == 1 {
+		return strconv.Itoa(int(n)), s.name
+	}
+	return inScale(n, s, decimal), s.name
+}
+
+// inScale writes n in scale s with three digits. Tenths are worked out from n, not from the
+// quotient, so 9 950 000 is exactly 99.5 tenths of a million, which rounds to "10".
+func inScale(n float64, s scale, decimal string) string {
+	return threeDigits(math.Round(n/(s.size/10)), math.Round(n/s.size), decimal)
 }
 
 // formatAge writes how long before now the instant at was: whole minutes below an hour ("59 min"),
@@ -103,7 +125,7 @@ func formatAge(at, now time.Time, locale string) (number, unit string) {
 
 type scale struct {
 	size float64
-	key  string // its text in the locale files
+	name string // a count's: its text's key in the locale files; a size's: its symbol
 }
 
 // countScales are the compact forms of a count, smallest first.
@@ -113,15 +135,27 @@ var countScales = []scale{
 	{1e9, "number.billion"},
 }
 
-// countScale is the scale a count is shown in: the smallest in which it shows below 1000 after
-// rounding (999 500 is "1.0M", not "1000K"), or the largest, past which the number grows.
-func countScale(n float64) scale {
-	for _, s := range countScales {
+// byteScales are the steps of a size, smallest first: binary, as restic and Backrest count, so a
+// figure reads as in the app itself, with IEC's symbols ("KB" leaves 1000 or 1024 unsaid). The
+// symbols read the same in every language, as "%" and "ms" do, so they are here, not in the
+// locale files.
+var byteScales = []scale{
+	{1, " B"},
+	{1 << 10, " KiB"},
+	{1 << 20, " MiB"},
+	{1 << 30, " GiB"},
+	{1 << 40, " TiB"},
+}
+
+// scaleFor is the scale, of scales, that n is shown in: the smallest in which it shows below 1000
+// after rounding (999 500 is "1.0M", not "1000K"), or the largest, past which the number grows.
+func scaleFor(n float64, scales []scale) scale {
+	for _, s := range scales {
 		if math.Round(n/s.size) < 1000 {
 			return s
 		}
 	}
-	return countScales[len(countScales)-1]
+	return scales[len(scales)-1]
 }
 
 // threeDigits writes a figure, given it rounded to tenths and to a whole number: one decimal below

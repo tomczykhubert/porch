@@ -3,6 +3,7 @@ package widgets
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -189,5 +190,77 @@ func TestGetJSONQuery(t *testing.T) {
 			}
 			checkErrorLeaksNothing(t, err)
 		})
+	}
+}
+
+// A POST carries its body as JSON and the widget's header; its errors name the method and path,
+// never the answer's body or the secret, and a redirect is not followed.
+func TestPostJSON(t *testing.T) {
+	type asked struct{ method, contentType, auth, body string }
+	for _, tc := range []struct {
+		name      string
+		status    int
+		answer    string
+		want      any
+		wantError string
+	}{
+		{"the body and the header arrive, and the answer is decoded", http.StatusOK, `{"count":7}`, map[string]any{"count": 7.0}, ""},
+		{"405, as to a GET: the status only", http.StatusMethodNotAllowed, bodyMarker, nil, "POST /x: 405 Method Not Allowed"},
+		{"a redirect is not followed", http.StatusFound, "", nil, "POST /x: 302 Found"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var got atomic.Value
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				body, _ := io.ReadAll(r.Body)
+				got.Store(asked{r.Method, r.Header.Get("Content-Type"), r.Header.Get("Authorization"), string(body)})
+				if tc.status == http.StatusFound {
+					w.Header().Set("Location", "/login")
+				}
+				w.WriteHeader(tc.status)
+				_, _ = w.Write([]byte(tc.answer))
+			}))
+			t.Cleanup(srv.Close)
+
+			var answer any
+			err := postJSON(context.Background(), &http.Client{}, srv.URL, "/x", `{}`, secretHeader(), &answer)
+			want := asked{http.MethodPost, "application/json", "Bearer " + requestSecret, `{}`}
+			if got.Load() != want {
+				t.Errorf("the app was asked %+v, want %+v", got.Load(), want)
+			}
+			if tc.wantError == "" {
+				if err != nil || !reflect.DeepEqual(answer, tc.want) {
+					t.Errorf("got %v, %v; want %v", answer, err, tc.want)
+				}
+				return
+			}
+			if err == nil || err.Error() != tc.wantError {
+				t.Fatalf("got %v, want the error %q", err, tc.wantError)
+			}
+			checkErrorLeaksNothing(t, err)
+		})
+	}
+}
+
+// The content type goes on the request's copy of the header, never on the widget's own.
+func TestPostJSONLeavesTheWidgetsHeaderAlone(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(`{}`)) }))
+	t.Cleanup(srv.Close)
+	header := secretHeader()
+	var answer any
+	if err := postJSON(context.Background(), &http.Client{}, srv.URL, "/x", `{}`, header, &answer); err != nil {
+		t.Fatal(err)
+	}
+	if len(header) != 1 {
+		t.Errorf("the widget's header became %v", header)
+	}
+}
+
+// Basic auth goes only with a username; without one, no header at all.
+func TestOptionalLogin(t *testing.T) {
+	if got := optionalLogin(nil); got != nil {
+		t.Errorf("no credentials: %v, want no header", got)
+	}
+	if got := optionalLogin(map[string]string{"username": "porch", "password": requestSecret}); !reflect.DeepEqual(got, basicAuth("porch", requestSecret)) {
+		t.Errorf("a login: %v, want basic auth", got)
 	}
 }

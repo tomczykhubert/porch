@@ -1595,6 +1595,196 @@
                           {
                             "additionalProperties": false,
                             "properties": {
+                              "audiences": {
+                                "description": "Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile.",
+                                "examples": [
+                                  [
+                                    "admin"
+                                  ]
+                                ],
+                                "items": {
+                                  "oneOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "items": {
+                                        "type": "string"
+                                      },
+                                      "minItems": 1,
+                                      "type": "array"
+                                    }
+                                  ]
+                                },
+                                "type": "array"
+                              },
+                              "ca": {
+                                "description": "A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate.",
+                                "examples": [
+                                  {
+                                    "file": "/run/secrets/ca.pem"
+                                  }
+                                ],
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "fields": {
+                                "default": [
+                                  "overdue",
+                                  "last_backup",
+                                  "failing"
+                                ],
+                                "description": "Up to three figures, shown in this order: overdue (plans Backrest marks overdue today, with no successful backup for 1.25 times their schedule's period; amber above 0), last_backup (how long ago the newest successful backup of any plan was; amber when Backrest marks that plan overdue), failing (plans whose last finished backup failed; amber above 0), failed (backups that failed in the last 30 days, all plans together) and added (the data the backups added in the last 30 days, all plans together). overdue and last_backup need Backrest 1.14 or later.",
+                                "items": {
+                                  "enum": [
+                                    "overdue",
+                                    "last_backup",
+                                    "failing",
+                                    "failed",
+                                    "added"
+                                  ],
+                                  "type": "string"
+                                },
+                                "maxItems": 3,
+                                "minItems": 1,
+                                "type": "array",
+                                "uniqueItems": true
+                              },
+                              "password": {
+                                "description": "That user's password. Set together with username.",
+                                "examples": [
+                                  {
+                                    "file": "/run/secrets/backrest_password"
+                                  }
+                                ],
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "skip_tls_verify": {
+                                "default": false,
+                                "description": "Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set.",
+                                "type": "boolean"
+                              },
+                              "type": {
+                                "description": "Selects this widget.",
+                                "enum": [
+                                  "backrest"
+                                ],
+                                "type": "string"
+                              },
+                              "url": {
+                                "description": "Backrest's address as the Porch server reaches it, directly rather than through the forward-auth proxy.",
+                                "examples": [
+                                  "http://backrest:9898"
+                                ],
+                                "format": "uri",
+                                "pattern": "^https?://[^/]+",
+                                "type": "string"
+                              },
+                              "username": {
+                                "description": "A Backrest user, if its login is on. Backrest's users have no roles: each can do anything in Backrest. Set together with password.",
+                                "examples": [
+                                  {
+                                    "env": "BACKREST_USER"
+                                  }
+                                ],
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "url"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
                               "api_key": {
                                 "description": "Seerr's API key (Settings → General → API Key).",
                                 "examples": [

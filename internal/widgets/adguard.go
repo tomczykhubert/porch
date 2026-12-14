@@ -29,7 +29,7 @@ type adguardStatsConfig struct {
 }
 
 func (w adguard) Fetch(ctx context.Context, client *http.Client, secrets map[string]string) ([]Field, error) {
-	header := adguardHeader(secrets)
+	header := optionalLogin(secrets)
 	var stats adguardStats
 	if err := getJSON(ctx, client, w.url, "/control/stats", header, &stats); err != nil {
 		return nil, fmt.Errorf("adguard: %w", err)
@@ -63,14 +63,6 @@ func (adguard) Placeholder() []Field {
 		{Label: "widget.adguard.blocked", Unit: Percent, Bar: true},
 		{Label: "widget.adguard.time", Unit: Ms},
 	}
-}
-
-// adguardHeader is basic auth when the config has credentials, and no header at all without them.
-func adguardHeader(secrets map[string]string) http.Header {
-	if secrets["username"] == "" {
-		return nil
-	}
-	return basicAuth(secrets["username"], secrets["password"])
 }
 
 const hourMs = 3_600_000

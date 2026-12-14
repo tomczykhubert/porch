@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -67,6 +68,9 @@ const bazarrUnauthorized = `{"message":"The server could not verify that you are
 // request without "Token " and key in Authorization. Proxmox Backup Server: /pbs/... as recorded and
 // /pbs-busy/... with a machine overdue and failed tasks, both with the backups moved to the present,
 // whatever the query, and 401 in plain text to a request without a PBSAPIToken header ending in key.
+// Backrest: POST /backrest/v1.Backrest/GetSummaryDashboard as recorded and /backrest-busy/... with a
+// plan failing and overdue, both with the backups moved to the present, with no credentials, as a
+// Backrest with its login off, and 405 to a GET, as Connect RPC answers it.
 func New(dir, key string) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /down/", func(w http.ResponseWriter, _ *http.Request) {
@@ -185,6 +189,11 @@ func New(dir, key string) http.Handler {
 			}
 		})
 	}
+	for variant, file := range backrestFiles {
+		mux.HandleFunc("POST /"+variant+"/v1.Backrest/GetSummaryDashboard", func(w http.ResponseWriter, _ *http.Request) {
+			serveBackrestMovedToNow(w, filepath.Join(dir, "backrest", file))
+		})
+	}
 	return mux
 }
 
@@ -234,6 +243,45 @@ func serveGroupsMovedToNow(w http.ResponseWriter, path string) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(groups)
+}
+
+// backrestFiles maps a variant to its answer to GetSummaryDashboard in the test data.
+var backrestFiles = map[string]string{
+	"backrest":      "summary-dashboard.json",
+	"backrest-busy": "summary-dashboard-busy.json",
+}
+
+// backrestRecorded is when the Backrest answers in the test data were recorded.
+var backrestRecorded = time.UnixMilli(1797120600000)
+
+// serveBackrestMovedToNow answers with a recorded dashboard whose recent backups are moved by as
+// long as has passed since the recording, so the example's newest backup is as old now as it was
+// then. The days Backrest marks overdue are kept as recorded: the last one is today.
+func serveBackrestMovedToNow(w http.ResponseWriter, path string) {
+	body, err := os.ReadFile(path)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	var dashboard map[string]any
+	if err := json.Unmarshal(body, &dashboard); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	moved := time.Since(backrestRecorded).Milliseconds()
+	for _, list := range []string{"planSummaries", "repoSummaries"} {
+		summaries, _ := dashboard[list].([]any)
+		for _, summary := range summaries {
+			recent, _ := summary.(map[string]any)["recentBackups"].(map[string]any)
+			times, _ := recent["timestampMs"].([]any)
+			for i, at := range times {
+				ms, _ := strconv.ParseInt(at.(string), 10, 64) // protobuf writes 64-bit numbers as text
+				times[i] = strconv.FormatInt(ms+moved, 10)
+			}
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(dashboard)
 }
 
 // serveFile answers with a recorded answer as JSON.

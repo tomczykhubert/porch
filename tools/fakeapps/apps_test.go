@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -379,4 +380,82 @@ func TestFakePBSMovesTheBackupsToNow(t *testing.T) {
 	if age := time.Now().Unix() - newest; age < 510 || age > 520 {
 		t.Errorf("the newest backup is %d s old, want 515", age)
 	}
+}
+
+func TestFakeBackrest(t *testing.T) {
+	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
+	t.Cleanup(srv.Close)
+	for _, tc := range []struct {
+		name, method, path string
+		status             int
+		plans              int
+		firstStatus        string // of plan-1's newest backup
+	}{
+		{"as recorded", "POST", "/backrest/v1.Backrest/GetSummaryDashboard", 200, 2, "STATUS_SUCCESS"},
+		{"busy: plan-1's newest backup failed", "POST", "/backrest-busy/v1.Backrest/GetSummaryDashboard", 200, 2, "STATUS_ERROR"},
+		{"a GET, which Connect refuses here", "GET", "/backrest/v1.Backrest/GetSummaryDashboard", 405, 0, ""},
+		{"another RPC", "POST", "/backrest/v1.Backrest/GetConfig", 404, 0, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			res, err := http.DefaultClient.Do(mustRequest(t, tc.method, srv.URL+tc.path, "{}"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer res.Body.Close()
+			var body struct {
+				PlanSummaries []struct {
+					RecentBackups struct{ Status []string }
+				}
+			}
+			if res.StatusCode == 200 {
+				err = json.NewDecoder(res.Body).Decode(&body)
+			}
+			first := ""
+			if len(body.PlanSummaries) > 0 {
+				first = body.PlanSummaries[0].RecentBackups.Status[0]
+			}
+			if err != nil || res.StatusCode != tc.status || len(body.PlanSummaries) != tc.plans || first != tc.firstStatus {
+				t.Errorf("status %d with %d plans, the first's newest backup %q (%v); want %d with %d, %q",
+					res.StatusCode, len(body.PlanSummaries), first, err, tc.status, tc.plans, tc.firstStatus)
+			}
+		})
+	}
+}
+
+// The example's backups are as old now as they were when recorded: plan-1's newest began 21 h 40 min
+// before the recording.
+func TestFakeBackrestMovesTheBackupsToNow(t *testing.T) {
+	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
+	t.Cleanup(srv.Close)
+	res, err := http.DefaultClient.Do(mustRequest(t, "POST", srv.URL+"/backrest/v1.Backrest/GetSummaryDashboard", "{}"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	var body struct {
+		PlanSummaries []struct {
+			RecentBackups struct {
+				TimestampMs []string
+			}
+		}
+	}
+	if err := json.NewDecoder(res.Body).Decode(&body); err != nil || len(body.PlanSummaries) == 0 {
+		t.Fatalf("%+v, %v", body, err)
+	}
+	newest, _ := strconv.ParseInt(body.PlanSummaries[0].RecentBackups.TimestampMs[0], 10, 64)
+	const want = 21*time.Hour + 40*time.Minute
+	if age := time.Since(time.UnixMilli(newest)); age < want-5*time.Second || age > want+5*time.Second {
+		t.Errorf("the newest backup is %v old, want %v", age, want)
+	}
+}
+
+// mustRequest is a request with body, as Connect takes it: JSON.
+func mustRequest(t *testing.T, method, url, body string) *http.Request {
+	t.Helper()
+	req, err := http.NewRequest(method, url, strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	return req
 }

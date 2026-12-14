@@ -251,6 +251,12 @@ func TestErrors(t *testing.T) {
 			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", "username and password go together"}}},
 		{"adguard with a password but no username", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: adguard, url: \"http://adguard\", password: { env: P } }\n",
 			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", "username and password go together"}}},
+		{"backrest with a username but no password", widgetTileSrc(t, "backrest", "http://backrest:9898", "username: { env: U }"),
+			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", "username and password go together"}}},
+		{"backrest with a password but no username", widgetTileSrc(t, "backrest", "http://backrest:9898", "password: { env: P }"),
+			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", "username and password go together"}}},
+		{"backrest with a misspelt field", widgetTileSrc(t, "backrest", "http://backrest:9898", "fields: [failng]"),
+			[]Error{{8, 77, "tabs[0].groups[0].tiles[0].widget.fields[0]", `unknown value "failng" (did you mean "failing"?); one of: overdue, last_backup, failing, failed, added`}}},
 		{"alertmanager with a username but no password", widgetTileSrc(t, "alertmanager", "http://alertmanager", "username: { env: U }"),
 			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", "username and password go together"}}},
 		{"alertmanager with a token and a login", widgetTileSrc(t, "alertmanager", "http://alertmanager", "token: { env: T }, username: { env: U }, password: { env: P }"),
@@ -291,7 +297,7 @@ func TestErrors(t *testing.T) {
 		{"widget url with a fragment", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich:2283/#top\", api_key: { env: K } }\n",
 			[]Error{{8, 42, "tabs[0].groups[0].tiles[0].widget.url", "must not hold a query (?…) or fragment (#…); give the app's address only"}}},
 		{"unknown widget type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: imich, url: \"http://immich:2283\" }\n",
-			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, alertmanager, pbs, seerr, sonarr, radarr, bazarr, paperless`}}},
+			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, alertmanager, pbs, backrest, seerr, sonarr, radarr, bazarr, paperless`}}},
 		{"a misspelt field", seerrFieldsSrc("[pendng]"),
 			[]Error{{8, 87, "tabs[0].groups[0].tiles[0].widget.fields[0]", `unknown value "pendng" (did you mean "pending"?); one of: pending, processing, issues, approved, completed, total`}}},
 		{"four fields", seerrFieldsSrc("[pending, total, issues, approved]"),
@@ -616,6 +622,7 @@ var widgetRequiredKeys = map[string]string{
 	"adguard":      "",
 	"alertmanager": "",
 	"pbs":          "token_id: { env: I }, token_secret: { env: S }, datastore: local",
+	"backrest":     "",
 	"seerr":        "api_key: { env: K }",
 	"sonarr":       "api_key: { env: K }",
 	"radarr":       "api_key: { env: K }",
@@ -658,6 +665,7 @@ func TestWidgetFields(t *testing.T) {
 		{"paperless without the key, the defaults", widgetTileSrc(t, "paperless", "http://paperless", ""), []string{"documents", "correspondents", "tags"}},
 		{"alertmanager without the key, the defaults", widgetTileSrc(t, "alertmanager", "http://alertmanager", ""), []string{"active", "silenced"}},
 		{"pbs without the key, the defaults", widgetTileSrc(t, "pbs", "https://pbs:8007", ""), []string{"overdue", "last_backup", "failed"}},
+		{"backrest without the key, the defaults", widgetTileSrc(t, "backrest", "http://backrest:9898", ""), []string{"overdue", "last_backup", "failing"}},
 		{"an empty value, the defaults", seerrFieldsSrc("~"), []string{"pending", "processing", "issues"}},
 		{"a choice, in its order", seerrFieldsSrc("[total, pending]"), []string{"total", "pending"}},
 		{"a widget without a menu", widgetTileSrc(t, "immich", "http://immich", ""), nil},
@@ -681,6 +689,7 @@ func TestWidgetFields(t *testing.T) {
 var publishedFields = map[string][]string{
 	"alertmanager": {"active", "silenced", "inhibited"},
 	"pbs":          {"overdue", "last_backup", "usage", "failed"},
+	"backrest":     {"overdue", "last_backup", "failing", "failed", "added"},
 	"seerr":        {"pending", "processing", "issues", "approved", "completed", "total"},
 	"sonarr":       {"queue", "missing", "health", "unknown", "cutoff"},
 	"radarr":       {"queue", "missing", "health", "unknown", "cutoff"},
@@ -926,6 +935,24 @@ func TestAlertmanagerCredentialsAreOptional(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c := mustParse(t, widgetTileSrc(t, "alertmanager", "http://alertmanager:9093", tc.extra))
+			if got := slices.Sorted(maps.Keys(c.Tabs[0].Groups[0].Tiles[0].Widget.Secrets())); !slices.Equal(got, tc.want) {
+				t.Errorf("secrets %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+// A Backrest's login is optional, as its own login may be off: none, or a username and password.
+func TestBackrestCredentialsAreOptional(t *testing.T) {
+	for _, tc := range []struct {
+		name, extra string
+		want        []string
+	}{
+		{"none", "", nil},
+		{"a username and password", "username: { env: U }, password: { file: /run/p }", []string{"password", "username"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := mustParse(t, widgetTileSrc(t, "backrest", "http://backrest:9898", tc.extra))
 			if got := slices.Sorted(maps.Keys(c.Tabs[0].Groups[0].Tiles[0].Widget.Secrets())); !slices.Equal(got, tc.want) {
 				t.Errorf("secrets %v, want %v", got, tc.want)
 			}

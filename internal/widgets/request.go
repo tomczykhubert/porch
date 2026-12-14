@@ -28,18 +28,39 @@ func getJSON(ctx context.Context, client *http.Client, base, path string, header
 // text, as long as the config makes it, and one worked out changes on every fetch, while the path
 // stays what the widget's code holds.
 func getJSONQuery(ctx context.Context, client *http.Client, base, path string, query url.Values, header http.Header, out any) error {
+	req, err := newRequest(ctx, http.MethodGet, base, path, query, nil, header)
+	if err != nil {
+		return err
+	}
+	return send(client, req, path, out)
+}
+
+// postJSON is getJSON for an API asked with POST and a JSON body, as Connect RPC is (Backrest): the
+// body is a constant in the widget's code, sent as application/json.
+func postJSON(ctx context.Context, client *http.Client, base, path, body string, header http.Header, out any) error {
+	req, err := newRequest(ctx, http.MethodPost, base, path, nil, strings.NewReader(body), header)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	return send(client, req, path, out)
+}
+
+// newRequest builds a widget's request to path at base, with the query and header given (the
+// header copied, so the request may add to it). Its error names the method and path only.
+func newRequest(ctx context.Context, method, base, path string, query url.Values, body io.Reader, header http.Header) (*http.Request, error) {
 	address := strings.TrimSuffix(base, "/") + path
 	if q := query.Encode(); q != "" {
 		address += "?" + q
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	req, err := http.NewRequestWithContext(ctx, method, address, body)
 	if err != nil {
-		return fmt.Errorf("GET %s: %w", path, withoutURL(err))
+		return nil, fmt.Errorf("%s %s: %w", method, path, withoutURL(err))
 	}
 	if header != nil {
 		req.Header = header.Clone()
 	}
-	return send(client, req, path, out)
+	return req, nil
 }
 
 // send does a widget's request and decodes the answer: no redirect followed, any status but 200
@@ -94,4 +115,14 @@ func withoutURL(err error) error {
 func basicAuth(username, password string) http.Header {
 	credentials := base64.StdEncoding.EncodeToString([]byte(username + ":" + password))
 	return http.Header{"Authorization": {"Basic " + credentials}}
+}
+
+// optionalLogin is basic auth when the config has a username and password, and no header at all
+// without them: for an app whose own login may be off, as it often is behind an SSO proxy (AdGuard
+// Home, Alertmanager, Backrest). The config sets both or neither.
+func optionalLogin(secrets map[string]string) http.Header {
+	if secrets["username"] == "" {
+		return nil
+	}
+	return basicAuth(secrets["username"], secrets["password"])
 }

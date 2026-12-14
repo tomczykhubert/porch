@@ -16,6 +16,7 @@ var widgetConfigs = []struct {
 	{"adguard", AdGuardWidget{}},
 	{"alertmanager", AlertmanagerWidget{}},
 	{"pbs", PBSWidget{}},
+	{"backrest", BackrestWidget{}},
 	{"seerr", SeerrWidget{}},
 	{"sonarr", SonarrWidget{}},
 	{"radarr", RadarrWidget{}},
@@ -149,6 +150,28 @@ func (w PBSWidget) keyOptions() []string {
 	return []string{"datastore=" + w.Datastore, "max_age_hours=" + strconv.Itoa(w.MaxAgeHours)}
 }
 
+// BackrestWidget shows the backup plans of a Backrest: those Backrest marks overdue, how long ago
+// the newest backup was, and the plans whose last backup failed. Backrest behind an SSO proxy often
+// has its own login off, so the credentials are optional.
+type BackrestWidget struct {
+	Type          string       `yaml:"type" required:"true" enum:"backrest" doc:"Selects this widget."`
+	URL           URL          `yaml:"url" required:"true" doc:"Backrest's address as the Porch server reaches it, directly rather than through the forward-auth proxy." example:"http://backrest:9898"`
+	Username      *Secret      `yaml:"username" doc:"A Backrest user, if its login is on. Backrest's users have no roles: each can do anything in Backrest. Set together with password." example:"{ env: BACKREST_USER }"`
+	Password      *Secret      `yaml:"password" doc:"That user's password. Set together with username." example:"{ file: /run/secrets/backrest_password }"`
+	Fields        WidgetFields `yaml:"fields" enum:"overdue,last_backup,failing,failed,added" default:"overdue,last_backup,failing" doc:"Up to three figures, shown in this order: overdue (plans Backrest marks overdue today, with no successful backup for 1.25 times their schedule's period; amber above 0), last_backup (how long ago the newest successful backup of any plan was; amber when Backrest marks that plan overdue), failing (plans whose last finished backup failed; amber above 0), failed (backups that failed in the last 30 days, all plans together) and added (the data the backups added in the last 30 days, all plans together). overdue and last_backup need Backrest 1.14 or later."`
+	CA            *Secret      `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
+	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
+}
+
+// Secrets lists the credentials that are set: none, or both.
+func (w BackrestWidget) Secrets() map[string]Secret {
+	if w.Username == nil || w.Password == nil {
+		return map[string]Secret{}
+	}
+	return map[string]Secret{"username": *w.Username, "password": *w.Password}
+}
+
 // SeerrWidget shows a Seerr's requests and issues: up to three counts, chosen from a menu.
 type SeerrWidget struct {
 	Type          string       `yaml:"type" required:"true" enum:"seerr" doc:"Selects this widget."`
@@ -250,6 +273,8 @@ func (w Widget) Secrets() map[string]Secret {
 		return w.Alertmanager.Secrets()
 	case w.PBS != nil:
 		return w.PBS.Secrets()
+	case w.Backrest != nil:
+		return w.Backrest.Secrets()
 	case w.Seerr != nil:
 		return w.Seerr.Secrets()
 	case w.Sonarr != nil:
@@ -277,6 +302,8 @@ func (w Widget) TLS() WidgetTLS {
 		return WidgetTLS{CA: w.Alertmanager.CA, SkipVerify: w.Alertmanager.SkipTLSVerify}
 	case w.PBS != nil:
 		return WidgetTLS{CA: w.PBS.CA, SkipVerify: w.PBS.SkipTLSVerify}
+	case w.Backrest != nil:
+		return WidgetTLS{CA: w.Backrest.CA, SkipVerify: w.Backrest.SkipTLSVerify}
 	case w.Seerr != nil:
 		return WidgetTLS{CA: w.Seerr.CA, SkipVerify: w.Seerr.SkipTLSVerify}
 	case w.Sonarr != nil:
@@ -305,6 +332,8 @@ func (w Widget) Audiences() AudienceList {
 		return w.Alertmanager.Audiences
 	case w.PBS != nil:
 		return w.PBS.Audiences
+	case w.Backrest != nil:
+		return w.Backrest.Audiences
 	case w.Seerr != nil:
 		return w.Seerr.Audiences
 	case w.Sonarr != nil:
@@ -332,6 +361,8 @@ func (w Widget) Address() string {
 		return string(w.Alertmanager.URL)
 	case w.PBS != nil:
 		return string(w.PBS.URL)
+	case w.Backrest != nil:
+		return string(w.Backrest.URL)
 	case w.Seerr != nil:
 		return string(w.Seerr.URL)
 	case w.Sonarr != nil:
@@ -354,6 +385,8 @@ func (w Widget) Fields() []string {
 		return w.Alertmanager.Fields
 	case w.PBS != nil:
 		return w.PBS.Fields
+	case w.Backrest != nil:
+		return w.Backrest.Fields
 	case w.Seerr != nil:
 		return w.Seerr.Fields
 	case w.Sonarr != nil:
