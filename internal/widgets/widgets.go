@@ -52,6 +52,8 @@ func New(w config.Widget) (Widget, bool) {
 		return proxmox{url: string(w.Proxmox.URL)}, true
 	case w.AdGuard != nil:
 		return adguard{url: string(w.AdGuard.URL)}, true
+	case w.Seerr != nil:
+		return recipeWidget{recipe: seerr, url: string(w.Seerr.URL), shown: w.Seerr.Fields}, true
 	}
 	return nil, false
 }

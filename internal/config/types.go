@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"net/netip"
 	"net/url"
 	"reflect"
@@ -199,6 +200,51 @@ func (Monitor) jsonSchema() map[string]any {
 	}
 }
 
+// WidgetFields is a widget's choice of figures, by name, in the order its tile shows them. The
+// names a widget type offers, and its defaults, are the enum and default tags of its fields key.
+type WidgetFields []string
+
+// maxWidgetFields is how many figures fit a tile (docs/design.md §7, "Figures never overlap").
+const maxWidgetFields = 3
+
+// unmarshalNode reads a list of names, as any list of text, then holds it to a tile: not empty
+// (leaving the key out gives the defaults), none twice, at most maxWidgetFields. Whether each name
+// is on the menu is checked by its enum tag.
+func (f *WidgetFields) unmarshalNode(d *decoder, n *yaml.Node, path string) {
+	before := len(d.errs)
+	d.decodeList(reflect.ValueOf(f).Elem(), n, path)
+	if len(d.errs) > before {
+		return
+	}
+	if len(*f) == 0 {
+		d.errorf(n, path, "lists no field; leave the key out for the defaults")
+		return
+	}
+	listed := map[string]bool{}
+	for i, name := range *f {
+		item, p := resolveAlias(n.Content[i]), fmt.Sprintf("%s[%d]", path, i)
+		switch {
+		case name == "": // an empty value, as `~` or ""
+			d.errorf(item, p, "expected a field's name, got %s", describe(item))
+		case listed[name]:
+			d.errorf(item, p, "%q is listed twice", name)
+		case i == maxWidgetFields:
+			d.errorf(item, p, "at most %d fields fit a tile", maxWidgetFields)
+		}
+		listed[name] = true
+	}
+}
+
+func (WidgetFields) jsonSchema() map[string]any {
+	return map[string]any{
+		"type":        "array",
+		"items":       map[string]any{"type": "string"},
+		"minItems":    1,
+		"maxItems":    maxWidgetFields,
+		"uniqueItems": true,
+	}
+}
+
 // Widget is a tile's widget: its type, and the type's own keys decoded into that type's struct
 // (exactly one is set).
 type Widget struct {
@@ -206,6 +252,7 @@ type Widget struct {
 	Immich  *ImmichWidget
 	Proxmox *ProxmoxWidget
 	AdGuard *AdGuardWidget
+	Seerr   *SeerrWidget
 }
 
 func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
@@ -224,15 +271,15 @@ func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 	}
 	w.Type = t.Value
 	switch w.Type {
+	// Each case decodes into the type's pointer, which decode creates with the defaults applied.
 	case "immich":
-		w.Immich = &ImmichWidget{}
-		d.decode(reflect.ValueOf(w.Immich).Elem(), n, path)
+		d.decode(reflect.ValueOf(&w.Immich).Elem(), n, path)
 	case "proxmox":
-		w.Proxmox = &ProxmoxWidget{}
-		d.decode(reflect.ValueOf(w.Proxmox).Elem(), n, path)
+		d.decode(reflect.ValueOf(&w.Proxmox).Elem(), n, path)
 	case "adguard":
-		w.AdGuard = &AdGuardWidget{}
-		d.decode(reflect.ValueOf(w.AdGuard).Elem(), n, path)
+		d.decode(reflect.ValueOf(&w.AdGuard).Elem(), n, path)
+	case "seerr":
+		d.decode(reflect.ValueOf(&w.Seerr).Elem(), n, path)
 	default:
 		d.errorf(t, join(path, "type"), "unknown widget type %q%s; one of: %s",
 			w.Type, didYouMean(w.Type, WidgetTypes), strings.Join(WidgetTypes, ", "))

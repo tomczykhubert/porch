@@ -13,10 +13,18 @@ var immichFiles = map[string]map[string]string{
 	"full": {"/api/server/statistics": "statistics.json", "/api/server/storage": "storage-full.json"},
 }
 
+// seerrFiles maps a variant and a Seerr API path to its answer in the test data.
+var seerrFiles = map[string]map[string]string{
+	"seerr":      {"/api/v1/request/count": "request-count.json", "/api/v1/issue/count": "issue-count.json"},
+	"seerr-busy": {"/api/v1/request/count": "request-count-pending.json", "/api/v1/issue/count": "issue-count-open.json"},
+}
+
 // New answers like the apps, from the recorded answers under dir (internal/widgets/testdata).
 // Immich: /ok/... as recorded, /full/... with a disk past the widget's threshold, /down/... with
 // 500, and 401 to a request without key. Proxmox: /pve/... as recorded, for any token whose secret
 // is key. AdGuard Home: /adguard/... as recorded, with no credentials, as one behind an SSO proxy.
+// Seerr: /seerr/... as recorded, /seerr-busy/... with pending requests and an open issue, and 403
+// to a request without key.
 func New(dir, key string) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /down/", func(w http.ResponseWriter, _ *http.Request) {
@@ -51,6 +59,22 @@ func New(dir, key string) http.Handler {
 	mux.HandleFunc("GET /adguard/control/stats/config", func(w http.ResponseWriter, _ *http.Request) {
 		serveFile(w, filepath.Join(dir, "adguard", "stats-config.json"))
 	})
+	for variant, files := range seerrFiles {
+		mux.HandleFunc("GET /"+variant+"/", func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("X-Api-Key") != key {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusForbidden)
+				_, _ = w.Write([]byte(`{"status":403,"error":"You do not have permission to access this endpoint"}`))
+				return
+			}
+			file, ok := files[r.URL.Path[len(variant)+1:]]
+			if !ok {
+				http.NotFound(w, r)
+				return
+			}
+			serveFile(w, filepath.Join(dir, "seerr", file))
+		})
+	}
 	return mux
 }
 

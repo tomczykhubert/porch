@@ -34,6 +34,7 @@ export default defineConfig({
         E2E_IMMICH_KEY: "test-key",
         E2E_PVE_TOKEN_ID: "porch@pve!e2e",
         E2E_PVE_TOKEN_SECRET: "test-key",
+        E2E_SEERR_KEY: "test-key",
       } as Record<string, string>,
     },
     {

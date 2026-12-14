@@ -72,6 +72,15 @@ tabs:
             monitor: { url: "http://127.0.0.1:8090/" }
             icon: navidrome-light.svg
             color: "#c2410c"
+          - name: Seerr
+            description: Requests for films and series
+            url: https://requests.example.com
+            monitor: false
+            icon: seerr.svg
+            widget: # pending requests, processing ones and open issues; fields: [...] picks others
+              type: seerr
+              url: http://127.0.0.1:8090/seerr
+              api_key: { env: SEERR_API_KEY }
           - name: Immich archive
             description: Scans and older photos
             url: https://archive.example.com

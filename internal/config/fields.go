@@ -44,6 +44,9 @@ func fieldsOf(t reflect.Type) []field {
 	return fields
 }
 
+// defaultList reads the default tag of a list: its items, comma-separated.
+func (f field) defaultList() []string { return strings.Split(f.def, ",") }
+
 func fieldNames(fields []field) []string {
 	names := make([]string, len(fields))
 	for i, f := range fields {
@@ -52,8 +55,9 @@ func fieldNames(fields []field) []string {
 	return names
 }
 
-// applyDefaults sets the fields that have a default tag, and recurses into nested structs.
-// Pointers, lists and maps stay empty: they exist only when written in the file.
+// applyDefaults sets the fields that have a default tag, and recurses into nested structs. A list
+// of text takes its default as comma-separated items. Pointers, maps and lists without a default
+// stay empty: they exist only when written in the file.
 func applyDefaults(v reflect.Value) {
 	if v.Kind() != reflect.Struct {
 		return
@@ -75,6 +79,8 @@ func applyDefaults(v reflect.Value) {
 			fv.SetInt(int64(n))
 		case reflect.Bool:
 			fv.SetBool(f.def == "true")
+		case reflect.Slice:
+			fv.Set(reflect.ValueOf(f.defaultList()).Convert(fv.Type()))
 		}
 	}
 }

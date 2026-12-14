@@ -204,9 +204,13 @@ func (s *Widgets) resolve(cw config.Widget) (map[string]string, error) {
 
 // widgetKey names a widget in pages and responses without revealing its address or credentials.
 // It covers where the secrets come from (never their values), so two tiles that differ only in
-// credentials (a different token for each audience) never share figures.
+// credentials (a different token for each audience) never share figures; and the chosen figures
+// in their order, so the figures or last known labels of another choice are never shown.
 func widgetKey(tab, group string, t config.Tile) string {
 	parts := []string{tab, group, t.Name, t.Widget.Type, t.Widget.Address()}
+	if fields := t.Widget.Fields(); fields != nil {
+		parts = append(parts, "fields="+strings.Join(fields, ","))
+	}
 	secrets := t.Widget.Secrets()
 	for _, name := range slices.Sorted(maps.Keys(secrets)) {
 		parts = append(parts, name+"=env:"+secrets[name].Env+",file:"+secrets[name].File)

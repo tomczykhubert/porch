@@ -45,18 +45,28 @@ func schemaFor(t reflect.Type) map[string]any {
 		props := map[string]any{}
 		var required []string
 		for _, f := range fieldsOf(t) {
-			p := schemaFor(t.Field(f.index).Type)
+			ft := t.Field(f.index).Type
+			p := schemaFor(ft)
 			if f.doc != "" {
 				p["description"] = f.doc
 			}
 			if f.example != "" {
 				p["examples"] = []any{exampleValue(f)}
 			}
-			if len(f.enum) > 0 {
-				p["enum"] = typedValues(t.Field(f.index).Type, f.enum)
-			}
-			if f.hasDef {
-				p["default"] = typedValues(t.Field(f.index).Type, []string{f.def})[0]
+			if ft.Kind() == reflect.Slice { // the enum is what each item may be; the default, a list
+				if len(f.enum) > 0 {
+					p["items"].(map[string]any)["enum"] = typedValues(ft.Elem(), f.enum)
+				}
+				if f.hasDef {
+					p["default"] = typedValues(ft.Elem(), f.defaultList())
+				}
+			} else {
+				if len(f.enum) > 0 {
+					p["enum"] = typedValues(ft, f.enum)
+				}
+				if f.hasDef {
+					p["default"] = typedValues(ft, []string{f.def})[0]
+				}
 			}
 			props[f.name] = p
 			if f.required {
