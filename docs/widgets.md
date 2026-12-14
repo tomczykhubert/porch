@@ -193,7 +193,7 @@ was, and the plans whose last backup failed. `fields` picks up to three of:
 | `last_backup` | how long ago the newest successful backup of any plan was (one with warnings counts): minutes below an hour, hours below two days, then days | when Backrest marks that backup's plan overdue | yes | 1.14 |
 | `failing` | plans whose last finished backup failed | above 0 | yes | 1.6 |
 | `failed` | backups that failed in the last 30 days, all plans together | — | | 1.6 |
-| `added` | the data the backups added to their repositories in the last 30 days, all plans together, in KiB, MiB, GiB or TiB (steps of 1024, as Backrest shows sizes) | — | | 1.6 |
+| `added` | the data the backups added to their repositories in the last 30 days, all plans together: in bytes below 1000 ("0 B"), then in KiB, MiB, GiB or TiB (steps of 1024, as Backrest shows sizes) | — | | 1.6 |
 
 The widget is for Backrest 1.14 or later, and is tested against the answers of Backrest 1.15.0.
 The last column is the first release whose source answers each name. Before 1.14 a tile showing
@@ -210,16 +210,22 @@ every backup belongs to one plan and one repository, so counting both would coun
 - A backup that ended with warnings is a success, as Backrest counts it. A plan is failing while
   its last backup that finished (with success, warnings or an error) failed: one still running and
   one cancelled leave it as it was. A backup running when Backrest restarted ends as a failure.
+- A dry run (*Dry Run Backup* in a plan's menu) is no backup for `overdue`, which Backrest
+  decides, but its summary lists it among the recent backups like any other, with no mark: so it
+  counts for `last_backup` (a successful dry run shows as the newest backup) and for `failing` (a
+  successful one clears a failure, a failed one makes one), and Backrest counts it in `failed` and
+  `added` too.
 - `failing` and `last_backup` read each plan's newest 60 backups (before 1.15, only those of the
   last 30 days), so a plan whose last success is older shows only in `overdue`; a Backrest where no
   plan has a successful backup among them leaves a tile showing `last_backup` with no data.
 - `failed` counts every failure of the 30 days, also those a later backup made good, so it has no
   amber: `failing` is the figure to act on. `added` is restic's data added: what deduplication
   left to store, before compression.
-- A plan also counts the snapshots Backrest found in its repository with the plan's tag and no
-  backup of its own in Backrest's log.
-- A Backrest with no plans leaves the tile with no data. Each summary is about 8.5 KB at most, so
-  the answer passes Porch's 1 MiB cap at about 120 summaries, plans and repositories together.
+- From 1.15, a plan also counts the snapshots Backrest found in its repository with the plan's
+  tag and no backup of its own in Backrest's log, each as a successful backup: such a snapshot
+  feeds `last_backup` and, being the newest, clears `failing`.
+- A Backrest with no plans leaves the tile with no data. The answer passes Porch's 1 MiB cap only
+  with about a hundred plans and repositories together.
 
 **Reaching it.** Point `url` at Backrest on the internal network, as Porch's container reaches it
 (`http://backrest:9898`), not through the forward-auth proxy, which would answer with its login (a

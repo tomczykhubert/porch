@@ -58,7 +58,7 @@ function longestFigures(forms: Forms): Figure[][] {
   const percent = (value: string): Figure => ({ value, unit: "%", bar: 1 });
   const ms = (value: string): Figure => ({ value, unit: "ms" });
   const age = (value: string, unit: string): Figure => ({ value, unit: say(unit) });
-  const size = (value: string, symbol: string): Figure => ({ value, unit: ` ${symbol}` });
+  const size = (value: string, unit: string): Figure => ({ value, unit: say(unit) });
   return [
     [count("888", say("number.thousand")), count("888", say("number.million")), percent("100")],
     [count("888", say("number.billion")), percent(tenths), ms("888")],
@@ -66,7 +66,7 @@ function longestFigures(forms: Forms): Figure[][] {
     [count("128", "/128"), percent("100"), percent("100")],
     [count(tenths, say("number.million")), count("888", say("number.thousand")), ms("8888")],
     [age("999", "age.days"), age("47", "age.hours"), age("59", "age.minutes")],
-    [size("888", "MiB"), size(tenths, "GiB"), size("888", "KiB")],
+    [size("888", "size.mib"), size(tenths, "size.gib"), size("888", "size.kib")],
   ];
 }
 

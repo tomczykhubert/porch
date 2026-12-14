@@ -1014,7 +1014,10 @@ Each has a test in `web/e2e/session.spec.ts`:
   before 1.14, which would show a plan as fine that is late. So `overdue` and `last_backup` need
   1.14, the defaults with them, and an older Backrest's answer for either is an error naming 1.14;
   `failing`, `failed` and `added` work from 1.6. Rejected: defaults that work from 1.6 (a tile that
-  reassures while a plan is late).
+  reassures while a plan is late). Backrest's mark leaves dry runs out, but its list of recent
+  backups has them with their status and nothing to tell them apart, so a dry run counts for
+  `last_backup` and `failing`, and the docs say so. Rejected: telling them apart, which needs
+  another RPC per refresh (the operations log), for a run a user starts by hand.
 - **Backrest's login is a username and password.** With its login on, Backrest takes basic auth
   against its own users on every request, or a bearer token, which is only a JWT from its `Login`
   that expires after 7 days; it has no API keys, and its users have no roles. So the widget takes
@@ -1092,11 +1095,13 @@ Each has a test in `web/e2e/session.spec.ts`:
 - **Sizes** (Backrest's data added, the first figure that is one) are in binary steps, B, KiB,
   MiB, GiB and TiB, past which the number grows, with three digits as a compact count: the smallest
   step in which the size shows below 1000 after rounding ("999 KiB", and 1023.6 MiB as "1.0 GiB"),
-  the locale's decimal separator, and whole bytes below 1000 ("0 B"). The symbols are IEC's, the
-  same in every language, so they live in the code beside "%" and "ms", not in the locale files,
-  which hold what a language changes. Rejected: decimal steps (restic and Backrest count in steps
-  of 1024, and Backrest's own page shows KiB, MiB and GiB, so the figure would differ from the
-  app's); "KB", "MB" and "GB" for steps of 1024 (which of the two they mean is left unsaid).
+  the locale's decimal separator, and whole bytes below 1000 ("0 B"). The symbols are in the
+  locale files, as every unit word is, the ages' too where English and Polish agree: other
+  languages write them their own way (French Kio, Mio), while English and Polish use IEC's.
+  Rejected: the symbols in the code beside "%" and "ms", as the same in every language, which they
+  are not; decimal steps (restic and Backrest count in steps of 1024, and Backrest's own page shows
+  KiB, MiB and GiB, so the figure would differ from the app's); "KB", "MB" and "GB" for steps of
+  1024 (which of the two they mean is left unsaid).
 - **A widget is named by a key**, a digest of its tab, group, tile, type, address, where its
   secrets come from (never their values) and, for a widget with a menu, the figures it shows in
   their order. Two tiles that differ only in credentials (a token per audience) never share
