@@ -60,12 +60,12 @@
   "widget.sonarr.queue": "w kolejce",
   "widget.sonarr.missing": "brakujące",
   "widget.sonarr.health": "problemy",
-  "widget.sonarr.unknown": "nieprzypisane",
+  "widget.sonarr.unknown": "do importu",
   "widget.sonarr.cutoff": "do poprawy",
   "widget.radarr.queue": "w kolejce",
   "widget.radarr.missing": "brakujące",
   "widget.radarr.health": "problemy",
-  "widget.radarr.unknown": "nieprzypisane",
+  "widget.radarr.unknown": "do importu",
   "widget.radarr.cutoff": "do poprawy",
   "widget.needs_attention": "wymaga uwagi"
 }
