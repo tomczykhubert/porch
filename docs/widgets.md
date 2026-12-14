@@ -27,11 +27,13 @@ tabs:
               api_key: { env: IMMICH_API_KEY }  # or { file: /run/secrets/immich_api_key }
 ```
 
-- A widget shows up to three figures. Where a widget offers a menu (Alertmanager, Seerr, Sonarr,
-  Radarr, Bazarr, Paperless-ngx), `fields` picks up to three of its names, shown in the order given; without
-  `fields`, the widget shows its defaults. A name, once offered, keeps working: a rename keeps the old name as an alias,
-  with a warning in the log, for at least one release. Each figure's threshold is fixed: the config
-  holds where the app is, its credentials and, where offered, the figures.
+- A widget shows up to three figures. Where a widget offers a menu (Alertmanager, Proxmox Backup
+  Server, Seerr, Sonarr, Radarr, Bazarr, Paperless-ngx), `fields` picks up to three of its names,
+  shown in the order given; without `fields`, the widget shows its defaults. A name, once offered,
+  keeps working: a rename keeps the old name as an alias, with a warning in the log, for at least
+  one release. Each figure's threshold is fixed: the config holds where the app is, its credentials
+  and, where offered, the figures. The one exception is how old a backup may be on a Proxmox Backup
+  Server, which PBS cannot know (`max_age_hours`).
 - The widget's `url` and the secret forms follow the rules in the reference's
   [Addresses](configuration.md#addresses) and [Secrets](configuration.md#secrets) sections: a
   secret that cannot be read leaves the widget out.
@@ -98,6 +100,79 @@ widget:
   url: https://pve.example.com:8006
   token_id: { env: PROXMOX_TOKEN_ID }
   token_secret: { file: /run/secrets/proxmox_token }
+```
+
+## Proxmox Backup Server
+
+Shows one datastore of a Proxmox Backup Server: by default, the machines whose backup is overdue,
+how long ago the newest backup was, and the failed tasks of the last 24 hours. `fields` picks up to
+three of:
+
+| Name | Shows | Amber | Default | Oldest version |
+| --- | --- | --- | --- | --- |
+| `overdue` | machines (backup groups: a virtual machine, a container or a host) whose newest backup is older than `max_age_hours` | above 0 | yes | 1.0 |
+| `last_backup` | how long ago the datastore's newest backup was: minutes below an hour, hours below two days, then days | older than `max_age_hours` | yes | 1.0 |
+| `usage` | the share of the datastore's disk in use, with a bar; filesystem datastores only (below) | 90% or more | | 4.1.6 |
+| `failed` | backup, verify, sync, prune and garbage collection tasks of the whole server that started in the last 24 hours and failed | above 0 | yes | 1.0 |
+
+The widget is tested against the answers of PBS 4.2. The last column is the first release whose
+source answers each name.
+
+**How old a backup may be.** PBS does not know when backups are due: the schedules live in Proxmox
+VE, or in whatever sends the backups. So `max_age_hours` (a whole number of hours, at least 1;
+default 26) says how old a machine's newest backup may be; older is overdue. 26 suits a daily
+backup: a day, the time the run takes, and a sync to a second datastore after it, whose copies are
+as old as the backups they copy until the next sync ends. For a weekly backup, something like 170.
+
+**What is counted.**
+- Only the datastore's root namespace is read: backups in other namespaces are not counted, and a
+  datastore with no backups in its root namespace leaves the tile with no data.
+- A machine removed from Proxmox VE keeps its backup group in PBS, so it stays overdue until its
+  group is removed in PBS.
+- `failed` covers the whole server, every datastore and every user: a task that ended with
+  anything but OK or warnings, "unknown" included. A task still running is not counted, nor are
+  the server's other tasks, such as a restore's reader (which fails whenever a client goes away),
+  tape jobs and updates. More than 500 unsuccessful tasks in 24 hours, warnings and readers
+  included, leave the tile with no data rather than a count too low.
+- `usage` is for a datastore on a filesystem. On an S3 datastore PBS's used and total describe its
+  local cache, not the bucket, so a tile showing `usage` has no data; and before 4.1.6 PBS does
+  not say whether a datastore is on S3, so `usage` needs 4.1.6. That is why it is not a default.
+
+**The token.** The widget needs an API token with the Audit role on `/`, which reads statuses,
+lists backups (never their contents) and changes nothing. On the PBS host, a user for Porch and a
+token, each with the role:
+
+```sh
+proxmox-backup-manager user create porch@pbs
+proxmox-backup-manager acl update / Audit --auth-id porch@pbs
+proxmox-backup-manager user generate-token porch@pbs dash
+proxmox-backup-manager acl update / Audit --auth-id 'porch@pbs!dash'
+```
+
+`generate-token` prints the token's secret (`value`) once. The token ID is `porch@pbs!dash`. A
+token's rights are those both it and its user hold, so the user needs the role too. With the role
+on less than `/`, the figures cover only what the token may see: its own backups and tasks. A wrong
+token is refused (401), and the log says so.
+
+**The certificate.** PBS installs with a self-signed certificate, `/etc/proxmox-backup/proxy.pem`:
+copy that file (never `proxy.key` beside it) into Porch's container and give it as `ca`. It names
+the host's names, `localhost` and the loopback addresses, not the address the host has on your
+network (`proxmox-backup-manager cert info` lists its names and fingerprint). So `url` uses a name
+the certificate holds, on port 8007, and Porch's container must resolve that name: in Compose with
+`extra_hosts: ["pbs.example.com:192.0.2.10"]`, in Kubernetes with `hostAliases`. Copy the file
+again after the certificate is renewed or the host renamed. A certificate from a public authority
+(ACME) needs no `ca`; `skip_tls_verify` is the fallback ([Certificates](#certificates)).
+
+```yaml
+widget:
+  type: pbs
+  url: https://pbs.example.com:8007          # a name its certificate holds
+  token_id: { env: PBS_TOKEN_ID }
+  token_secret: { file: /run/secrets/pbs_token }
+  ca: { file: /run/secrets/pbs-proxy.pem }   # the host's /etc/proxmox-backup/proxy.pem
+  datastore: local
+  max_age_hours: 26                          # the default
+  fields: [overdue, usage, failed]           # leave out for overdue, last_backup, failed
 ```
 
 ## AdGuard Home
@@ -411,14 +486,16 @@ widget:
 
 A widget checks the app's certificate like a browser does. An app with a certificate from a public
 authority (Let's Encrypt, for example), reached by the name on its certificate, needs nothing more.
-For an app with a self-signed certificate, which is how Proxmox installs, each widget takes one of
-two options:
+For an app with a self-signed certificate, which is how Proxmox VE and Proxmox Backup Server
+install, each widget takes one of two options:
 
 - `ca: { file: … }` (or `{ env: … }`): a CA certificate in PEM to trust besides the system's. The
   certificate is still checked, against that CA, so the widget's `url` must use a name or address
-  the certificate names. For Proxmox, copy `/etc/pve/pve-root-ca.pem` from the host and mount it
+  the certificate names. For Proxmox VE, copy `/etc/pve/pve-root-ca.pem` from the host and mount it
   into the container; the node's certificate names its host name and its addresses, not other
-  DNS names that point at it.
+  DNS names that point at it. Proxmox Backup Server has no CA of its own: its certificate,
+  `/etc/proxmox-backup/proxy.pem`, is given as `ca` itself, and names the host's names but not its
+  address on the network ([Proxmox Backup Server](#proxmox-backup-server)).
 - `skip_tls_verify: true`: the connection stays encrypted, but nothing checks who answers, so
   anyone between Porch and the app can pose as the app and read its credentials. The server logs a
   warning for each such widget.
@@ -451,9 +528,9 @@ request that depends on another's answer) is **handwritten** Go.
    Add its case to `Widget.Fields`, which returns the choice, defaults filled in, and so puts it in
    the widget's key. List the names in
    `publishedFields` (`config_test.go`). Any other key that changes what the widget fetches
-   (Alertmanager's `filter`) joins the key through `Widget.KeyOptions`, as `name=value` parts.
-   Rules between a type's own keys (credentials that go together) go in `validateWidgetKeys`
-   (`validate.go`).
+   or shows (Alertmanager's `filter`, PBS's `datastore` and `max_age_hours`) joins the key through
+   `Widget.KeyOptions`, as `name=value` parts. Rules for a type's own keys (credentials that go
+   together, a name that goes into a path) go in `validateWidgetKeys` (`validate.go`).
 2. **Fetching, for a recipe.** In `internal/widgets/<type>.go`, a `recipe` value: the header that
    carries the `api_key`, and for each name on the menu a `recipeField` with the request's path (a
    constant, which may hold a fixed query), the keys from the answer down to the number, the label
@@ -473,15 +550,16 @@ request that depends on another's answer) is **handwritten** Go.
    known label, so prefer labels that do not depend on the data. A figure that is an age is
    computed when the answer is formatted, from the instant the app reports, never stored as a
    duration at fetch time, and a negative age (clock skew) shows as 0. Ask the app only through
-   `getJSON` (`request.go`), with the path as a constant and the credentials as a header, never in
-   the path or the query; a query the config builds (Alertmanager's `filter`) goes through
+   `getJSON` (`request.go`), with the path as a constant (or holding a name the config checked, as
+   PBS's datastore) and the credentials as a header, never in the path or the query; a query
+   (Alertmanager's `filter` from the config, PBS's 24 hours worked out at fetch time) goes through
    `getJSONQuery`, which keeps it out of errors. Decode into pointer fields, so a missing field is
    an error rather than a zero shown as true. Add the case to `New` (`widgets.go`). A menu is a map
    by name in the widget's file, the widget shows the chosen names in their order, and its row in
    `handwrittenMenus` (`recipe_test.go`) checks it against its config and the locale files.
 
-   Either way, units are `Count`, `Percent` and `Ms`, and every figure must fit a column of the
-   page: a widget that brings a longer figure (a new unit, a count with a large total) adds it to
+   Either way, units are `Count`, `Percent`, `Ms` and `Age` (an instant, set in `At`, shown as how
+   long ago it was), and every figure must fit a column of the page: a widget that brings a longer figure (a new unit, a count with a large total) adds it to
    the longest figures in `web/e2e/widgets.spec.ts`, whose test checks them at every width.
 4. **Recorded answers.** Record real responses of the app (read-only), and anonymise them before
    committing: no deployment's names, hosts, users or clients

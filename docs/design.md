@@ -794,8 +794,10 @@ Each has a test in `web/e2e/session.spec.ts`:
     Bazarr, Paperless-ngx): a value in the app's own file, run by one engine (below);
   - **handwritten** Go, for anything else: a ratio (AdGuard Home's blocked share), a count of the
     items of a list that pass a condition (Proxmox's running guests, Alertmanager's alerts by
-    state), a query from the config (Alertmanager's filter), a label from the data (AdGuard
-    Home's period), requests that depend on each other.
+    state, Proxmox Backup Server's failed tasks), a query from the config (Alertmanager's filter),
+    a label from the data (AdGuard Home's period), requests that depend on each other, a time
+    worked out at fetch time, a path built from the config, an instant as a figure (Proxmox Backup
+    Server's).
 
   How to add one: [`widgets.md`](widgets.md#adding-a-widget).
 - **Recipes are data in Go, run by one engine.** A recipe (`internal/widgets/seerr.go`) gives the
@@ -836,10 +838,11 @@ Each has a test in `web/e2e/session.spec.ts`:
   the widget shows its defaults. Each name has a tested meaning and its threshold is fixed in code
   (Immich: disk ≥ 90%; Seerr: pending requests and open issues above 0; Sonarr and Radarr: health
   entries and unmatched downloads above 0; Bazarr: health entries above 0; Paperless-ngx: documents in the inbox above 0;
-  Alertmanager: active alerts above 0). The
+  Alertmanager: active alerts above 0; Proxmox Backup Server: overdue machines and failed tasks
+  above 0, a datastore 90% full, a newest backup past the limit). The
   names and the defaults are the `enum` and `default` tags of the type's `fields` key, so the
   schema, the configuration reference and `porch validate` know them, with positions and "did you mean"; a test checks each menu,
-  a recipe's or a handwritten widget's (Alertmanager's), against them.
+  a recipe's or a handwritten widget's (Alertmanager's, Proxmox Backup Server's), against them.
 
   Names are public, since configs name them: a name is never removed or renamed without an alias
   that keeps the old name working, with a warning in the log, for at least one release; a test
@@ -875,7 +878,9 @@ Each has a test in `web/e2e/session.spec.ts`:
   inhibited alerts have no threshold: someone has acted on a silenced one, and an inhibited one's
   cause fires as an alert of its own. Rejected: leaving out an always-firing dead man's switch
   (`Watchdog`) by name in the code, which is a name from some setups and not others; the docs show
-  `filter: ['severity!="none"']` instead.
+  `filter: ['severity!="none"']` instead. Proxmox Backup Server's figures all pass: an overdue
+  machine, a newest backup past the limit and a failed task each mean a backup that is missing or
+  may not restore, and a datastore 90% full stops taking backups soon, as Immich's disk does.
 - **A count the app leaves out is no data, so it is not a default.** Paperless-ngx answers `null`
   for its inbox count where no inbox tag exists (it creates none) or the token's user cannot see
   one, and the engine fails a widget on a `null` figure. So `inbox` is on the menu with a doc that
@@ -933,6 +938,41 @@ Each has a test in `web/e2e/session.spec.ts`:
   app's choice. The url carries Grafana's proxy path (`/api/alertmanager/<UID>`). Rejected: a
   `grafana_datasource` key from which Porch builds the path (a path built from the config); a free
   `headers` map (a secret in a place the config does not treat as one).
+- **Proxmox Backup Server is handwritten, one datastore per tile.** Its tasks are asked for since a
+  time worked out at each fetch, filtered by type and status; its overdue machines compare each
+  backup group with a limit from the config; its groups' path holds the datastore's name from the
+  config; its usage picks one row and depends on the store's backend; its newest backup is an
+  instant: none of these a recipe can do. Each refresh makes the one to three requests the shown
+  figures need, at once. `datastore` is checked as PBS checks a name (a safe ID of 3 to 32
+  characters), so a mistake has its position and the name stays one segment of the path. One
+  datastore per tile. Rejected: a list of datastores, or every datastore added up (a tile for each
+  is clearer, and the defaults would differ per store); checking at load that the datastore
+  exists (the config cannot reach the app).
+- **How old a backup may be is the one threshold in the config.** PBS does not know when backups
+  are due: the schedules live in Proxmox VE or another client. So `max_age_hours` (a whole number,
+  at least 1, default 26) is the limit past which a machine is overdue, strictly older, and past
+  which `last_backup` is amber. 26 covers a daily backup with time for the run and for a sync to a
+  second datastore, whose copies are as old as the backups they copy until the next sync ends.
+  Rejected: a fixed 24 h (amber every day while the next backup or sync runs); a fixed 26 h (wrong
+  for a weekly schedule); `26h` as a duration type for one key; days (too coarse for a daily
+  schedule); a limit per group (keys for a choice few need); reading PBS's own job schedules,
+  which cover prune, sync and verify, not when a client sends backups.
+- **Proxmox Backup Server's counts.** `overdue` counts the backup groups (one per machine) in the
+  datastore's root namespace whose newest backup is past the limit; a group without a finished
+  backup is overdue, and a datastore with no backups in its root namespace is an error, never a
+  reassuring 0. Rejected: walking every namespace (requests that grow with the namespaces, for a
+  layout few homelabs use); a `namespace` key no one has asked for. `failed` counts the tasks of the
+  whole server that started in the last 24 hours, of the types that make and keep backups (backup,
+  verify, sync, prune, garbage collection), whose status is neither OK nor warnings; "unknown"
+  (an end PBS could not read) counts, a running task does not. PBS's own `errors` filter leaves
+  out the tasks that ended OK; a full page of 500 is an error, as it may have left failures out.
+  Rejected: PBS's `total` (it is the length of the page, plus one while more may follow: a paging
+  hint, not a count); counting every unsuccessful task (a restore's reader fails whenever a client
+  goes away, and warnings are not failures); a `store` filter for the tile's datastore (no recording
+  shows what it keeps of a job that touches two stores, such as a sync). `usage` is for filesystem
+  datastores: on S3, PBS's used and total describe the local cache, and before PBS 4.1.6 the answer
+  does not say which backend a store has, so either is an error naming why. So it is on the menu,
+  not a default, which must work on every install.
 - **One store for fetched values.** Widgets, the weather and the tile status keep their values in
   one shared store (`internal/live`): the last value is served at once, a stale one is refreshed
   by one background fetch per key, and the last good value stays through a failure. Widgets
@@ -990,14 +1030,24 @@ Each has a test in `web/e2e/session.spec.ts`:
   `prefers-reduced-motion` it is a calm dash.
 - **Ages** (for a widget that shows one, such as a last backup's): an age is computed when the
   answer is formatted, from the instant the app reports, never stored as a duration at fetch time,
-  and a negative age (clock skew) shows as 0.
+  so an answer kept after a failure still ages; a negative age (clock skew) shows as 0. It is whole
+  minutes below an hour, whole hours below two days and whole days from two days on, always
+  rounded down, with the unit small after the number as a scale is ("25 h", "3 days"). Days start
+  at two because near a daily limit "25 h" says more than "1 day", and because Polish "dni" fits
+  every number from two up, so no plural rules are needed. An amber decided at fetch time against
+  a limit (PBS's `last_backup`) can disagree with the shown age for as long as an answer is kept,
+  only right at the limit. Rejected: a date and time (wider, and the server does not know the
+  viewer's time zone); relative words ("yesterday"); CLDR's relative-time or plural rules (a
+  dependency for forms never shown); a duration stored at fetch time (it would stop ageing);
+  rounding to the nearest unit, which shows a limit of 26 h as passed half an hour before it is.
 - **A widget is named by a key**, a digest of its tab, group, tile, type, address, where its
   secrets come from (never their values) and, for a widget with a menu, the figures it shows in
   their order. Two tiles that differ only in credentials (a token per audience) never share
   figures, and a tile whose choice of figures changed never shows the old choice's figures or
   labels after a reload; leaving `fields` out and writing the defaults give the same key. Any key
   that changes what a widget fetches or shows joins the key with it (`Widget.KeyOptions`:
-  Alertmanager's `filter`, one part per matcher; the key's parts are joined with NUL, so each
+  Alertmanager's `filter`, one part per matcher; Proxmox Backup Server's `datastore` and
+  `max_age_hours`; the key's parts are joined with NUL, so each
   option is quoted and a NUL inside a value cannot make two filters read alike). The widget's
   `audiences` stay
   out: they decide who is sent the figures, not what they are, so every viewer who gets them shares
@@ -1009,13 +1059,19 @@ Each has a test in `web/e2e/session.spec.ts`:
   `ca` (a CA to trust as well, so the certificate is still checked) or `skip_tls_verify` (no check,
   logged as a warning); not both. The docs present `ca` first and `skip_tls_verify` as the
   fallback. Rejected: only `skip_tls_verify`, as most dashboards offer, because it lets anyone in
-  between read the credentials the server holds for that app. A widget's request never follows a
-  redirect, whatever its options (the request helper, below).
+  between read the credentials the server holds for that app. A self-signed certificate that is
+  not a CA, as Proxmox Backup Server's, works as `ca` itself, as Go trusts a certificate found
+  among the roots; the url must then use a name it holds, and PBS's names the host but not its
+  address on the network, which the docs explain (a test with such a certificate pins it).
+  Rejected: pinning a fingerprint, or a server name apart from the url, options for one app that
+  `ca` and a host entry already cover. A widget's request never follows a redirect, whatever its
+  options (the request helper, below).
 - **One way to ask an app.** Every widget asks its app through one helper (`getJSON` in
-  `internal/widgets/request.go`). The path is fixed in the widget's code or recipe and the
-  credentials go only in headers, never in the URL, because Go's request errors (`url.Error`) print
-  the whole URL; the helper's errors name only the method and the path, also when a query from
-  the config goes with it (`getJSONQuery`, Alertmanager's filter). Any answer but 200 is an
+  `internal/widgets/request.go`). The path is fixed in the widget's code or recipe (or holds a
+  name the config checked, as PBS's datastore) and the credentials go only in headers, never in
+  the URL, because Go's request errors (`url.Error`) print the whole URL; the helper's errors name
+  only the method and the path, also when a query goes with it (`getJSONQuery`: Alertmanager's
+  filter from the config, PBS's 24 hours worked out at fetch time). Any answer but 200 is an
   error naming the status, and its body is never copied into the error: some apps answer plain text
   or nothing, and a body may echo what was sent. A redirect is never followed: Go would carry
   headers such as an API key to the new host, and an address behind the forward-auth proxy
@@ -1062,9 +1118,9 @@ Each has a test in `web/e2e/session.spec.ts`:
   hyphenation (breaks words that would fit, and Chromium on Linux, where CI runs, has no
   hyphenation dictionaries).
 - **Past a threshold:** the big figure and its bar turn amber (`#f5b754` dark, `#8f5200` light) and
-  the label gets a "▲"; screen readers get words ("almost full"). Every recipe's figures,
-  and a handwritten count past `> 0` (Alertmanager's active alerts), share one phrase, "needs
-  attention", as the label already says what is counted. Colour is never the
+  the label gets a "▲"; screen readers get words ("almost full"). Every recipe's figures, and a
+  handwritten widget's past its threshold (Alertmanager's, Proxmox Backup Server's), share one
+  phrase, "needs attention", as the label already says what is counted. Colour is never the
   only sign, and the bold figure and bar need 3:1, checked on every tile tint. The "▲" is in the
   layout from the start and only shows past the threshold, so the label is as wide before as with
   it and a figure crossing its threshold never changes its tile's size; an e2e test marks every

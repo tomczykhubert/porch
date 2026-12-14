@@ -53,9 +53,9 @@ proxy or none.
   audiences than the tile. The server builds each page, search list and widget answer for the
   viewer, so other audiences' items never reach the browser. [Audiences](docs/configuration.md#audiences)
 - **Live status and figures.** Each tile can show whether its app is up, and widgets show up to
-  three figures from Immich, Proxmox VE, AdGuard Home, Alertmanager, Seerr, Sonarr, Radarr,
-  Bazarr and Paperless-ngx, the last six chosen from a menu; a figure turns amber when it needs
-  attention (a disk 90 % full, a firing alert).
+  three figures from Immich, Proxmox VE, AdGuard Home, Alertmanager, Proxmox Backup Server,
+  Seerr, Sonarr, Radarr, Bazarr and Paperless-ngx, the last seven chosen from a menu; a figure turns
+  amber when it needs attention (a disk 90 % full, a firing alert, a backup overdue).
   Credentials stay on the server.
   [Widgets](docs/widgets.md)
 - **No third-party requests from the page.** Icons, fonts and the weather (Open-Meteo, fetched by
