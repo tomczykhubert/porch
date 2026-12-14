@@ -50,8 +50,9 @@ belong to the code.
 
 - Editing the configuration from the page, user accounts or a database: the config file is the
   source of truth.
-- Being an identity provider or a monitoring system: Porch reads the proxy's headers and shows a
-  tile status; alerting belongs elsewhere.
+- Being an identity provider or a monitoring system: Porch reads the proxy's headers, shows a
+  tile status and, from an alerting system, how many of its alerts are active. Porch sends no
+  alerts, evaluates no rules and lists no alert: alerting belongs elsewhere.
 - A browser extension.
 
 **Anti-goals** (would make it a failure even if it technically works)
@@ -775,8 +776,12 @@ Each has a test in `web/e2e/session.spec.ts`:
 ## 7. Widgets
 
 - **What a widget is for.** A widget shows statistics about an app and what it uses (how many
-  photos, how busy, how full), not alerts. Whether the app answers is the tile status's job. The
-  one signal a widget gives is a figure past a fixed threshold (a filling disk).
+  photos, how busy, how full), an alerting system's count of active alerts included. Whether the
+  app answers is the tile status's job. The one signal a widget gives is a figure past a fixed
+  threshold (a filling disk, a firing alert). Rejected: "statistics, not alerts", which kept out
+  the most useful amber a start page can show, while a count of firing alerts is a statistic of
+  the system whose job alerting is; listing the alerts' names or summaries, which is text that can
+  hold anything, and a different kind of widget.
 - **Two kinds of widget.** Every widget type has a config struct in `internal/config/widgets.go`,
   part of the schema, with secrets as references, and its fetch returns up to three raw fields
   (label key, value, unit, bar, past the threshold). The server formats them, so no widget needs
@@ -785,8 +790,9 @@ Each has a test in `web/e2e/session.spec.ts`:
     GET requests, or the counts of lists there that the app does not page (Seerr, Sonarr, Radarr,
     Bazarr, Paperless-ngx): a value in the app's own file, run by one engine (below);
   - **handwritten** Go, for anything else: a ratio (AdGuard Home's blocked share), a count of the
-    items of a list that pass a condition (Proxmox's running guests), a label from the data
-    (AdGuard Home's period), requests that depend on each other.
+    items of a list that pass a condition (Proxmox's running guests, Alertmanager's alerts by
+    state), a query from the config (Alertmanager's filter), a label from the data (AdGuard
+    Home's period), requests that depend on each other.
 
   How to add one: [`widgets.md`](widgets.md#adding-a-widget).
 - **Recipes are data in Go, run by one engine.** A recipe (`internal/widgets/seerr.go`) gives the
@@ -826,10 +832,11 @@ Each has a test in `web/e2e/session.spec.ts`:
   `fields` in the config picks up to three from its menu, in the order shown, and without `fields`
   the widget shows its defaults. Each name has a tested meaning and its threshold is fixed in code
   (Immich: disk ≥ 90%; Seerr: pending requests and open issues above 0; Sonarr and Radarr: health
-  entries and unmatched downloads above 0; Bazarr: health entries above 0; Paperless-ngx: documents in the inbox above 0). The
+  entries and unmatched downloads above 0; Bazarr: health entries above 0; Paperless-ngx: documents in the inbox above 0;
+  Alertmanager: active alerts above 0). The
   names and the defaults are the `enum` and `default` tags of the type's `fields` key, so the
-  schema, the configuration reference and `porch validate` know them, with positions and "did you mean"; a test checks each recipe's menu
-  against them.
+  schema, the configuration reference and `porch validate` know them, with positions and "did you mean"; a test checks each menu,
+  a recipe's or a handwritten widget's (Alertmanager's), against them.
 
   Names are public, since configs name them: a name is never removed or renamed without an alias
   that keeps the old name working, with a warning in the log, for at least one release; a test
@@ -860,7 +867,12 @@ Each has a test in `web/e2e/session.spec.ts`:
   memory would; amber on paused providers, most of which are rate limits that clear themselves;
   no amber at all for Bazarr, which would hide a root folder it cannot reach. Paperless-ngx's
   inbox passes (documents waiting to be sorted); its other
-  counts describe the library, and nothing in them waits for anyone.
+  counts describe the library, and nothing in them waits for anyone. Alertmanager's active alerts
+  pass: a firing alert is something to act on, and silencing it is the act. Its silenced and
+  inhibited alerts have no threshold: someone has acted on a silenced one, and an inhibited one's
+  cause fires as an alert of its own. Rejected: leaving out an always-firing dead man's switch
+  (`Watchdog`) by name in the code, which is a name from some setups and not others; the docs show
+  `filter: ['severity!="none"']` instead.
 - **A count the app leaves out is no data, so it is not a default.** Paperless-ngx answers `null`
   for its inbox count where no inbox tag exists (it creates none) or the token's user cannot see
   one, and the engine fails a widget on a `null` figure. So `inbox` is on the menu with a doc that
@@ -885,6 +897,36 @@ Each has a test in `web/e2e/session.spec.ts`:
   right home if notices should ever be left out); a filter in the engine, which the limits above
   forbid by name and which would be the first crack in the limits that keep recipes safe; a second
   figure for warnings and errors only, which needs the same filter.
+- **Alertmanager is handwritten, and counted from one answer.** Its figures count the alerts of a
+  list by a condition (the state, silences, inhibitions), its query comes from the config, and it
+  takes no credentials, basic auth or a bearer token: three things a recipe cannot do. One
+  `GET /api/v2/alerts` gives every figure. Each `filter` item goes out as its own `filter`
+  parameter, unchanged and in order, and none of the API's flags (`active`, `silenced`,
+  `inhibited`, `unprocessed`) is sent: in Alertmanager 0.35 the handler ignores `unprocessed`, and
+  `active=false` drops only processed active alerts, so the flags would count new alerts wrongly.
+  Rejected: a request per figure with the flags (two or three requests for what one answer gives,
+  and wrong for new alerts). An alert counts in each figure it matches, so one both silenced and
+  inhibited counts in both. `mutedBy` is not read: the alerts endpoint leaves it empty (only alert
+  groups fill it) and Grafana drops it, so a "muted" figure would always be 0. `/api/v2/status` is
+  never asked, as it holds the whole configuration, receivers' webhook addresses and tokens
+  included; a test pins it.
+- **Alertmanager's filter is its own matcher syntax, checked at load.** One matcher per item, as
+  Alertmanager's docs write them: a label name, `=`, `!=`, `=~` or `!~`, and a double-quoted value
+  read as Go reads a quoted string, with a regex compiled anchored as Alertmanager anchors it. A
+  mistake is a config error with its position and, where it is clear, the fix. The text is sent as
+  written. `getJSONQuery` keeps the query out of errors and logs; the path stays a constant.
+  Rejected: importing Alertmanager's parser (a dependency tree for one check); a syntax of Porch's
+  own (`{severity: {not: none}}`), which differs from Alertmanager's docs and must be translated;
+  no check, which leaves a mistake to a 400 whose body the log never quotes; the filter inside the
+  path, which would put it into every error. Accepted: an escape Go reads and Alertmanager may not
+  (`\x41`) passes the check and gets a 400; Porch asks for `\\d` where Alertmanager's default
+  mode also takes `\d`, a form every Alertmanager reads alike.
+- **Alertmanager's credentials: a token or a login, never both.** Grafana takes a service
+  account's token as a bearer token; Alertmanager's own basic auth takes a username and password;
+  most Alertmanagers take none. Both at once is a config error, as which one counts would be the
+  app's choice. The url carries Grafana's proxy path (`/api/alertmanager/<UID>`). Rejected: a
+  `grafana_datasource` key from which Porch builds the path (a path built from the config); a free
+  `headers` map (a secret in a place the config does not treat as one).
 - **One store for fetched values.** Widgets, the weather and the tile status keep their values in
   one shared store (`internal/live`): the last value is served at once, a stale one is refreshed
   by one background fetch per key, and the last good value stays through a failure. Widgets
@@ -948,7 +990,9 @@ Each has a test in `web/e2e/session.spec.ts`:
   their order. Two tiles that differ only in credentials (a token per audience) never share
   figures, and a tile whose choice of figures changed never shows the old choice's figures or
   labels after a reload; leaving `fields` out and writing the defaults give the same key. Any key
-  that changes what a widget fetches or shows joins the key with it. The widget's `audiences` stay
+  that changes what a widget fetches or shows joins the key with it (`Widget.KeyOptions`:
+  Alertmanager's `filter`, each matcher quoted, so a comma inside one cannot make two filters read
+  alike). The widget's `audiences` stay
   out: they decide who is sent the figures, not what they are, so every viewer who gets them shares
   one fetch. The key reveals neither the address nor the credentials.
 - **Failure is quiet.** A secret that cannot be read leaves the widget out: the tile shows as a
@@ -963,7 +1007,8 @@ Each has a test in `web/e2e/session.spec.ts`:
 - **One way to ask an app.** Every widget asks its app through one helper (`getJSON` in
   `internal/widgets/request.go`). The path is fixed in the widget's code or recipe and the
   credentials go only in headers, never in the URL, because Go's request errors (`url.Error`) print
-  the whole URL; the helper's errors name only the method and the path. Any answer but 200 is an
+  the whole URL; the helper's errors name only the method and the path, also when a query from
+  the config goes with it (`getJSONQuery`, Alertmanager's filter). Any answer but 200 is an
   error naming the status, and its body is never copied into the error: some apps answer plain text
   or nothing, and a body may echo what was sent. A redirect is never followed: Go would carry
   headers such as an API key to the new host, and an address behind the forward-auth proxy
@@ -1010,8 +1055,9 @@ Each has a test in `web/e2e/session.spec.ts`:
   hyphenation (breaks words that would fit, and Chromium on Linux, where CI runs, has no
   hyphenation dictionaries).
 - **Past a threshold:** the big figure and its bar turn amber (`#f5b754` dark, `#8f5200` light) and
-  the label gets a "▲"; screen readers get words ("almost full"). Every recipe's figures share
-  one phrase, "needs attention", as the label already says what is counted. Colour is never the
+  the label gets a "▲"; screen readers get words ("almost full"). Every recipe's figures,
+  and a handwritten count past `> 0` (Alertmanager's active alerts), share one phrase, "needs
+  attention", as the label already says what is counted. Colour is never the
   only sign, and the bold figure and bar need 3:1, checked on every tile tint. The "▲" is in the
   layout from the start and only shows past the threshold, so the label is as wide before as with
   it and a figure crossing its threshold never changes its tile's size; an e2e test marks every

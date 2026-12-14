@@ -27,8 +27,8 @@ tabs:
               api_key: { env: IMMICH_API_KEY }  # or { file: /run/secrets/immich_api_key }
 ```
 
-- A widget shows up to three figures. Where a widget offers a menu (Seerr, Sonarr, Radarr,
-  Bazarr, Paperless-ngx), `fields` picks up to three of its names, shown in the order given; without
+- A widget shows up to three figures. Where a widget offers a menu (Alertmanager, Seerr, Sonarr,
+  Radarr, Bazarr, Paperless-ngx), `fields` picks up to three of its names, shown in the order given; without
   `fields`, the widget shows its defaults. A name, once offered, keeps working: a rename keeps the old name as an alias,
   with a warning in the log, for at least one release. Each figure's threshold is fixed: the config
   holds where the app is, its credentials and, where offered, the figures.
@@ -126,6 +126,85 @@ widget:
   username: { env: ADGUARD_USER }
   password: { file: /run/secrets/adguard_password }
 ```
+
+## Alertmanager
+
+Shows how many of an Alertmanager's alerts are firing: by default the active alerts and the
+silenced ones. It reads Alertmanager directly, or through Grafana's proxy for an Alertmanager data
+source. `fields` picks up to three of:
+
+| Name | Counts | Amber | Default | Oldest version |
+| --- | --- | --- | --- | --- |
+| `active` | alerts Alertmanager notifies about: firing, neither silenced nor inhibited, and new ones it has not processed yet | above 0 | yes | 0.16 |
+| `silenced` | alerts a silence matches | — | yes | 0.17 |
+| `inhibited` | alerts another firing alert inhibits | — | | 0.17 |
+
+The counts come from one answer, `/api/v2/alerts`, which lists every alert that has not resolved:
+a resolved alert is not counted. An alert both silenced and inhibited counts in both, as the
+checkboxes of Alertmanager's own page show it. An alert muted by a time interval
+(`mute_time_intervals`) is still active for Alertmanager, so it counts as active. Only `active`
+turns amber: a firing alert is something to act on, and silencing it is the act; a silenced or
+inhibited alert has been dealt with already, or its cause shows on its own.
+
+The widget is tested against the answers of Alertmanager 0.35, directly and through Grafana 13.4.
+The API it reads dates from Alertmanager 0.16, which first answers `active`; the last column gives
+the first release whose changelog says it fills in silenced and inhibited alerts. Through Grafana,
+the address takes the data source's UID from Grafana 9.0.
+
+**The filter.** `filter` narrows what is counted, with Alertmanager's own matchers, one per item;
+an alert counts when it matches them all. Each is a label name, one of `=`, `!=`, `=~` and `!~`
+with no spaces around it, and the value in double quotes: `severity!="none"`,
+`alertname=~"Disk.*|Ssd.*"`. A regex matches the whole value, as in Alertmanager. Porch checks
+each matcher when it reads the config, and the error says where and what is wrong. Write the list
+as a block, with each item in single quotes, so YAML leaves the double quotes alone; a flow list
+(`[...]`) splits an item at a comma inside its value. The value is read as Go reads a quoted text:
+a backslash is written `\\`, as in `instance=~"host\\d+"`, which every Alertmanager reads the same
+way; Alertmanager's default mode also takes `\d` alone, Porch does not. A rare escape such as `\x41`
+passes Porch's check, and an Alertmanager that refuses it answers 400: the tile has no data and the
+log names the 400.
+
+Many setups have an alert that always fires, a dead man's switch (`Watchdog`, often with
+`severity: none`), which proves the alerting works. Without a filter it keeps the tile amber all
+the time; leave it out with `severity!="none"`, or by name with `alertname!~"Watchdog|…"`.
+
+**Directly.** Point `url` at Alertmanager on the internal network, as Porch's container reaches it
+(`http://alertmanager:9093`), not through the forward-auth proxy, which would answer with its login
+(a redirect is never followed). With `--web.route-prefix`, the prefix goes in `url`. Alertmanager
+asks for no credentials by default; with basic auth in its `--web.config.file`, set `username` and
+`password`. Its API has no read-only mode: whoever reaches it can also create and delete silences.
+Porch only reads `/api/v2/alerts`, and never asks `/api/v2/status`, which holds the whole
+configuration, receivers' webhook addresses and tokens included.
+
+```yaml
+widget:
+  type: alertmanager
+  url: http://alertmanager:9093
+  filter:
+    - 'severity!="none"'
+  fields: [active, silenced, inhibited]  # leave out for active, silenced
+```
+
+**Through Grafana.** Grafana passes the request to an Alertmanager data source at
+`/api/alertmanager/<UID>`, where the UID is the last part of the data source's address in
+*Connections → Data sources*. Create a service account with the role **Viewer**, which may read
+the alerts, and a token for it with an expiry date; Porch sends it as a bearer token. The token
+works whether Grafana's own login is a password or an SSO proxy, which often turns basic auth off.
+A missing or wrong token is refused (401), and the log says so. **A Viewer token can also read
+every dashboard and query every data source through Grafana's API**, metrics and logs included:
+keep it in a secret. Grafana OSS has no narrower role. Grafana's built-in Alertmanager is not
+tested.
+
+```yaml
+widget:
+  type: alertmanager
+  url: http://grafana:3000/api/alertmanager/prometheus-am  # the data source's UID at the end
+  token: { file: /run/secrets/grafana_token }
+  filter:
+    - 'severity!="none"'
+```
+
+An answer is read up to 1 MiB, about a thousand alerts; past that the tile has no data, and a
+`filter` narrows it.
 
 ## Seerr
 
@@ -366,12 +445,15 @@ request that depends on another's answer) is **handwritten** Go.
    `config_test.go`, and the type's required keys to `widgetRequiredKeys`, which the tests
    covering every type share (TLS options, audiences, and a `url` that is only an address).
 
-   A recipe also has a `Fields WidgetFields` key, its menu of figures: its `enum` tag lists the
-   names, its `default` tag the up to three shown without it, and its `doc` tag says what each name
-   counts and when it turns amber.
+   A widget with a menu of figures (every recipe, and a handwritten widget that offers one) also
+   has a `Fields WidgetFields` key: its `enum` tag lists the names, its `default` tag the up to
+   three shown without it, and its `doc` tag says what each name counts and when it turns amber.
    Add its case to `Widget.Fields`, which returns the choice, defaults filled in, and so puts it in
    the widget's key. List the names in
-   `publishedFields` (`config_test.go`).
+   `publishedFields` (`config_test.go`). Any other key that changes what the widget fetches
+   (Alertmanager's `filter`) joins the key through `Widget.KeyOptions`, as `name=value` parts.
+   Rules between a type's own keys (credentials that go together) go in `validateWidgetKeys`
+   (`validate.go`).
 2. **Fetching, for a recipe.** In `internal/widgets/<type>.go`, a `recipe` value: the header that
    carries the `api_key`, and for each name on the menu a `recipeField` with the request's path (a
    constant, which may hold a fixed query), the keys from the answer down to the number, the label
@@ -392,8 +474,11 @@ request that depends on another's answer) is **handwritten** Go.
    computed when the answer is formatted, from the instant the app reports, never stored as a
    duration at fetch time, and a negative age (clock skew) shows as 0. Ask the app only through
    `getJSON` (`request.go`), with the path as a constant and the credentials as a header, never in
-   the path or the query. Decode into pointer fields, so a missing field is an error rather than a
-   zero shown as true. Add the case to `New` (`widgets.go`).
+   the path or the query; a query the config builds (Alertmanager's `filter`) goes through
+   `getJSONQuery`, which keeps it out of errors. Decode into pointer fields, so a missing field is
+   an error rather than a zero shown as true. Add the case to `New` (`widgets.go`). A menu is a map
+   by name in the widget's file, the widget shows the chosen names in their order, and its row in
+   `handwrittenMenus` (`recipe_test.go`) checks it against its config and the locale files.
 
    Either way, units are `Count`, `Percent` and `Ms`, and every figure must fit a column of the
    page: a widget that brings a longer figure (a new unit, a count with a large total) adds it to
@@ -409,10 +494,10 @@ request that depends on another's answer) is **handwritten** Go.
    redirect, an answer too large or not JSON, a timeout) is tested once, in `request_test.go`;
    what every recipe shares (also a figure missing, `null` or not a number), in `recipe_test.go`.
 5. **Words.** Add the labels (and a handwritten threshold's words for screen readers) to every
-   locale file in `internal/i18n/locales/`: short nouns, read as column headers. A recipe's amber
-   figures share the words `widget.needs_attention`. In a label with `{n}`, a no-break space
-   (U+00A0) joins the number to its unit ("{n} h"), so they never break apart onto two lines;
-   every translation keeps it.
+   locale file in `internal/i18n/locales/`: short nouns, read as column headers. Amber figures
+   (a recipe's, or a handwritten count's) share the words `widget.needs_attention`. In a label
+   with `{n}`, a no-break space (U+00A0) joins the number to its unit ("{n} h"), so they never
+   break apart onto two lines; every translation keeps it.
 6. **Docs.** The type's key table is generated; a section here covers the rest: what it shows, its
    threshold, and how to create its credentials with the least permissions. For a menu, a table of
    its names: what each counts, when it turns amber, whether it is a default, and the oldest app
