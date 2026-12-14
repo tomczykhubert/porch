@@ -202,6 +202,22 @@ them and stays a list of names. Rejected: any-of only, with "in both" written by
 across levels (tab `[admin]`, tile `[family]`): the line that matters does not say who sees the
 item.
 
+A widget may list `audiences` too, for figures meant for fewer viewers than its tile. The widget's
+list says on its own who gets the figures: every entry must be able to see the tile (a viewer in
+exactly that entry's audiences, and `everyone`, passes the tab's, group's and tile's lists), or the
+config is refused with an error naming the level that leaves it out. Under a tile that splits "in
+both" across levels (tab `[admin]`, tile `[family]`), only the entry `[[admin, family]]` passes, which
+says it on the widget's own line. A viewer who sees the tile but passes no entry gets a plain tile:
+`Config.ForAudiences` removes the widget from its copy of the tile, so neither the page nor
+`/api/widgets` carries its key or figures. Without the key, or with `[]`, everyone who sees the tile
+gets the figures. Rejected: two tiles per app, one with the widget (the copies drift in name,
+address, icon and monitor, and a viewer in both audiences sees the app twice); the widget's
+`audiences` as one more level, checked only for known names (`[family]` under a tile for admins
+would give the figures to no one while reading as if family got them, so the list would not say who
+does); entries of several names on the widget only (each `audiences` key would read differently);
+checking the widget's audiences in the page and `/api/widgets` builders (a new endpoint could forget
+the check).
+
 Everything an audience receives is built on the server from that audience's items: the page, the
 search index and widget data. Hiding in the client is not separation. The config is filtered
 once per request (`Config.ForAudiences`) and every response is built from the filtered copy,
@@ -926,8 +942,9 @@ Each has a test in `web/e2e/session.spec.ts`:
   their order. Two tiles that differ only in credentials (a token per audience) never share
   figures, and a tile whose choice of figures changed never shows the old choice's figures or
   labels after a reload; leaving `fields` out and writing the defaults give the same key. Any key
-  that changes what a widget fetches or shows joins the key with it. The key reveals neither the
-  address nor the credentials.
+  that changes what a widget fetches or shows joins the key with it. The widget's `audiences` stay
+  out: they decide who is sent the figures, not what they are, so every viewer who gets them shares
+  one fetch. The key reveals neither the address nor the credentials.
 - **Failure is quiet.** A secret that cannot be read leaves the widget out: the tile shows as a
   plain tile and the server logs it once. An app that fails keeps its last figures for 5 minutes;
   after that, or when it never answered, the widget says it has no data.

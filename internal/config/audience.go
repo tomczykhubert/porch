@@ -3,7 +3,8 @@ package config
 import "slices"
 
 // ForAudiences returns the part of the config a viewer in these audiences may see: tabs, groups,
-// tiles, links and sites whose audiences, at every level, admit them (AudienceList.Admits). Groups
+// tiles, links and sites whose audiences, at every level, admit them (AudienceList.Admits). A
+// tile whose widget's audiences leave the viewer out keeps its place without the widget. Groups
 // and tabs left empty are dropped. Responses are built from this copy, so an item another audience
 // may not see never reaches them. The shared config is not modified.
 func (c *Config) ForAudiences(audiences []string) *Config {
@@ -32,6 +33,12 @@ func visibleGroups(groups []Group, visible func(AudienceList) bool) []Group {
 			continue
 		}
 		g.Tiles = slices.DeleteFunc(slices.Clone(g.Tiles), func(t Tile) bool { return !visible(t.Audiences) })
+		for i, t := range g.Tiles {
+			// The clone's own field is cleared; the widget itself belongs to the shared config.
+			if t.Widget != nil && !visible(t.Widget.Audiences()) {
+				g.Tiles[i].Widget = nil
+			}
+		}
 		g.Links = slices.DeleteFunc(slices.Clone(g.Links), func(l Link) bool { return !visible(l.Audiences) })
 		if len(g.Tiles)+len(g.Links) > 0 {
 			out = append(out, g)

@@ -79,9 +79,10 @@ browser ◀── HTML page: tabs, groups, tiles + BootData as JSON ◀── pa
    come from a trusted proxy for a logged-in user gets a 403 (`viewer.ErrUntrustedSource`,
    `viewer.ErrNoUser`). Every route that shows config items is registered through `scoped`: it
    calls `viewer.Audiences` for the viewer's audiences and `Config.ForAudiences` for the part of
-   the config they may see (items of other audiences removed, empty groups and tabs dropped), and
-   gives the handler only that copy. No handler can reach the unfiltered config, so an item
-   another audience may not see never reaches a response.
+   the config they may see (items of other audiences removed, a widget whose audiences leave the
+   viewer out removed from its tile, empty groups and tabs dropped), and gives the handler only
+   that copy. No handler can reach the unfiltered config, so an item another audience may not see
+   never reaches a response.
 5. `newPageView` turns the filtered config into what the page shows (the clock card above the
    tabs, tabs, groups, tiles, and shortcuts in groups and the top bar), and the
    template renders it as plain HTML: the page works before and without any script, except

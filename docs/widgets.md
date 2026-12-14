@@ -44,6 +44,23 @@ tabs:
 - When the browser cannot reach Porch, the tile says it is offline; figures it showed less than 2
   minutes before stay.
 - Widgets need JavaScript: without it, a widget tile shows as a plain tile.
+- `audiences` on the widget gives the figures to fewer viewers than the tile. Here everyone sees
+  the Requests tile, and only admins get its figures; everyone else gets a plain tile, and the
+  server sends them neither the widget nor its figures:
+
+  ```yaml
+  - name: Requests
+    url: https://requests.example.com
+    widget:
+      type: seerr
+      url: http://seerr:5055
+      api_key: { env: SEERR_API_KEY }
+      audiences: [admin]
+  ```
+
+  Each entry must be able to see the tile: under a tile for `[admin]`, `audiences: [family]` is an
+  error. The entries are written as on any item
+  ([Audiences](configuration.md#audiences)).
 
 ## Immich
 
