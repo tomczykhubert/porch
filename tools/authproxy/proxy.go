@@ -48,6 +48,7 @@ type Request struct {
 type Options struct {
 	Upstream     *url.URL
 	LoginURL     *url.URL // public base URL of the login server, e.g. http://localhost:8001
+	ProxyHosts   []string // hosts a browser uses to reach the proxy; the login returns only there
 	UserHeader   string
 	GroupsHeader string
 	Separator    string
