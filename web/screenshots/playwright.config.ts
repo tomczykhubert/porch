@@ -47,6 +47,7 @@ export default defineConfig({
         SEERR_API_KEY: KEY,
         SONARR_API_KEY: KEY,
         RADARR_API_KEY: KEY,
+        PAPERLESS_API_KEY: KEY,
       },
     },
     {
