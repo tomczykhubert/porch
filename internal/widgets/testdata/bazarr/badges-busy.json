@@ -1,0 +1,9 @@
+{
+  "episodes": 312,
+  "movies": 9,
+  "providers": 2,
+  "status": 1,
+  "sonarr_signalr": "LIVE",
+  "radarr_signalr": "DOWN",
+  "announcements": 3
+}
