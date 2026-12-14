@@ -294,7 +294,7 @@ Apps shown as tiles.
 | `color` | string | — | Tint of the tile, '#rgb' or '#rrggbb' (quote it: a bare # starts a YAML comment). Example: `"#4250af"` |
 | `audiences` | [audiences](#audiences) | — | Only these audiences see the tile. Default: everyone. Example: `[admin]` |
 | `monitor` | `false` or [`tabs[].groups[].tiles[].monitor`](#tabsgroupstilesmonitor) | — | Status check. Default: probe 'url' (any answer below 500 is up). false turns it off; {url: ...} probes another address. |
-| `widget` | [widget](#widgets) | — | Live numbers from the app. 'type' selects the widget; the other keys depend on it. |
+| `widget` | [widget](#widgets) | — | Live numbers from the app. 'type' selects the widget; audiences, ca and skip_tls_verify are the same on every type, the other keys depend on it. |
 
 ### `tabs[].groups[].tiles[].monitor`
 

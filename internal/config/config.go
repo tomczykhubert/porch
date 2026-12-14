@@ -110,7 +110,7 @@ type Tile struct {
 	Color       string       `yaml:"color" doc:"Tint of the tile, '#rgb' or '#rrggbb' (quote it: a bare # starts a YAML comment)." example:"\"#4250af\""`
 	Audiences   AudienceList `yaml:"audiences" doc:"Only these audiences see the tile. Default: everyone." example:"[admin]"`
 	Monitor     *Monitor     `yaml:"monitor" doc:"Status check. Default: probe 'url' (any answer below 500 is up). false turns it off; {url: ...} probes another address."`
-	Widget      *Widget      `yaml:"widget" doc:"Live numbers from the app. 'type' selects the widget; the other keys depend on it."`
+	Widget      *Widget      `yaml:"widget" doc:"Live numbers from the app. 'type' selects the widget; audiences, ca and skip_tls_verify are the same on every type, the other keys depend on it."`
 }
 
 // Link is a small shortcut (top bar or group).

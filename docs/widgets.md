@@ -356,9 +356,9 @@ answer to a GET request, or the count of a list there that the app does not page
 request that depends on another's answer) is **handwritten** Go.
 
 1. **Config.** In `internal/config/widgets.go`, add a struct with a `type` field, the app's keys
-   (secrets as `Secret`) and the three fields every widget has, `CA`, `SkipTLSVerify` and
-   `Audiences`, tagged as in the other structs, with `doc` and `example` tags that read well in the
-   reference. Add it to
+   (secrets as `Secret`) and the fields every widget has: `CA`, `SkipTLSVerify` and `Audiences`,
+   tagged as in the other structs, with `doc` and `example` tags that read well in the reference.
+   Add it to
    `widgetConfigs` (which gives `WidgetTypes`, the schema and the reference), a pointer to it in the
    `Widget` struct, and its case to `Widget.unmarshalNode` (`types.go`), `Widget.Secrets`,
    `Widget.Address`, `Widget.TLS` and `Widget.Audiences`. Run

@@ -678,7 +678,7 @@
                         "type": "string"
                       },
                       "widget": {
-                        "description": "Live numbers from the app. 'type' selects the widget; the other keys depend on it.",
+                        "description": "Live numbers from the app. 'type' selects the widget; audiences, ca and skip_tls_verify are the same on every type, the other keys depend on it.",
                         "oneOf": [
                           {
                             "additionalProperties": false,

@@ -193,14 +193,13 @@ list all audiences.
 An entry of an `audiences` list is a name, or a list of names a viewer must all be in:
 `[[admin, family], coworkers]` is for admins who are also in family, and for coworkers. A viewer
 passes the list when they pass one of its entries, and `[admin]` is the same as `[[admin]]`, so a
-list of plain names means any of them. One function
-(`AudienceList.Admits`) answers it for the filter and the checks alike. An entry without names is
-an error rather than "everyone" or "no one", since neither is what an empty entry says. `everyone`
-among several names is an error too: every viewer is in it, so it changes nothing there while
-reading as if it widened the entry. `auth.anonymous_audiences` grants audiences rather than testing
-them and stays a list of names. Rejected: any-of only, with "in both" written by splitting the names
-across levels (tab `[admin]`, tile `[family]`): the line that matters does not say who sees the
-item.
+list of plain names means any of them. One function (`AudienceList.Admits`) answers it for the
+filter and the checks alike. An entry without names is an error rather than "everyone" or
+"no one", since neither is what an empty entry says. `everyone` among several names is an error
+too: every viewer is in it, so it changes nothing there while reading as if it widened the entry.
+`auth.anonymous_audiences` grants audiences rather than testing them and stays a list of names.
+Rejected: any-of only, with "in both" written by splitting the names across levels
+(tab `[admin]`, tile `[family]`): the line that matters does not say who sees the item.
 
 A widget may list `audiences` too, for figures meant for fewer viewers than its tile. The widget's
 list says on its own who gets the figures: every entry must be able to see the tile (a viewer in
