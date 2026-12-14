@@ -1,5 +1,7 @@
 package config
 
+import "strconv"
+
 // The widgets a tile can carry, one struct per type: the keys each needs, decoded and validated like
 // the rest of the file, with positions. The fetching is in internal/widgets.
 
@@ -12,6 +14,7 @@ var widgetConfigs = []struct {
 	{"immich", ImmichWidget{}},
 	{"proxmox", ProxmoxWidget{}},
 	{"adguard", AdGuardWidget{}},
+	{"alertmanager", AlertmanagerWidget{}},
 	{"seerr", SeerrWidget{}},
 	{"sonarr", SonarrWidget{}},
 	{"radarr", RadarrWidget{}},
@@ -80,6 +83,44 @@ func (w AdGuardWidget) Secrets() map[string]Secret {
 		return map[string]Secret{}
 	}
 	return map[string]Secret{"username": *w.Username, "password": *w.Password}
+}
+
+// AlertmanagerWidget shows how many of an Alertmanager's alerts are active, silenced and inhibited,
+// reached directly or through Grafana's proxy for an Alertmanager data source. Its credentials are
+// optional: none, a Grafana token, or a user of Alertmanager's own basic auth.
+type AlertmanagerWidget struct {
+	Type          string       `yaml:"type" required:"true" enum:"alertmanager" doc:"Selects this widget."`
+	URL           URL          `yaml:"url" required:"true" doc:"Alertmanager's address as the Porch server reaches it, with any --web.route-prefix path; or, through Grafana, http://grafana:3000/api/alertmanager/ followed by the Alertmanager data source's UID." example:"http://alertmanager:9093"`
+	Token         *Secret      `yaml:"token" doc:"Through Grafana: a service account's token (role Viewer), sent as a bearer token. A Viewer token can also read every dashboard and query every data source. Not with username and password." example:"{ env: GRAFANA_TOKEN }"`
+	Username      *Secret      `yaml:"username" doc:"A user of Alertmanager's own basic auth (--web.config.file). Set together with password; not with token." example:"{ env: ALERTMANAGER_USER }"`
+	Password      *Secret      `yaml:"password" doc:"That user's password. Set together with username." example:"{ file: /run/secrets/alertmanager_password }"`
+	Filter        AlertFilter  `yaml:"filter" doc:"Matchers in Alertmanager's syntax, one per item: a label name, one of = != =~ !~ and a value in double quotes. An alert counts when it matches them all. Default: every alert." example:"['severity!=\"none\"']"`
+	Fields        WidgetFields `yaml:"fields" enum:"active,silenced,inhibited" default:"active,silenced" doc:"Up to three figures, shown in this order: active (alerts firing, neither silenced nor inhibited, new ones not yet processed included; amber above 0), silenced (alerts a silence matches) and inhibited (alerts another firing alert inhibits). An alert both silenced and inhibited counts in both."`
+	CA            *Secret      `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
+	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
+}
+
+// Secrets lists the credentials that are set: none, the token, or the username and password.
+func (w AlertmanagerWidget) Secrets() map[string]Secret {
+	secrets := map[string]Secret{}
+	if w.Token != nil {
+		secrets["token"] = *w.Token
+	}
+	if w.Username != nil && w.Password != nil {
+		secrets["username"], secrets["password"] = *w.Username, *w.Password
+	}
+	return secrets
+}
+
+// keyOptions gives each matcher of the filter as its own part, quoted, so a comma or NUL inside a
+// matcher cannot make two filters read alike.
+func (w AlertmanagerWidget) keyOptions() []string {
+	options := make([]string, len(w.Filter))
+	for i, matcher := range w.Filter {
+		options[i] = "filter=" + strconv.Quote(matcher)
+	}
+	return options
 }
 
 // SeerrWidget shows a Seerr's requests and issues: up to three counts, chosen from a menu.
@@ -179,6 +220,8 @@ func (w Widget) Secrets() map[string]Secret {
 		return w.Proxmox.Secrets()
 	case w.AdGuard != nil:
 		return w.AdGuard.Secrets()
+	case w.Alertmanager != nil:
+		return w.Alertmanager.Secrets()
 	case w.Seerr != nil:
 		return w.Seerr.Secrets()
 	case w.Sonarr != nil:
@@ -202,6 +245,8 @@ func (w Widget) TLS() WidgetTLS {
 		return WidgetTLS{CA: w.Proxmox.CA, SkipVerify: w.Proxmox.SkipTLSVerify}
 	case w.AdGuard != nil:
 		return WidgetTLS{CA: w.AdGuard.CA, SkipVerify: w.AdGuard.SkipTLSVerify}
+	case w.Alertmanager != nil:
+		return WidgetTLS{CA: w.Alertmanager.CA, SkipVerify: w.Alertmanager.SkipTLSVerify}
 	case w.Seerr != nil:
 		return WidgetTLS{CA: w.Seerr.CA, SkipVerify: w.Seerr.SkipTLSVerify}
 	case w.Sonarr != nil:
@@ -226,6 +271,8 @@ func (w Widget) Audiences() AudienceList {
 		return w.Proxmox.Audiences
 	case w.AdGuard != nil:
 		return w.AdGuard.Audiences
+	case w.Alertmanager != nil:
+		return w.Alertmanager.Audiences
 	case w.Seerr != nil:
 		return w.Seerr.Audiences
 	case w.Sonarr != nil:
@@ -249,6 +296,8 @@ func (w Widget) Address() string {
 		return string(w.Proxmox.URL)
 	case w.AdGuard != nil:
 		return string(w.AdGuard.URL)
+	case w.Alertmanager != nil:
+		return string(w.Alertmanager.URL)
 	case w.Seerr != nil:
 		return string(w.Seerr.URL)
 	case w.Sonarr != nil:
@@ -267,6 +316,8 @@ func (w Widget) Address() string {
 // for a type whose figures are fixed.
 func (w Widget) Fields() []string {
 	switch {
+	case w.Alertmanager != nil:
+		return w.Alertmanager.Fields
 	case w.Seerr != nil:
 		return w.Seerr.Fields
 	case w.Sonarr != nil:
@@ -277,6 +328,16 @@ func (w Widget) Fields() []string {
 		return w.Bazarr.Fields
 	case w.Paperless != nil:
 		return w.Paperless.Fields
+	}
+	return nil
+}
+
+// KeyOptions lists the keys besides fields that change what the widget fetches, as name=value
+// parts, for the widget's key; nil for a type that has none.
+func (w Widget) KeyOptions() []string {
+	switch {
+	case w.Alertmanager != nil:
+		return w.Alertmanager.keyOptions()
 	}
 	return nil
 }

@@ -91,6 +91,16 @@ tabs:
               token_id: { env: PROXMOX_TOKEN_ID }
               token_secret: { file: /run/secrets/proxmox_token }
               ca: { file: /run/secrets/pve-root-ca.pem }
+          - name: Alerts
+            url: https://grafana.example.com/alerting/list
+            widget:
+              type: alertmanager
+              url: http://grafana:3000/api/alertmanager/prometheus-am
+              token: { file: /run/secrets/grafana_token }
+              filter:
+                - 'severity!="none"'
+                - 'alertname!~"Watchdog|InfoInhibitor"'
+              fields: [active, inhibited]
         links:
           - name: Backblaze
             url: https://secure.backblaze.com
