@@ -13,6 +13,8 @@ var widgetConfigs = []struct {
 	{"proxmox", ProxmoxWidget{}},
 	{"adguard", AdGuardWidget{}},
 	{"seerr", SeerrWidget{}},
+	{"sonarr", SonarrWidget{}},
+	{"radarr", RadarrWidget{}},
 }
 
 // WidgetTypes lists the known widget types.
@@ -89,6 +91,36 @@ func (w SeerrWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"api_key": w.APIKey}
 }
 
+// SonarrWidget shows Sonarr's queue, missing episodes and health: up to three counts, chosen from a menu.
+type SonarrWidget struct {
+	Type          string       `yaml:"type" required:"true" enum:"sonarr" doc:"Selects this widget."`
+	URL           URL          `yaml:"url" required:"true" doc:"Sonarr's address as the Porch server reaches it." example:"http://sonarr:8989"`
+	APIKey        Secret       `yaml:"api_key" required:"true" doc:"Sonarr's API key (Settings → General → Security → API Key); it has full rights in Sonarr." example:"{ env: SONARR_API_KEY }"`
+	Fields        WidgetFields `yaml:"fields" enum:"queue,missing,health,unknown,cutoff" default:"queue,missing,health" doc:"Up to three figures, shown in this order: queue (downloads in the queue, unmatched ones included), missing (monitored episodes that have aired and have no file), health (entries in System → Status → Health, notices included; amber above 0), unknown (queued downloads Sonarr cannot match to a series; amber above 0) and cutoff (monitored episodes whose file is below the quality cutoff, waiting for an upgrade)."`
+	CA            *Secret      `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
+	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+}
+
+// Secrets lists the widget's secrets by name.
+func (w SonarrWidget) Secrets() map[string]Secret {
+	return map[string]Secret{"api_key": w.APIKey}
+}
+
+// RadarrWidget shows Radarr's queue, missing movies and health: up to three counts, chosen from a menu.
+type RadarrWidget struct {
+	Type          string       `yaml:"type" required:"true" enum:"radarr" doc:"Selects this widget."`
+	URL           URL          `yaml:"url" required:"true" doc:"Radarr's address as the Porch server reaches it." example:"http://radarr:7878"`
+	APIKey        Secret       `yaml:"api_key" required:"true" doc:"Radarr's API key (Settings → General → Security → API Key); it has full rights in Radarr." example:"{ env: RADARR_API_KEY }"`
+	Fields        WidgetFields `yaml:"fields" enum:"queue,missing,health,unknown,cutoff" default:"queue,missing,health" doc:"Up to three figures, shown in this order: queue (downloads in the queue, unmatched ones included), missing (monitored movies without a file, released or not; Radarr 5.6 or later), health (entries in System → Status → Health, notices included; amber above 0), unknown (queued downloads Radarr cannot match to a movie; amber above 0) and cutoff (monitored movies whose file is below the quality cutoff, waiting for an upgrade; Radarr 5.6 or later)."`
+	CA            *Secret      `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
+	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+}
+
+// Secrets lists the widget's secrets by name.
+func (w RadarrWidget) Secrets() map[string]Secret {
+	return map[string]Secret{"api_key": w.APIKey}
+}
+
 // WidgetTLS is how a widget checks the app's certificate: also trusting CA, or not checking at
 // all. Every widget type has the same two options.
 type WidgetTLS struct {
@@ -108,6 +140,10 @@ func (w Widget) Secrets() map[string]Secret {
 		return w.AdGuard.Secrets()
 	case w.Seerr != nil:
 		return w.Seerr.Secrets()
+	case w.Sonarr != nil:
+		return w.Sonarr.Secrets()
+	case w.Radarr != nil:
+		return w.Radarr.Secrets()
 	}
 	return nil
 }
@@ -123,6 +159,10 @@ func (w Widget) TLS() WidgetTLS {
 		return WidgetTLS{CA: w.AdGuard.CA, SkipVerify: w.AdGuard.SkipTLSVerify}
 	case w.Seerr != nil:
 		return WidgetTLS{CA: w.Seerr.CA, SkipVerify: w.Seerr.SkipTLSVerify}
+	case w.Sonarr != nil:
+		return WidgetTLS{CA: w.Sonarr.CA, SkipVerify: w.Sonarr.SkipTLSVerify}
+	case w.Radarr != nil:
+		return WidgetTLS{CA: w.Radarr.CA, SkipVerify: w.Radarr.SkipTLSVerify}
 	}
 	return WidgetTLS{}
 }
@@ -138,6 +178,10 @@ func (w Widget) Address() string {
 		return string(w.AdGuard.URL)
 	case w.Seerr != nil:
 		return string(w.Seerr.URL)
+	case w.Sonarr != nil:
+		return string(w.Sonarr.URL)
+	case w.Radarr != nil:
+		return string(w.Radarr.URL)
 	}
 	return ""
 }
@@ -145,8 +189,13 @@ func (w Widget) Address() string {
 // Fields returns the figures the widget shows, by name and in order, the defaults filled in; nil
 // for a type whose figures are fixed.
 func (w Widget) Fields() []string {
-	if w.Seerr != nil {
+	switch {
+	case w.Seerr != nil:
 		return w.Seerr.Fields
+	case w.Sonarr != nil:
+		return w.Sonarr.Fields
+	case w.Radarr != nil:
+		return w.Radarr.Fields
 	}
 	return nil
 }

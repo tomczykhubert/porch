@@ -47,6 +47,10 @@ func TestParseFullExample(t *testing.T) {
 	if films := c.Tabs[0].Groups[0].Tiles[1]; films.Monitor == nil || !films.Monitor.Disabled {
 		t.Errorf("films monitor: %+v", films.Monitor)
 	}
+	if radarr := c.Tabs[0].Groups[0].Tiles[3].Widget; radarr == nil || radarr.Radarr == nil || radarr.Radarr.APIKey.Env != "RADARR_API_KEY" ||
+		!slices.Equal(radarr.Fields(), []string{"health", "queue"}) {
+		t.Errorf("radarr widget: %+v", radarr)
+	}
 	if seerr := c.Tabs[0].Groups[0].Tiles[2].Widget; seerr == nil || seerr.Seerr == nil || seerr.Seerr.APIKey.File != "/run/secrets/seerr_api_key" ||
 		!slices.Equal(seerr.Fields(), []string{"pending", "approved", "issues"}) {
 		t.Errorf("seerr widget: %+v", seerr)
@@ -219,7 +223,7 @@ func TestErrors(t *testing.T) {
 		{"widget url with a fragment", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich:2283/#top\", api_key: { env: K } }\n",
 			[]Error{{8, 42, "tabs[0].groups[0].tiles[0].widget.url", "must not hold a query (?…) or fragment (#…); give the app's address only"}}},
 		{"unknown widget type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: imich, url: \"http://immich:2283\" }\n",
-			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, seerr`}}},
+			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, seerr, sonarr, radarr`}}},
 		{"a misspelt field", seerrFieldsSrc("[pendng]"),
 			[]Error{{8, 87, "tabs[0].groups[0].tiles[0].widget.fields[0]", `unknown value "pendng" (did you mean "pending"?); one of: pending, processing, issues, approved, completed, total`}}},
 		{"four fields", seerrFieldsSrc("[pending, total, issues, approved]"),
@@ -483,6 +487,8 @@ var widgetRequiredKeys = map[string]string{
 	"proxmox": "token_id: { env: I }, token_secret: { env: S }",
 	"adguard": "",
 	"seerr":   "api_key: { env: K }",
+	"sonarr":  "api_key: { env: K }",
+	"radarr":  "api_key: { env: K }",
 }
 
 // seerrFieldsSrc is a config with one Seerr widget whose fields key holds fields, on line 8.
@@ -499,6 +505,8 @@ func TestWidgetFields(t *testing.T) {
 		want      []string
 	}{
 		{"without the key, the defaults", widgetTileSrc(t, "seerr", "http://seerr", ""), []string{"pending", "processing", "issues"}},
+		{"sonarr without the key, the defaults", widgetTileSrc(t, "sonarr", "http://sonarr", ""), []string{"queue", "missing", "health"}},
+		{"radarr without the key, the defaults", widgetTileSrc(t, "radarr", "http://radarr", ""), []string{"queue", "missing", "health"}},
 		{"an empty value, the defaults", seerrFieldsSrc("~"), []string{"pending", "processing", "issues"}},
 		{"a choice, in its order", seerrFieldsSrc("[total, pending]"), []string{"total", "pending"}},
 		{"a widget without a menu", widgetTileSrc(t, "immich", "http://immich", ""), nil},
@@ -520,7 +528,9 @@ func TestWidgetFields(t *testing.T) {
 // release (docs/widgets.md, "Adding a widget"). This list only grows, and a name added to a menu is
 // added here too.
 var publishedFields = map[string][]string{
-	"seerr": {"pending", "processing", "issues", "approved", "completed", "total"},
+	"seerr":  {"pending", "processing", "issues", "approved", "completed", "total"},
+	"sonarr": {"queue", "missing", "health", "unknown", "cutoff"},
+	"radarr": {"queue", "missing", "health", "unknown", "cutoff"},
 }
 
 func TestPublishedFieldNamesStayInTheirMenus(t *testing.T) {

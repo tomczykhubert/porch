@@ -332,6 +332,28 @@ A tile's `widget` is an object whose `type` selects one of the types below; the 
 | `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
 | `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
 
+#### Widget: sonarr
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `type` | `sonarr` | **required** | Selects this widget. |
+| `url` | [URL](#addresses) | **required** | Sonarr's address as the Porch server reaches it. Example: `http://sonarr:8989` |
+| `api_key` | [secret](#secrets) | **required** | Sonarr's API key (Settings → General → Security → API Key); it has full rights in Sonarr. Example: `{ env: SONARR_API_KEY }` |
+| `fields` | list of any of `queue`, `missing`, `health`, `unknown`, `cutoff` | `[queue, missing, health]` | Up to three figures, shown in this order: queue (downloads in the queue, unmatched ones included), missing (monitored episodes that have aired and have no file), health (entries in System → Status → Health, notices included; amber above 0), unknown (queued downloads Sonarr cannot match to a series; amber above 0) and cutoff (monitored episodes whose file is below the quality cutoff, waiting for an upgrade). |
+| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
+| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+
+#### Widget: radarr
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `type` | `radarr` | **required** | Selects this widget. |
+| `url` | [URL](#addresses) | **required** | Radarr's address as the Porch server reaches it. Example: `http://radarr:7878` |
+| `api_key` | [secret](#secrets) | **required** | Radarr's API key (Settings → General → Security → API Key); it has full rights in Radarr. Example: `{ env: RADARR_API_KEY }` |
+| `fields` | list of any of `queue`, `missing`, `health`, `unknown`, `cutoff` | `[queue, missing, health]` | Up to three figures, shown in this order: queue (downloads in the queue, unmatched ones included), missing (monitored movies without a file, released or not; Radarr 5.6 or later), health (entries in System → Status → Health, notices included; amber above 0), unknown (queued downloads Radarr cannot match to a movie; amber above 0) and cutoff (monitored movies whose file is below the quality cutoff, waiting for an upgrade; Radarr 5.6 or later). |
+| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
+| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+
 ### `sites[]`
 
 Entries never shown on the page, only found by search.
