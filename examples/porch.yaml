@@ -139,6 +139,16 @@ tabs:
             widget: # no credentials: AdGuard Home with its own login off, behind the SSO proxy
               type: adguard
               url: http://127.0.0.1:8090/adguard
+          - name: Alertmanager
+            description: Alerts from Prometheus
+            url: https://alerts.example.com
+            monitor: false
+            icon: alertmanager.svg
+            widget: # active alerts turn amber; through Grafana, url and token differ (docs/widgets.md)
+              type: alertmanager
+              url: http://127.0.0.1:8090/alertmanager
+              filter:
+                - 'severity!="none"' # leaves out the dead man's switches, which always fire
           - name: Proxmox Backup Server
             description: Backups of the VMs
             url: https://backup.example.com

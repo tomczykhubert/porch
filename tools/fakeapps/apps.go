@@ -54,6 +54,8 @@ const bazarrUnauthorized = `{"message":"The server could not verify that you are
 // Immich: /ok/... as recorded, /full/... with a disk past the widget's threshold, /down/... with
 // 500, and 401 to a request without key. Proxmox: /pve/... as recorded, for any token whose secret
 // is key. AdGuard Home: /adguard/... as recorded, with no credentials, as one behind an SSO proxy.
+// Alertmanager: /alertmanager/api/v2/alerts as recorded, with no credentials: with a filter, the
+// recorded answer to severity!="none" whatever the filter, and 404 to any other path.
 // Seerr: /seerr/... as recorded, /seerr-busy/... with pending requests and an open issue, and 403
 // to a request without key. Sonarr and Radarr: /sonarr/... and /radarr/... as recorded, /sonarr-busy/...
 // and /radarr-busy/... with a busy queue, unmatched downloads and health issues, and 401 with no body
@@ -93,6 +95,13 @@ func New(dir, key string) http.Handler {
 	})
 	mux.HandleFunc("GET /adguard/control/stats/config", func(w http.ResponseWriter, _ *http.Request) {
 		serveFile(w, filepath.Join(dir, "adguard", "stats-config.json"))
+	})
+	mux.HandleFunc("GET /alertmanager/api/v2/alerts", func(w http.ResponseWriter, r *http.Request) {
+		file := "alerts.json"
+		if r.URL.Query().Has("filter") {
+			file = "alerts-filtered.json" // the answer to severity!="none"
+		}
+		serveFile(w, filepath.Join(dir, "alertmanager", file))
 	})
 	for variant, files := range seerrFiles {
 		mux.HandleFunc("GET /"+variant+"/", func(w http.ResponseWriter, r *http.Request) {

@@ -1,5 +1,5 @@
 // Command fakeapps answers like the apps Porch's widgets read (Immich, Proxmox, AdGuard Home,
-// Seerr, Sonarr, Radarr, Bazarr, Paperless-ngx), from the recorded answers in
+// Alertmanager, Seerr, Sonarr, Radarr, Bazarr, Paperless-ngx), from the recorded answers in
 // internal/widgets/testdata, for `make dev` and the end-to-end tests. It is not part of the product.
 package main
 
