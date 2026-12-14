@@ -288,6 +288,7 @@ var recipes = map[string]recipe{
 	"seerr":  seerr,
 	"sonarr": sonarr,
 	"radarr": radarr,
+	"bazarr": bazarr,
 }
 
 // Every recipe agrees with its config and the locale files: its menu is the names its fields key

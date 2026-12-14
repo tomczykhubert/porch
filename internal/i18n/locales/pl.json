@@ -67,5 +67,12 @@
   "widget.radarr.health": "problemy",
   "widget.radarr.unknown": "do importu",
   "widget.radarr.cutoff": "do poprawy",
+  "widget.bazarr.episode_subtitles": "do seriali",
+  "widget.bazarr.movie_subtitles": "do filmów",
+  "widget.bazarr.health": "problemy",
+  "widget.bazarr.providers": "wstrzymane",
+  "widget.bazarr.announcements": "ogłoszenia",
+  "widget.bazarr.episodes": "odcinki",
+  "widget.bazarr.movies": "filmy",
   "widget.needs_attention": "wymaga uwagi"
 }

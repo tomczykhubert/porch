@@ -67,5 +67,12 @@
   "widget.radarr.health": "issues",
   "widget.radarr.unknown": "unmatched",
   "widget.radarr.cutoff": "upgrades",
+  "widget.bazarr.episode_subtitles": "TV subs",
+  "widget.bazarr.movie_subtitles": "movie subs",
+  "widget.bazarr.health": "issues",
+  "widget.bazarr.providers": "throttled",
+  "widget.bazarr.announcements": "news",
+  "widget.bazarr.episodes": "episodes",
+  "widget.bazarr.movies": "movies",
   "widget.needs_attention": "needs attention"
 }

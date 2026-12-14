@@ -58,6 +58,8 @@ func New(w config.Widget) (Widget, bool) {
 		return recipeWidget{recipe: sonarr, url: string(w.Sonarr.URL), shown: w.Sonarr.Fields}, true
 	case w.Radarr != nil:
 		return recipeWidget{recipe: radarr, url: string(w.Radarr.URL), shown: w.Radarr.Fields}, true
+	case w.Bazarr != nil:
+		return recipeWidget{recipe: bazarr, url: string(w.Bazarr.URL), shown: w.Bazarr.Fields}, true
 	}
 	return nil, false
 }
