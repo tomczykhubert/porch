@@ -332,6 +332,13 @@ with `--email-domain=*` the provider alone decides who may log in, and Porch rea
 the groups, never the address. The example also turns on PKCE (`--code-challenge-method=S256`);
 for a provider without it, remove that line.
 
+oauth2-proxy believes the `X-Forwarded-*` headers of a client only from the addresses in
+`--trusted-proxy-ip`; with `--reverse-proxy` and none listed it believes every client, and logs
+`--reverse-proxy is enabled but no --trusted-proxy-ip CIDRs were configured`. The example lists
+Caddy's one address on the network Caddy and oauth2-proxy share (`edge` in `compose.yaml`, with a
+fixed subnet and a fixed address for each of the two, as for `porch`). Change the address there
+and in `--trusted-proxy-ip` together.
+
 If oauth2-proxy is the reverse proxy itself instead, it sends `X-Forwarded-User` and
 `X-Forwarded-Groups`, and its address is the one to trust: set `headers:` to those names.
 
