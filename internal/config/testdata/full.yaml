@@ -26,19 +26,6 @@ weather:
   longitude: 19.94
   units: metric
 
-header:
-  links:
-    - name: Source code
-      url: https://git.example.com/me/infra
-      icon: { light: git-black.svg, dark: git-white.svg }
-      audiences: [admin]
-    - name: Budget
-      url: https://budget.example.com
-      audiences: [[admin, family]]   # admins who are also in family
-    - name: Journal
-      url: https://journal.example.com
-      audiences: [alice]
-
 tabs:
   - name: Home
     groups:
@@ -118,6 +105,16 @@ tabs:
           - name: Backblaze
             url: https://secure.backblaze.com
             icon: backblaze.svg
+          - name: Source code
+            url: https://git.example.com/me/infra
+            icon: { light: git-black.svg, dark: git-white.svg }
+            audiences: [admin]
+          - name: Budget
+            url: https://budget.example.com
+            audiences: [[admin, family]]   # admins who are also in family
+          - name: Journal
+            url: https://journal.example.com
+            audiences: [alice]
 
 sites:
   - name: Marketplace

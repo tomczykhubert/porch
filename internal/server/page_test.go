@@ -134,9 +134,6 @@ func TestPageRendersTabsGroupsAndTiles(t *testing.T) {
 
 func TestPageRendersShortcuts(t *testing.T) {
 	body := renderPage(t, `version: 1
-header:
-  links:
-    - { name: Docs, url: "https://docs.example.com" }
 tabs:
   - name: Home
     groups:
@@ -145,8 +142,6 @@ tabs:
           - { name: Backups, url: "https://backups.example.com" }
 `)
 	for _, want := range []string{
-		`<ul class="header-links">`,
-		`<li><a href="https://docs.example.com">Docs</a></li>`,
 		`<ul class="links">`,
 		`<li><a href="https://backups.example.com">Backups</a></li>`,
 	} {
@@ -226,10 +221,6 @@ auth:
 audiences:
   admin:
     groups: [admins]
-header:
-  links:
-    - { name: Help, url: "https://help.example.com" }
-    - { name: Infra repo, url: "https://git.example.com/infra", audiences: [admin] }
 tabs:
   - name: Home
     groups:
@@ -251,7 +242,7 @@ tabs:
 // adminOnly is every word of the config only admins may see; none may appear in another
 // viewer's response.
 var adminOnly = []string{"Secret console", "console.example.com", "Server", "Infrastructure", "Hypervisor", "pve.example.com",
-	"Infra repo", "git.example.com", "Storage admin", "storage.example.com"}
+	"Storage admin", "storage.example.com"}
 
 func requestAs(t *testing.T, cfgSrc, path string, headers map[string]string) (int, string) {
 	t.Helper()
@@ -297,7 +288,7 @@ func TestAdminDataNeverReachesOtherViewers(t *testing.T) {
 		}
 	}
 	status, body := requestAs(t, audiencesConfig, "/", map[string]string{"Remote-User": "bob", "Remote-Groups": "users"})
-	for _, shared := range []string{"Photos", "Help", "Uploads"} {
+	for _, shared := range []string{"Photos", "Uploads"} {
 		if status != http.StatusOK || !strings.Contains(body, shared) {
 			t.Errorf("user: %d, shared %q missing", status, shared)
 		}
@@ -397,17 +388,16 @@ func TestPageShowsIconsAndFallsBackToInitials(t *testing.T) {
 	}
 	var log bytes.Buffer
 	cfg := mustConfig(t, `version: 1
-header:
-  links:
-    - { name: Repo, url: "https://git.example.com", icon: photos.svg }
-    - { name: Docs, url: "https://docs.example.com", icon: photos.svg, icon_only: true }
-    - { name: Wiki, url: "https://wiki.example.com", icon: missing.svg, icon_only: true }
 tabs:
   - name: Home
     groups:
       - tiles:
           - { name: Photos, url: "https://photos.example.com", icon: photos.svg }
           - { name: Films, url: "https://films.example.com", icon: films.svg }
+        links:
+          - { name: Repo, url: "https://git.example.com", icon: photos.svg }
+          - { name: Docs, url: "https://docs.example.com", icon: photos.svg, icon_only: true }
+          - { name: Wiki, url: "https://wiki.example.com", icon: missing.svg, icon_only: true }
 `)
 	srv := httptest.NewServer(New(Options{Config: config.NewStore(cfg), Icons: icons.Dir(dir), Logger: slog.New(slog.NewTextHandler(&log, nil))}))
 	defer srv.Close()
@@ -449,15 +439,14 @@ func TestPageIconsAreNeverLoadedLazily(t *testing.T) {
 		t.Fatal(err)
 	}
 	cfg := mustConfig(t, `version: 1
-header:
-  links:
-    - { name: Repo, url: "https://git.example.com", icon: photos.svg }
-    - { name: Docs, url: "https://docs.example.com", icon: photos.svg, icon_only: true }
 tabs:
   - name: Home
     groups:
       - tiles:
           - { name: Photos, url: "https://photos.example.com", icon: photos.svg }
+        links:
+          - { name: Repo, url: "https://git.example.com", icon: photos.svg }
+          - { name: Docs, url: "https://docs.example.com", icon: photos.svg, icon_only: true }
 `)
 	srv := httptest.NewServer(New(Options{Config: config.NewStore(cfg), Icons: icons.Dir(dir), Logger: slog.New(slog.NewTextHandler(io.Discard, nil))}))
 	defer srv.Close()
@@ -495,10 +484,6 @@ func TestPageShowsAnIconFilePerTheme(t *testing.T) {
 	}
 	var log bytes.Buffer
 	cfg := mustConfig(t, `version: 1
-header:
-  links:
-    - { name: Repo, url: "https://git.example.com", icon: { light: light.svg, dark: dark.svg } }
-    - { name: Docs, url: "https://docs.example.com", icon: { light: light.svg, dark: dark.svg }, icon_only: true }
 tabs:
   - name: Home
     groups:
@@ -506,6 +491,9 @@ tabs:
           - { name: Photos, url: "https://photos.example.com", icon: { light: light.svg, dark: dark.svg }, color: "#4250af" }
           - { name: Films, url: "https://films.example.com", icon: { light: light.svg, dark: gone.svg }, color: "#4250af" }
           - { name: Music, url: "https://music.example.com", icon: { light: lost.svg, dark: gone.svg } }
+        links:
+          - { name: Repo, url: "https://git.example.com", icon: { light: light.svg, dark: dark.svg } }
+          - { name: Docs, url: "https://docs.example.com", icon: { light: light.svg, dark: dark.svg }, icon_only: true }
 `)
 	srv := httptest.NewServer(New(Options{Config: config.NewStore(cfg), Icons: icons.Dir(dir), Logger: slog.New(slog.NewTextHandler(&log, nil))}))
 	defer srv.Close()

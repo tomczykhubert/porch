@@ -9,10 +9,6 @@ const withAudiences = `version: 1
 audiences:
   admin:
     groups: [admins]
-header:
-  links:
-    - { name: Repo, url: "https://git.example.com", audiences: [admin] }
-    - { name: Help, url: "https://help.example.com" }
 tabs:
   - name: Home
     groups:
@@ -21,6 +17,7 @@ tabs:
           - { name: Photos, url: "https://photos.example.com" }
           - { name: Media admin, url: "https://media-admin.example.com", audiences: [admin] }
         links:
+          - { name: Help, url: "https://help.example.com" }
           - { name: Uploads, url: "https://uploads.example.com", audiences: [admin] }
       - name: Admin only group
         audiences: [admin]
@@ -42,9 +39,6 @@ sites:
 // names lists what a config shows, level by level; a tile's widget follows it.
 func names(c *Config) []string {
 	var out []string
-	for _, l := range c.Header.Links {
-		out = append(out, "link:"+l.Name)
-	}
 	for _, tab := range c.Tabs {
 		out = append(out, "tab:"+tab.Name)
 		for _, g := range tab.Groups {
@@ -73,7 +67,7 @@ func TestForAudiences(t *testing.T) {
 		audiences []string
 		want      []string
 	}{
-		{[]string{Everyone}, []string{"link:Help", "tab:Home", "group:Media", "tile:Photos", "site:Shop"}},
+		{[]string{Everyone}, []string{"tab:Home", "group:Media", "tile:Photos", "link:Help", "site:Shop"}},
 		{[]string{Everyone, "admin"}, everything},
 	}
 	for _, tc := range cases {
@@ -91,9 +85,6 @@ audiences:
   admin: { groups: [admins] }
   family: { groups: [family] }
   coworkers: { groups: [coworkers] }
-header:
-  links:
-    - { name: Ledger, url: "https://ledger.example.com", audiences: [[admin, family]] }
 tabs:
   - name: Household
     audiences: [[admin, family]]

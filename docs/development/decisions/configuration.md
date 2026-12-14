@@ -23,6 +23,9 @@ Rejected:
   down.
 - Reloading on a signal or from an admin panel: a command to remember, or a CSRF-protected admin
   action.
+- Accepting a removed key, such as `header`, with a warning in the log: what it held would vanish
+  from the page with only a log line to say why. A config that fails to load says it where the
+  deployer looks, with a hint where the content goes now.
 
 ## Traps
 

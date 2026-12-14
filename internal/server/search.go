@@ -20,7 +20,6 @@ func newSearchItems(v pageView, sites []config.Site, icon iconURL) []api.SearchI
 			items = appendLinkItems(items, g.Links)
 		}
 	}
-	items = appendLinkItems(items, v.HeaderLinks)
 	for _, s := range sites {
 		ic := iconFor(s.Icon, icon)
 		items = append(items, api.SearchItem{

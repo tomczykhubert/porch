@@ -8,7 +8,6 @@ import "slices"
 func (c *Config) ForAudiences(audiences []string) *Config {
 	out := *c
 	// Clone before deleting: the slices belong to the shared config.
-	out.Header.Links = slices.DeleteFunc(slices.Clone(c.Header.Links), func(l Link) bool { return !l.Audiences.Admits(audiences) })
 	out.Sites = slices.DeleteFunc(slices.Clone(c.Sites), func(s Site) bool { return !s.Audiences.Admits(audiences) })
 	out.Tabs = nil
 	for _, tab := range c.Tabs {

@@ -21,7 +21,6 @@ type pageView struct {
 	ThemeSwitch     *themeSwitchView // nil when the config hides the switch
 	HasWeather      bool             // the config has a place
 	HasStatusGlyphs bool             // some tile has a status label or a widget (its warning glyph)
-	HeaderLinks     []linkView
 	Tabs            []tabView
 	Search          searchView
 	CSSURL          string // versioned (assetIndex.URL)
@@ -81,7 +80,7 @@ func newThemeSwitchView(cfg *config.Config) *themeSwitchView {
 	return v
 }
 
-// linkView is a shortcut: a small link in a group or the top bar.
+// linkView is a shortcut: a small link in a group.
 type linkView struct {
 	Name     string
 	URL      string
@@ -114,7 +113,6 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 		Theme:       cfg.Theme,
 		ThemeSwitch: newThemeSwitchView(cfg),
 		HasWeather:  cfg.Weather != nil,
-		HeaderLinks: newLinkViews(cfg.Header.Links, icon),
 	}
 	for _, t := range cfg.Tabs {
 		tab := tabView{ID: "tab-" + config.Slug(t.Name), Name: t.Name}
