@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"go.yaml.in/yaml/v3"
@@ -95,6 +96,12 @@ func (d *decoder) validateWeather(w *Weather) {
 	}
 }
 
+// audienceLevel is the audiences of a tab, group or tile, and where they were written.
+type audienceLevel struct {
+	path      string
+	audiences AudienceList
+}
+
 // validateItems checks every tab, group, tile, link and site: icons, colours, and that the
 // audiences they name exist.
 func (d *decoder) validateItems(c *Config, audiences []string) {
@@ -107,8 +114,9 @@ func (d *decoder) validateItems(c *Config, audiences []string) {
 		for gi, g := range tab.Groups {
 			gp := fmt.Sprintf("%s.groups[%d]", tp, gi)
 			d.checkAudiences(gp+".audiences", g.Audiences, audiences)
+			above := []audienceLevel{{tp + ".audiences", tab.Audiences}, {gp + ".audiences", g.Audiences}}
 			for i, t := range g.Tiles {
-				d.validateTile(fmt.Sprintf("%s.tiles[%d]", gp, i), t, audiences)
+				d.validateTile(fmt.Sprintf("%s.tiles[%d]", gp, i), t, audiences, above)
 			}
 			d.validateLinks(gp+".links", g.Links, audiences)
 		}
@@ -136,7 +144,8 @@ func (d *decoder) checkTabName(path, name string, seen map[string]string) {
 	}
 }
 
-func (d *decoder) validateTile(path string, t Tile, audiences []string) {
+// validateTile checks a tile and its widget; above is the audiences of its tab and group.
+func (d *decoder) validateTile(path string, t Tile, audiences []string, above []audienceLevel) {
 	d.checkIcon(path, t.Icon)
 	if t.Color != "" && !colorValue.MatchString(t.Color) {
 		d.at(path+".color", "%q is not a colour; use '#rgb' or '#rrggbb' in quotes", t.Color)
@@ -148,6 +157,9 @@ func (d *decoder) validateTile(path string, t Tile, audiences []string) {
 		if t.Widget.AdGuard != nil {
 			d.validateAdGuard(path+".widget", *t.Widget.AdGuard)
 		}
+		d.checkAudiences(path+".widget.audiences", t.Widget.Audiences(), audiences)
+		levels := slices.Concat(above, []audienceLevel{{path + ".audiences", t.Audiences}})
+		d.checkWidgetAudiences(path+".widget.audiences", t.Widget.Audiences(), audiences, levels)
 	}
 }
 
@@ -173,6 +185,30 @@ func (d *decoder) validateWidgetTLS(path string, tls WidgetTLS) {
 	if tls.CA != nil && tls.SkipVerify {
 		d.at(path+".skip_tls_verify", "ca and skip_tls_verify exclude each other")
 	}
+}
+
+// checkWidgetAudiences makes each entry of a widget's audiences one that can see the tile: a viewer
+// in exactly that entry's audiences passes every level. An entry that cannot would read as giving
+// the figures to viewers who never see them, and the widget's list would no longer say on its own
+// who gets them. Entries with a name already reported (unknown or empty) are skipped.
+func (d *decoder) checkWidgetAudiences(path string, list AudienceList, known []string, levels []audienceLevel) {
+	for i, entry := range list {
+		if len(entry) == 0 || slices.ContainsFunc(entry, func(name string) bool { return !slices.Contains(known, name) }) {
+			continue
+		}
+		viewer := append(slices.Clone(entry), Everyone)
+		if l := slices.IndexFunc(levels, func(l audienceLevel) bool { return !l.audiences.Admits(viewer) }); l >= 0 {
+			d.at(fmt.Sprintf("%s[%d]", path, i), "%s cannot see this tile: %s leaves it out", describeEntry(entry), levels[l].path)
+		}
+	}
+}
+
+// describeEntry names an audiences entry as it is written: "admin", or [admin, family].
+func describeEntry(entry []string) string {
+	if len(entry) == 1 {
+		return strconv.Quote(entry[0])
+	}
+	return "[" + strings.Join(entry, ", ") + "]"
 }
 
 // validateAdGuard checks that AdGuard's optional credentials come together: a name without its

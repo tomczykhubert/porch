@@ -266,6 +266,9 @@ func TestErrors(t *testing.T) {
 			[]Error{{8, 96, "tabs[0].groups[0].tiles[0].widget.fields[1]", "expected text, got a list"}}},
 		{"an empty field", seerrFieldsSrc("[pending, ~]"),
 			[]Error{{8, 96, "tabs[0].groups[0].tiles[0].widget.fields[1]", `expected a field's name, got "~"`}}},
+		{"a widget's audience the tile leaves out", "version: 1\naudiences:\n  admin: { groups: [a] }\n  family: { groups: [f] }\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            audiences: [admin]\n" +
+			`            widget: { type: seerr, url: "http://seerr", api_key: { env: K }, audiences: [family] }` + "\n",
+			[]Error{{12, 90, "tabs[0].groups[0].tiles[0].widget.audiences[0]", `"family" cannot see this tile: tabs[0].groups[0].tiles[0].audiences leaves it out`}}},
 		{"duplicate tab names", "version: 1\ntabs:\n  - name: Home\n  - name: Server\n  - name: \"home!\"\n",
 			[]Error{{5, 11, "tabs[2].name", `"home!" is the same tab name as tabs[0] (names are compared ignoring case and punctuation)`}}},
 		{"tab name without letters", "version: 1\ntabs:\n  - name: \"!!\"\n",
@@ -708,6 +711,79 @@ func TestEveryWidgetTypeTakesAudiences(t *testing.T) {
 		if got := c.Tabs[0].Groups[0].Tiles[0].Widget.Audiences(); !reflect.DeepEqual(got, AudienceList{{Everyone}}) {
 			t.Errorf("%s: Widget.Audiences is %v, want [[everyone]]", typ, got)
 		}
+	}
+}
+
+// widgetAudiencesSrc is a config with audiences admin, family and coworkers, and a Seerr tile with
+// these audiences at its tab, group, tile and widget; an empty one leaves the key out.
+func widgetAudiencesSrc(tab, group, tile, widget string) string {
+	line := func(indent, audiences string) string {
+		if audiences == "" {
+			return ""
+		}
+		return indent + "audiences: " + audiences + "\n"
+	}
+	return "version: 1\naudiences:\n  admin: { groups: [a] }\n  family: { groups: [f] }\n  coworkers: { groups: [c] }\n" +
+		"tabs:\n  - name: Home\n" + line("    ", tab) +
+		"    groups:\n      - name: Media\n" + line("        ", group) +
+		"        tiles:\n          - name: Requests\n            url: https://requests.example.com\n" + line("            ", tile) +
+		"            widget:\n              type: seerr\n              url: http://seerr\n              api_key: { env: K }\n" + line("              ", widget)
+}
+
+// Each entry of a widget's audiences must be able to see the tile, so the widget's list says on its
+// own who gets the figures.
+func TestWidgetAudiencesMustSeeTheirTile(t *testing.T) {
+	const widget = "tabs[0].groups[0].tiles[0].widget.audiences"
+	type failure struct{ path, msg string }
+	cases := []struct {
+		name                      string
+		tab, group, tile, figures string
+		want                      []failure
+	}{
+		{"a tile for everyone", "", "", "", "[admin]", nil},
+		{"one of the tile's audiences", "", "", "[admin, family]", "[admin]", nil},
+		{"the audience of every level", "[admin]", "[admin]", "[admin]", "[admin]", nil},
+		{"a tab for everyone, written out", "[everyone]", "", "", "[family]", nil},
+		{"everyone, on a tile for everyone", "", "", "", "[everyone]", nil},
+		{"no entry", "", "", "[admin]", "[]", nil},
+		{"the tile's entry of several names", "", "", "[[admin, family]]", "[[admin, family]]", nil},
+		{"an entry of several names, one of them the tile's", "", "", "[admin]", "[[admin, family]]", nil},
+		{"the tile's entries, in another order", "", "", "[[admin, family], coworkers]", "[coworkers, [admin, family]]", nil},
+		{"an audience the tile leaves out", "", "", "[admin]", "[family]",
+			[]failure{{widget + "[0]", `"family" cannot see this tile: tabs[0].groups[0].tiles[0].audiences leaves it out`}}},
+		{"an audience the group leaves out", "", "[admin]", "", "[family]",
+			[]failure{{widget + "[0]", `"family" cannot see this tile: tabs[0].groups[0].audiences leaves it out`}}},
+		{"an audience the tab leaves out", "[admin]", "", "", "[family]",
+			[]failure{{widget + "[0]", `"family" cannot see this tile: tabs[0].audiences leaves it out`}}},
+		{"one entry of two left out", "", "", "[admin]", "[admin, family]",
+			[]failure{{widget + "[1]", `"family" cannot see this tile: tabs[0].groups[0].tiles[0].audiences leaves it out`}}},
+		{"everyone, on a tile for fewer", "", "", "[admin]", "[everyone]",
+			[]failure{{widget + "[0]", `"everyone" cannot see this tile: tabs[0].groups[0].tiles[0].audiences leaves it out`}}},
+		{"one name of the tile's entry of several", "", "", "[[admin, family]]", "[admin]",
+			[]failure{{widget + "[0]", `"admin" cannot see this tile: tabs[0].groups[0].tiles[0].audiences leaves it out`}}},
+		{"an entry of several names left out", "", "", "[coworkers]", "[[admin, family]]",
+			[]failure{{widget + "[0]", `[admin, family] cannot see this tile: tabs[0].groups[0].tiles[0].audiences leaves it out`}}},
+		{"the first level that leaves it out", "[admin]", "", "[family]", "[admin]",
+			[]failure{{widget + "[0]", `"admin" cannot see this tile: tabs[0].groups[0].tiles[0].audiences leaves it out`}}},
+		{"an unknown audience, reported once", "", "", "[admin]", "[admn]",
+			[]failure{{widget + "[0]", `unknown audience "admn" (did you mean "admin"?)`}}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			src := widgetAudiencesSrc(tc.tab, tc.group, tc.tile, tc.figures)
+			_, err := Parse("test.yaml", []byte(src))
+			var got []failure
+			if errs, ok := err.(*Errors); ok {
+				for _, e := range errs.List {
+					got = append(got, failure{e.Path, e.Msg})
+				}
+			} else if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("got  %v\nwant %v", got, tc.want)
+			}
+		})
 	}
 }
 
