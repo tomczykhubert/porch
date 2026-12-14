@@ -104,8 +104,8 @@ icon: { light: github-black.svg, dark: github-white.svg } # one file per theme
 - Porch ships no logos of web search engines.
   [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) has one for each of the
   `search` engine presets. Copy its file (`svg/duckduckgo.svg`, for example) into the icons
-  directory and set `icon: duckduckgo.svg`. Where the set has a file per theme, use a pair:
-  `icon: { light: startpage.svg, dark: startpage-dark.svg }`.
+  directory and set `icon: duckduckgo.svg`. Where the set has a file per theme, use a pair as
+  above; open both files first, as not every pair in the set follows its naming.
 
 ## Forward auth
 
