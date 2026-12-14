@@ -107,14 +107,24 @@ describe("moreNameCut", () => {
     nameCap: 160,
   };
   const cases = [
-    { name: "keeps a name within the cap and the room", width: 120, room: 300, want: false },
-    { name: "keeps a name exactly at the cap", width: 160, room: 300, want: false },
-    { name: "cuts a name past the cap", width: 161, room: 300, want: true },
+    { name: "keeps a name within the cap and the room", width: 120, bar: {}, want: false },
+    { name: "keeps a name exactly at the cap", width: 160, bar: {}, want: false },
+    { name: "cuts a name past the cap", width: 161, bar: {}, want: true },
     // 30 + 120 = 150 in a room of 140: More is squeezed into the pill.
-    { name: "cuts a name when More is wider than the room", width: 120, room: 140, want: true },
-    { name: "keeps a name when More fills the room exactly", width: 110, room: 140, want: false },
+    {
+      name: "cuts a name when More is wider than the room",
+      width: 120,
+      bar: { room: 140 },
+      want: true,
+    },
+    {
+      name: "keeps a name when More fills the room exactly",
+      width: 110,
+      bar: { room: 140 },
+      want: false,
+    },
   ];
   for (const c of cases) {
-    it(c.name, () => expect(moreNameCut({ ...bar, room: c.room }, c.width)).toBe(c.want));
+    it(c.name, () => expect(moreNameCut({ ...bar, ...c.bar }, c.width)).toBe(c.want));
   }
 });

@@ -1,4 +1,4 @@
-import type { Page, Route } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { E2E } from "./ports";
 import { expect, test } from "./test";
 
@@ -104,33 +104,26 @@ test("with the current tab in the menu, More shows its name whole, in the curren
 // Inter can arrive after the first fit and change the tabs' widths, and WebKit fires no
 // `loadingdone` for the stylesheet's fonts: the bar must be fitted again once the fonts are in.
 // The font files are held until the bar has been fitted with the fallback font, then let through;
-// every fit rewrites More's number, so a change to it after `fonts.ready` shows that a fit ran.
+// every fit rewrites More's number, so a change to it after that shows that a fit ran.
 for (const [count, width, href] of [
   [8, 390, "#tab-media"],
   [50, 1920, "#tab-garden"],
 ] as const) {
   test(`${count} tabs at ${width} px are fitted again once the fonts are in`, async ({ page }) => {
-    const held: Route[] = [];
-    let holding = true;
-    await page.route(/\/fonts\//, (route) => (holding ? held.push(route) : route.continue()));
+    const release = await holdFonts(page);
     await page.setViewportSize({ width, height: 800 });
     // Not to the load event, which waits for the held fonts.
     await page.goto(`${pageOf(count)}${href}`, { waitUntil: "domcontentloaded" });
     await expect(page.locator(".tab-more")).toBeVisible();
     await page.evaluate(() => {
-      const w = window as unknown as { fitsAfter: number };
-      w.fitsAfter = 0;
+      const counted = window as Window & { fits?: number };
+      counted.fits = 0;
       new MutationObserver(() => {
-        w.fitsAfter++;
+        counted.fits = (counted.fits ?? 0) + 1;
       }).observe(document.querySelector(".tab-more-count") as Node, { childList: true });
     });
-    expect(held.length).toBeGreaterThan(0);
-    holding = false;
-    for (const route of held) await route.continue();
-    await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    await expect
-      .poll(() => page.evaluate(() => (window as unknown as { fitsAfter: number }).fitsAfter))
-      .toBeGreaterThan(0);
+    release();
+    await page.waitForFunction(() => ((window as Window & { fits?: number }).fits ?? 0) > 0);
     await expect.poll(() => layoutProblems(page)).toEqual([]);
   });
 }
@@ -303,6 +296,19 @@ test.describe("without JavaScript", () => {
 async function open(page: Page, url: string): Promise<void> {
   await page.goto(url);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
+}
+
+/** Holds the font files until the returned function lets them through. */
+async function holdFonts(page: Page): Promise<() => void> {
+  let release: () => void = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/fonts\//, async (route) => {
+    await released;
+    await route.continue();
+  });
+  return release;
 }
 
 /** The tab panels' addresses in page order: the config's tabs. */

@@ -109,9 +109,8 @@ function showCurrent(parts: TabBar): void {
     markCurrent(a, i === at);
   });
   const currentName = at >= shown ? (names[at]?.textContent ?? "") : "";
-  const nameWidth = sizes.names[at] ?? 0;
   showOnMore(parts, tabs.length - shown, currentName);
-  setTitle(more, moreNameCut(sizes, nameWidth) ? currentName : "");
+  setTitle(more, moreNameCut(sizes, sizes.names[at] ?? 0) ? currentName : "");
   more.hidden = shown === tabs.length;
   if (more.hidden) close(parts);
 }
@@ -136,7 +135,7 @@ function measure(parts: TabBar): { sizes: BarSizes; cut: boolean[] } {
   const nameWidths = names.map((name) => name.scrollWidth);
   const cut = names.map((name, i) => (nameWidths[i] ?? 0) > name.clientWidth);
 
-  // A second layout: More around an empty name, in the look it has with one.
+  // In the look More has with a name.
   more.toggleAttribute("data-current", true);
   const labelFrame = more.getBoundingClientRect().width;
   const sizes = {

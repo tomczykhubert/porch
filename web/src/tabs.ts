@@ -34,27 +34,22 @@ export interface BarSizes {
  * How many tabs, from the first, stay on the bar: all when they fit in `room`; otherwise the most
  * that fit beside More. More is given room for whatever it may show with those tabs on the bar:
  * the number, or the name of any tab in the menu, as that tab may become current. So which tabs
- * are on the bar depends only on the room, never on the current tab. Half a pixel of slack absorbs
- * the browser's rounding of fractional widths.
+ * are on the bar depends only on the room, never on the current tab.
  */
 export function tabsOnBar(bar: BarSizes): number {
-  const { widths, names, gap, room, moreWidth } = bar;
-  const limit = room + 0.5;
+  const { widths, names, gap, room, moreWidth, labelFrame, nameCap } = bar;
   // Every tab, each followed by a gap: the last one's gap is before More, or not there.
   let used = widths.reduce((sum, width) => sum + width + gap, 0);
-  if (used - gap <= limit) return widths.length;
+  if (fits(used - gap, room)) return widths.length;
   let widestName = 0;
   for (let k = widths.length - 1; k >= 0; k--) {
     used -= (widths[k] ?? 0) + gap;
     widestName = Math.max(widestName, names[k] ?? 0);
-    if (used + Math.max(moreWidth, moreWithName(bar, widestName)) <= limit) return k;
+    // More with the widest name it may show, which it cuts at its cap.
+    if (fits(used + Math.max(moreWidth, labelFrame + Math.min(widestName, nameCap)), room))
+      return k;
   }
   return 0;
-}
-
-/** More's width with a name this wide, which it cuts at its cap. */
-function moreWithName(bar: BarSizes, nameWidth: number): number {
-  return bar.labelFrame + Math.min(nameWidth, bar.nameCap);
 }
 
 /**
@@ -62,5 +57,10 @@ function moreWithName(bar: BarSizes, nameWidth: number): number {
  * room and is squeezed into it (with no tab beside it, on a narrow window or with large text).
  */
 export function moreNameCut(bar: BarSizes, nameWidth: number): boolean {
-  return nameWidth > bar.nameCap || moreWithName(bar, nameWidth) > bar.room;
+  return nameWidth > bar.nameCap || !fits(bar.labelFrame + nameWidth, bar.room);
+}
+
+/** Whether a width fits in the room, with half a pixel for the browser's rounding. */
+function fits(width: number, room: number): boolean {
+  return width <= room + 0.5;
 }
