@@ -2,7 +2,7 @@ name: PR title
 
 # The squash title becomes the commit on main and the changelog line release-please writes, so it
 # must be a Conventional Commit with the types AGENTS.md allows. A separate workflow, so editing a
-# title does not rerun the e2e and speed jobs of ci.yml.
+# title does not rerun the other checks.
 
 on:
   pull_request:

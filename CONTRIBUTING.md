@@ -119,14 +119,21 @@ under `bin/` and its traces to `web/test-results-<base>/`.
   run `make generate` and commit the result.
 - A bug fix starts with a test that fails without the fix.
 
-CI runs these jobs on every PR. "lint, test, build" (`make lint`, `make check-generated`,
-`make check-examples`, `make test`, `make build`) and "conventional title" (the PR title, which
-becomes the changelog line) must pass to merge. "end to end", "speed", "build image"
-(`.github/workflows/image.yml`, which builds the image for both platforms and runs the quick start
-against it) and "govulncheck" (`.github/workflows/vulncheck.yml`, also weekly) are not required;
-govulncheck is not because a new advisory in the standard library can fail it on a PR that did
-not cause it. "validate proxy configs" (`.github/workflows/examples.yml`) runs only when
-`examples/proxies/` changes.
+CI runs "lint, test, build" (`make lint`, `make check-generated`, `make check-examples`,
+`make test`, `make build`) and "conventional title" (the PR title, which becomes the changelog
+line) on every PR; both must pass to merge. The others are not required, and run only on a PR that
+can affect them ([design §4.13](docs/design.md#413-repository-automation)):
+
+- "end to end" and "speed" (`.github/workflows/browser.yml`): unless the PR changes only docs,
+  Markdown, `examples/` or other workflows.
+- "build image" (`.github/workflows/image.yml`, which builds the image for both platforms and runs
+  the quick start against it): when what the Dockerfile copies or `examples/quickstart/` changes.
+- "govulncheck" (`.github/workflows/vulncheck.yml`, also weekly): when Go code, `go.mod`,
+  `go.sum` or the Makefile changes. Not required because a new advisory in the standard library
+  can fail it on a PR that did not cause it.
+- "validate proxy configs" (`.github/workflows/examples.yml`): when `examples/proxies/` changes.
+
+On a push to `main`, "end to end", "speed" and "govulncheck" run whatever it changes.
 
 To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
 

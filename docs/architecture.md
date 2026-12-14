@@ -243,29 +243,32 @@ every name a widget's menu has offered (`publishedFields`);
   leaves the machine. `readme.shot.ts` fixes the clock and answers the page's weather request, waits
   for the figures, statuses and fonts, and re-encodes each capture as WebP in the browser. Not run
   in CI ([design §4.11](design.md#411-neutral-examples)).
-- `.github/workflows/ci.yml`: the job "lint, test, build" (`make lint`, `make check-generated`,
+- `.github/workflows/check.yml`: the job "lint, test, build" (`make lint`, `make check-generated`,
   `make check-examples`, `make test`, `make build`, and on the release PR only
   `make check-release`, which fails if the quick start's image tag is not the `X.Y` of the
-  manifest's version), required to merge, the job "end to end"
-  (`make e2e`; a failed test's Playwright trace is uploaded as the artifact `e2e-traces`, opened
-  with `npx playwright show-trace`) and the job "speed" (`make perf PERF_BASE=HEAD^1`, with
-  `fetch-depth: 2`: the PR beside the main it would merge into, or a push to `main` beside the
-  previous one, there with `PERF_STRICT_BUDGETS=1`; the table goes to the log and the job summary),
-  on every PR and push to `main`.
+  manifest's version), required to merge, on every PR and push to `main`.
+- `.github/workflows/browser.yml`: the job "end to end" (`make e2e`; a failed test's Playwright
+  trace is uploaded as the artifact `e2e-traces`, opened with `npx playwright show-trace`) and the
+  job "speed" (`make perf PERF_BASE=HEAD^1`, with `fetch-depth: 2`: the PR beside the main it would
+  merge into, or a push to `main` beside the previous one, there with `PERF_STRICT_BUDGETS=1`; the
+  table goes to the log and the job summary), on every push to `main` and on PRs that change more
+  than docs, Markdown, `examples/` and other workflows (its `paths` list: everything, then those
+  excluded; [design §4.13](design.md#413-repository-automation)).
 - `make check-examples` runs `docker compose config` on every compose file in `examples/` (a step of
   the job "lint, test, build"); `.github/workflows/examples.yml` runs `make check-proxy-configs`
   (`caddy adapt --validate` on the Caddyfiles, `authelia validate-config`) only when
   `examples/proxies/**` changes. Starting the full stacks is manual: the
   [release checklist](releasing.md).
 - `.github/workflows/image.yml`: builds and smoke-tests the container image, runs the quick start
-  against it on every pull request, and publishes it to GHCR (when: [design
-  §4.10](design.md#410-releases-image-quick-start-and-port)). The quick start runs before
-  anything is pushed: the job copies `examples/quickstart` out of the checkout, tags the built
-  image with the name `compose.yaml` uses, starts it with `docker compose up --pull never --wait`,
-  and checks that the page shows the mounted config's tiles and that `validate` passes. A
-  published GitHub Release starts it with its tag as `GITHUB_REF`, so the version and the semver
-  tags come from the tag. `docker/metadata-action` gives a pre-release version only its own tag,
-  and the release's pre-release flag also holds back `X.Y` and `latest` (through `with:`).
+  against it on pull requests that change what the Dockerfile copies or `examples/quickstart`, and
+  publishes it to GHCR (when: [design §4.10](design.md#410-releases-image-quick-start-and-port)).
+  The quick start runs before anything is pushed: the job copies `examples/quickstart` out of the
+  checkout, tags the built image with the name `compose.yaml` uses, starts it with
+  `docker compose up --pull never --wait`, and checks that the page shows the mounted config's tiles
+  and that `validate` passes. A published GitHub Release starts it with its tag as `GITHUB_REF`, so
+  the version and the semver tags come from the tag. `docker/metadata-action` gives a pre-release
+  version only its own tag, and the release's pre-release flag also holds back `X.Y` and `latest`
+  (through `with:`).
 - `.github/workflows/pr-title.yml`: the job "conventional title", required to merge, fails a PR
   whose title is not `type(scope)!: description` with the types AGENTS.md allows (shell only, no
   token; the title comes in through `env`). The squash title is the commit on `main` and the
@@ -279,9 +282,9 @@ every name a widget's menu has offered (`publishedFields`);
   git afterwards), and values from the event or an earlier step reach a `run:` script through
   `env:`, never as `${{ … }}` inside the script. `uvx zizmor .github/workflows` checks both.
 - `make vulncheck` runs govulncheck (`go tool`, listed in `go.mod` beside staticcheck and tygo);
-  `.github/workflows/vulncheck.yml` runs it on every PR, push to `main` and weekly, on the newest
-  Go patch release (`check-latest`). Not a required check ([design
-  §4.13](design.md#413-repository-automation)).
+  `.github/workflows/vulncheck.yml` runs it on PRs that change Go code, `go.mod`, `go.sum` or the
+  Makefile, on every push to `main` and weekly, on the newest Go patch release (`check-latest`).
+  Not a required check ([design §4.13](design.md#413-repository-automation)).
 - `.github/dependabot.yml`: monthly version updates for Go, npm (`web/`), Actions and the
   Dockerfile, one grouped PR per ecosystem for minor and patch updates. Their PRs go through the
   same CI as any other.
