@@ -16,6 +16,9 @@ var (
 	audienceName = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
 	colorValue   = regexp.MustCompile(`^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$`)
 	iconFile     = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*\.(svg|png|webp|jpg|jpeg|ico)$`)
+	// pbsDatastore is PBS's own rule for a datastore name (DATASTORE_SCHEMA in pbs-api-types): a
+	// safe ID of 3 to 32 characters.
+	pbsDatastore = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]{2,31}$`)
 )
 
 // validate checks what the types alone cannot: values that depend on each other, ranges, and
@@ -220,6 +223,8 @@ func (d *decoder) validateWidgetKeys(path string, w Widget) {
 		d.checkLogin(path, w.AdGuard.Username, w.AdGuard.Password)
 	case w.Alertmanager != nil:
 		d.validateAlertmanager(path, *w.Alertmanager)
+	case w.PBS != nil:
+		d.validatePBS(path, *w.PBS)
 	}
 }
 
@@ -237,6 +242,19 @@ func (d *decoder) validateAlertmanager(path string, a AlertmanagerWidget) {
 	d.checkLogin(path, a.Username, a.Password)
 	if a.Token != nil && (a.Username != nil || a.Password != nil) {
 		d.at(path, "token and username/password exclude each other; Grafana takes the token, Alertmanager's own login the username and password")
+	}
+}
+
+// validatePBS checks the datastore's name as PBS does, so a mistake is found with its position
+// rather than as a tile with no data; the name goes into the path of the widget's requests, which
+// it also keeps to one segment. A limit below an hour would make every machine overdue, and one far
+// above a year would overflow as a duration and do the same; no backup schedule needs more.
+func (d *decoder) validatePBS(path string, p PBSWidget) {
+	if p.Datastore != "" && !pbsDatastore.MatchString(p.Datastore) { // empty: reported as missing
+		d.at(path+".datastore", "%q is not a datastore name: PBS names are 3 to 32 letters, digits, \"_\", \".\" and \"-\", starting with a letter, digit or \"_\"", p.Datastore)
+	}
+	if p.MaxAgeHours < 1 || p.MaxAgeHours > 8760 {
+		d.at(path+".max_age_hours", "must be from 1 to 8760 (hours, a year)")
 	}
 }
 

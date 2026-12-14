@@ -37,9 +37,10 @@ You start logged in as `alice` (group `admins`, who sees every tab).
 (group `users`, the Home tab only).
 
 The example's widgets take their credentials from `IMMICH_API_KEY`, `PROXMOX_TOKEN_ID`,
-`PROXMOX_TOKEN_SECRET`, `SEERR_API_KEY`, `SONARR_API_KEY`, `RADARR_API_KEY`,
-`BAZARR_API_KEY` and `PAPERLESS_API_KEY`, which default to the ones the fake apps accept. To see
-your own apps' figures, set them in the environment and point the widgets' `url` at your apps.
+`PROXMOX_TOKEN_SECRET`, `PBS_TOKEN_ID`, `PBS_TOKEN_SECRET`, `SEERR_API_KEY`, `SONARR_API_KEY`,
+`RADARR_API_KEY`, `BAZARR_API_KEY` and `PAPERLESS_API_KEY`, which default to the ones the fake
+apps accept. To see your own apps' figures, set them in the environment and point the widgets'
+`url` at your apps.
 
 `make dev` builds the client once, at start: restart it after a change in `web/`.
 

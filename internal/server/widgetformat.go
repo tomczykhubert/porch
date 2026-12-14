@@ -20,10 +20,16 @@ import (
 // it has no data instead.
 const staleAfter = 5 * time.Minute
 
-// formatField translates a widget's field and formats its value for locale. A compact count's
-// scale is shown as its unit, small after the number ("284" "K"), as "%" is.
-func formatField(f widgets.Field, locale string) api.WidgetField {
-	value, scale := formatNumber(f.Value, f.Unit, locale)
+// formatField translates a widget's field and formats its value for locale, an age as of now. A
+// compact count's scale is shown as its unit, small after the number ("284" "K"), as "%" is, and
+// so is an age's ("26" "h").
+func formatField(f widgets.Field, now time.Time, locale string) api.WidgetField {
+	var value, scale string
+	if f.Unit == widgets.Age {
+		value, scale = formatAge(f.At, now, locale)
+	} else {
+		value, scale = formatNumber(f.Value, f.Unit, locale)
+	}
 	out := api.WidgetField{
 		Label: fieldLabel(f, locale),
 		Value: value,
@@ -78,6 +84,23 @@ func formatNumber(v float64, unit widgets.Unit, locale string) (number, scale st
 	return threeDigits(math.Round(n/(s.size/10)), math.Round(n/s.size), decimal), i18n.T(locale, s.key)
 }
 
+// formatAge writes how long before now the instant at was: whole minutes below an hour ("59 min"),
+// whole hours below two days ("47 h"), then whole days ("2 days"), with no upper bound. Days start
+// at two because a daily backup's limit sits just past one day, where "25 h" says more than "1
+// day", and because Polish "dni" is right for every number from two up, so no plural rules are
+// needed. It always rounds down: rounding up would show a limit of 26 h as passed before it is.
+// An instant after now (clocks that disagree) is 0 minutes old.
+func formatAge(at, now time.Time, locale string) (number, unit string) {
+	age := max(now.Sub(at), 0)
+	switch {
+	case age < time.Hour:
+		return strconv.Itoa(int(age / time.Minute)), i18n.T(locale, "age.minutes")
+	case age < 48*time.Hour:
+		return strconv.Itoa(int(age / time.Hour)), i18n.T(locale, "age.hours")
+	}
+	return strconv.Itoa(int(age / (24 * time.Hour))), i18n.T(locale, "age.days")
+}
+
 type scale struct {
 	size float64
 	key  string // its text in the locale files
@@ -126,7 +149,7 @@ func widgetAnswer(e live.Entry[[]widgets.Field], now time.Time, locale string) a
 	out := api.Widget{State: widgetState(e, now)}
 	if out.State == "ok" {
 		for _, f := range e.Value {
-			out.Fields = append(out.Fields, formatField(f, locale))
+			out.Fields = append(out.Fields, formatField(f, now, locale))
 		}
 	}
 	return out

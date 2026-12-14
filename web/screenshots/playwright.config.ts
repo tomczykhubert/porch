@@ -44,6 +44,8 @@ export default defineConfig({
         IMMICH_API_KEY: KEY,
         PROXMOX_TOKEN_ID: "porch@pve!screenshots",
         PROXMOX_TOKEN_SECRET: KEY,
+        PBS_TOKEN_ID: "porch@pbs!screenshots",
+        PBS_TOKEN_SECRET: KEY,
         SEERR_API_KEY: KEY,
         SONARR_API_KEY: KEY,
         RADARR_API_KEY: KEY,

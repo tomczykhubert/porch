@@ -152,13 +152,20 @@ tabs:
           - name: Proxmox Backup Server
             description: Backups of the VMs
             url: https://backup.example.com
-            # A documentation address (RFC 5737) where nothing answers: "Checking" until the
-            # check times out after 5 seconds, then "Down".
-            monitor: { url: "http://192.0.2.1" }
+            monitor: { url: "http://127.0.0.1:8090/" }
+            widget: # one machine overdue and failed tasks; a self-signed PBS also needs ca (docs/widgets.md)
+              type: pbs
+              url: http://127.0.0.1:8090/pbs-busy
+              token_id: { env: PBS_TOKEN_ID }
+              token_secret: { env: PBS_TOKEN_SECRET }
+              datastore: local
+              fields: [overdue, last_backup, failed]
           - name: Uptime Kuma
             description: Status checks
             url: https://uptime.example.com
-            monitor: { url: "http://127.0.0.1:8090/" }
+            # A documentation address (RFC 5737) where nothing answers: "Checking" until the
+            # check times out after 5 seconds, then "Down".
+            monitor: { url: "http://192.0.2.1" }
           - name: Immich (old)
             description: Retired photo server
             url: https://old-photos.example.com

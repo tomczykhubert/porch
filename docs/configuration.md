@@ -363,6 +363,21 @@ A tile's `widget` is an object whose `type` selects one of the types below. `aud
 | `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
 | `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
 
+#### Widget: pbs
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `type` | `pbs` | **required** | Selects this widget. |
+| `url` | [URL](#addresses) | **required** | Proxmox Backup Server's address as the Porch server reaches it, by a name its certificate holds. Example: `https://pbs.example.com:8007` |
+| `token_id` | [secret](#secrets) | **required** | An API token's ID (user@realm!name) with the Audit role on /. Example: `{ env: PBS_TOKEN_ID }` |
+| `token_secret` | [secret](#secrets) | **required** | The API token's secret. Example: `{ file: /run/secrets/pbs_token }` |
+| `datastore` | string | **required** | The datastore whose backups and usage the tile shows, by its name in PBS. Only its root namespace is read. Example: `local` |
+| `max_age_hours` | integer | `26` | A machine whose newest backup is older than this many hours is overdue; from 1 to 8760 (a year). 26 suits a daily backup, with time for the run and a sync after it. |
+| `fields` | list of any of `overdue`, `last_backup`, `usage`, `failed` | `[overdue, last_backup, failed]` | Up to three figures, shown in this order: overdue (machines whose newest backup is older than max_age_hours; amber above 0), last_backup (how long ago the newest backup was; amber past max_age_hours), usage (the share of the datastore's disk in use; amber at 90% or more; not for a datastore on S3; PBS 4.1.6 or later) and failed (backup, verify, sync, prune and garbage collection tasks of the whole server that started in the last 24 hours and failed; amber above 0). |
+| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's: for PBS's own self-signed certificate, its /etc/proxmox-backup/proxy.pem. Example: `{ file: /run/secrets/pbs-proxy.pem }` |
+| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
+
 #### Widget: seerr
 
 | Key | Type | Default | Description |

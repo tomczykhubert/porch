@@ -1,0 +1,103 @@
+{
+  "data": [
+    {
+      "backup-count": 12,
+      "backup-id": "201",
+      "backup-type": "vm",
+      "files": [
+        "client.log.blob",
+        "qemu-server.conf.blob",
+        "index.json.blob",
+        "drive-scsi0.img.fidx",
+        "fw.conf.blob"
+      ],
+      "last-backup": 1797120008,
+      "owner": "user-1@pbs"
+    },
+    {
+      "backup-count": 12,
+      "backup-id": "202",
+      "backup-type": "vm",
+      "files": [
+        "index.json.blob",
+        "client.log.blob",
+        "qemu-server.conf.blob",
+        "drive-scsi0.img.fidx",
+        "fw.conf.blob"
+      ],
+      "last-backup": 1797120017,
+      "owner": "user-1@pbs"
+    },
+    {
+      "backup-count": 12,
+      "backup-id": "200",
+      "backup-type": "vm",
+      "files": [
+        "index.json.blob",
+        "client.log.blob",
+        "qemu-server.conf.blob",
+        "fw.conf.blob",
+        "drive-scsi0.img.fidx"
+      ],
+      "last-backup": 1797120001,
+      "owner": "user-1@pbs"
+    },
+    {
+      "backup-count": 12,
+      "backup-id": "204",
+      "backup-type": "vm",
+      "files": [
+        "drive-scsi0.img.fidx",
+        "qemu-server.conf.blob",
+        "client.log.blob",
+        "fw.conf.blob",
+        "index.json.blob"
+      ],
+      "last-backup": 1797120053,
+      "owner": "user-1@pbs"
+    },
+    {
+      "backup-count": 12,
+      "backup-id": "203",
+      "backup-type": "vm",
+      "files": [
+        "fw.conf.blob",
+        "drive-scsi0.img.fidx",
+        "index.json.blob",
+        "client.log.blob",
+        "qemu-server.conf.blob"
+      ],
+      "last-backup": 1797120050,
+      "owner": "user-1@pbs"
+    },
+    {
+      "backup-count": 8,
+      "backup-id": "209",
+      "backup-type": "vm",
+      "files": [
+        "fw.conf.blob",
+        "drive-scsi0.img.fidx",
+        "index.json.blob",
+        "qemu-server.conf.blob",
+        "client.log.blob"
+      ],
+      "last-backup": 1797120085,
+      "owner": "user-1@pbs"
+    },
+    {
+      "backup-count": 11,
+      "backup-id": "208",
+      "backup-type": "ct",
+      "files": [
+        "index.json.blob",
+        "pct.conf.blob",
+        "catalog.pcat1.didx",
+        "client.log.blob",
+        "fw.conf.blob",
+        "root.pxar.didx"
+      ],
+      "last-backup": 1797120074,
+      "owner": "user-1@pbs"
+    }
+  ]
+}

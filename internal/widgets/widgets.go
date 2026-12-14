@@ -22,11 +22,14 @@ const (
 	Count   Unit = "count"
 	Percent Unit = "percent"
 	Ms      Unit = "ms"
+	// Age is how long ago Field.At was, worked out when the answer is formatted, so a kept answer
+	// still ages; Value is not used.
+	Age Unit = "age"
 )
 
-// needsAttention is the i18n key of the words read to screen readers for a count past its
+// needsAttention is the i18n key of the words read to screen readers for a figure past its
 // threshold, a recipe's or a handwritten widget's: one phrase for all, as a figure's label already
-// says what it counts.
+// says what it is.
 const needsAttention = "widget.needs_attention"
 
 // Field is one figure, before the server translates and formats it.
@@ -34,10 +37,11 @@ type Field struct {
 	Label     string // i18n key, e.g. "widget.immich.photos"
 	LabelArg  string // put in place of {n} in the translated label ("queries, {n} h")
 	Value     float64
-	Total     float64 // shown after the value as "/Total" when not 0 (9 of 10 guests running)
+	At        time.Time // for Age: the instant the age counts from
+	Total     float64   // shown after the value as "/Total" when not 0 (9 of 10 guests running)
 	Unit      Unit
 	Bar       bool   // show Value/100 as a bar (percentages of a whole)
-	Warn      bool   // past the widget's fixed threshold
+	Warn      bool   // past the figure's threshold
 	WarnWords string // i18n key of the words read to screen readers when Warn
 }
 
@@ -59,6 +63,8 @@ func New(w config.Widget) (Widget, bool) {
 		return adguard{url: string(w.AdGuard.URL)}, true
 	case w.Alertmanager != nil:
 		return alertmanager{url: string(w.Alertmanager.URL), filter: w.Alertmanager.Filter, shown: w.Alertmanager.Fields}, true
+	case w.PBS != nil:
+		return newPBS(*w.PBS), true
 	case w.Seerr != nil:
 		return recipeWidget{recipe: seerr, url: string(w.Seerr.URL), shown: w.Seerr.Fields}, true
 	case w.Sonarr != nil:
