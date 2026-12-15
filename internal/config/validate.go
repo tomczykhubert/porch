@@ -27,7 +27,7 @@ func (d *decoder) validate(c *Config) {
 	if c.Version != 0 && c.Version != Version {
 		d.at("version", "unsupported version %d (this Porch reads version %d)", c.Version, Version)
 	}
-	audiences := d.validateAudiences(c.Audiences, c.Auth.Mode == "forward")
+	audiences := d.validateAudiences(c.Audiences)
 	d.validateAuth(c, audiences)
 	d.validateSearch(&c.Search)
 	d.validateWeather(c.Weather)
@@ -37,19 +37,14 @@ func (d *decoder) validate(c *Config) {
 func (d *decoder) validateAuth(c *Config, audiences []string) {
 	a := &c.Auth
 	d.checkAudienceNames("auth.anonymous_audiences", a.AnonymousAudiences, audiences)
-	for i, name := range a.AnonymousAudiences {
-		if len(c.Audiences[name].Users) > 0 {
-			d.at(fmt.Sprintf("auth.anonymous_audiences[%d]", i), "%q is an audience of users; an anonymous viewer has no user name", name)
-		}
-	}
+	d.checkAudiencesOfUsers(c)
 	if a.Mode != "forward" {
 		return
 	}
 	if a.Headers.User == "" {
 		d.at("auth", "mode forward needs the header names: set preset, or headers.user and headers.groups")
 	}
-	ofGroups := func(a Audience) bool { return len(a.Groups) > 0 }
-	if a.Headers.Groups == "" && slices.ContainsFunc(slices.Collect(maps.Values(c.Audiences)), ofGroups) {
+	if a.Headers.Groups == "" && anyOfGroups(c.Audiences) {
 		d.at("auth", "audiences of groups need the groups header: set preset or headers.groups")
 	}
 	if len(a.TrustedProxies) == 0 {
@@ -57,9 +52,33 @@ func (d *decoder) validateAuth(c *Config, audiences []string) {
 	}
 }
 
-// validateAudiences checks the audiences and returns every name items may refer to. forward is
-// whether viewers log in (auth.mode forward), which audiences of users need.
-func (d *decoder) validateAudiences(audiences map[string]Audience, forward bool) []string {
+// checkAudiencesOfUsers keeps audiences of users to logged-in viewers, the only ones with a user
+// name: they need forward mode, and anonymous viewers cannot be granted one.
+func (d *decoder) checkAudiencesOfUsers(c *Config) {
+	for name, aud := range c.Audiences {
+		if len(aud.Users) > 0 && c.Auth.Mode != "forward" {
+			d.at("audiences."+name+".users", "an audience of users needs auth.mode forward; with mode none every viewer is anonymous")
+		}
+	}
+	for i, name := range c.Auth.AnonymousAudiences {
+		if len(c.Audiences[name].Users) > 0 {
+			d.at(fmt.Sprintf("auth.anonymous_audiences[%d]", i), "%q is an audience of users; an anonymous viewer has no user name", name)
+		}
+	}
+}
+
+// anyOfGroups reports whether some audience has groups, which the groups header is read for.
+func anyOfGroups(audiences map[string]Audience) bool {
+	for _, a := range audiences {
+		if len(a.Groups) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// validateAudiences checks the audiences and returns every name items may refer to.
+func (d *decoder) validateAudiences(audiences map[string]Audience) []string {
 	known := []string{Everyone}
 	for _, name := range slices.Sorted(maps.Keys(audiences)) {
 		path := "audiences." + name
@@ -70,7 +89,7 @@ func (d *decoder) validateAudiences(audiences map[string]Audience, forward bool)
 		if !audienceName.MatchString(name) {
 			d.atKey(path, "audience name %q: use lowercase letters, digits, - and _", name)
 		}
-		d.validateAudience(path, audiences[name], forward)
+		d.validateAudience(path, audiences[name])
 		known = append(known, name) // still known, so references to it don't add a second error
 	}
 	return known
@@ -78,7 +97,7 @@ func (d *decoder) validateAudiences(audiences map[string]Audience, forward bool)
 
 // validateAudience checks that an audience has exactly one of groups and users, so it reads one
 // way, and that each of them lists someone.
-func (d *decoder) validateAudience(path string, a Audience, forward bool) {
+func (d *decoder) validateAudience(path string, a Audience) {
 	if n := d.nodes[path]; n != nil && n.Kind != yaml.MappingNode {
 		return // not a mapping: the decoder said so
 	}
@@ -92,7 +111,7 @@ func (d *decoder) validateAudience(path string, a Audience, forward bool) {
 	case groups:
 		d.checkListed(path+".groups", a.Groups)
 	default:
-		d.checkUsers(path+".users", a.Users, forward)
+		d.checkUsers(path+".users", a.Users)
 	}
 }
 
@@ -105,12 +124,9 @@ func (d *decoder) checkListed(path string, list []string) {
 }
 
 // checkUsers checks the user names of an audience of users. A name must be able to match: the
-// proxy's user header is read without the spaces around it, and only a logged-in viewer has one.
-func (d *decoder) checkUsers(path string, users []string, forward bool) {
+// proxy's user header is read without the spaces around it.
+func (d *decoder) checkUsers(path string, users []string) {
 	d.checkListed(path, users)
-	if !forward {
-		d.at(path, "an audience of users needs auth.mode forward; with mode none every viewer is anonymous")
-	}
 	seen := map[string]bool{}
 	for i, name := range users {
 		p := fmt.Sprintf("%s[%d]", path, i)

@@ -103,7 +103,7 @@ configuration reference. Everything else is derived from these types:
 
 | File | Does |
 | --- | --- |
-| `config.go` | The types, the forward-auth presets and `applyPresets`, `Slug`, and `Default()` (what the smallest valid file, `version: 1`, gives). |
+| `config.go` | The types (an audience's JSON Schema, "groups or users", written beside it), the forward-auth presets and `applyPresets`, `Slug`, and `Default()` (what the smallest valid file, `version: 1`, gives). |
 | `audience.go` | `ForAudiences`: the config as a viewer in given audiences may see it; `AudienceList.Admits`, the one rule for whether an `audiences` list lets a viewer through; `Overlaps`. |
 | `fields.go` | Reads the struct tags (`fieldsOf`) and applies defaults (`applyDefaults`). |
 | `load.go` | `Load(path)` and `Parse(name, data)`: YAML → node tree → decode → presets → validate → `*Config` or `*Errors` (sorted by position). |
@@ -112,7 +112,7 @@ configuration reference. Everything else is derived from these types:
 | `alertfilter.go` | `AlertFilter`, an Alertmanager widget's `filter`: each item checked as one of Alertmanager's matchers, with its position. |
 | `widgets.go` | One struct per widget type, in `widgetConfigs`, and what every type answers the server: `Secrets`, `TLS`, `Audiences`, `Address`, `Fields`, `KeyOptions` (the other keys that change what is fetched or shown). |
 | `validate.go` | Only checks, one function per section: forward auth needs header names and trusted proxies, audiences (each of groups or of users, never both; user names that can match, and only in forward mode), audience names and references (each entry of a widget's `audiences` able to see its tile), rules of a widget type's own keys (`validateWidgetKeys`: credentials that go together, a PBS datastore's name and limit), search engine settings, weather ranges, icon names, colours. |
-| `schema.go` | Builds the JSON Schema from the types (`porch schema`, `make generate`); an audience's "groups or users" is written there by hand. |
+| `schema.go` | Builds the JSON Schema from the types (`porch schema`, `make generate`). |
 | `reference.go` | `Reference()`: the keys as Markdown tables, one per object, from the same types; `SpliceReference` puts them between the markers of `docs/configuration.md` (`tools/configref`). |
 | `errors.go`, `suggest.go` | The error list and its formatting; "did you mean" suggestions. |
 | `secret.go` | Resolving `{ env }` / `{ file }` references; `Redacted`, which never prints its value. |

@@ -18,6 +18,7 @@ package config
 import (
 	"cmp"
 	"fmt"
+	"reflect"
 	"strings"
 	"unicode"
 )
@@ -65,6 +66,29 @@ type Headers struct {
 type Audience struct {
 	Groups []string `yaml:"groups" doc:"Viewers in any of these proxy groups belong to this audience." example:"[admins]"`
 	Users  []string `yaml:"users" doc:"Viewers with one of these user names belong to this audience. A name matches the user header's value exactly, case included, after the spaces around the value are dropped. Needs auth.mode forward." example:"[alice]"`
+}
+
+// jsonSchema states the shape validateAudience checks: exactly one of groups and users, a list of
+// at least one name. Each branch is built by hand, so its key's doc and example are added here, as
+// schemaFor does.
+func (Audience) jsonSchema() map[string]any {
+	var branches []any
+	for _, f := range fieldsOf(reflect.TypeOf(Audience{})) {
+		names := map[string]any{
+			"type":        "array",
+			"items":       map[string]any{"type": "string"},
+			"minItems":    1,
+			"description": f.doc,
+			"examples":    []any{exampleValue(f)},
+		}
+		branches = append(branches, map[string]any{
+			"type":                 "object",
+			"properties":           map[string]any{f.name: names},
+			"required":             []string{f.name},
+			"additionalProperties": false,
+		})
+	}
+	return map[string]any{"oneOf": branches}
 }
 
 // Search configures the web search engine.
