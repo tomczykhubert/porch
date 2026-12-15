@@ -28,7 +28,7 @@ tabs:
 ```
 
 - A widget shows up to three figures. Where a widget offers a menu (Jellyfin, Alertmanager,
-  Proxmox Backup Server, Backrest, Seerr, Sonarr, Radarr, Bazarr, Paperless-ngx), `fields` picks up
+  Proxmox Backup Server, Backrest, Seerr, Sonarr, Radarr, Bazarr, Cleanuparr, Paperless-ngx), `fields` picks up
   to three of its names, shown in the order given; without `fields`, the widget shows its
   defaults. A name, once offered, keeps working: a rename keeps the old name as an alias, with a
   warning in the log, for at least one release. Each figure's threshold is fixed: the config holds
@@ -555,6 +555,59 @@ widget:
   url: http://bazarr:6767           # or http://bazarr:6767/bazarr under a URL base
   api_key: { env: BAZARR_API_KEY }
   fields: [episode_subtitles, health, providers] # leave out for episode_subtitles, movie_subtitles, health
+```
+
+## Cleanuparr
+
+Shows what a Cleanuparr (which removes stalled, failed and malicious downloads from the queues of
+Sonarr and Radarr) did in the last 7 days: by default, the downloads it removed, the strikes it
+issued and the downloads it cleaned after seeding. The window is a rolling 7 days (168 hours
+before the request), not calendar days or a week from Monday, and it is the same for every
+figure; the labels say "7 days". The counts cover all of Cleanuparr's activity, whoever looks at
+the tile. `fields` picks up to three of:
+
+| Name | Counts | Warning | Default | Oldest version |
+| --- | --- | --- | --- | --- |
+| `removed` | downloads removed from the queues of Sonarr and Radarr, for any reason, malware included | — | yes | 2.9.16 |
+| `strikes` | strikes issued: a download can get several before it is removed, so this is not a number of downloads | — | yes | 2.9.16 |
+| `recovered` | strikes reset because the download recovered; not part of `strikes` | — | | 2.9.16 |
+| `cleaned` | downloads removed after reaching their seeding goal; finished, not failed, so not part of `removed` | — | yes | 2.9.16 |
+| `searches` | searches Cleanuparr started for replacements | — | | 2.9.16 |
+| `events` | every event Cleanuparr logged: a removal is two events, and strike resets and searches count too, so it measures activity, not downloads | — | | 2.9.16 |
+
+No figure warns: each counts what Cleanuparr did by itself, and a high number means it was busy,
+not that something is wrong. Cleanuparr's dry-run mode is not counted: a Cleanuparr that only
+pretends to remove shows zeros. The widget has no figure for malware blocked or for the health of
+Cleanuparr's connections, which need a sum of two counts and a filter that a recipe does not
+have; `removed` includes the malware removals.
+
+The widget is tested against the answers of Cleanuparr 2.11.3. The last column is the first
+release that answers each name with this meaning: `/api/v2/stats`, the one request the widget
+makes (`GET /api/v2/stats?hours=168`), appeared in 2.9.16. An older Cleanuparr leaves the tile
+with no data, and the server's log names the path.
+
+**The key.** Cleanuparr has one API key, shown in its account settings. It is the admin's: it can
+do anything the API can, including changing settings and regenerating itself, and there is no
+read-only key. The widget only reads the counts. Keep the key in a secret. Porch sends it in the
+`X-Api-Key` header and nowhere else, never in the query. A wrong key is refused (401), and the
+log says so.
+
+**Local addresses.** Cleanuparr has a setting that skips authentication for requests from local
+addresses (loopback, private and link-local ranges). With it on, such requests need no key, and
+its API hands the key to them. Porch always sends the key, so the setting does not affect
+the widget: a wrong key is refused even from a local address, as is a request that carries an
+`Authorization` header, which Porch never sends.
+
+**Reaching it.** The Porch server asks Cleanuparr directly, at an address its container reaches.
+A forward-auth proxy in front of Cleanuparr answers the request with a login page, not the
+counts, so use the address of Cleanuparr itself. If it runs under a base path, put it in `url`.
+
+```yaml
+widget:
+  type: cleanuparr
+  url: http://cleanuparr:11011           # or http://cleanuparr:11011/cleanuparr under a base path
+  api_key: { env: CLEANUPARR_API_KEY }
+  fields: [removed, strikes, recovered]   # leave out for removed, strikes, cleaned
 ```
 
 ## Paperless-ngx

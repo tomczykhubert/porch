@@ -152,6 +152,46 @@ func TestFakeBazarr(t *testing.T) {
 	}
 }
 
+func TestFakeCleanuparr(t *testing.T) {
+	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
+	t.Cleanup(srv.Close)
+	for _, tc := range []struct {
+		name, path, key, authorization string
+		status                         int
+	}{
+		{"the stats, with the query the widget sends", "/cleanuparr/api/v2/stats?hours=168", "test-key", "", 200},
+		{"a window that is not an integer, refused as Cleanuparr does", "/cleanuparr/api/v2/stats?hours=abc", "test-key", "", 400},
+		{"a wrong key, refused with no body", "/cleanuparr/api/v2/stats?hours=168", "wrong", "", 401},
+		{"a stray Authorization header beside the right key", "/cleanuparr/api/v2/stats?hours=168", "test-key", "Bearer x", 401},
+		{"an unknown path", "/cleanuparr/api/status", "test-key", "", 404},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req, _ := http.NewRequest("GET", srv.URL+tc.path, nil)
+			req.Header.Set("X-Api-Key", tc.key)
+			if tc.authorization != "" {
+				req.Header.Set("Authorization", tc.authorization)
+			}
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer res.Body.Close()
+			if res.StatusCode != tc.status {
+				t.Fatalf("status %d, want %d", res.StatusCode, tc.status)
+			}
+			if tc.status == 200 {
+				var body struct{ Removals struct{ Total float64 } }
+				if err := json.NewDecoder(res.Body).Decode(&body); err != nil || body.Removals.Total != 14 {
+					t.Errorf("removals.total %v (%v), want 14", body.Removals.Total, err)
+				}
+			}
+			if tc.status == 401 && res.Header.Get("Content-Type") != "" {
+				t.Errorf("a refused request got Content-Type %q, want none as Cleanuparr answers", res.Header.Get("Content-Type"))
+			}
+		})
+	}
+}
+
 func TestFakeServarr(t *testing.T) {
 	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
 	t.Cleanup(srv.Close)

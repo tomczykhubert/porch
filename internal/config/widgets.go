@@ -23,6 +23,7 @@ var widgetConfigs = []struct {
 	{"radarr", RadarrWidget{}},
 	{"bazarr", BazarrWidget{}},
 	{"paperless", PaperlessWidget{}},
+	{"cleanuparr", CleanuparrWidget{}},
 }
 
 // WidgetTypes lists the known widget types.
@@ -270,6 +271,22 @@ func (w PaperlessWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"api_key": w.APIKey}
 }
 
+// CleanuparrWidget shows what Cleanuparr did in the last 7 days: up to three counts, chosen from a menu.
+type CleanuparrWidget struct {
+	Type          string       `yaml:"type" required:"true" enum:"cleanuparr" doc:"Selects this widget."`
+	URL           URL          `yaml:"url" required:"true" doc:"Cleanuparr's address as the Porch server reaches it, with its base path if it has one." example:"http://cleanuparr:11011"`
+	APIKey        Secret       `yaml:"api_key" required:"true" doc:"Cleanuparr's API key, shown in its account settings; there is one, it is the admin's and it has full rights in Cleanuparr." example:"{ env: CLEANUPARR_API_KEY }"`
+	Fields        WidgetFields `yaml:"fields" enum:"removed,strikes,recovered,cleaned,searches,events" default:"removed,strikes,cleaned" doc:"Up to three figures, shown in this order, each over the last 7 days: removed (downloads removed from the queues of Sonarr and Radarr, malware included), strikes (strikes issued; a download can get several), recovered (strikes reset because the download recovered), cleaned (downloads removed after reaching their seeding goal), searches (searches Cleanuparr started) and events (everything Cleanuparr logged, a removal counting twice). Cleanuparr 2.9.16 or later."`
+	CA            *Secret      `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
+	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
+}
+
+// Secrets lists the widget's secrets by name.
+func (w CleanuparrWidget) Secrets() map[string]Secret {
+	return map[string]Secret{"api_key": w.APIKey}
+}
+
 // WidgetTLS is how a widget checks the app's certificate: also trusting CA, or not checking at
 // all. Every widget type has the same two options.
 type WidgetTLS struct {
@@ -305,6 +322,8 @@ func (w Widget) Secrets() map[string]Secret {
 		return w.Bazarr.Secrets()
 	case w.Paperless != nil:
 		return w.Paperless.Secrets()
+	case w.Cleanuparr != nil:
+		return w.Cleanuparr.Secrets()
 	}
 	return nil
 }
@@ -336,6 +355,8 @@ func (w Widget) TLS() WidgetTLS {
 		return WidgetTLS{CA: w.Bazarr.CA, SkipVerify: w.Bazarr.SkipTLSVerify}
 	case w.Paperless != nil:
 		return WidgetTLS{CA: w.Paperless.CA, SkipVerify: w.Paperless.SkipTLSVerify}
+	case w.Cleanuparr != nil:
+		return WidgetTLS{CA: w.Cleanuparr.CA, SkipVerify: w.Cleanuparr.SkipTLSVerify}
 	}
 	return WidgetTLS{}
 }
@@ -368,6 +389,8 @@ func (w Widget) Audiences() AudienceList {
 		return w.Bazarr.Audiences
 	case w.Paperless != nil:
 		return w.Paperless.Audiences
+	case w.Cleanuparr != nil:
+		return w.Cleanuparr.Audiences
 	}
 	return nil
 }
@@ -399,6 +422,8 @@ func (w Widget) Address() string {
 		return string(w.Bazarr.URL)
 	case w.Paperless != nil:
 		return string(w.Paperless.URL)
+	case w.Cleanuparr != nil:
+		return string(w.Cleanuparr.URL)
 	}
 	return ""
 }
@@ -425,6 +450,8 @@ func (w Widget) Fields() []string {
 		return w.Bazarr.Fields
 	case w.Paperless != nil:
 		return w.Paperless.Fields
+	case w.Cleanuparr != nil:
+		return w.Cleanuparr.Fields
 	}
 	return nil
 }

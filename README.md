@@ -54,8 +54,8 @@ proxy or none.
   viewer, so other audiences' items never reach the browser. [Audiences](docs/configuration.md#audiences)
 - **Live status and figures.** Each tile can show whether its app is up, and widgets show up to
   three figures from Immich, Proxmox VE, AdGuard Home, Jellyfin, Alertmanager, Proxmox Backup
-  Server, Backrest, Seerr, Sonarr, Radarr, Bazarr and Paperless-ngx, the last nine chosen from a
-  menu; a figure shows as a warning when it needs attention (a disk 90 % full, a firing alert, a backup
+  Server, Backrest, Seerr, Sonarr, Radarr, Bazarr, Cleanuparr and Paperless-ngx, the last ten
+  chosen from a menu; a figure shows as a warning when it needs attention (a disk 90 % full, a firing alert, a backup
   overdue).
   Credentials stay on the server.
   [Widgets](docs/widgets.md)
