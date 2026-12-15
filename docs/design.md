@@ -1232,7 +1232,7 @@ Each has a test in `web/e2e/session.spec.ts`:
   compares. The marker is an inline box of no width, so it never makes a line break: a label that
   fits its column without it stays on one line (a marker with width wrapped onto an empty second
   line and lifted its tile's figures), and when the label fills the column the marker hangs into
-  the gap between columns, which is about as wide as the marker. An e2e test draws every
+  the gap between columns, which holds it at its size (0.625rem, as the glyph comes from another font, wider on Linux, and no line height of its own keeps it from making the line taller). An e2e test draws every
   widget label of every locale at every band edge and checks both. Rejected for the marker: shortening labels case by case (loses clarity and
   fixes one width); a no-break space before it (the label would wrap as "music / videos ▲", still
   two lines); a negative margin equal to its width (the width depends on the font, so the margin

@@ -753,7 +753,8 @@ async function markerProblems(page: Page): Promise<string[]> {
     const without = heights();
     hide.remove();
     withMarker.forEach((h, i) => {
-      if (h > (without[i] ?? 0) + 0.5) problems.push(`label ${i} wraps for its ▲`);
+      if (h > (without[i] ?? 0) + 0.5)
+        problems.push(`label ${i} wraps for its ▲ (${h} px, ${without[i]} without)`);
     });
     for (const row of rows) {
       const figures = [...row.querySelectorAll<HTMLElement>(".widget-figure")];
@@ -761,6 +762,9 @@ async function markerProblems(page: Page): Promise<string[]> {
         const next = figures[i + 1]?.getBoundingClientRect();
         const label = figure.querySelector(".widget-label") as HTMLElement;
         const probe = document.createElement("span");
+        // Drawn as the marker is, whose box is of no width: only its text has one.
+        const marker = getComputedStyle(label, "::after");
+        probe.style.font = marker.font;
         probe.style.whiteSpace = "pre";
         probe.textContent = " ▲";
         label.append(probe);

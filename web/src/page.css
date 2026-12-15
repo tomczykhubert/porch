@@ -754,11 +754,16 @@ a.icon-link:hover {
  * crosses its threshold. It takes no width in the line: a label that fits its column without it
  * stays on one line, and when the label fills the column the ▲ hangs into the gap between columns.
  * An inline box of no width cannot be broken off the label, and "pre" keeps the space before the ▲.
+ * No font has the ▲ in the label's face, so it comes from another font, on Linux one with taller
+ * lines and a wider glyph: no line height keeps it from adding to the label's, and its size keeps
+ * it, with the space, inside the gap between columns.
  */
 .widget-label::after {
   content: " ▲";
   display: inline-block;
   width: 0;
+  font-size: 0.625rem;
+  line-height: 0;
   white-space: pre;
   visibility: hidden;
 }
