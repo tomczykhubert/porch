@@ -3,7 +3,8 @@ name: Browser
 # The end-to-end tests and the speed measurement, both in real browsers, which take most of a pull
 # request's wait. On a pull request only when it changes something they can see: not when it
 # touches only docs, Markdown, examples or other workflows (docs/design.md §4.13). Every push to
-# main runs them, so a filter that skips too much shows there.
+# main runs them, so a filter that skips too much shows there. Both run in Playwright's image for
+# the locked version, so no system packages are installed per run (docs/design.md §9).
 
 on:
   pull_request:
@@ -25,10 +26,37 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # The Playwright version in web/package-lock.json, which names the image the browser jobs run
+  # in: the image's browsers must be the ones that version expects (docs/design.md §9).
+  playwright:
+    name: playwright version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: web/package-lock.json
+          sparse-checkout-cone-mode: false
+      - id: version
+        run: echo "version=$(jq -er '.packages["node_modules/@playwright/test"].version' web/package-lock.json)" >> "$GITHUB_OUTPUT"
+
   e2e:
     name: end to end
-    runs-on: ubuntu-latest
+    needs: playwright
+    # The same Ubuntu as the image (-resolute): make comes from the runner.
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
+    # Browsers and their system libraries come with the image, so no Ubuntu packages are installed
+    # here. --user 1001: the runner's user, who owns the checkout. --ipc=host: Chromium runs out of
+    # shared memory without it. make: the image has none.
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.playwright.outputs.version }}-resolute
+      options: --user 1001 --ipc=host
+      volumes:
+        - /usr/bin/make:/usr/bin/make
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -47,9 +75,6 @@ jobs:
       - name: Install client dependencies
         run: make web/node_modules
 
-      - name: Install browsers
-        run: cd web && npx playwright install --with-deps chromium webkit
-
       - name: End-to-end tests
         run: make e2e
 
@@ -63,8 +88,16 @@ jobs:
 
   speed:
     name: speed
-    runs-on: ubuntu-latest
+    needs: playwright
+    # The same Ubuntu as the image, as for the other job.
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
+    # The image and its options are the end-to-end job's, for the same reasons.
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.playwright.outputs.version }}-resolute
+      options: --user 1001 --ipc=host
+      volumes:
+        - /usr/bin/make:/usr/bin/make
     steps:
       # Two commits: the one measured and its first parent, which it is compared with. On a pull
       # request that is the main the PR would merge into (the merge commit's first parent); on a
@@ -86,9 +119,6 @@ jobs:
 
       - name: Install client dependencies
         run: make web/node_modules
-
-      - name: Install the browser
-        run: cd web && npx playwright install --with-deps chromium
 
       # On main the time budgets hold even when the previous main is over them too: that is what
       # catches slow creep, which each PR's comparison lets through.
