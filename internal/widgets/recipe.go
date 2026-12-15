@@ -33,7 +33,7 @@ type recipeField struct {
 	count bool
 	label string // i18n key
 	unit  Unit
-	warn  threshold // nil when the figure never turns amber
+	warn  threshold // nil when the figure never warns
 }
 
 // threshold reports whether a value is past a figure's threshold. Recipes make one only with the

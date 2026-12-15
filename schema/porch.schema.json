@@ -1218,7 +1218,7 @@
                                   "active",
                                   "silenced"
                                 ],
-                                "description": "Up to three figures, shown in this order: active (alerts firing, neither silenced nor inhibited, new ones not yet processed included; amber above 0), silenced (alerts a silence matches) and inhibited (alerts another firing alert inhibits). An alert both silenced and inhibited counts in both.",
+                                "description": "Up to three figures, shown in this order: active (alerts firing, neither silenced nor inhibited, new ones not yet processed included; a warning above 0), silenced (alerts a silence matches) and inhibited (alerts another firing alert inhibits). An alert both silenced and inhibited counts in both.",
                                 "items": {
                                   "enum": [
                                     "active",
@@ -1465,7 +1465,7 @@
                                   "last_backup",
                                   "failed"
                                 ],
-                                "description": "Up to three figures, shown in this order: overdue (machines whose newest backup is older than max_age_hours; amber above 0), last_backup (how long ago the newest backup was; amber past max_age_hours), usage (the share of the datastore's disk in use; amber at 90% or more; not for a datastore on S3; PBS 4.1.6 or later) and failed (backup, verify, sync, prune and garbage collection tasks of the whole server that started in the last 24 hours and failed; amber above 0).",
+                                "description": "Up to three figures, shown in this order: overdue (machines whose newest backup is older than max_age_hours; a warning above 0), last_backup (how long ago the newest backup was; a warning past max_age_hours), usage (the share of the datastore's disk in use; a warning at 90% or more; not for a datastore on S3; PBS 4.1.6 or later) and failed (backup, verify, sync, prune and garbage collection tasks of the whole server that started in the last 24 hours and failed; a warning above 0).",
                                 "items": {
                                   "enum": [
                                     "overdue",
@@ -1662,7 +1662,7 @@
                                   "last_backup",
                                   "failing"
                                 ],
-                                "description": "Up to three figures, shown in this order: overdue (plans Backrest marks overdue today, with no successful backup for 1.25 times their schedule's period; amber above 0), last_backup (how long ago the newest successful backup of any plan was; amber when Backrest marks that plan overdue), failing (plans whose last finished backup failed; amber above 0), failed (backups that failed in the last 30 days, all plans together) and added (the data the backups added in the last 30 days, all plans together). overdue and last_backup need Backrest 1.14 or later.",
+                                "description": "Up to three figures, shown in this order: overdue (plans Backrest marks overdue today, with no successful backup for 1.25 times their schedule's period; a warning above 0), last_backup (how long ago the newest successful backup of any plan was; a warning when Backrest marks that plan overdue), failing (plans whose last finished backup failed; a warning above 0), failed (backups that failed in the last 30 days, all plans together) and added (the data the backups added in the last 30 days, all plans together). overdue and last_backup need Backrest 1.14 or later.",
                                 "items": {
                                   "enum": [
                                     "overdue",
@@ -2048,7 +2048,7 @@
                                   "processing",
                                   "issues"
                                 ],
-                                "description": "Up to three figures, shown in this order: pending (requests waiting for approval; amber above 0), processing (approved, not yet available), issues (open issues; amber above 0), approved (approved, not yet completed), completed (Seerr 3.0 or later) and total (every request).",
+                                "description": "Up to three figures, shown in this order: pending (requests waiting for approval; a warning above 0), processing (approved, not yet available), issues (open issues; a warning above 0), approved (approved, not yet completed), completed (Seerr 3.0 or later) and total (every request).",
                                 "items": {
                                   "enum": [
                                     "pending",
@@ -2202,7 +2202,7 @@
                                   "missing",
                                   "health"
                                 ],
-                                "description": "Up to three figures, shown in this order: queue (downloads in the queue, unmatched ones included), missing (monitored episodes that have aired and have no file), health (entries in System → Status → Health, notices included; amber above 0), unknown (queued downloads Sonarr cannot match to a series; amber above 0) and cutoff (monitored episodes whose file is below the quality cutoff, waiting for an upgrade).",
+                                "description": "Up to three figures, shown in this order: queue (downloads in the queue, unmatched ones included), missing (monitored episodes that have aired and have no file), health (entries in System → Status → Health, notices included; a warning above 0), unknown (queued downloads Sonarr cannot match to a series; a warning above 0) and cutoff (monitored episodes whose file is below the quality cutoff, waiting for an upgrade).",
                                 "items": {
                                   "enum": [
                                     "queue",
@@ -2355,7 +2355,7 @@
                                   "missing",
                                   "health"
                                 ],
-                                "description": "Up to three figures, shown in this order: queue (downloads in the queue, unmatched ones included), missing (monitored movies without a file, released or not; Radarr 5.6 or later), health (entries in System → Status → Health, notices included; amber above 0), unknown (queued downloads Radarr cannot match to a movie; amber above 0) and cutoff (monitored movies whose file is below the quality cutoff, waiting for an upgrade; Radarr 5.6 or later).",
+                                "description": "Up to three figures, shown in this order: queue (downloads in the queue, unmatched ones included), missing (monitored movies without a file, released or not; Radarr 5.6 or later), health (entries in System → Status → Health, notices included; a warning above 0), unknown (queued downloads Radarr cannot match to a movie; a warning above 0) and cutoff (monitored movies whose file is below the quality cutoff, waiting for an upgrade; Radarr 5.6 or later).",
                                 "items": {
                                   "enum": [
                                     "queue",
@@ -2508,7 +2508,7 @@
                                   "movie_subtitles",
                                   "health"
                                 ],
-                                "description": "Up to three figures, shown in this order: episode_subtitles (subtitles missing from episodes, one for each language the profiles ask for and an episode lacks; Bazarr 1.3 or later), movie_subtitles (the same for movies; Bazarr 1.3 or later), health (entries in System → Status → Health; amber above 0), providers (subtitle providers Bazarr has paused after errors or limits), announcements (announcements not dismissed), episodes (episodes missing at least one subtitle, each counted once) and movies (movies missing at least one subtitle, each counted once).",
+                                "description": "Up to three figures, shown in this order: episode_subtitles (subtitles missing from episodes, one for each language the profiles ask for and an episode lacks; Bazarr 1.3 or later), movie_subtitles (the same for movies; Bazarr 1.3 or later), health (entries in System → Status → Health; a warning above 0), providers (subtitle providers Bazarr has paused after errors or limits), announcements (announcements not dismissed), episodes (episodes missing at least one subtitle, each counted once) and movies (movies missing at least one subtitle, each counted once).",
                                 "items": {
                                   "enum": [
                                     "episode_subtitles",
@@ -2663,7 +2663,7 @@
                                   "correspondents",
                                   "tags"
                                 ],
-                                "description": "Up to three figures, shown in this order: documents (documents the user may see), inbox (documents with an inbox tag; amber above 0; needs an inbox tag the user can see, as Paperless-ngx creates none, and without one the widget has no data), characters (characters of text in the documents; Paperless-ngx 1.14 or later, where before 3.0 there is no data while the user sees no documents), tags, correspondents and document_types (how many the user may see; Paperless-ngx 2.0 or later) and storage_paths (the same; Paperless-ngx 2.0 or later).",
+                                "description": "Up to three figures, shown in this order: documents (documents the user may see), inbox (documents with an inbox tag; a warning above 0; needs an inbox tag the user can see, as Paperless-ngx creates none, and without one the widget has no data), characters (characters of text in the documents; Paperless-ngx 1.14 or later, where before 3.0 there is no data while the user sees no documents), tags, correspondents and document_types (how many the user may see; Paperless-ngx 2.0 or later) and storage_paths (the same; Paperless-ngx 2.0 or later).",
                                 "items": {
                                   "enum": [
                                     "documents",

@@ -67,7 +67,7 @@ tabs:
 
 ## Immich
 
-Shows photos, videos and how full the library's disk is; the disk turns amber at 90%.
+Shows photos, videos and how full the library's disk is; the disk shows as a warning at 90%.
 
 The key must belong to an **admin** account (Immich serves the statistics to admins only) and hold
 two permissions: `server.statistics` and `server.storage`. In Immich: *Account settings → API keys
@@ -172,7 +172,7 @@ Shows one datastore of a Proxmox Backup Server: by default, the machines whose b
 how long ago the newest backup was, and the failed tasks of the last 24 hours. `fields` picks up to
 three of:
 
-| Name | Shows | Amber | Default | Oldest version |
+| Name | Shows | Warning | Default | Oldest version |
 | --- | --- | --- | --- | --- |
 | `overdue` | machines (backup groups: a virtual machine, a container or a host) whose newest backup is older than `max_age_hours` | above 0 | yes | 1.0 |
 | `last_backup` | how long ago the datastore's newest backup was: minutes below an hour, hours below two days, then days | older than `max_age_hours` | yes | 1.0 |
@@ -250,7 +250,7 @@ Shows the backup plans of a [Backrest](https://github.com/garethgeorge/backrest)
 scheduler for restic: by default, the plans Backrest marks overdue, how long ago the newest backup
 was, and the plans whose last backup failed. `fields` picks up to three of:
 
-| Name | Shows | Amber | Default | Oldest version |
+| Name | Shows | Warning | Default | Oldest version |
 | --- | --- | --- | --- | --- |
 | `overdue` | plans Backrest marks overdue today | above 0 | yes | 1.14 |
 | `last_backup` | how long ago the newest successful backup of any plan was (one with warnings counts): minutes below an hour, hours below two days, then days | when Backrest marks that backup's plan overdue | yes | 1.14 |
@@ -282,7 +282,7 @@ every backup belongs to one plan and one repository, so counting both would coun
   last 30 days), so a plan whose last success is older shows only in `overdue`; a Backrest where no
   plan has a successful backup among them leaves a tile showing `last_backup` with no data.
 - `failed` counts every failure of the 30 days, also those a later backup made good, so it has no
-  amber: `failing` is the figure to act on. `added` is restic's data added: what deduplication
+  warning: `failing` is the figure to act on. `added` is restic's data added: what deduplication
   left to store, before compression.
 - From 1.15, a plan also counts the snapshots Backrest found in its repository with the plan's
   tag and no backup of its own in Backrest's log, each as a successful backup: such a snapshot
@@ -345,7 +345,7 @@ Shows how many of an Alertmanager's alerts are firing: by default the active ale
 silenced ones. It reads Alertmanager directly, or through Grafana's proxy for an Alertmanager data
 source. `fields` picks up to three of:
 
-| Name | Counts | Amber | Default | Oldest version |
+| Name | Counts | Warning | Default | Oldest version |
 | --- | --- | --- | --- | --- |
 | `active` | alerts Alertmanager notifies about: firing, neither silenced nor inhibited, and new ones it has not processed yet | above 0 | yes | 0.17 |
 | `silenced` | alerts a silence matches | — | yes | 0.17 |
@@ -355,7 +355,7 @@ The counts come from one answer, `/api/v2/alerts`, which lists every alert that 
 a resolved alert is not counted. An alert both silenced and inhibited counts in both, as the
 checkboxes of Alertmanager's own page show it. An alert muted by a time interval
 (`mute_time_intervals`) is still active for Alertmanager, so it counts as active. Only `active`
-turns amber: a firing alert is something to act on, and silencing it is the act; a silenced or
+shows as a warning: a firing alert is something to act on, and silencing it is the act; a silenced or
 inhibited alert has been dealt with already, or its cause shows on its own.
 
 The widget is for Alertmanager 0.17 or later, and is tested against the answers of Alertmanager
@@ -376,7 +376,7 @@ would take as the text it is (`\x41` as those four characters, not `A`), quietly
 alerts.
 
 Many setups have an alert that always fires, a dead man's switch (`Watchdog`, often with
-`severity: none`), which proves the alerting works. Without a filter it keeps the tile amber all
+`severity: none`), which proves the alerting works. Without a filter it keeps a warning on the tile all
 the time; leave it out with `severity!="none"`, or by name with `alertname!~"Watchdog|…"`.
 
 **Directly.** Point `url` at Alertmanager on the internal network, as Porch's container reaches it
@@ -424,7 +424,7 @@ Shows counts of the media requests and issues in a Seerr: by default, pending re
 ones and open issues. The counts cover every user's requests, whoever looks at the tile. `fields`
 picks up to three of:
 
-| Name | Counts | Amber | Default | Oldest version |
+| Name | Counts | Warning | Default | Oldest version |
 | --- | --- | --- | --- | --- |
 | `pending` | requests waiting for an admin to approve or decline them | above 0 | yes | Seerr 3.0; Overseerr 1.17, Jellyseerr 1.0 |
 | `processing` | approved requests whose media is not available yet | — | yes | Seerr 3.0; Overseerr 1.20, Jellyseerr 1.0 |
@@ -457,7 +457,7 @@ Shows counts from a Sonarr (TV series) or a Radarr (movies): by default, the dow
 queue, the missing items and the entries of the health list. The counts cover the whole library,
 whoever looks at the tile. `fields` picks up to three of:
 
-| Name | Counts in Sonarr | Counts in Radarr | Amber | Default | Oldest version |
+| Name | Counts in Sonarr | Counts in Radarr | Warning | Default | Oldest version |
 | --- | --- | --- | --- | --- | --- |
 | `queue` | downloads in the queue, those the app cannot match to a series or movie included, and releases a delay profile holds back | the same, for movies | — | yes | Sonarr 3, Radarr 3.0 |
 | `missing` | monitored episodes that have aired and have no file | monitored movies without a file, released or not | — | yes | Sonarr 3, Radarr 5.6 |
@@ -467,8 +467,8 @@ whoever looks at the tile. `fields` picks up to three of:
 
 The health list has one entry per kind of problem, so three failing indexers are one entry.
 Notices count too, though the app shows a notice alone in blue: a notice is a rare message meant
-for an admin to act on, and a tile that turns amber for one is pointing at something to read.
-`queue`, `missing` and `cutoff` have no amber state: a download in the queue is work in progress,
+for an admin to act on, and a tile that warns for one is pointing at something to read.
+`queue`, `missing` and `cutoff` never warn: a download in the queue is work in progress,
 an item is missing between the day it airs and the day a release is found (in Radarr also before
 the movie is out), and the app upgrades items below the cutoff by itself.
 
@@ -508,7 +508,7 @@ Shows counts from a Bazarr (subtitles for the shows and movies Sonarr and Radarr
 default, the subtitles missing from episodes and from movies, and the entries of the health list.
 The counts cover the whole library, whoever looks at the tile. `fields` picks up to three of:
 
-| Name | Counts | Amber | Default | Oldest version |
+| Name | Counts | Warning | Default | Oldest version |
 | --- | --- | --- | --- | --- |
 | `episode_subtitles` | subtitles missing from episodes: one for each language (and forced or hearing-impaired variant) the languages profiles ask for and an episode lacks; the number on *Wanted → Episodes* in Bazarr's menu | — | yes | 1.3 |
 | `movie_subtitles` | the same, for movies (*Wanted → Movies*) | — | yes | 1.3 |
@@ -524,12 +524,12 @@ exclusions (excluded tags, series types and season 0, and monitored items only w
 settings are on), as its *Wanted* pages do. Before 1.3, Bazarr's number of the same name counted
 items.
 
-`health` is amber above 0: every entry is something for an admin to fix, such as a root folder
+`health` warns above 0: every entry is something for an admin to fix, such as a root folder
 Bazarr cannot reach or a missing languages profile. Bazarr 1.6.3 adds two
 entries: a *Settings → Application → General → Host → Allowed hosts* list that is empty or holds
-only `*` (the default is empty), so the tile is amber until the list names hosts; and Socket.IO
+only `*` (the default is empty), so the tile warns until the list names hosts; and Socket.IO
 handshakes refused for a scheme mismatch behind a proxy, which stays until Bazarr restarts. The
-other figures have no amber state: missing subtitles are filled in as providers
+other figures never warn: missing subtitles are filled in as providers
 publish them and are missing in most libraries most of the time, a paused provider resumes when
 its pause ends, and an announcement is news.
 
@@ -562,7 +562,7 @@ widget:
 Shows counts from a Paperless-ngx: by default, the documents, the correspondents and the tags.
 `fields` picks up to three of:
 
-| Name | Counts | Amber | Default | Oldest version |
+| Name | Counts | Warning | Default | Oldest version |
 | --- | --- | --- | --- | --- |
 | `documents` | documents the token's user may see | — | yes | Paperless-ngx 1.6 |
 | `inbox` | documents with an inbox tag; needs an inbox tag (below) | above 0 | | Paperless-ngx 1.6 |
@@ -572,7 +572,7 @@ Shows counts from a Paperless-ngx: by default, the documents, the correspondents
 | `document_types` | document types the user may see | — | | Paperless-ngx 2.0 |
 | `storage_paths` | storage paths the user may see | — | | Paperless-ngx 2.0 |
 
-Only `inbox` has an amber state: documents waiting in the inbox are waiting to be sorted. The other
+Only `inbox` can warn: documents waiting in the inbox are waiting to be sorted. The other
 counts describe the library, and nothing in them waits for anyone.
 
 **The inbox needs an inbox tag.** Paperless-ngx creates none (its documentation recommends making
@@ -661,7 +661,7 @@ request that depends on another's answer) is **handwritten** Go.
 
    A widget with a menu of figures (every recipe, and a handwritten widget that offers one) also
    has a `Fields WidgetFields` key: its `enum` tag lists the names, its `default` tag the up to
-   three shown without it, and its `doc` tag says what each name counts and when it turns amber.
+   three shown without it, and its `doc` tag says what each name counts and when it warns.
    Add its case to `Widget.Fields`, which returns the choice, defaults filled in, and so puts it in
    the widget's key. List the names in
    `publishedFields` (`config_test.go`). Any other key that changes what the widget fetches
@@ -715,13 +715,13 @@ request that depends on another's answer) is **handwritten** Go.
    redirect, an answer too large or not JSON, a timeout) is tested once, in `request_test.go`;
    what every recipe shares (also a figure missing, `null` or not a number), in `recipe_test.go`.
 5. **Words.** Add the labels (and a handwritten threshold's words for screen readers) to every
-   locale file in `internal/i18n/locales/`: short nouns, read as column headers. Amber figures
+   locale file in `internal/i18n/locales/`: short nouns, read as column headers. Figures past their threshold
    (a recipe's, or a handwritten count's) share the words `widget.needs_attention`. In a label
    with `{n}`, a no-break space (U+00A0) joins the number to its unit ("{n} h"), so they never
    break apart onto two lines; every translation keeps it.
 6. **Docs.** The type's key table is generated; a section here covers the rest: what it shows, its
    threshold, and how to create its credentials with the least permissions. For a menu, a table of
-   its names: what each counts, when it turns amber, whether it is a default, and the oldest app
+   its names: what each counts, when it warns, whether it is a default, and the oldest app
    version that answers it.
 7. **The sample.** So that `make dev` shows the widget, add routes for it to `tools/fakeapps`
    (`apps.go`), answering from the recorded responses, with cases in `apps_test.go`, and a tile

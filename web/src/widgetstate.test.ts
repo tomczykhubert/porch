@@ -5,6 +5,7 @@ import {
   atRoundStart,
   KEEP_MS,
   nextView,
+  pastThreshold,
   placeholderOf,
   RETRY_MS,
   ROUND_TIMEOUT_MS,
@@ -205,5 +206,22 @@ describe("roundStep", () => {
 describe("placeholderOf", () => {
   it("keeps labels, units and the bar track, and drops values and warnings", () => {
     expect(placeholderOf([photos, disk])).toEqual(placeholders);
+  });
+});
+
+describe("pastThreshold", () => {
+  it.each<{ what: string; view: WidgetView; warns: boolean }>([
+    { what: "figures, one past its threshold", view: figuresAgo(0), warns: true },
+    { what: "figures, none past", view: { state: "ok", fields: [photos], at: NOW }, warns: false },
+    { what: "the page's placeholder", view: pagePlaceholder, warns: false },
+    {
+      what: "placeholders while pending",
+      view: { state: "pending", fields: placeholders },
+      warns: false,
+    },
+    { what: "no data", view: { state: "unavailable", fields: placeholders }, warns: false },
+    { what: "offline", view: { state: "offline", fields: placeholders }, warns: false },
+  ])("$what: warns $warns", ({ view, warns }) => {
+    expect(pastThreshold(view)).toBe(warns);
   });
 });

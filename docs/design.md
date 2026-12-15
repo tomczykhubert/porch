@@ -325,12 +325,35 @@ name and in the label's tooltip, hidden with the `visually-hidden` class. The sh
 states apart without colour. Unmonitored tiles have none, so the label also tells
 which tiles are watched.
 
+**The glyph shows the tile's state**, so a widget tile with a figure past its threshold
+([§7](#7-widgets)) says so in the same place, by priority:
+
+| State | Glyph | Colour | Words |
+|---|---|---|---|
+| Down | cross | `--status-down` | "Down" |
+| Up, and a figure of the tile past its threshold | warning triangle with "!" | `--warn` | "Up, needs attention" |
+| Up | check | `--status-up` | "Up" |
+| Not checked yet | three dots | `--status-unknown` | "Checking" |
+
+Down wins whatever the figures: an app that does not answer matters more than what it last
+counted. The warning glyph has the same 0.875rem box and stroke as the check and the cross, drawn
+larger on its grid so the three weigh the same. A widget tile without a status check shows the
+warning glyph alone in that corner while a figure is past its threshold, and nothing otherwise;
+its name keeps the glyph's room either way, so nothing moves when it shows. That glyph has a
+tooltip ("Needs attention") and is hidden from screen readers: the figure's own words ("needs
+attention") are already read. Two scripts each know one half
+of the state (`status.ts` the status, `widgets.ts` the figures), so the glyph is chosen by CSS from
+both, and the words are written by one function that reads both, called by whichever script
+changes its half; the result does not depend on which answers first.
+
 Each locale picks words that read naturally rather than translating word for word (Polish:
 "Działa" / "Nie odpowiada"). "Running" was rejected: Porch knows only that the address answered,
 not that the app runs.
 
 Rejected:
 
+- a separate warning icon beside the status glyph: the name would give up 4rem of room on a tile
+  with a status, where one shared glyph costs it nothing more;
 - a coloured dot alone: colour as the only signal fails WCAG 1.4.1;
 - a solid badge with a glyph but no words: too loud on every tile;
 - words ("Up", "Down"), on every tile, only where there is room, or only for a problem: on narrow
@@ -788,7 +811,7 @@ Each has a test in `web/e2e/session.spec.ts`:
   photos, how busy, how full), an alerting system's count of active alerts included. Whether the
   app answers is the tile status's job. The one signal a widget gives is a figure past a fixed
   threshold (a filling disk, a firing alert). Rejected: "statistics, not alerts", which kept out
-  the most useful amber a start page can show, while a count of firing alerts is a statistic of
+  the most useful warning a start page can show, while a count of firing alerts is a statistic of
   the system whose job alerting is; listing the alerts' names or summaries, which is text that can
   hold anything, and a different kind of widget.
 - **Two kinds of widget.** Every widget type has a config struct in `internal/config/widgets.go`,
@@ -864,10 +887,10 @@ Each has a test in `web/e2e/session.spec.ts`:
   on the deployment); checking the names at server start rather than in the config (no positions,
   and `porch validate` would pass a file the server refuses); defaults known only to the widget's
   code (the schema and the reference could not show them).
-- **Amber means the viewer should act.** A threshold marks only a state a reasonable viewer should
+- **A warning means the viewer should act.** A threshold marks only a state a reasonable viewer should
   do something about. Immich's disk ≥ 90% passes: the library is running out of space. Proxmox's
   memory has no threshold: with ZFS, memory is usually full by design, since ZFS keeps its cache in
-  it, so amber would be on most of the time and mean nothing. Rejected: memory ≥ 90%, and any higher
+  it, so the warning would be on most of the time and mean nothing. Rejected: memory ≥ 90%, and any higher
   memory threshold, which have the same fault. Seerr's pending requests pass (an admin should
   approve or decline them), and so do its open issues (someone reported a problem to look at).
   Sonarr's and Radarr's health entries pass, and so do their unmatched downloads (they usually
@@ -878,9 +901,9 @@ Each has a test in `web/e2e/session.spec.ts`:
   folder it cannot reach, a missing languages profile). Its other figures have no threshold:
   missing subtitles fill in as providers publish them and are present in most libraries most of
   the time, a paused provider resumes when its pause ends, and an announcement is news. Rejected:
-  amber on missing subtitles, which would be on nearly always and mean nothing, as Proxmox's
-  memory would; amber on paused providers, most of which are rate limits that clear themselves;
-  no amber at all for Bazarr, which would hide a root folder it cannot reach. Paperless-ngx's
+  a warning on missing subtitles, which would be on nearly always and mean nothing, as Proxmox's
+  memory would; a warning on paused providers, most of which are rate limits that clear themselves;
+  no warning at all for Bazarr, which would hide a root folder it cannot reach. Paperless-ngx's
   inbox passes (documents waiting to be sorted); its other
   counts describe the library, and nothing in them waits for anyone. Alertmanager's active alerts
   pass: a firing alert is something to act on, and silencing it is the act. Its silenced and
@@ -891,12 +914,12 @@ Each has a test in `web/e2e/session.spec.ts`:
   machine, a newest backup past the limit and a failed task each mean a backup that is missing or
   may not restore, and a datastore 90% full stops taking backups soon, as Immich's disk does.
   Backrest's overdue and failing plans pass: each means a backup is missing. Its `last_backup`
-  turns amber only when even the newest backup is late by Backrest's measure, its plan being
+  warns only when even the newest backup is late by Backrest's measure, its plan being
   overdue, as Proxmox Backup Server's does past its limit. Its failures of 30 days have no
   threshold: they include failures already followed by good backups, and `failing` is the figure
   to act on; the data added is a statistic. A warning is not a failure, as Backrest counts it a
   success, and a cancelled or running backup neither fails a plan nor clears its failure.
-  Rejected: amber on any failure of the 30 days, which stays on for a month after one failure
+  Rejected: a warning on any failure of the 30 days, which stays on for a month after one failure
   that the next night's backup made good. Jellyfin's figures have no threshold: what plays and
   what the libraries hold never needs anyone to act.
 - **A count the app leaves out is no data, so it is not a default.** Paperless-ngx answers `null`
@@ -922,8 +945,8 @@ Each has a test in `web/e2e/session.spec.ts`:
   entry per kind of failing check, with a type: `error`, `warning` or `notice`. A notice is rare,
   a message meant for an admin to act on; nearly every check, an update available included, is a
   warning or an error. So the figure is the length of the list,
-  amber above 0. It is the number on the app's own System badge, which shows blue when only
-  notices are present; the cost, accepted, is that a notice alone turns the tile amber.
+  a warning above 0. It is the number on the app's own System badge, which shows blue when only
+  notices are present; the cost, accepted, is that a notice alone makes the tile warn.
   Rejected: counting only warnings and errors in a handwritten widget, for two apps whose other
   figures are plain recipe, which would split Sonarr and Radarr across both kinds of widget (the
   right home if notices should ever be left out); a filter in the engine, which the limits above
@@ -976,9 +999,9 @@ Each has a test in `web/e2e/session.spec.ts`:
   are due: the schedules live in Proxmox VE or another client. So `max_age_hours` (a whole number
   from 1 to 8760, a year: no schedule needs more, and a far larger one would overflow as a
   duration and make every machine overdue; default 26) is the limit past which a machine is
-  overdue, strictly older, and past which `last_backup` is amber. 26 covers a daily backup with
+  overdue, strictly older, and past which `last_backup` warns. 26 covers a daily backup with
   time for the run and for a sync to a second datastore, whose copies are as old as the backups
-  they copy until the next sync ends. Rejected: a fixed 24 h (amber every day while the next
+  they copy until the next sync ends. Rejected: a fixed 24 h (a warning every day while the next
   backup or sync runs); a fixed 26 h (wrong for a weekly schedule); `26h` as a duration type for
   one key; days (too coarse for a daily schedule); a limit per group (keys for a choice few need);
   reading PBS's own job schedules, which cover prune, sync and verify, not when a client sends
@@ -1125,7 +1148,7 @@ Each has a test in `web/e2e/session.spec.ts`:
   minutes below an hour, whole hours below two days and whole days from two days on, always
   rounded down, with the unit small after the number as a scale is ("25 h", "3 days"). Days start
   at two because near a daily limit "25 h" says more than "1 day", and because Polish "dni" fits
-  every number from two up, so no plural rules are needed. An amber decided at fetch time against
+  every number from two up, so no plural rules are needed. A warning decided at fetch time against
   a limit (PBS's `last_backup`) can disagree with the shown age for as long as an answer is kept,
   only right at the limit; Backrest's is decided at fetch time too, by Backrest's mark on its
   plan. Rejected: a date and time (wider, and the server does not know the
@@ -1194,11 +1217,12 @@ Each has a test in `web/e2e/session.spec.ts`:
   display face, each with a short label under it, and a thin bar under a share of a whole. A unit
   or scale after a number is small and muted. Rows are at least 12.5rem, so widget and plain tiles
   share a row. The icon is always beside the name: a widget tile is never narrower than the grid's
-  smallest column above a phone ([§8](#8-look)), which leaves the name and description 12.625rem
-  (10.625rem beside a status label).
+  smallest column above a phone ([§8](#8-look)), which leaves the name and description 10.625rem
+  beside the room kept for the status glyph.
   The status label is the glyph alone ([§4.8](#48-tile-status)), with room kept for it beside the
-  name. A long name is cut with "…", never wrapped, so rows keep their heights. A test checks at
-  every band edge, in every locale, that no status label covers a tile's name.
+  name on every widget tile, also one without a status check, whose corner can hold the warning
+  glyph. A long name is cut with "…", never wrapped, so rows keep their heights. A test checks at
+  every band edge, in every locale, that no status label or warning glyph covers a tile's name.
 - **Figures never overlap.** The figures share the tile's width, each at least as wide as the
   longest figure the format allows in Space Grotesk and as its label's widest word; figures get
   smaller only where a tile is too narrow for three at the large size (a phone's row). The format
@@ -1222,19 +1246,45 @@ Each has a test in `web/e2e/session.spec.ts`:
   (every tile taller, and a long word still pushes the value down); balanced lines with
   hyphenation (breaks words that would fit, and Chromium on Linux, where CI runs, has no
   hyphenation dictionaries).
-- **Past a threshold:** the big figure and its bar turn amber (`#f5b754` dark, `#8f5200` light) and
-  the label gets a "▲"; screen readers get words ("almost full"). Every recipe's figures, and a
-  handwritten widget's past its threshold (Alertmanager's, Proxmox Backup Server's, Backrest's),
-  share one phrase, "needs attention", as the label already says what is counted. Colour is never
-  the only sign, and the bold figure and bar need 3:1, checked on every tile tint. The "▲" is in the
-  layout from the start and only shows past the threshold, so the label is as wide before as with
-  it and a figure crossing its threshold never changes its tile's size; an e2e test marks every
-  figure at every band edge, in every locale, and compares. Rejected: an all-amber figure and label
-  (`#704000` to pass 4.5:1 on tinted tiles), which reads as brown in the light theme; amber only on
-  the bar, which is too quiet; colour alone (colour is never the only sign; WCAG 1.4.1); a colour
-  ramp by percentage (counts have no scale, still colour alone, and amber means "act", not "close
-  to acting"); the marker beside the figure, or another shape (a visible design change for a
-  layout bug).
+- **Past a threshold:** the big figure and its bar turn to the warning colour (`--warn`), and the
+  tile's status glyph becomes the warning, in the same colour ([§4.8](#48-tile-status)); screen
+  readers get words ("almost full"). Every recipe's figures, and a handwritten widget's past its
+  threshold (Alertmanager's, Proxmox Backup Server's, Backrest's), share one phrase, "needs
+  attention", as the label already says what is counted. Colour is never the only sign: the glyph
+  tells that a tile needs attention, and the figure's lightness which figure, as the warning colour
+  is at least 3:1 from the other figures and bars in relative luminance (a lightness difference
+  that WCAG 1.4.1 accepts as a sign besides hue). The figure, its bar and the glyph also need 3:1
+  from every ground they sit on: every tile tint at rest and on hover, the bars' track and the
+  glyph's circle. A test checks all of these on the tokens in both themes, and an e2e test that
+  the page draws the figures, bars and glyph in those tokens. The margins are thin, so the
+  colours are exact. One colour per theme for the figure, the bar and the glyph, an orange: light
+  enough in the dark theme and dark enough in the light theme to stand 3:1 from the other figures
+  while still 3:1 from the tints. For that the other figures are pure white in the dark theme,
+  the furthest a figure can be from the orange; only the figures, big bold digits, are white, while
+  smaller text keeps the softer off-white, which glares less. A normal bar is in the figures'
+  colour, not the tile's: a bar in the tile's colour could sit as close to the warning colour as an
+  orange tile's. The hover tint is weaker than before, so the warning keeps 3:1 on a hovered tile.
+  The label is plain text, so a figure crossing its threshold moves nothing; an e2e test marks
+  every figure at every band edge, in every locale, and compares the tiles, names, values, bars and
+  labels. A label that fits its column stays on one line: an e2e test draws every widget label of
+  every locale at every band edge and checks. Rejected: an underline under the figure, and a dotted
+  or dashed one (under a percentage it makes a second line beside the bar); a pill behind the
+  number, a tinted cell behind the figure, a mark at the label, a line above the number (each a new
+  shape for what the glyph and the lightness already say); a darker amber for the figure with a
+  separate amber for the bar and the glyph (two warning colours where one does); colour alone with
+  the earlier amber (too close in lightness to the dark theme's figures to pass 1.4.1); red (it
+  reads as "down", which the glyph already shows); an all-amber figure and label (`#704000` to pass
+  4.5:1 on tinted tiles), which reads as brown in the light theme; amber only on the bar, which is
+  too quiet; a colour ramp by percentage (counts have no scale, still colour alone, and a warning means
+  "act", not "close to acting"); a typed "▲" after the label, at any size (no font in the label's
+  face has it, so it is drawn from a fallback that differs by platform: on Linux its taller lines
+  made every label 2 px taller, and the room kept for it wrapped a label that just fit); an icon
+  after the label (it touches the next figure's label when the label fills its column); an icon
+  beside the number (it needs the gap between columns widened from 0.75rem to 1rem, which moves the
+  four-tiles-per-row breakpoint past 1440 px, and at 0.75rem a small icon touches its own number);
+  an icon drawn with a CSS `mask-image` (a strict Content Security Policy would have to allow
+  `data:` images); an "up" arrow (the warning also means overdue, failing or a firing alert, not
+  only "too high").
 - **Phone, and two columns too narrow for three figures:** a widget tile takes the whole row,
   laid out as on a desktop; plain tiles stay two to a row. A plain tile left without a partner (the
   last of an odd run between widget tiles, or at the end of a group) takes the whole row too, so no
@@ -1272,7 +1322,9 @@ Each has a test in `web/e2e/session.spec.ts`:
   a border, because a scrolling box clips at its padding edge and a border would cut the tabs' 3rem
   clickable areas.
 - Tokens live in `web/src/page.css`; a test checks text contrast on cards in both themes,
-  including cards tinted by every palette colour, and that the two dark-theme blocks agree.
+  including cards tinted by every palette colour, the widget colours ([§7](#7-widgets)), and that
+  the two dark-theme blocks agree. The widget figures have a token of their own, pure white in the
+  dark theme where all other text is off-white ([§7](#7-widgets)).
 
 - **The grid has two, three or four columns by window width** (two on a phone), and above a phone a
   column is never narrower than 19.5rem + 2px: the tile that holds a widget's three figures at the

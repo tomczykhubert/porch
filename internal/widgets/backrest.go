@@ -87,7 +87,7 @@ func (w backrest) Fetch(ctx context.Context, client *http.Client, secrets map[st
 	fields := w.Placeholder()
 	for i, name := range w.shown {
 		f := &fields[i]
-		// last_backup is amber when even the newest backup is late by Backrest's measure. failed
+		// last_backup warns when even the newest backup is late by Backrest's measure. failed
 		// has none: a failure already followed by good backups needs nothing, and failing is the
 		// figure to act on.
 		switch name {

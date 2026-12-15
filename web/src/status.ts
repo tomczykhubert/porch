@@ -11,13 +11,31 @@ export function showStatuses(statuses: Statuses, labels: Record<string, string>)
   for (const dot of document.querySelectorAll<HTMLElement>("[data-status-key]")) {
     const state = statuses[dot.dataset.statusKey ?? ""];
     if (!state) continue;
-    const label = labels[`status.${state}`] ?? state;
     dot.dataset.status = state;
-    dot.title = label;
     showGlyph(dot, state);
-    const text = dot.querySelector(".tile-status-text");
-    if (text) text.textContent = label;
+    showStatusWords(dot, labels);
   }
+}
+
+/**
+ * Writes a tile status's words, for the tooltip and screen readers, from its state and whether a
+ * figure of its tile is past its threshold (tile-warn, set by widgets.ts). Both scripts call it
+ * after changing their half, so the words follow whichever changes last.
+ */
+export function showStatusWords(dot: HTMLElement, labels: Record<string, string>): void {
+  const state = dot.dataset.status ?? "unknown";
+  const words = labels[statusWordsKey(state, dot.closest(".tile-warn") !== null)] ?? state;
+  dot.title = words;
+  const text = dot.querySelector(".tile-status-text");
+  if (text) text.textContent = words;
+}
+
+/**
+ * The locale key of a status's words. Up with a figure past its threshold has words of its own, as
+ * its glyph is the warning; down and checking say only that, as their glyphs do.
+ */
+export function statusWordsKey(state: string, pastThreshold: boolean): string {
+  return state === "up" && pastThreshold ? "status.up_attention" : `status.${state}`;
 }
 
 /**
@@ -26,7 +44,7 @@ export function showStatuses(statuses: Statuses, labels: Record<string, string>)
  * replaced, never drawn here.
  */
 function showGlyph(dot: HTMLElement, state: string): void {
-  const svg = dot.querySelector("svg");
+  const svg = dot.querySelector("svg:not(.status-warn)");
   if (!svg || state === "unknown") return;
   const use = document.createElementNS(SVG_NS, "use");
   use.setAttribute("href", `#status-${state}`);

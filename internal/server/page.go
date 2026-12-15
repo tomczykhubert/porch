@@ -16,19 +16,19 @@ import (
 // pageView is what the page template renders: the config's tabs, groups, tiles and shortcuts,
 // ready to print. Building it is separate from rendering so it can be tested without HTML.
 type pageView struct {
-	Boot          api.BootData
-	Theme         string           // system, dark or light: the default theme from the config
-	ThemeSwitch   *themeSwitchView // nil when the config hides the switch
-	HasWeather    bool             // the config has a place: the clock card shows the weather
-	HasStatus     bool             // some tile has a status label
-	HeaderLinks   []linkView
-	Tabs          []tabView
-	Search        searchView
-	CSSURL        string // the client files' versioned addresses (assetIndex.URL)
-	JSURL         string
-	FaviconURL    string // the tab icon as SVG, which follows the browser's colour scheme
-	FaviconPNGURL string // the tab icon for browsers that show no SVG icon
-	AppIconURL    string // the icon on a phone's home screen
+	Boot            api.BootData
+	Theme           string           // system, dark or light: the default theme from the config
+	ThemeSwitch     *themeSwitchView // nil when the config hides the switch
+	HasWeather      bool             // the config has a place: the clock card shows the weather
+	HasStatusGlyphs bool             // some tile has a status label or a widget (its warning glyph)
+	HeaderLinks     []linkView
+	Tabs            []tabView
+	Search          searchView
+	CSSURL          string // the client files' versioned addresses (assetIndex.URL)
+	JSURL           string
+	FaviconURL      string // the tab icon as SVG, which follows the browser's colour scheme
+	FaviconPNGURL   string // the tab icon for browsers that show no SVG icon
+	AppIconURL      string // the icon on a phone's home screen
 }
 
 type tabView struct {
@@ -50,7 +50,7 @@ type tileView struct {
 	Icon        iconView
 	StatusKey   string      // names the tile's status for the client; "" when not monitored
 	Status      string      // up, down or unknown
-	StatusLabel string      // the status in words, for the tooltip and screen readers
+	StatusLabel string      // the status in words (tooltip, screen readers), or a lone warning glyph's tooltip
 	Initial     string      // shown when there is no icon
 	Color       string      // from the config, else one of Porch's palette picked by the name
 	Widget      *widgetView // nil when the tile has no widget (or its secrets cannot be read)
@@ -106,7 +106,9 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 			"status.up":      i18n.T(cfg.Locale, "status.up"),
 			"status.down":    i18n.T(cfg.Locale, "status.down"),
 			"status.unknown": i18n.T(cfg.Locale, "status.unknown"),
-			"search.visit":   i18n.T(cfg.Locale, "search.visit"),
+			// The words for up while a figure of the tile is past its threshold.
+			"status.up_attention": i18n.T(cfg.Locale, "status.up_attention"),
+			"search.visit":        i18n.T(cfg.Locale, "search.visit"),
 			// The widgets' words when they have no figures: the client decides which applies.
 			"widget.unavailable": i18n.T(cfg.Locale, "widget.unavailable"),
 			"widget.offline":     i18n.T(cfg.Locale, "widget.offline"),
@@ -120,7 +122,7 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 		tab := tabView{ID: "tab-" + config.Slug(t.Name), Name: t.Name}
 		for _, g := range t.Groups {
 			group := newGroupView(t.Name, g, cfg.Locale, icon, states, widgets)
-			v.HasStatus = v.HasStatus || slices.ContainsFunc(group.Tiles, func(tv tileView) bool { return tv.StatusKey != "" })
+			v.HasStatusGlyphs = v.HasStatusGlyphs || slices.ContainsFunc(group.Tiles, func(tv tileView) bool { return tv.StatusKey != "" || tv.Widget != nil })
 			tab.Groups = append(tab.Groups, group)
 		}
 		v.Tabs = append(v.Tabs, tab)
@@ -153,6 +155,10 @@ func newGroupView(tab string, g config.Group, locale string, icon iconURL, state
 		}
 		if key, ok := shown(tile); ok {
 			tv.Widget = &widgetView{Key: key, Fields: widgets[key]}
+			if tv.StatusKey == "" {
+				// Its warning glyph stands alone, shown only while a figure is past its threshold.
+				tv.StatusLabel = i18n.T(locale, "status.attention")
+			}
 		}
 		tv.Lone = lone[i]
 		group.Tiles = append(group.Tiles, tv)

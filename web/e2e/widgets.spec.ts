@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
-import type { APIRequestContext, Locator, Page } from "@playwright/test";
-import type { WidgetField } from "../src/generated/api";
+import type { APIRequestContext, Page } from "@playwright/test";
+import type { Widget, WidgetField } from "../src/generated/api";
 import { E2E } from "./ports";
 import { expect, test } from "./test";
 
@@ -30,6 +30,11 @@ async function as(request: APIRequestContext, user: string, groups: string[]): P
 const NARROWEST = 320;
 const WIDEST = 1920;
 const STEP = 8;
+
+// When the page first asks for the statuses after load (status.ts), and how often it asks for them
+// and for the figures (widgets.ts) after that.
+const FIRST_STATUS_MS = 2_000;
+const REFRESH_MS = 60_000;
 
 type Forms = Record<string, string>;
 type Figure = Omit<WidgetField, "label">;
@@ -254,7 +259,8 @@ test.describe("with the figures given by the test", () => {
   // Regression test for #192: every label in its column too, and above a phone a widget's figures
   // in one row. Each figure's label is the locale's widest, as any recipe's label can be in any
   // column.
-  // Regression test for #200: figures crossing their thresholds leave every tile's size as it was.
+  // Regression test for #200: figures crossing their thresholds leave every tile, and every name,
+  // value and label in it, where it was, the tile's warning glyph showing too.
   for (const [name, forms] of Object.entries(LOCALES)) {
     test(`no figure or label runs into another or out of its tile, at any width, in ${name}`, async ({
       page,
@@ -288,9 +294,39 @@ test.describe("with the figures given by the test", () => {
       for (const width of await layoutBands(page)) {
         await page.setViewportSize({ width, height: 900 });
         problems.push(...(await figureProblems(page)).map((p) => `${width} px: ${p}`));
-        if (await thresholdResizesTiles(page)) {
-          problems.push(`${width} px: a tile changes size when its figures cross their thresholds`);
+        if (await thresholdMovesAnything(page)) {
+          problems.push(`${width} px: something moves when the figures cross their thresholds`);
         }
+      }
+      expect(problems).toEqual([]);
+    });
+  }
+
+  // Regression test for #230: a label that fits its column on one line is drawn on one line, so
+  // its tile's figures sit level with its neighbours'. Nothing is kept after the label for a mark
+  // (a hidden "▲" wrapped a label that just fit, and on Linux, drawn from a fallback font, made
+  // every label taller). Each widget label of the locale is drawn in turn, at every band edge.
+  for (const [name, forms] of Object.entries(LOCALES)) {
+    test(`a label that fits its column stays on one line, at any width, in ${name}`, async ({
+      page,
+    }) => {
+      const labels = widgetLabels(forms);
+      await serveFigures(page, (i) => ({
+        state: "ok",
+        fields: [0, 1, 2].map((n) => ({
+          value: "8",
+          unit: "",
+          label: labels[(i * 3 + n) % labels.length] ?? "",
+        })),
+      }));
+      await page.goto("/");
+      await expect(page.locator(".widget:not([data-widget-state='ok'])")).toHaveCount(0);
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+      const problems: string[] = [];
+      for (const width of await layoutBands(page)) {
+        await page.setViewportSize({ width, height: 900 });
+        problems.push(...(await wrapProblems(page)).map((p) => `${width} px: ${p}`));
       }
       expect(problems).toEqual([]);
     });
@@ -298,19 +334,22 @@ test.describe("with the figures given by the test", () => {
 });
 
 // Every word a status label holds, in every locale: "Checking" until the first check, then "Up" or
-// "Down". Read from the locale files, so a new locale's words are checked too.
+// "Down", and "Up, needs attention" while a widget tile has a figure past its threshold. Read from
+// the locale files, so a new locale's words are checked too.
 const STATUS_WORDS = Object.entries(LOCALES).flatMap(([locale, forms]) =>
-  ["unknown", "up", "down"].map((state) => ({
-    locale,
-    state,
-    word: forms[`status.${state}`] ?? "",
-  })),
+  [
+    { state: "unknown", key: "status.unknown", warn: false },
+    { state: "up", key: "status.up", warn: false },
+    { state: "down", key: "status.down", warn: false },
+    { state: "up", key: "status.up_attention", warn: true },
+  ].map(({ state, key, warn }) => ({ locale, state, warn, word: forms[key] ?? "" })),
 );
 
 // Regression test for #133 and #137: every status label is only its glyph, clear of its tile's
 // name, at every band edge, with each word the label holds in each locale, on every kind of
 // monitored tile: a plain one, one alone in its row on a phone, a widget tile. The words are
-// written as status.ts writes them.
+// written as status.ts writes them. A widget tile without a status, whose warning glyph stands in
+// the same place, is checked too.
 test.describe("with the status words given by the test", () => {
   test.use({ serviceWorkers: "block" });
 
@@ -324,15 +363,20 @@ test.describe("with the status words given by the test", () => {
     for (const width of await layoutBands(page)) {
       await page.setViewportSize({ width, height: 900 });
       for (const kind of await monitoredKinds(page)) kinds.add(kind);
-      for (const { locale, state, word } of STATUS_WORDS) {
-        await showStatus(page, state, word);
+      for (const { locale, state, warn, word } of STATUS_WORDS) {
+        await showStatus(page, state, word, warn);
         problems.push(
           ...(await labelProblems(page)).map((p) => `${width} px, ${locale} "${word}": ${p}`),
         );
       }
     }
     expect(problems).toEqual([]);
-    expect([...kinds].sort()).toEqual(["alone on a phone", "plain", "widget"]);
+    expect([...kinds].sort()).toEqual([
+      "alone on a phone",
+      "plain",
+      "widget",
+      "widget without a status",
+    ]);
   });
 });
 
@@ -349,17 +393,127 @@ test("a status label's words stay in its link's accessible name and its tooltip"
   }
 });
 
+// The tile's status glyph shows the tile's state (docs/design.md §4.8): the cross while it is down,
+// whatever its figures; the warning while it is up and a figure is past its threshold; the check
+// while it is up otherwise. The statuses and figures are the test's, written by status.ts and
+// widgets.ts on the page's own clock; the Service Worker is kept out as above. (The dots of a tile
+// not checked yet are drawn by the server only before an address's first check, which the server
+// these tests share has long made by then; the Go tests cover them beside the warning glyph.)
+test.describe("with the statuses and figures given by the test", () => {
+  test.use({ serviceWorkers: "block" });
+
+  for (const { status, warn, glyph, color, words } of [
+    { status: "down", warn: true, glyph: "down", color: "--status-down", words: "Down" },
+    { status: "up", warn: true, glyph: "warning", color: "--warn", words: "Up, needs attention" },
+    { status: "up", warn: false, glyph: "up", color: "--status-up", words: "Up" },
+  ] as const) {
+    const figures = warn ? "a figure past its threshold" : "no figure past its threshold";
+    test(`a widget tile ${status} with ${figures} shows the ${glyph} glyph and says "${words}"`, async ({
+      page,
+    }) => {
+      await page.clock.install();
+      await serveStatuses(page, () => status);
+      await serveFigures(page, () => answerWith(warn));
+      await page.goto("/");
+      await page.clock.runFor(FIRST_STATUS_MS);
+      // Before its figures a tile shows no warning either: the glyph is checked once they are drawn.
+      const pve = tile(page, "Hypervisor cluster");
+      await expect(pve.locator(".widget")).toHaveAttribute("data-widget-state", "ok");
+      await expect(pve.locator(".widget-warn")).toHaveCount(warn ? 1 : 0);
+      await expectTileState(page, "Hypervisor cluster", { glyph, color, words });
+    });
+  }
+
+  test("the warning and its words follow whichever answer comes last", async ({ page }) => {
+    await page.clock.install();
+    let warn = true;
+    await serveStatuses(page, () => "up");
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await serveFigures(page, () => answerWith(warn), held);
+    await page.goto("/");
+    await page.clock.runFor(FIRST_STATUS_MS);
+    const up = { glyph: "up", color: "--status-up", words: "Up" } as const;
+    await expectTileState(page, "Hypervisor cluster", up);
+
+    release(); // the figures after the status
+    await expectTileState(page, "Hypervisor cluster", {
+      glyph: "warning",
+      color: "--warn",
+      words: "Up, needs attention",
+    });
+
+    warn = false;
+    await page.clock.runFor(REFRESH_MS);
+    await expectTileState(page, "Hypervisor cluster", up);
+  });
+
+  test("a widget tile without a status shows the warning alone, only while a figure is past its threshold", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    let answer: "warn" | "none past" | "no data" | "offline" = "warn";
+    await serveStatuses(page, () => "up");
+    await serveFigures(page, () => {
+      if (answer === "offline") return "offline";
+      if (answer === "no data") return { state: "unavailable" };
+      return answerWith(answer === "warn");
+    });
+    await page.goto("/");
+    const flag = tile(page, "Archive").locator(".tile-flag");
+    await expect(flag).toBeVisible();
+    expect(await flag.evaluate((el) => getComputedStyle(el).color)).toBe(
+      await tokenColor(page, "--warn"),
+    );
+    // A tooltip for sight; hidden from screen readers, as the figure's own words say it.
+    await expect(flag).toHaveAttribute("title", "Needs attention");
+    await expect(flag).toHaveAttribute("aria-hidden", "true");
+    // A plain tile never has it.
+    await expect(page.locator(".tile:not(.tile-widget) .status-warn")).toHaveCount(0);
+
+    for (const [next, shown] of [
+      ["none past", false],
+      ["warn", true],
+      ["no data", false],
+      ["warn", true],
+    ] as const) {
+      answer = next;
+      await page.clock.runFor(REFRESH_MS);
+      await expect(flag, `after "${next}"`).toBeVisible({ visible: shown });
+    }
+    // Offline, the figures stay for a while, and with them the warning; then both go.
+    answer = "offline";
+    await page.clock.runFor(REFRESH_MS);
+    await expect(flag).toBeVisible();
+    await page.clock.runFor(2 * REFRESH_MS);
+    await expect(tile(page, "Archive").locator(".widget-message")).toHaveText("Offline");
+    await expect(flag).toBeHidden();
+  });
+});
+
 test("a value past its threshold is marked, with words for screen readers", async ({ page }) => {
   await page.goto("/");
   const disk = tile(page, "Archive").locator(".widget-figure").nth(2);
   await expect(disk).toHaveClass(/widget-warn/, { timeout: 5000 });
   await expect(disk.locator(".widget-value")).toHaveText("96%");
   await expect(disk.locator(".visually-hidden")).toHaveText("almost full");
-  // The ▲ by the label shows only past the threshold; it keeps its room either way (#200).
-  const marker = (figure: Locator) =>
-    figure.locator(".widget-label").evaluate((el) => getComputedStyle(el, "::after").visibility);
-  expect(await marker(disk)).toBe("visible");
-  expect(await marker(tile(page, "Archive").locator(".widget-figure").nth(1))).toBe("hidden");
+  // In both themes the figure, its bar and the tile's warning glyph are in the warning colour, and
+  // the other figures and bars in the figure colour: the two tokens TestThemeContrast (Go) keeps
+  // 3:1 apart, and from every tile tint, at rest and on hover.
+  const other = tile(page, "Archive").locator(".widget-figure").nth(1);
+  const normalBar = tile(page, "Library").locator(".widget-bar i");
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    const [warn, figure] = [await tokenColor(page, "--warn"), await tokenColor(page, "--figure")];
+    expect(warn, colorScheme).not.toBe(figure);
+    await expect(disk.locator(".widget-value")).toHaveCSS("color", warn);
+    await expect(disk.locator(".widget-bar i")).toHaveCSS("background-color", warn);
+    await expect(tile(page, "Archive").locator(".tile-flag")).toHaveCSS("color", warn);
+    await expect(other.locator(".widget-value")).toHaveCSS("color", figure);
+    await expect(normalBar).toHaveCSS("background-color", figure);
+  }
 });
 
 test("a widget whose app fails says it has no data, quietly", async ({ page }) => {
@@ -390,7 +544,7 @@ test("AdGuard shows queries over its period, the blocked share and the average t
   await expect(dns.locator(".widget-label")).toHaveText(["queries, 24 h", "blocked", "avg time"]);
 });
 
-test("Seerr shows the figures chosen from its menu, in their order, amber past 0", async ({
+test("Seerr shows the figures chosen from its menu, in their order, a warning past 0", async ({
   page,
 }) => {
   await page.goto("/");
@@ -398,9 +552,9 @@ test("Seerr shows the figures chosen from its menu, in their order, amber past 0
   await expect(requests.locator(".widget-value")).toHaveText(["2", "21", "1"], { timeout: 5000 });
   await expect(requests.locator(".widget-label")).toHaveText(["pending", "completed", "issues"]);
   const figures = requests.locator(".widget-figure");
-  for (const amber of [0, 2]) {
-    await expect(figures.nth(amber)).toHaveClass(/widget-warn/);
-    await expect(figures.nth(amber).locator(".visually-hidden")).toHaveText("needs attention");
+  for (const warned of [0, 2]) {
+    await expect(figures.nth(warned)).toHaveClass(/widget-warn/);
+    await expect(figures.nth(warned).locator(".visually-hidden")).toHaveText("needs attention");
   }
   await expect(figures.nth(1)).not.toHaveClass(/widget-warn/);
 });
@@ -495,6 +649,93 @@ async function holdWidgets(page: Page): Promise<(how: "continue" | "abort") => v
     );
   });
   return release;
+}
+
+/** Answers /api/status with the state given, now, for every tile status on the page. */
+async function serveStatuses(page: Page, state: () => string): Promise<void> {
+  await page.route("**/api/status", async (route) => {
+    const keys = await page
+      .locator("[data-status-key]")
+      .evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.statusKey ?? ""));
+    await route.fulfill({
+      json: Object.fromEntries(keys.map((key) => [key, state()])),
+      headers: { "Cache-Control": "no-store" },
+    });
+  });
+}
+
+/**
+ * Answers /api/widgets with the widget given, now, for each widget on the page (by its place on the
+ * page), or fails as a lost connection would if any is "offline"; once held is settled, if given.
+ */
+async function serveFigures(
+  page: Page,
+  answer: (i: number) => Widget | "offline",
+  held?: Promise<void>,
+): Promise<void> {
+  await page.route("**/api/widgets", async (route) => {
+    await held;
+    const keys = await page
+      .locator("[data-widget-key]")
+      .evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.widgetKey ?? ""));
+    const widgets = keys.map((_, i) => answer(i));
+    if (widgets.includes("offline")) return route.abort("internetdisconnected");
+    await route.fulfill({
+      json: Object.fromEntries(keys.map((key, i) => [key, widgets[i]])),
+      headers: { "Cache-Control": "no-store" },
+    });
+  });
+}
+
+/** A widget's figures: one, past its threshold or not. */
+function answerWith(warn: boolean): Widget {
+  const figure: WidgetField = { value: "8", unit: "", label: "guests" };
+  return {
+    state: "ok",
+    fields: [warn ? { ...figure, warn, warnText: "needs attention" } : figure],
+  };
+}
+
+/**
+ * Checks what a tile's status shows: the glyph (the cross, the check, or the warning in their
+ * place), its colour (a token of page.css) and its words, in the tooltip and first in the link's
+ * accessible name.
+ */
+async function expectTileState(
+  page: Page,
+  name: string,
+  want: { glyph: "up" | "down" | "warning"; color: string; words: string },
+): Promise<void> {
+  const status = tile(page, name).locator(".tile-status");
+  const glyph = status.locator("svg:not(.status-warn)");
+  const warning = status.locator(".status-warn");
+  if (want.glyph === "warning") {
+    await expect(warning).toBeVisible();
+    await expect(glyph).toBeHidden();
+  } else {
+    await expect(glyph.locator("use")).toHaveAttribute("href", `#status-${want.glyph}`);
+    await expect(glyph).toBeVisible();
+    await expect(warning).toBeHidden();
+  }
+  await expect(status).toHaveAttribute("title", want.words);
+  await expect(tile(page, name).locator("a")).toHaveAccessibleName(
+    new RegExp(`^${want.words} ${name}`),
+  );
+  expect(await status.evaluate((el) => getComputedStyle(el).color)).toBe(
+    await tokenColor(page, want.color),
+  );
+}
+
+/** The colour a token of page.css (a custom property) stands for, as computed styles give it. */
+async function tokenColor(page: Page, token: string): Promise<string> {
+  return page.evaluate((token) => {
+    const probe = document.createElement("span");
+    probe.style.color = `var(${token})`;
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  }, token);
 }
 
 /** Asks /api/widgets until the server has fresh figures (or no data) for every widget. */
@@ -624,7 +865,7 @@ async function tileBoxesAt(page: Page, widths: number[]): Promise<Map<number, Bo
   const boxes = new Map<number, Box[]>();
   for (const width of widths) {
     await page.setViewportSize({ width, height: 900 });
-    boxes.set(width, await tileBoxes(page));
+    boxes.set(width, await boxesOf(page, ".bento > li"));
   }
   return boxes;
 }
@@ -693,24 +934,65 @@ async function figureProblems(page: Page): Promise<string[]> {
 }
 
 /**
- * Whether a tile changes size when every figure crosses its threshold, marked as widgets.ts marks
- * it (widget-warn), and back.
+ * The labels drawn taller than their text needs: each label whose text fits its column on one line
+ * is compared with its text alone, drawn on one line in the label's font (a plain span, so nothing
+ * the label's own style adds after the text counts).
  */
-async function thresholdResizesTiles(page: Page): Promise<boolean> {
-  const figures = page.locator(".widget-figure");
-  const before = await tileBoxes(page);
-  await figures.evaluateAll((els) => {
-    for (const el of els) el.classList.add("widget-warn");
+async function wrapProblems(page: Page): Promise<string[]> {
+  return page.locator(".widget-label").evaluateAll((labels) => {
+    const problems: string[] = [];
+    labels.forEach((label, i) => {
+      const probe = document.createElement("span");
+      probe.style.font = getComputedStyle(label).font;
+      probe.style.position = "absolute";
+      probe.style.whiteSpace = "nowrap";
+      probe.textContent = label.textContent;
+      label.after(probe);
+      const line = probe.getBoundingClientRect();
+      probe.remove();
+      const drawn = label.getBoundingClientRect();
+      if (line.width <= drawn.width && drawn.height > line.height + 0.5) {
+        problems.push(
+          `label ${i} "${label.textContent}" fits its column but is ${drawn.height} px tall, ${line.height} on one line`,
+        );
+      }
+    });
+    return problems;
   });
-  const after = await tileBoxes(page);
-  await figures.evaluateAll((els) => {
-    for (const el of els) el.classList.remove("widget-warn");
-  });
+}
+
+/**
+ * Whether a tile, or a name, value, bar or label in it, moves or changes size when every figure
+ * crosses its threshold, marked as widgets.ts marks it (widget-warn on the figure, tile-warn on its
+ * tile), and back.
+ */
+async function thresholdMovesAnything(page: Page): Promise<boolean> {
+  const parts = ".bento > li, .tile-name, .widget-value, .widget-bar, .widget-label";
+  const before = await boxesOf(page, parts);
+  await markPastThreshold(page, true);
+  const after = await boxesOf(page, parts);
+  await markPastThreshold(page, false);
   return JSON.stringify(after) !== JSON.stringify(before);
 }
 
-/** Writes a state and its word on every status label, as status.ts does. */
-async function showStatus(page: Page, state: string, word: string): Promise<void> {
+/** Marks every figure of every widget tile, and the tile, past its threshold or not, as widgets.ts does. */
+async function markPastThreshold(page: Page, warn: boolean): Promise<void> {
+  await page.locator(".tile-widget").evaluateAll((tiles, warn) => {
+    for (const tile of tiles) {
+      tile.classList.toggle("tile-warn", warn);
+      for (const figure of tile.querySelectorAll(".widget-figure")) {
+        figure.classList.toggle("widget-warn", warn);
+      }
+    }
+  }, warn);
+}
+
+/**
+ * Writes a state and its word on every status label, as status.ts does, and marks the widget tiles'
+ * figures past their thresholds, or not.
+ */
+async function showStatus(page: Page, state: string, word: string, warn: boolean): Promise<void> {
+  await markPastThreshold(page, warn);
   await page.locator("[data-status-key]").evaluateAll(
     (labels, [state, word]) => {
       for (const label of labels as HTMLElement[]) {
@@ -723,10 +1005,11 @@ async function showStatus(page: Page, state: string, word: string): Promise<void
   );
 }
 
-/** The kinds of monitored tile on the page as laid out now. */
+/** The kinds of tile with a status label or a warning glyph on the page as laid out now. */
 async function monitoredKinds(page: Page): Promise<string[]> {
   return page.locator(".tile:has(.tile-status)").evaluateAll((tiles) =>
     tiles.map((tile) => {
+      if (tile.querySelector(".tile-flag")) return "widget without a status";
       if (tile.classList.contains("tile-widget")) return "widget";
       const wide = getComputedStyle(tile).display === "grid"; // a lone tile on a phone
       return wide ? "alone on a phone" : "plain";
@@ -768,9 +1051,9 @@ async function labelProblems(page: Page): Promise<string[]> {
   });
 }
 
-/** Where every tile is, to the half pixel. */
-async function tileBoxes(page: Page): Promise<Box[]> {
-  const boxes = await page.locator(".bento > li").evaluateAll((els) =>
+/** Where every element the selector finds is, to the half pixel. */
+async function boxesOf(page: Page, selector: string): Promise<Box[]> {
+  const boxes = await page.locator(selector).evaluateAll((els) =>
     els.map((el) => {
       const r = el.getBoundingClientRect();
       return { x: r.x, y: r.y, width: r.width, height: r.height };

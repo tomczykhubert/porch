@@ -194,7 +194,7 @@ a list there that the app does not page), or handwritten code. The steps are in
 [design §7](docs/design.md#7-widgets):
 
 - a widget shows up to three figures, fixed or chosen from a menu of tested names;
-- a figure turns amber only past a threshold the viewer should act on;
+- a figure shows as a warning only past a threshold the viewer should act on;
 - credentials stay on the server and never reach the browser.
 
 Recorded answers are anonymised before they are committed

@@ -93,7 +93,7 @@ func TestAlertmanagerFetch(t *testing.T) {
 			[]string{"active", "silenced", "inhibited"}, []Field{active(2), silenced(2), inhibited(2)}},
 		{"in another order", recording("alerts-suppressed.json"), []string{"inhibited", "active"},
 			[]Field{inhibited(2), active(2)}},
-		{"no alerts: 0, not amber", `[]`, []string{"active", "silenced", "inhibited"},
+		{"no alerts: 0, no warning", `[]`, []string{"active", "silenced", "inhibited"},
 			[]Field{active(0), silenced(0), inhibited(0)}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

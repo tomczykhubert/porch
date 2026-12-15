@@ -50,8 +50,8 @@ func TestSeerrFetch(t *testing.T) {
 	count := func(name string, value float64) Field {
 		return Field{Label: "widget.seerr." + name, Value: value, Unit: Count}
 	}
-	// pending and issues have a threshold: the words come with them, amber or not.
-	amber := func(name string, value float64) Field {
+	// pending and issues have a threshold: the words come with them, past it or not.
+	warned := func(name string, value float64) Field {
 		f := count(name, value)
 		f.Warn, f.WarnWords = value > 0, needsAttention
 		return f
@@ -66,14 +66,14 @@ func TestSeerrFetch(t *testing.T) {
 	}{
 		{"the defaults, as recorded", "request-count.json", "issue-count.json",
 			[]string{"pending", "processing", "issues"},
-			[]Field{amber("pending", 0), count("processing", 6), amber("issues", 0)}},
+			[]Field{warned("pending", 0), count("processing", 6), warned("issues", 0)}},
 		{"every figure, as recorded", "request-count.json", "issue-count.json", all,
-			[]Field{amber("pending", 0), count("processing", 6), amber("issues", 0), count("approved", 6), count("completed", 21), count("total", 28)}},
-		{"a new Seerr: every figure 0, none amber", "request-count-zero.json", "issue-count.json", all,
-			[]Field{amber("pending", 0), count("processing", 0), amber("issues", 0), count("approved", 0), count("completed", 0), count("total", 0)}},
-		{"pending requests and an open issue are amber", "request-count-pending.json", "issue-count-open.json",
+			[]Field{warned("pending", 0), count("processing", 6), warned("issues", 0), count("approved", 6), count("completed", 21), count("total", 28)}},
+		{"a new Seerr: every figure 0, none warns", "request-count-zero.json", "issue-count.json", all,
+			[]Field{warned("pending", 0), count("processing", 0), warned("issues", 0), count("approved", 0), count("completed", 0), count("total", 0)}},
+		{"pending requests and an open issue warn", "request-count-pending.json", "issue-count-open.json",
 			[]string{"pending", "completed", "issues"},
-			[]Field{amber("pending", 2), count("completed", 21), amber("issues", 1)}},
+			[]Field{warned("pending", 2), count("completed", 21), warned("issues", 1)}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			// The config lets a tile show three; the widget reads however many it is given.

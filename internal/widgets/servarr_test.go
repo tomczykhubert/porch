@@ -120,8 +120,8 @@ func TestServarrFetch(t *testing.T) {
 		count := func(name string, value float64) Field {
 			return Field{Label: "widget." + app.name + "." + name, Value: value, Unit: Count}
 		}
-		// health and unknown have a threshold: the words come with them, amber or not.
-		amber := func(name string, value float64) Field {
+		// health and unknown have a threshold: the words come with them, past it or not.
+		warned := func(name string, value float64) Field {
 			f := count(name, value)
 			f.Warn, f.WarnWords = value > 0, needsAttention
 			return f
@@ -133,17 +133,17 @@ func TestServarrFetch(t *testing.T) {
 			want   []Field
 		}{
 			{"the defaults, as recorded", app.files, defaults,
-				[]Field{count("queue", 0), count("missing", app.missing), amber("health", 0)}},
+				[]Field{count("queue", 0), count("missing", app.missing), warned("health", 0)}},
 			{"every figure, as recorded", app.files, all,
-				[]Field{count("queue", 0), count("missing", app.missing), amber("health", 0), amber("unknown", 0), count("cutoff", app.cutoff)}},
-			{"every figure 0, none amber", app.files.with(app.zero), all,
-				[]Field{count("queue", 0), count("missing", 0), amber("health", 0), amber("unknown", 0), count("cutoff", 0)}},
+				[]Field{count("queue", 0), count("missing", app.missing), warned("health", 0), warned("unknown", 0), count("cutoff", app.cutoff)}},
+			{"every figure 0, none warns", app.files.with(app.zero), all,
+				[]Field{count("queue", 0), count("missing", 0), warned("health", 0), warned("unknown", 0), count("cutoff", 0)}},
 			// totalCount is 3 and count 2 in the busy queue, so a recipe that reads count fails here. The
 			// health list holds a warning or an error and a notice: both count.
-			{"a busy app: unmatched downloads count, issues and unmatched downloads are amber", app.files.with(app.busy), all,
-				[]Field{count("queue", 3), count("missing", app.missingBusy), amber("health", 2), amber("unknown", 1), count("cutoff", 5)}},
+			{"a busy app: unmatched downloads count, issues and unmatched downloads warn", app.files.with(app.busy), all,
+				[]Field{count("queue", 3), count("missing", app.missingBusy), warned("health", 2), warned("unknown", 1), count("cutoff", 5)}},
 			{"the chosen figures in their order", app.files.with(app.busy), []string{"health", "queue"},
-				[]Field{amber("health", 2), count("queue", 3)}},
+				[]Field{warned("health", 2), count("queue", 3)}},
 		} {
 			t.Run(app.name+": "+tc.name, func(t *testing.T) {
 				// The config lets a tile show three; the widget reads however many it is given.
