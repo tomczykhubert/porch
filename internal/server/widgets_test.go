@@ -512,7 +512,7 @@ tabs:
 			if !strings.Contains(page, "https://mail.example.com") {
 				t.Fatal("the page lacks the tile for everyone")
 			}
-			for _, part := range []string{">Ledger<", "https://ledger.example.com", "data-widget-key", statusKey} {
+			for _, part := range []string{"Ledger", "https://ledger.example.com", "data-widget-key", statusKey} {
 				if got := strings.Contains(page, part); got != tc.owns {
 					t.Errorf("the page holds %s: %v, want %v", part, got, tc.owns)
 				}

@@ -103,7 +103,7 @@ configuration reference. Everything else is derived from these types:
 
 | File | Does |
 | --- | --- |
-| `config.go` | The types (an audience's JSON Schema, "groups or users", written beside it), the forward-auth presets and `applyPresets`, `Slug`, and `Default()` (what the smallest valid file, `version: 1`, gives). |
+| `config.go` | The types (an audience's JSON Schema, "groups or users", written beside it), the forward-auth presets and `applyPresets`, `TrimHeaderSpace` (the one rule for the spaces around a user or group in the proxy's headers, used by `internal/viewer` and by the check of configured user names), `Slug`, and `Default()` (what the smallest valid file, `version: 1`, gives). |
 | `audience.go` | `ForAudiences`: the config as a viewer in given audiences may see it; `AudienceList.Admits`, the one rule for whether an `audiences` list lets a viewer through; `Overlaps`. |
 | `fields.go` | Reads the struct tags (`fieldsOf`) and applies defaults (`applyDefaults`). |
 | `load.go` | `Load(path)` and `Parse(name, data)`: YAML → node tree → decode → presets → validate → `*Config` or `*Errors` (sorted by position). |

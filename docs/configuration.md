@@ -126,6 +126,10 @@ audiences:
   alice: { users: [alice] }   # one person
 ```
 
+An item (tab, group, tile, link or site) with `audiences` is shown only to viewers one of its
+entries lets through, and only if every level above it lets the viewer through too; an item without
+`audiences`, or with `[]`, is for everyone.
+
 An audience has `groups` or `users`, not both; for an item meant for a group and for a person, list
 both audiences on it (`audiences: [family, alice]`). Audiences of users need a login
 (`auth.mode: forward`), and `auth.anonymous_audiences` cannot name one: an anonymous viewer has no
@@ -134,8 +138,8 @@ user name.
 A user name matches the user header exactly, case included: `Alice` is not `alice`. Only the spaces
 and tabs around the header's value are dropped; any other character, a no-break space among them, is
 part of the name. Write each name as the login service sends it; Porch never logs user names, so to
-see the exact value and case, look at the user in the login service's admin pages (or in the proxy's
-own log). Use a name its users cannot change themselves
+see the exact value and case, look at the user in the login service's admin pages (or in its own
+log). Use a name its users cannot change themselves
 ([whether its users can rename themselves](reverse-proxy.md#headers-by-login-service)). When a
 person's account goes, remove their audience and every `audiences` entry that names it, and check
 the file with `porch validate`: a file that still names the audience is not applied, the old
@@ -146,10 +150,6 @@ can show the previous person's page, kept by the Service Worker, for one round t
 proxy before it is replaced ([`design.md` §5.2](design.md#52-design)). That page holds the names,
 descriptions and addresses of the previous person's tiles and links (their widget figures are never
 in it), so nothing private belongs in those.
-
-An item (tab, group, tile, link or site) with `audiences` is shown only to viewers one of its
-entries lets through, and only if every level above it lets the viewer through too; an item without
-`audiences`, or with `[]`, is for everyone.
 
 An entry is an audience's name, or a list of names a viewer must all be in:
 

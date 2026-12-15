@@ -489,9 +489,9 @@ func siteAudiencesSrc(audiences string) string {
 // audiences. With no audience of groups, the groups header is not needed.
 func TestAudienceOfUsers(t *testing.T) {
 	alone := mustParse(t, "version: 1\nauth:\n  mode: forward\n  headers: { user: Remote-User }\n  trusted_proxies: [10.0.0.1]\n"+
-		"audiences:\n  alice: { users: [alice] }\n  bob: { users: [bob, carol, \"dave \"] }\n")
+		"audiences:\n  alice: { users: [alice] }\n  bob: { users: [bob, carol, \"dave\u00a0\"] }\n")
 	// A no-break space is not trimmed from the header, so a name may hold one and still match.
-	if got := alone.Audiences["bob"].Users; !slices.Equal(got, []string{"bob", "carol", "dave "}) {
+	if got := alone.Audiences["bob"].Users; !slices.Equal(got, []string{"bob", "carol", "dave\u00a0"}) {
 		t.Errorf("users of bob: %v", got)
 	}
 	mixed := mustParse(t, userAudienceSrc("{ users: [alice] }")+"  admin: { groups: [admins] }\n"+`tabs:
