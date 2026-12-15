@@ -794,10 +794,10 @@ Each has a test in `web/e2e/session.spec.ts`:
     Bazarr, Paperless-ngx): a value in the app's own file, run by one engine (below);
   - **handwritten** Go, for anything else: a ratio (AdGuard Home's blocked share), a count of the
     items of a list that pass a condition (Proxmox's running guests, Alertmanager's alerts by
-    state, Proxmox Backup Server's failed tasks), a query from the config (Alertmanager's filter),
-    a label from the data (AdGuard Home's period), requests that depend on each other, a time
-    worked out at fetch time, a path built from the config, an instant as a figure (Proxmox Backup
-    Server's).
+    state, Proxmox Backup Server's failed tasks, Backrest's failing plans), a query from the config
+    (Alertmanager's filter), a label from the data (AdGuard Home's period), requests that depend on
+    each other, a time worked out at fetch time, a path built from the config, an instant as a
+    figure (Proxmox Backup Server's, Backrest's), a request by POST (Backrest's).
 
   How to add one: [`widgets.md`](widgets.md#adding-a-widget).
 - **Recipes are data in Go, run by one engine.** A recipe (`internal/widgets/seerr.go`) gives the
@@ -839,10 +839,12 @@ Each has a test in `web/e2e/session.spec.ts`:
   (Immich: disk ≥ 90%; Seerr: pending requests and open issues above 0; Sonarr and Radarr: health
   entries and unmatched downloads above 0; Bazarr: health entries above 0; Paperless-ngx: documents in the inbox above 0;
   Alertmanager: active alerts above 0; Proxmox Backup Server: overdue machines and failed tasks
-  above 0, a datastore 90% full, a newest backup past the limit). The
+  above 0, a datastore 90% full, a newest backup past the limit; Backrest: overdue and failing
+  plans above 0, a newest backup whose plan Backrest marks overdue). The
   names and the defaults are the `enum` and `default` tags of the type's `fields` key, so the
   schema, the configuration reference and `porch validate` know them, with positions and "did you mean"; a test checks each menu,
-  a recipe's or a handwritten widget's (Alertmanager's, Proxmox Backup Server's), against them.
+  a recipe's or a handwritten widget's (Alertmanager's, Proxmox Backup Server's, Backrest's),
+  against them.
 
   Names are public, since configs name them: a name is never removed or renamed without an alias
   that keeps the old name working, with a warning in the log, for at least one release; a test
@@ -881,6 +883,14 @@ Each has a test in `web/e2e/session.spec.ts`:
   `filter: ['severity!="none"']` instead. Proxmox Backup Server's figures all pass: an overdue
   machine, a newest backup past the limit and a failed task each mean a backup that is missing or
   may not restore, and a datastore 90% full stops taking backups soon, as Immich's disk does.
+  Backrest's overdue and failing plans pass: each means a backup is missing. Its `last_backup`
+  turns amber only when even the newest backup is late by Backrest's measure, its plan being
+  overdue, as Proxmox Backup Server's does past its limit. Its failures of 30 days have no
+  threshold: they include failures already followed by good backups, and `failing` is the figure
+  to act on; the data added is a statistic. A warning is not a failure, as Backrest counts it a
+  success, and a cancelled or running backup neither fails a plan nor clears its failure.
+  Rejected: amber on any failure of the 30 days, which stays on for a month after one failure
+  that the next night's backup made good.
 - **A count the app leaves out is no data, so it is not a default.** Paperless-ngx answers `null`
   for its inbox count where no inbox tag exists (it creates none) or the token's user cannot see
   one, and the engine fails a widget on a `null` figure. So `inbox` is on the menu with a doc that
@@ -982,6 +992,38 @@ Each has a test in `web/e2e/session.spec.ts`:
   dozen stores pass the 1 MiB cap, which the docs state. Rejected: `admin/datastore/<store>/status`,
   one store's figures alone (no recording of it; a missing or unmounted store would be a bare 400
   instead of a reason; no deployment is near the cap).
+- **Backrest is handwritten, counted per plan from one answer.** Its figures count plans by a
+  condition, compare the times of their backups, sum 64-bit counts that protobuf writes as
+  strings, and are asked with a POST: none of these a recipe can do. One
+  `POST /v1.Backrest/GetSummaryDashboard`, the summaries of Backrest's own dashboard, gives every
+  figure; it is all Connect RPC takes for that method (a GET is refused). Every figure reads the
+  plans' summaries, never the repositories'. Rejected: the repositories' summaries (a repository is
+  overdue only once its slowest plan is, and from Backrest 1.15 it also counts any snapshot found
+  in the repository without a backup in this Backrest's log); plans and repositories together
+  (every backup belongs to one of each, so it would count twice); a tile per plan or a `plan` key
+  (a Backrest's plans are few, and one tile says whether any needs attention); reading
+  `GetConfig`, which holds the whole configuration, paths, repository addresses and hooks
+  included, and which the widget never asks.
+- **Backrest's overdue is its own.** From 1.14 each summary marks the days on which a plan was
+  overdue: no successful backup that day, and none for 1.25 times its schedule's nominal period.
+  The widget reads today's mark, so Backrest, which knows the schedules, decides, and the config
+  has no limit. Rejected: Backrest's next backup time (`nextBackupTimeMs`), which a failed backup
+  moves forward to the next run, so it is never late while every backup fails, and which a plan
+  without a schedule lacks; a limit in the config, as PBS's (a value to keep in step with a
+  schedule Backrest already has); schedules read through `GetConfig`; working without the mark
+  before 1.14, which would show a plan as fine that is late. So `overdue` and `last_backup` need
+  1.14, the defaults with them, and an older Backrest's answer for either is an error naming 1.14;
+  `failing`, `failed` and `added` work from 1.6. Rejected: defaults that work from 1.6 (a tile that
+  reassures while a plan is late). Backrest's mark leaves dry runs out, but its list of recent
+  backups has them with their status and nothing to tell them apart, so a dry run counts for
+  `last_backup` and `failing`, and the docs say so. Rejected: telling them apart, which needs
+  another RPC per refresh (the operations log), for a run a user starts by hand.
+- **Backrest's login is a username and password.** With its login on, Backrest takes basic auth
+  against its own users on every request, or a bearer token, which is only a JWT from its `Login`
+  that expires after 7 days; it has no API keys, and its users have no roles. So the widget takes
+  an optional `username` and `password`, as AdGuard Home does, with neither when Backrest's login
+  is off. Rejected: a `token` key (a JWT that stops working within a week); calling `Login` and
+  keeping the JWT (a second request, and state, to save a password check every 30 seconds).
 - **One store for fetched values.** Widgets, the weather and the tile status keep their values in
   one shared store (`internal/live`): the last value is served at once, a stale one is refreshed
   by one background fetch per key, and the last good value stays through a failure. Widgets
@@ -1045,10 +1087,21 @@ Each has a test in `web/e2e/session.spec.ts`:
   at two because near a daily limit "25 h" says more than "1 day", and because Polish "dni" fits
   every number from two up, so no plural rules are needed. An amber decided at fetch time against
   a limit (PBS's `last_backup`) can disagree with the shown age for as long as an answer is kept,
-  only right at the limit. Rejected: a date and time (wider, and the server does not know the
+  only right at the limit; Backrest's is decided at fetch time too, by Backrest's mark on its
+  plan. Rejected: a date and time (wider, and the server does not know the
   viewer's time zone); relative words ("yesterday"); CLDR's relative-time or plural rules (a
   dependency for forms never shown); a duration stored at fetch time (it would stop ageing);
   rounding to the nearest unit, which shows a limit of 26 h as passed half an hour before it is.
+- **Sizes** (Backrest's data added, the first figure that is one) are in binary steps, B, KiB,
+  MiB, GiB and TiB, past which the number grows, with three digits as a compact count: the smallest
+  step in which the size shows below 1000 after rounding ("999 KiB", and 1023.6 MiB as "1.0 GiB"),
+  the locale's decimal separator, and whole bytes below 1000 ("0 B"). The symbols are in the
+  locale files, as every unit word is, the ages' too where English and Polish agree: other
+  languages write them their own way (French Kio, Mio), while English and Polish use IEC's.
+  Rejected: the symbols in the code beside "%" and "ms", as the same in every language, which they
+  are not; decimal steps (restic and Backrest count in steps of 1024, and Backrest's own page shows
+  KiB, MiB and GiB, so the figure would differ from the app's); "KB", "MB" and "GB" for steps of
+  1024 (which of the two they mean is left unsaid).
 - **A widget is named by a key**, a digest of its tab, group, tile, type, address, where its
   secrets come from (never their values) and, for a widget with a menu, the figures it shows in
   their order. Two tiles that differ only in credentials (a token per audience) never share
@@ -1080,7 +1133,9 @@ Each has a test in `web/e2e/session.spec.ts`:
   name the config checked, as PBS's datastore) and the credentials go only in headers, never in
   the URL, because Go's request errors (`url.Error`) print the whole URL; the helper's errors name
   only the method and the path, also when a query goes with it (`getJSONQuery`: Alertmanager's
-  filter from the config, PBS's 24 hours worked out at fetch time). Any answer but 200 is an
+  filter from the config, PBS's 24 hours worked out at fetch time) or a body (`postJSON`, for an
+  API asked with POST, as Connect RPC is: Backrest's, whose body is a constant). Any answer but
+  200 is an
   error naming the status, and its body is never copied into the error: some apps answer plain text
   or nothing, and a body may echo what was sent. A redirect is never followed: Go would carry
   headers such as an API key to the new host, and an address behind the forward-auth proxy
@@ -1108,7 +1163,8 @@ Each has a test in `web/e2e/session.spec.ts`:
   longest figure the format allows in Space Grotesk and as its label's widest word; figures get
   smaller only where a tile is too narrow for three at the large size (a phone's row). The format
   bounds the width: a count is in full below 10 000 and compact above it with at most three digits
-  ("284 tys.", "284K"), and milliseconds have at most four digits. Anything wider (a fallback face,
+  ("284 tys.", "284K"), a size has at most three digits and its symbol ("273 MiB"), and
+  milliseconds have at most four digits. Anything wider (a fallback face,
   an extreme value) is cut with "…", never drawn over its neighbour. A label wraps only between
   words and never runs past its figure, in any language, with no word or width written in the
   CSS. Above a phone, a widget's figures always share one row (the grid in [§8](#8-look) gives
@@ -1128,9 +1184,9 @@ Each has a test in `web/e2e/session.spec.ts`:
   hyphenation dictionaries).
 - **Past a threshold:** the big figure and its bar turn amber (`#f5b754` dark, `#8f5200` light) and
   the label gets a "▲"; screen readers get words ("almost full"). Every recipe's figures, and a
-  handwritten widget's past its threshold (Alertmanager's, Proxmox Backup Server's), share one
-  phrase, "needs attention", as the label already says what is counted. Colour is never the
-  only sign, and the bold figure and bar need 3:1, checked on every tile tint. The "▲" is in the
+  handwritten widget's past its threshold (Alertmanager's, Proxmox Backup Server's, Backrest's),
+  share one phrase, "needs attention", as the label already says what is counted. Colour is never
+  the only sign, and the bold figure and bar need 3:1, checked on every tile tint. The "▲" is in the
   layout from the start and only shows past the threshold, so the label is as wide before as with
   it and a figure crossing its threshold never changes its tile's size; an e2e test marks every
   figure at every band edge, in every locale, and compares. Rejected: an all-amber figure and label

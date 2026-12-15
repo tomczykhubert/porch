@@ -28,12 +28,13 @@ tabs:
 ```
 
 - A widget shows up to three figures. Where a widget offers a menu (Alertmanager, Proxmox Backup
-  Server, Seerr, Sonarr, Radarr, Bazarr, Paperless-ngx), `fields` picks up to three of its names,
-  shown in the order given; without `fields`, the widget shows its defaults. A name, once offered,
-  keeps working: a rename keeps the old name as an alias, with a warning in the log, for at least
-  one release. Each figure's threshold is fixed: the config holds where the app is, its credentials
-  and, where offered, the figures. The one exception is how old a backup may be on a Proxmox Backup
-  Server, which PBS cannot know (`max_age_hours`).
+  Server, Backrest, Seerr, Sonarr, Radarr, Bazarr, Paperless-ngx), `fields` picks up to three of
+  its names, shown in the order given; without `fields`, the widget shows its defaults. A name,
+  once offered, keeps working: a rename keeps the old name as an alias, with a warning in the log,
+  for at least one release. Each figure's threshold is fixed: the config holds where the app is,
+  its credentials and, where offered, the figures. The one exception is how old a backup may be on
+  a Proxmox Backup Server, which PBS cannot know (`max_age_hours`); Backrest knows its own
+  schedules, so it needs none.
 - The widget's `url` and the secret forms follow the rules in the reference's
   [Addresses](configuration.md#addresses) and [Secrets](configuration.md#secrets) sections: a
   secret that cannot be read leaves the widget out.
@@ -178,6 +179,74 @@ widget:
   datastore: local
   max_age_hours: 26                          # the default
   fields: [overdue, usage, failed]           # leave out for overdue, last_backup, failed
+```
+
+## Backrest
+
+Shows the backup plans of a [Backrest](https://github.com/garethgeorge/backrest), a web UI and
+scheduler for restic: by default, the plans Backrest marks overdue, how long ago the newest backup
+was, and the plans whose last backup failed. `fields` picks up to three of:
+
+| Name | Shows | Amber | Default | Oldest version |
+| --- | --- | --- | --- | --- |
+| `overdue` | plans Backrest marks overdue today | above 0 | yes | 1.14 |
+| `last_backup` | how long ago the newest successful backup of any plan was (one with warnings counts): minutes below an hour, hours below two days, then days | when Backrest marks that backup's plan overdue | yes | 1.14 |
+| `failing` | plans whose last finished backup failed | above 0 | yes | 1.6 |
+| `failed` | backups that failed in the last 30 days, all plans together | — | | 1.6 |
+| `added` | the data the backups added to their repositories in the last 30 days, all plans together: in bytes below 1000 ("0 B"), then in KiB, MiB, GiB or TiB (steps of 1024, as Backrest shows sizes) | — | | 1.6 |
+
+The widget is for Backrest 1.14 or later, and is tested against the answers of Backrest 1.15.0.
+The last column is the first release whose source answers each name. Before 1.14 a tile showing
+`overdue` or `last_backup` has no data, and the log names 1.14; `failing`, `failed` and `added`
+work from 1.6.
+
+**What is counted.** Every figure comes from one answer, the summaries of Backrest's own dashboard,
+and counts plans, never repositories: a repository is overdue only once its slowest plan is, and
+every backup belongs to one plan and one repository, so counting both would count it twice.
+- A plan is overdue by Backrest's own measure, the mark on today in its dashboard: no successful
+  backup today, and none for 1.25 times its schedule's period. So Porch has no limit to set. A
+  plan without a schedule is never overdue, nor is one that never had a successful backup. The
+  summaries leave pauses out, so a paused plan turns overdue once its period has passed.
+- A backup that ended with warnings is a success, as Backrest counts it. A plan is failing while
+  its last backup that finished (with success, warnings or an error) failed: one still running and
+  one cancelled leave it as it was. A backup running when Backrest restarted ends as a failure.
+- A dry run (*Dry Run Backup* in a plan's menu) is no backup for `overdue`, which Backrest
+  decides, but its summary lists it among the recent backups like any other, with no mark: so it
+  counts for `last_backup` (a successful dry run shows as the newest backup) and for `failing` (a
+  successful one clears a failure, a failed one makes one), and Backrest counts it in `failed` and
+  `added` too.
+- `failing` and `last_backup` read each plan's newest 60 backups (before 1.15, only those of the
+  last 30 days), so a plan whose last success is older shows only in `overdue`; a Backrest where no
+  plan has a successful backup among them leaves a tile showing `last_backup` with no data.
+- `failed` counts every failure of the 30 days, also those a later backup made good, so it has no
+  amber: `failing` is the figure to act on. `added` is restic's data added: what deduplication
+  left to store, before compression.
+- From 1.15, a plan also counts the snapshots Backrest found in its repository with the plan's
+  tag and no backup of its own in Backrest's log, each as a successful backup: such a snapshot
+  feeds `last_backup` and, being the newest, clears `failing`.
+- A Backrest with no plans leaves the tile with no data. The answer passes Porch's 1 MiB cap only
+  with about a hundred plans and repositories together.
+
+**Reaching it.** Point `url` at Backrest on the internal network, as Porch's container reaches it
+(`http://backrest:9898`), not through the forward-auth proxy, which would answer with its login (a
+redirect is never followed). The widget asks `POST /v1.Backrest/GetSummaryDashboard` and nothing
+else; it never asks for Backrest's configuration, which holds the paths, the repositories'
+addresses and the hooks.
+
+**The login.** With Backrest's login off (*Settings → Authentication → Disable Authentication*),
+as is usual behind an SSO proxy, the widget needs no credentials, and anyone who reaches Backrest's
+port can control it. With the login on, the widget needs a Backrest user's name and password, sent
+as basic auth on each refresh (Backrest checks the password with bcrypt, at most once every 30
+seconds per widget). Backrest's users have no roles: whoever has the password can do anything in
+Backrest, so keep it in a secret. A wrong login is refused (401), and the log says so.
+
+```yaml
+widget:
+  type: backrest
+  url: http://backrest:9898
+  username: { env: BACKREST_USER }                  # leave both out with Backrest's login off
+  password: { file: /run/secrets/backrest_password }
+  fields: [overdue, failing, added]                 # leave out for overdue, last_backup, failing
 ```
 
 ## AdGuard Home
@@ -558,15 +627,18 @@ request that depends on another's answer) is **handwritten** Go.
    `getJSON` (`request.go`), with the path as a constant (or holding a name the config checked, as
    PBS's datastore) and the credentials as a header, never in the path or the query; a query
    (Alertmanager's `filter` from the config, PBS's 24 hours worked out at fetch time) goes through
-   `getJSONQuery`, which keeps it out of errors. Decode into pointer fields, so a missing field is
-   an error rather than a zero shown as true. Add the case to `New` (`widgets.go`). A menu is a map
-   by name in the widget's file, the widget shows the chosen names in their order, and its row in
-   `handwrittenMenus` (`recipe_test.go`) checks it against its config and the locale files.
+   `getJSONQuery`, which keeps it out of errors, and an API asked with POST (Backrest's Connect
+   RPC) through `postJSON`, with the body a constant. An app whose own login may be off takes
+   `optionalLogin`: basic auth with a username and password, no header without them. Decode into
+   pointer fields, so a missing field is an error rather than a zero shown as true. Add the case to
+   `New` (`widgets.go`). A menu is a map by name in the widget's file, the widget shows the chosen
+   names in their order, and its row in `handwrittenMenus` (`recipe_test.go`) checks it against
+   its config and the locale files.
 
-   Either way, units are `Count`, `Percent`, `Ms` and `Age` (an instant, set in `At`, shown as how
-   long ago it was), and every figure must fit a column of the page: a widget that brings a longer
-   figure (a new unit, a count with a large total) adds it to the longest figures in
-   `web/e2e/widgets.spec.ts`, whose test checks them at every width.
+   Either way, units are `Count`, `Percent`, `Ms`, `Age` (an instant, set in `At`, shown as how
+   long ago it was) and `Bytes` (a size, in steps of 1024), and every figure must fit a column of
+   the page: a widget that brings a longer figure (a new unit, a count with a large total) adds it
+   to the longest figures in `web/e2e/widgets.spec.ts`, whose test checks them at every width.
 4. **Recorded answers.** Record real responses of the app (read-only), and anonymise them before
    committing: no deployment's names, hosts, users or clients
    ([design §4.11](design.md#411-neutral-examples)).
@@ -594,8 +666,8 @@ request that depends on another's answer) is **handwritten** Go.
 
 The server formats the numbers for the viewer's locale and the client puts them in place; a new
 widget needs no client code. Counts are compact from 10 000, with at most three digits ("284K",
-"1.2M"), and the scale is shown small, as a unit is; every figure keeps within the width the page
-gives a column, which an end-to-end test checks at every width.
+"1.2M"), sizes too ("273 MiB", "1.0 GiB"), and the scale is shown small, as a unit is; every figure
+keeps within the width the page gives a column, which an end-to-end test checks at every width.
 
 A menu's names are public from the release that first offers them: configs name them, so a name is
 never removed or renamed without an alias that keeps the old name working, with a warning in the

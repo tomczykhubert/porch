@@ -225,6 +225,8 @@ func (d *decoder) validateWidgetKeys(path string, w Widget) {
 		d.validateAlertmanager(path, *w.Alertmanager)
 	case w.PBS != nil:
 		d.validatePBS(path, *w.PBS)
+	case w.Backrest != nil:
+		d.checkLogin(path, w.Backrest.Username, w.Backrest.Password)
 	}
 }
 

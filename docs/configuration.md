@@ -378,6 +378,19 @@ A tile's `widget` is an object whose `type` selects one of the types below. `aud
 | `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
 | `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
 
+#### Widget: backrest
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `type` | `backrest` | **required** | Selects this widget. |
+| `url` | [URL](#addresses) | **required** | Backrest's address as the Porch server reaches it, directly rather than through the forward-auth proxy. Example: `http://backrest:9898` |
+| `username` | [secret](#secrets) | — | A Backrest user, if its login is on. Backrest's users have no roles: each can do anything in Backrest. Set together with password. Example: `{ env: BACKREST_USER }` |
+| `password` | [secret](#secrets) | — | That user's password. Set together with username. Example: `{ file: /run/secrets/backrest_password }` |
+| `fields` | list of any of `overdue`, `last_backup`, `failing`, `failed`, `added` | `[overdue, last_backup, failing]` | Up to three figures, shown in this order: overdue (plans Backrest marks overdue today, with no successful backup for 1.25 times their schedule's period; amber above 0), last_backup (how long ago the newest successful backup of any plan was; amber when Backrest marks that plan overdue), failing (plans whose last finished backup failed; amber above 0), failed (backups that failed in the last 30 days, all plans together) and added (the data the backups added in the last 30 days, all plans together). overdue and last_backup need Backrest 1.14 or later. |
+| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
+| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
+
 #### Widget: seerr
 
 | Key | Type | Default | Description |

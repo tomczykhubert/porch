@@ -1,0 +1,1030 @@
+{
+  "repoSummaries": [
+    {
+      "id": "repo-1",
+      "backupsSuccessLast30days": "13",
+      "bytesScannedLast30days": "747419574721",
+      "bytesAddedLast30days": "267536035",
+      "totalSnapshots": "12",
+      "bytesScannedAvg": "57493813440",
+      "bytesAddedAvg": "20579695",
+      "nextBackupTimeMs": "1797129000000",
+      "recentBackups": {
+        "flowId": [
+          "406",
+          "395",
+          "375",
+          "367",
+          "359",
+          "348",
+          "334",
+          "326",
+          "315",
+          "292",
+          "232",
+          "210",
+          "217",
+          "214",
+          "213"
+        ],
+        "timestampMs": [
+          "1797042600001",
+          "1796956200002",
+          "1796869800005",
+          "1796783400018",
+          "1796697000002",
+          "1796610600012",
+          "1796524200009",
+          "1796437800014",
+          "1796351400010",
+          "1796265000011",
+          "1796005800001",
+          "1795987622633",
+          "1795314603084",
+          "1793413802852",
+          "1793213835782"
+        ],
+        "durationMs": [
+          "10691",
+          "15578",
+          "30991",
+          "11329",
+          "17166",
+          "17117",
+          "16820",
+          "21454",
+          "15938",
+          "20991",
+          "18553",
+          "326102",
+          "18094",
+          "19070",
+          "18537173"
+        ],
+        "status": [
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS"
+        ],
+        "bytesAdded": [
+          "9937335",
+          "27091401",
+          "19372141",
+          "9925126",
+          "19208102",
+          "33328754",
+          "27088377",
+          "17632716",
+          "24618482",
+          "23695029",
+          "32242565",
+          "6756447",
+          "16639560",
+          "9799873",
+          "55844061376"
+        ]
+      },
+      "protectedBytes": "57384069298",
+      "historyLast30days": [
+        {
+          "timestampMs": "1794610800000"
+        },
+        {
+          "timestampMs": "1794697200000"
+        },
+        {
+          "timestampMs": "1794783600000"
+        },
+        {
+          "timestampMs": "1794870000000"
+        },
+        {
+          "timestampMs": "1794956400000"
+        },
+        {
+          "timestampMs": "1795042800000"
+        },
+        {
+          "timestampMs": "1795129200000"
+        },
+        {
+          "timestampMs": "1795215600000"
+        },
+        {
+          "timestampMs": "1795302000000",
+          "bytesAdded": "16639560",
+          "bytesScanned": "58148078290",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1795388400000",
+          "overdue": true
+        },
+        {
+          "timestampMs": "1795474800000",
+          "overdue": true
+        },
+        {
+          "timestampMs": "1795561200000",
+          "overdue": true
+        },
+        {
+          "timestampMs": "1795647600000",
+          "overdue": true
+        },
+        {
+          "timestampMs": "1795734000000",
+          "overdue": true
+        },
+        {
+          "timestampMs": "1795820400000",
+          "overdue": true
+        },
+        {
+          "timestampMs": "1795906800000",
+          "bytesAdded": "6756447",
+          "bytesScanned": "58240780498",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1795993200000",
+          "bytesAdded": "32242565",
+          "bytesScanned": "57331970574",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796079600000",
+          "overdue": true
+        },
+        {
+          "timestampMs": "1796166000000",
+          "overdue": true
+        },
+        {
+          "timestampMs": "1796252400000",
+          "bytesAdded": "23695029",
+          "bytesScanned": "57347523804",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796338800000",
+          "bytesAdded": "24618482",
+          "bytesScanned": "57354766750",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796425200000",
+          "bytesAdded": "17632716",
+          "bytesScanned": "57354483659",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796511600000",
+          "bytesAdded": "27088377",
+          "bytesScanned": "57364860440",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796598000000",
+          "bytesAdded": "33328754",
+          "bytesScanned": "57375393813",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796684400000",
+          "bytesAdded": "19208102",
+          "bytesScanned": "57376881634",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796770800000",
+          "bytesAdded": "9925126",
+          "bytesScanned": "57377198176",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796857200000",
+          "bytesAdded": "19372141",
+          "bytesScanned": "57379735744",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796943600000",
+          "bytesAdded": "27091401",
+          "bytesScanned": "57383832041",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1797030000000",
+          "bytesAdded": "9937335",
+          "bytesScanned": "57384069298",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1797116400000"
+        }
+      ]
+    },
+    {
+      "id": "repo-2",
+      "backupsSuccessLast30days": "11",
+      "bytesScannedLast30days": "504420169",
+      "bytesAddedLast30days": "18730733",
+      "totalSnapshots": "8",
+      "bytesScannedAvg": "45856379",
+      "bytesAddedAvg": "1702793",
+      "recentBackups": {
+        "flowId": [
+          "408",
+          "400",
+          "377",
+          "369",
+          "361",
+          "353",
+          "336",
+          "328",
+          "320",
+          "298",
+          "263"
+        ],
+        "timestampMs": [
+          "1797040821480",
+          "1796954416112",
+          "1796868030488",
+          "1796781608639",
+          "1796695219790",
+          "1796608835239",
+          "1796522421103",
+          "1796436018385",
+          "1796349629865",
+          "1796263220420",
+          "1796078777787"
+        ],
+        "durationMs": [
+          "7099",
+          "10305",
+          "8851",
+          "7167",
+          "17012",
+          "10217",
+          "10879",
+          "16014",
+          "7566",
+          "6003",
+          "6933"
+        ],
+        "status": [
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS"
+        ],
+        "bytesAdded": [
+          "2171897",
+          "1635311",
+          "58130",
+          "58148",
+          "58145",
+          "120346",
+          "58149",
+          "12421499",
+          "2033423",
+          "54879",
+          "60806"
+        ]
+      },
+      "protectedBytes": "53066791",
+      "historyLast30days": [
+        {
+          "timestampMs": "1795993200000",
+          "bytesAdded": "60806",
+          "bytesScanned": "59404",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796079600000"
+        },
+        {
+          "timestampMs": "1796166000000"
+        },
+        {
+          "timestampMs": "1796252400000",
+          "bytesAdded": "54879",
+          "bytesScanned": "41343089",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796338800000",
+          "bytesAdded": "2033423",
+          "bytesScanned": "41753015",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796425200000",
+          "bytesAdded": "12421499",
+          "bytesScanned": "52590366",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796511600000",
+          "bytesAdded": "58149",
+          "bytesScanned": "52590366",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796598000000",
+          "bytesAdded": "120346",
+          "bytesScanned": "52590366",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796684400000",
+          "bytesAdded": "58145",
+          "bytesScanned": "52590366",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796770800000",
+          "bytesAdded": "58148",
+          "bytesScanned": "52590366",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796857200000",
+          "bytesAdded": "58130",
+          "bytesScanned": "52590366",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796943600000",
+          "bytesAdded": "1635311",
+          "bytesScanned": "52655674",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1797030000000",
+          "bytesAdded": "2171897",
+          "bytesScanned": "53066791",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1797116400000"
+        }
+      ]
+    }
+  ],
+  "planSummaries": [
+    {
+      "id": "plan-1",
+      "backupsSuccessLast30days": "13",
+      "bytesScannedLast30days": "747419574721",
+      "bytesAddedLast30days": "267536035",
+      "totalSnapshots": "12",
+      "bytesScannedAvg": "57493813440",
+      "bytesAddedAvg": "20579695",
+      "nextBackupTimeMs": "1797129000000",
+      "recentBackups": {
+        "flowId": [
+          "406",
+          "395",
+          "375",
+          "367",
+          "359",
+          "348",
+          "334",
+          "326",
+          "315",
+          "292",
+          "232",
+          "210",
+          "217",
+          "214",
+          "213"
+        ],
+        "timestampMs": [
+          "1797042600001",
+          "1796956200002",
+          "1796869800005",
+          "1796783400018",
+          "1796697000002",
+          "1796610600012",
+          "1796524200009",
+          "1796437800014",
+          "1796351400010",
+          "1796265000011",
+          "1796005800001",
+          "1795987622633",
+          "1795314603084",
+          "1793413802852",
+          "1793213835782"
+        ],
+        "durationMs": [
+          "10691",
+          "15578",
+          "30991",
+          "11329",
+          "17166",
+          "17117",
+          "16820",
+          "21454",
+          "15938",
+          "20991",
+          "18553",
+          "326102",
+          "18094",
+          "19070",
+          "18537173"
+        ],
+        "status": [
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS"
+        ],
+        "bytesAdded": [
+          "9937335",
+          "27091401",
+          "19372141",
+          "9925126",
+          "19208102",
+          "33328754",
+          "27088377",
+          "17632716",
+          "24618482",
+          "23695029",
+          "32242565",
+          "6756447",
+          "16639560",
+          "9799873",
+          "55844061376"
+        ]
+      },
+      "protectedBytes": "57384069298",
+      "historyLast30days": [
+        {
+          "timestampMs": "1794610800000"
+        },
+        {
+          "timestampMs": "1794697200000"
+        },
+        {
+          "timestampMs": "1794783600000"
+        },
+        {
+          "timestampMs": "1794870000000"
+        },
+        {
+          "timestampMs": "1794956400000"
+        },
+        {
+          "timestampMs": "1795042800000"
+        },
+        {
+          "timestampMs": "1795129200000"
+        },
+        {
+          "timestampMs": "1795215600000"
+        },
+        {
+          "timestampMs": "1795302000000",
+          "bytesAdded": "16639560",
+          "bytesScanned": "58148078290",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1795388400000",
+          "overdue": true
+        },
+        {
+          "timestampMs": "1795474800000",
+          "overdue": true
+        },
+        {
+          "timestampMs": "1795561200000",
+          "overdue": true
+        },
+        {
+          "timestampMs": "1795647600000",
+          "overdue": true
+        },
+        {
+          "timestampMs": "1795734000000",
+          "overdue": true
+        },
+        {
+          "timestampMs": "1795820400000",
+          "overdue": true
+        },
+        {
+          "timestampMs": "1795906800000",
+          "bytesAdded": "6756447",
+          "bytesScanned": "58240780498",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1795993200000",
+          "bytesAdded": "32242565",
+          "bytesScanned": "57331970574",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796079600000",
+          "overdue": true
+        },
+        {
+          "timestampMs": "1796166000000",
+          "overdue": true
+        },
+        {
+          "timestampMs": "1796252400000",
+          "bytesAdded": "23695029",
+          "bytesScanned": "57347523804",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796338800000",
+          "bytesAdded": "24618482",
+          "bytesScanned": "57354766750",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796425200000",
+          "bytesAdded": "17632716",
+          "bytesScanned": "57354483659",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796511600000",
+          "bytesAdded": "27088377",
+          "bytesScanned": "57364860440",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796598000000",
+          "bytesAdded": "33328754",
+          "bytesScanned": "57375393813",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796684400000",
+          "bytesAdded": "19208102",
+          "bytesScanned": "57376881634",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796770800000",
+          "bytesAdded": "9925126",
+          "bytesScanned": "57377198176",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796857200000",
+          "bytesAdded": "19372141",
+          "bytesScanned": "57379735744",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796943600000",
+          "bytesAdded": "27091401",
+          "bytesScanned": "57383832041",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1797030000000",
+          "bytesAdded": "9937335",
+          "bytesScanned": "57384069298",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1797116400000"
+        }
+      ]
+    },
+    {
+      "id": "plan-2",
+      "backupsSuccessLast30days": "11",
+      "bytesScannedLast30days": "504420169",
+      "bytesAddedLast30days": "18730733",
+      "totalSnapshots": "8",
+      "bytesScannedAvg": "45856379",
+      "bytesAddedAvg": "1702793",
+      "recentBackups": {
+        "flowId": [
+          "408",
+          "400",
+          "377",
+          "369",
+          "361",
+          "353",
+          "336",
+          "328",
+          "320",
+          "298",
+          "263"
+        ],
+        "timestampMs": [
+          "1797040821480",
+          "1796954416112",
+          "1796868030488",
+          "1796781608639",
+          "1796695219790",
+          "1796608835239",
+          "1796522421103",
+          "1796436018385",
+          "1796349629865",
+          "1796263220420",
+          "1796078777787"
+        ],
+        "durationMs": [
+          "7099",
+          "10305",
+          "8851",
+          "7167",
+          "17012",
+          "10217",
+          "10879",
+          "16014",
+          "7566",
+          "6003",
+          "6933"
+        ],
+        "status": [
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS",
+          "STATUS_SUCCESS"
+        ],
+        "bytesAdded": [
+          "2171897",
+          "1635311",
+          "58130",
+          "58148",
+          "58145",
+          "120346",
+          "58149",
+          "12421499",
+          "2033423",
+          "54879",
+          "60806"
+        ]
+      },
+      "protectedBytes": "53066791",
+      "historyLast30days": [
+        {
+          "timestampMs": "1795993200000",
+          "bytesAdded": "60806",
+          "bytesScanned": "59404",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796079600000"
+        },
+        {
+          "timestampMs": "1796166000000"
+        },
+        {
+          "timestampMs": "1796252400000",
+          "bytesAdded": "54879",
+          "bytesScanned": "41343089",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796338800000",
+          "bytesAdded": "2033423",
+          "bytesScanned": "41753015",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796425200000",
+          "bytesAdded": "12421499",
+          "bytesScanned": "52590366",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796511600000",
+          "bytesAdded": "58149",
+          "bytesScanned": "52590366",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796598000000",
+          "bytesAdded": "120346",
+          "bytesScanned": "52590366",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796684400000",
+          "bytesAdded": "58145",
+          "bytesScanned": "52590366",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796770800000",
+          "bytesAdded": "58148",
+          "bytesScanned": "52590366",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796857200000",
+          "bytesAdded": "58130",
+          "bytesScanned": "52590366",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1796943600000",
+          "bytesAdded": "1635311",
+          "bytesScanned": "52655674",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1797030000000",
+          "bytesAdded": "2171897",
+          "bytesScanned": "53066791",
+          "statusCounts": [
+            {
+              "count": "1",
+              "status": "STATUS_SUCCESS"
+            }
+          ]
+        },
+        {
+          "timestampMs": "1797116400000"
+        }
+      ]
+    }
+  ],
+  "configPath": "/config/config.json",
+  "dataPath": "/data"
+}

@@ -25,6 +25,8 @@ const (
 	// Age is how long ago Field.At was, worked out when the answer is formatted, so a kept answer
 	// still ages; Value is not used.
 	Age Unit = "age"
+	// Bytes is a size, shown in binary steps (KiB, MiB, ...).
+	Bytes Unit = "bytes"
 )
 
 // needsAttention is the i18n key of the words read to screen readers for a figure past its
@@ -65,6 +67,8 @@ func New(w config.Widget) (Widget, bool) {
 		return alertmanager{url: string(w.Alertmanager.URL), filter: w.Alertmanager.Filter, shown: w.Alertmanager.Fields}, true
 	case w.PBS != nil:
 		return newPBS(*w.PBS), true
+	case w.Backrest != nil:
+		return backrest{url: string(w.Backrest.URL), shown: w.Backrest.Fields}, true
 	case w.Seerr != nil:
 		return recipeWidget{recipe: seerr, url: string(w.Seerr.URL), shown: w.Seerr.Fields}, true
 	case w.Sonarr != nil:

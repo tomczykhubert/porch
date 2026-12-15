@@ -160,6 +160,13 @@ tabs:
               token_secret: { env: PBS_TOKEN_SECRET }
               datastore: local
               fields: [overdue, last_backup, failed]
+          - name: Backrest
+            description: Backups to the cloud
+            url: https://backrest.example.com
+            monitor: false
+            widget: # one plan failing and overdue; no credentials: Backrest with its own login off
+              type: backrest
+              url: http://127.0.0.1:8090/backrest-busy
           - name: Uptime Kuma
             description: Status checks
             url: https://uptime.example.com

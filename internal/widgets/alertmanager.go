@@ -121,11 +121,8 @@ func (w alertmanager) statuses(ctx context.Context, client *http.Client, secrets
 // alertmanagerHeader is a bearer token (Grafana's service account), basic auth (Alertmanager's own
 // --web.config.file), or no header at all: the config allows one at most.
 func alertmanagerHeader(secrets map[string]string) http.Header {
-	switch {
-	case secrets["token"] != "":
+	if secrets["token"] != "" {
 		return http.Header{"Authorization": {"Bearer " + secrets["token"]}}
-	case secrets["username"] != "":
-		return basicAuth(secrets["username"], secrets["password"])
 	}
-	return nil
+	return optionalLogin(secrets)
 }
