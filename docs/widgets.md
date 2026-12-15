@@ -28,9 +28,9 @@ tabs:
 ```
 
 - A widget shows up to three figures. Where a widget offers a menu (Jellyfin, Alertmanager,
-  Proxmox Backup Server, Backrest, Seerr, Sonarr, Radarr, Bazarr, Cleanuparr, Paperless-ngx), `fields` picks up
-  to three of its names, shown in the order given; without `fields`, the widget shows its
-  defaults. A name, once offered, keeps working: a rename keeps the old name as an alias, with a
+  Proxmox Backup Server, Backrest, Seerr, Sonarr, Radarr, Bazarr, Cleanuparr, Paperless-ngx),
+  `fields` picks up to three of its names, shown in the order given; without `fields`, the widget
+  shows its defaults. A name, once offered, keeps working: a rename keeps the old name as an alias, with a
   warning in the log, for at least one release. Each figure's threshold is fixed: the config holds
   where the app is, its credentials and, where offered, the figures. The one exception is how old
   a backup may be on a Proxmox Backup Server, which PBS cannot know (`max_age_hours`); Backrest
@@ -560,7 +560,7 @@ widget:
 ## Cleanuparr
 
 Shows what a Cleanuparr (which removes stalled, failed and malicious downloads from the queues of
-Sonarr and Radarr) did in the last 7 days: by default, the downloads it removed, the strikes it
+Sonarr, Radarr and the other *arr apps) did in the last 7 days: by default, the downloads it removed, the strikes it
 issued and the downloads it cleaned after seeding. The window is a rolling 7 days (168 hours
 before the request), not calendar days or a week from Monday, and it is the same for every
 figure; the labels say "7 days". The counts cover all of Cleanuparr's activity, whoever looks at
@@ -568,11 +568,11 @@ the tile. `fields` picks up to three of:
 
 | Name | Counts | Warning | Default | Oldest version |
 | --- | --- | --- | --- | --- |
-| `removed` | downloads removed from the queues of Sonarr and Radarr, for any reason, malware included | — | yes | 2.9.16 |
+| `removed` | downloads removed from the queues of Sonarr, Radarr and the other *arr apps, for any reason, malware included | — | yes | 2.9.16 |
 | `strikes` | strikes issued: a download can get several before it is removed, so this is not a number of downloads | — | yes | 2.9.16 |
-| `recovered` | strikes reset because the download recovered; not part of `strikes` | — | | 2.9.16 |
+| `recovered` | downloads that recovered and had their strikes reset: one for each download and kind of strike, however many strikes it cleared; not part of `strikes` | — | | 2.9.16 |
 | `cleaned` | downloads removed after reaching their seeding goal; finished, not failed, so not part of `removed` | — | yes | 2.9.16 |
-| `searches` | searches Cleanuparr started for replacements | — | | 2.9.16 |
+| `searches` | searches Cleanuparr started in the *arr apps: for missing items, upgrades and replacements | — | | 2.9.16 |
 | `events` | every event Cleanuparr logged: a removal is two events, and strike resets and searches count too, so it measures activity, not downloads | — | | 2.9.16 |
 
 No figure warns: each counts what Cleanuparr did by itself, and a high number means it was busy,
@@ -593,10 +593,10 @@ read-only key. The widget only reads the counts. Keep the key in a secret. Porch
 log says so.
 
 **Local addresses.** Cleanuparr has a setting that skips authentication for requests from local
-addresses (loopback, private and link-local ranges). With it on, such requests need no key, and
-its API hands the key to them. Porch always sends the key, so the setting does not affect
-the widget: a wrong key is refused even from a local address, as is a request that carries an
-`Authorization` header, which Porch never sends.
+addresses (loopback, private and link-local ranges); it is off by default. With it on, such
+requests need no key, and its API hands the key to them. Porch always sends the key, so the
+setting does not affect the widget: a wrong key is refused even from a local address, and so is a
+request with an `Authorization` header and no key, which Porch never sends.
 
 **Reaching it.** The Porch server asks Cleanuparr directly, at an address its container reaches.
 A forward-auth proxy in front of Cleanuparr answers the request with a login page, not the

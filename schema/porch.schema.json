@@ -2847,7 +2847,7 @@
                                   "strikes",
                                   "cleaned"
                                 ],
-                                "description": "Up to three figures, shown in this order, each over the last 7 days: removed (downloads removed from the queues of Sonarr and Radarr, malware included), strikes (strikes issued; a download can get several), recovered (strikes reset because the download recovered), cleaned (downloads removed after reaching their seeding goal), searches (searches Cleanuparr started) and events (everything Cleanuparr logged, a removal counting twice). Cleanuparr 2.9.16 or later.",
+                                "description": "Up to three figures, shown in this order, each over the last 7 days: removed (downloads removed from the queues of Sonarr, Radarr and the other *arr apps, malware included), strikes (strikes issued; a download can get several), recovered (downloads that recovered and had their strikes reset, one for each download and kind of strike), cleaned (downloads removed after reaching their seeding goal), searches (searches Cleanuparr started in the *arr apps: for missing items, upgrades and replacements) and events (everything Cleanuparr logged, a removal counting twice). Cleanuparr 2.9.16 or later.",
                                 "items": {
                                   "enum": [
                                     "removed",

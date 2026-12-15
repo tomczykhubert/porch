@@ -236,8 +236,8 @@ tabs:
             description: Queue cleaning
             url: https://cleanup.example.com
             monitor: false
-            icon: cleanuparr.svg
-            widget: # what it removed and struck in the last 7 days
+            icon: cleanuparr.png
+            widget: # what it removed, struck and cleaned in the last 7 days
               type: cleanuparr
               url: http://127.0.0.1:8090/cleanuparr
               api_key: { env: CLEANUPARR_API_KEY }

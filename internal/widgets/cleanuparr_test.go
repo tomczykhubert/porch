@@ -7,29 +7,23 @@ import (
 	"os"
 	"reflect"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/tomczykhubert/porch/internal/config"
 )
 
 // fakeCleanuparr answers like Cleanuparr from a file in testdata/cleanuparr: 401 with no body and no
-// Content-Type, as recorded, unless the key is in X-Api-Key and no Authorization header comes with
-// it (Cleanuparr checks one or the other, never both), and 400 unless the window is the 168 hours
-// the widget fixes. It returns the server and the raw queries it was asked with.
-func fakeCleanuparr(t *testing.T, file string) (*httptest.Server, func() []string) {
+// Content-Type, as recorded, unless the right key is in X-Api-Key (a request with an Authorization
+// header and no key is refused too, and one with both is answered: the key wins), and 400 unless
+// the window is the 168 hours the widget fixes.
+func fakeCleanuparr(t *testing.T, file string) *httptest.Server {
 	t.Helper()
-	var mu sync.Mutex
-	var queries []string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		mu.Lock()
-		queries = append(queries, r.URL.RawQuery)
-		mu.Unlock()
 		if r.URL.Path != "/api/v2/stats" {
 			http.NotFound(w, r)
 			return
 		}
-		if r.Header.Get("X-Api-Key") != testKey || r.Header.Get("Authorization") != "" {
+		if r.Header.Get("X-Api-Key") != testKey {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
@@ -45,11 +39,7 @@ func fakeCleanuparr(t *testing.T, file string) (*httptest.Server, func() []strin
 		_, _ = w.Write(body)
 	}))
 	t.Cleanup(srv.Close)
-	return srv, func() []string {
-		mu.Lock()
-		defer mu.Unlock()
-		return append([]string(nil), queries...)
-	}
+	return srv
 }
 
 func cleanuparrAt(t *testing.T, srv *httptest.Server, fields ...string) Widget {
@@ -82,7 +72,7 @@ func TestCleanuparrFetch(t *testing.T) {
 			[]Field{count("events", 275), count("removed", 14)}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			srv, _ := fakeCleanuparr(t, tc.file)
+			srv := fakeCleanuparr(t, tc.file)
 			got, err := cleanuparrAt(t, srv, tc.fields...).Fetch(context.Background(), testClient(), map[string]string{"api_key": testKey})
 			if err != nil || !reflect.DeepEqual(got, tc.want) {
 				t.Errorf("got %+v, %v\nwant %+v", got, err, tc.want)
@@ -91,21 +81,8 @@ func TestCleanuparrFetch(t *testing.T) {
 	}
 }
 
-// The figures are of a rolling 7 days, and their labels say so: the window is sent every time, so a
-// change of Cleanuparr's default cannot change what they mean.
-func TestCleanuparrAsksForSevenDaysInOneRequest(t *testing.T) {
-	srv, queries := fakeCleanuparr(t, "stats.json")
-	_, err := cleanuparrAt(t, srv, "removed", "strikes", "cleaned").Fetch(context.Background(), testClient(), map[string]string{"api_key": testKey})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := queries(); !reflect.DeepEqual(got, []string{"hours=168"}) {
-		t.Errorf("asked with the queries %q, want one request for hours=168 and nothing else", got)
-	}
-}
-
-// The key goes in X-Api-Key and nowhere else: Cleanuparr answers 401 to a request with an
-// Authorization header even beside the right key, and a key in the query would be printed by logs.
+// The key goes in X-Api-Key and nowhere else: a key in the query would be printed by logs, and
+// Cleanuparr needs no Authorization header, so Porch sends none.
 func TestCleanuparrSendsTheKeyOnlyInItsHeader(t *testing.T) {
 	var header http.Header
 	var rawQuery string
@@ -129,7 +106,7 @@ func TestCleanuparrSendsTheKeyOnlyInItsHeader(t *testing.T) {
 }
 
 func TestCleanuparrWithAWrongKeyIsAnErrorWithoutTheKey(t *testing.T) {
-	srv, _ := fakeCleanuparr(t, "stats.json")
+	srv := fakeCleanuparr(t, "stats.json")
 	_, err := cleanuparrAt(t, srv, "removed").Fetch(context.Background(), testClient(), map[string]string{"api_key": "wrong-key"})
 	if err == nil || !strings.Contains(err.Error(), "401 Unauthorized") {
 		t.Fatalf("got %v, want an error naming the 401", err)

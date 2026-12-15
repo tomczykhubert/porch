@@ -23,7 +23,6 @@ Bjorn Lammers, Meier Lukas, Thomas Camlong and Homarr Labs"; a copy of the licen
 | `sonarr.svg` | `svg/sonarr.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/sonarr.svg) | [Sonarr](https://sonarr.tv) | The project's logos are in its GPL-3.0 repository ([`Logo/`](https://github.com/Sonarr/Sonarr/tree/HEAD/Logo)). |
 | `radarr.svg` | `svg/radarr.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/radarr.svg) | [Radarr](https://radarr.video) | The project's logos are in its GPL-3.0 repository ([`Logo/`](https://github.com/Radarr/Radarr/tree/HEAD/Logo)). |
 | `bazarr.svg` | `svg/bazarr.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/bazarr.svg) | [Bazarr](https://www.bazarr.media) | The project's logos are in its GPL-3.0 repository ([`frontend/public/images/`](https://github.com/morpheus65535/bazarr/tree/master/frontend/public/images)). |
-| `cleanuparr.svg` | `svg/cleanuperr.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/cleanuperr.svg) | [Cleanuparr](https://cleanuparr.github.io/Cleanuparr/) | The project's logos are in its GPL-3.0 repository ([`Logo/`](https://github.com/Cleanuparr/Cleanuparr/tree/HEAD/Logo)); the file is the same as its `Logo/logo.svg`. Renamed: the collection spells the name `cleanuperr`. |
 
 ## Jellyfin
 
@@ -74,3 +73,11 @@ logo, its colour included, or suggesting that GitHub endorses the project. Any o
 GitHub's permission; the terms are on that page.
 
 Tiles without an `icon` show their initial on their colour.
+
+## Cleanuparr
+
+`cleanuparr.png` is **not** from dashboard-icons and **not** under the Apache License 2.0. It is
+[`Logo/128.png`](https://github.com/Cleanuparr/Cleanuparr/blob/3b6cade96cabf2b585ed5eed7a87edfad9468506/Logo/128.png)
+from the [Cleanuparr repository](https://github.com/Cleanuparr/Cleanuparr) at the commit of its
+`v2.11.3` release, `3b6cade96cabf2b585ed5eed7a87edfad9468506`, copied unchanged. Cleanuparr is
+licensed under the [GNU General Public License v3.0](https://github.com/Cleanuparr/Cleanuparr/blob/3b6cade96cabf2b585ed5eed7a87edfad9468506/LICENSE).

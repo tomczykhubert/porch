@@ -959,7 +959,8 @@ Each has a test in `web/e2e/session.spec.ts`:
   on a quiet week; only the `total` of each group and `strikes.recovered` are read. Malware blocked
   is the sum of two such keys, and the health of its connections a filter on `isHealthy`: both
   need a handwritten widget, and `removed` already includes the malware removals. Rejected: a
-  handwritten widget for two extra figures; reading a missing breakdown key as 0 in the engine
+  handwritten widget for two extra figures; `/api/v2/stats/timeline?metric=malwareBlocked`, a
+  list of time buckets that a recipe cannot sum; reading a missing breakdown key as 0 in the engine
   (the default for a missing value that a recipe must not have); `events` as a default, which
   counts a removal twice and says nothing a reader can act on; the jobs' counts, which are
   dominated by a malware check that runs every few seconds. The defaults are `removed`,
@@ -967,8 +968,8 @@ Each has a test in `web/e2e/session.spec.ts`:
   cleaned after seeding.
 - **Cleanuparr's key is required, and sent only in `X-Api-Key`.** Cleanuparr takes the key in
   `X-Api-Key` or `apikey` in the query, or a JWT in `Authorization`, and checks one source, never
-  a second one after the first fails: a wrong or empty key, or a stray `Authorization` header, is
-  refused (401) even from a local address. Its one key is the admin's. Rejected: an optional key
+  a second one after the first fails: a wrong or empty key, or an `Authorization` header without the key,
+  is refused (401) even from a local address. Its one key is the admin's. Rejected: an optional key
   that relies on its setting that skips authentication for local addresses (the widget would
   work or not by a setting the config cannot see, and with that setting on every private host is
   admin); `?apikey=` (a key in a URL reaches logs); a JWT (a login, a refresh and a second secret

@@ -66,7 +66,7 @@ const bazarrUnauthorized = `{"message":"The server could not verify that you are
 // to a request without key. Bazarr: /bazarr/... as recorded, /bazarr-busy/... with a health issue,
 // and 401 with a JSON message to a request without key. Cleanuparr: /cleanuparr/api/v2/stats with a
 // busy week, 400 to an hours that is not an integer, and 401 with no body to a request without
-// X-Api-Key. Paperless-ngx: /paperless/api/statistics/ as recorded, and 401 to a
+// the key in X-Api-Key. Paperless-ngx: /paperless/api/statistics/ as recorded, and 401 to a
 // request without "Token " and key in Authorization. Proxmox Backup Server: /pbs/... as recorded and
 // /pbs-busy/... with a machine overdue and failed tasks, both with the backups moved to the present,
 // whatever the query, and 401 in plain text to a request without a PBSAPIToken header ending in key.
@@ -164,8 +164,9 @@ func New(dir, key string) http.Handler {
 		})
 	}
 	mux.HandleFunc("GET /cleanuparr/api/v2/stats", func(w http.ResponseWriter, r *http.Request) {
-		// Cleanuparr answers 401 with no body, and so to a stray Authorization header even beside the key.
-		if r.Header.Get("X-Api-Key") != key || r.Header.Get("Authorization") != "" {
+		// Cleanuparr answers 401 with no body to a request without the key, an Authorization header
+		// alone included; beside the key, the key wins.
+		if r.Header.Get("X-Api-Key") != key {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
