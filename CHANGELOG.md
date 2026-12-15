@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.5](https://github.com/tomczykhubert/porch/compare/v0.2.4...v0.2.5) (2026-12-15)
+
+
+### Bug fixes
+
+* **ui:** clearer warning when a figure passes its threshold ([#237](https://github.com/tomczykhubert/porch/issues/237)) ([0e4fcb1](https://github.com/tomczykhubert/porch/commit/0e4fcb11b0165987ff0ffc40891e4d143815bcac))
+
 ## [0.2.4](https://github.com/tomczykhubert/porch/compare/v0.2.3...v0.2.4) (2026-12-15)
 
 
