@@ -811,7 +811,7 @@ Each has a test in `web/e2e/session.spec.ts`:
   photos, how busy, how full), an alerting system's count of active alerts included. Whether the
   app answers is the tile status's job. The one signal a widget gives is a figure past a fixed
   threshold (a filling disk, a firing alert). Rejected: "statistics, not alerts", which kept out
-  the most useful amber a start page can show, while a count of firing alerts is a statistic of
+  the most useful warning a start page can show, while a count of firing alerts is a statistic of
   the system whose job alerting is; listing the alerts' names or summaries, which is text that can
   hold anything, and a different kind of widget.
 - **Two kinds of widget.** Every widget type has a config struct in `internal/config/widgets.go`,
@@ -887,10 +887,10 @@ Each has a test in `web/e2e/session.spec.ts`:
   on the deployment); checking the names at server start rather than in the config (no positions,
   and `porch validate` would pass a file the server refuses); defaults known only to the widget's
   code (the schema and the reference could not show them).
-- **Amber means the viewer should act.** A threshold marks only a state a reasonable viewer should
+- **A warning means the viewer should act.** A threshold marks only a state a reasonable viewer should
   do something about. Immich's disk ≥ 90% passes: the library is running out of space. Proxmox's
   memory has no threshold: with ZFS, memory is usually full by design, since ZFS keeps its cache in
-  it, so amber would be on most of the time and mean nothing. Rejected: memory ≥ 90%, and any higher
+  it, so the warning would be on most of the time and mean nothing. Rejected: memory ≥ 90%, and any higher
   memory threshold, which have the same fault. Seerr's pending requests pass (an admin should
   approve or decline them), and so do its open issues (someone reported a problem to look at).
   Sonarr's and Radarr's health entries pass, and so do their unmatched downloads (they usually
@@ -901,9 +901,9 @@ Each has a test in `web/e2e/session.spec.ts`:
   folder it cannot reach, a missing languages profile). Its other figures have no threshold:
   missing subtitles fill in as providers publish them and are present in most libraries most of
   the time, a paused provider resumes when its pause ends, and an announcement is news. Rejected:
-  amber on missing subtitles, which would be on nearly always and mean nothing, as Proxmox's
-  memory would; amber on paused providers, most of which are rate limits that clear themselves;
-  no amber at all for Bazarr, which would hide a root folder it cannot reach. Paperless-ngx's
+  a warning on missing subtitles, which would be on nearly always and mean nothing, as Proxmox's
+  memory would; a warning on paused providers, most of which are rate limits that clear themselves;
+  no warning at all for Bazarr, which would hide a root folder it cannot reach. Paperless-ngx's
   inbox passes (documents waiting to be sorted); its other
   counts describe the library, and nothing in them waits for anyone. Alertmanager's active alerts
   pass: a firing alert is something to act on, and silencing it is the act. Its silenced and
@@ -914,12 +914,12 @@ Each has a test in `web/e2e/session.spec.ts`:
   machine, a newest backup past the limit and a failed task each mean a backup that is missing or
   may not restore, and a datastore 90% full stops taking backups soon, as Immich's disk does.
   Backrest's overdue and failing plans pass: each means a backup is missing. Its `last_backup`
-  turns amber only when even the newest backup is late by Backrest's measure, its plan being
+  warns only when even the newest backup is late by Backrest's measure, its plan being
   overdue, as Proxmox Backup Server's does past its limit. Its failures of 30 days have no
   threshold: they include failures already followed by good backups, and `failing` is the figure
   to act on; the data added is a statistic. A warning is not a failure, as Backrest counts it a
   success, and a cancelled or running backup neither fails a plan nor clears its failure.
-  Rejected: amber on any failure of the 30 days, which stays on for a month after one failure
+  Rejected: a warning on any failure of the 30 days, which stays on for a month after one failure
   that the next night's backup made good. Jellyfin's figures have no threshold: what plays and
   what the libraries hold never needs anyone to act.
 - **A count the app leaves out is no data, so it is not a default.** Paperless-ngx answers `null`
@@ -945,8 +945,8 @@ Each has a test in `web/e2e/session.spec.ts`:
   entry per kind of failing check, with a type: `error`, `warning` or `notice`. A notice is rare,
   a message meant for an admin to act on; nearly every check, an update available included, is a
   warning or an error. So the figure is the length of the list,
-  amber above 0. It is the number on the app's own System badge, which shows blue when only
-  notices are present; the cost, accepted, is that a notice alone turns the tile amber.
+  a warning above 0. It is the number on the app's own System badge, which shows blue when only
+  notices are present; the cost, accepted, is that a notice alone makes the tile warn.
   Rejected: counting only warnings and errors in a handwritten widget, for two apps whose other
   figures are plain recipe, which would split Sonarr and Radarr across both kinds of widget (the
   right home if notices should ever be left out); a filter in the engine, which the limits above
@@ -999,9 +999,9 @@ Each has a test in `web/e2e/session.spec.ts`:
   are due: the schedules live in Proxmox VE or another client. So `max_age_hours` (a whole number
   from 1 to 8760, a year: no schedule needs more, and a far larger one would overflow as a
   duration and make every machine overdue; default 26) is the limit past which a machine is
-  overdue, strictly older, and past which `last_backup` is amber. 26 covers a daily backup with
+  overdue, strictly older, and past which `last_backup` warns. 26 covers a daily backup with
   time for the run and for a sync to a second datastore, whose copies are as old as the backups
-  they copy until the next sync ends. Rejected: a fixed 24 h (amber every day while the next
+  they copy until the next sync ends. Rejected: a fixed 24 h (a warning every day while the next
   backup or sync runs); a fixed 26 h (wrong for a weekly schedule); `26h` as a duration type for
   one key; days (too coarse for a daily schedule); a limit per group (keys for a choice few need);
   reading PBS's own job schedules, which cover prune, sync and verify, not when a client sends
@@ -1148,7 +1148,7 @@ Each has a test in `web/e2e/session.spec.ts`:
   minutes below an hour, whole hours below two days and whole days from two days on, always
   rounded down, with the unit small after the number as a scale is ("25 h", "3 days"). Days start
   at two because near a daily limit "25 h" says more than "1 day", and because Polish "dni" fits
-  every number from two up, so no plural rules are needed. An amber decided at fetch time against
+  every number from two up, so no plural rules are needed. A warning decided at fetch time against
   a limit (PBS's `last_backup`) can disagree with the shown age for as long as an answer is kept,
   only right at the limit; Backrest's is decided at fetch time too, by Backrest's mark on its
   plan. Rejected: a date and time (wider, and the server does not know the
@@ -1275,7 +1275,7 @@ Each has a test in `web/e2e/session.spec.ts`:
   the earlier amber (too close in lightness to the dark theme's figures to pass 1.4.1); red (it
   reads as "down", which the glyph already shows); an all-amber figure and label (`#704000` to pass
   4.5:1 on tinted tiles), which reads as brown in the light theme; amber only on the bar, which is
-  too quiet; a colour ramp by percentage (counts have no scale, still colour alone, and amber means
+  too quiet; a colour ramp by percentage (counts have no scale, still colour alone, and a warning means
   "act", not "close to acting"); a typed "▲" after the label, at any size (no font in the label's
   face has it, so it is drawn from a fallback that differs by platform: on Linux its taller lines
   made every label 2 px taller, and the room kept for it wrapped a label that just fit); an icon

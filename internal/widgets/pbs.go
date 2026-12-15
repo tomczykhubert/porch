@@ -91,7 +91,7 @@ func (w pbs) Fetch(ctx context.Context, client *http.Client, secrets map[string]
 	fields := w.Placeholder()
 	for i, name := range w.shown {
 		f := &fields[i]
-		// Every figure has a threshold. last_backup's amber is decided here, its age when the
+		// Every figure has a threshold. last_backup's warning is decided here, its age when the
 		// answer is formatted, so right at the limit the two can disagree while an answer is kept.
 		switch name {
 		case "overdue":

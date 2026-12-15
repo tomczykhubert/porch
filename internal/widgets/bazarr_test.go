@@ -58,7 +58,7 @@ func TestBazarrFetch(t *testing.T) {
 	count := func(name string, value float64) Field {
 		return Field{Label: "widget.bazarr." + name, Value: value, Unit: Count}
 	}
-	// health has a threshold: the words come with it, amber or not.
+	// health has a threshold: the words come with it, past it or not.
 	health := func(value float64) Field {
 		f := count("health", value)
 		f.Warn, f.WarnWords = value > 0, needsAttention
@@ -85,9 +85,9 @@ func TestBazarrFetch(t *testing.T) {
 			[]Field{count("episode_subtitles", 145), count("movie_subtitles", 1), health(0)}},
 		{"every figure, as recorded", recorded, all,
 			[]Field{count("episode_subtitles", 145), count("movie_subtitles", 1), health(0), count("providers", 0), count("announcements", 0), count("episodes", 144), count("movies", 1)}},
-		{"a new Bazarr: every figure 0, none amber", zero, all,
+		{"a new Bazarr: every figure 0, none warns", zero, all,
 			[]Field{count("episode_subtitles", 0), count("movie_subtitles", 0), health(0), count("providers", 0), count("announcements", 0), count("episodes", 0), count("movies", 0)}},
-		{"a busy Bazarr: a health entry is amber, the rest are not", busy, all,
+		{"a busy Bazarr: a health entry warns, the rest do not", busy, all,
 			[]Field{count("episode_subtitles", 312), count("movie_subtitles", 9), health(1), count("providers", 2), count("announcements", 3), count("episodes", 201), count("movies", 7)}},
 		{"the chosen figures in their order", busy, []string{"health", "providers"},
 			[]Field{health(1), count("providers", 2)}},

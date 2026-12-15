@@ -51,7 +51,7 @@ func TestPaperlessFetch(t *testing.T) {
 	count := func(name string, value float64) Field {
 		return Field{Label: "widget.paperless." + name, Value: value, Unit: Count}
 	}
-	// inbox has a threshold: the words come with it, amber or not.
+	// inbox has a threshold: the words come with it, past it or not.
 	inbox := func(value float64) Field {
 		f := count("inbox", value)
 		f.Warn, f.WarnWords = value > 0, needsAttention
@@ -69,14 +69,14 @@ func TestPaperlessFetch(t *testing.T) {
 			[]Field{count("documents", 100), count("correspondents", 34), count("tags", 20)}},
 		{"every figure, as recorded", "statistics.json", all,
 			[]Field{count("documents", 100), inbox(0), count("characters", 295280), count("tags", 20), count("correspondents", 34), count("document_types", 14), count("storage_paths", 0)}},
-		{"a new Paperless with an inbox tag: every figure 0 but its one tag, none amber", "statistics-empty.json", all,
+		{"a new Paperless with an inbox tag: every figure 0 but its one tag, none warns", "statistics-empty.json", all,
 			[]Field{count("documents", 0), inbox(0), count("characters", 0), count("tags", 1), count("correspondents", 0), count("document_types", 0), count("storage_paths", 0)}},
 		{"a new Paperless without an inbox tag: the defaults work", "statistics-no-inbox-tag.json", []string{"documents", "correspondents", "tags"},
 			[]Field{count("documents", 0), count("correspondents", 0), count("tags", 0)}},
 		{"a new Paperless without an inbox tag: every figure but the inbox is 0", "statistics-no-inbox-tag.json",
 			[]string{"documents", "characters", "tags", "correspondents", "document_types", "storage_paths"},
 			[]Field{count("documents", 0), count("characters", 0), count("tags", 0), count("correspondents", 0), count("document_types", 0), count("storage_paths", 0)}},
-		{"documents in the inbox are amber, in the chosen order", "statistics-inbox.json", []string{"inbox", "documents", "storage_paths"},
+		{"documents in the inbox warn, in the chosen order", "statistics-inbox.json", []string{"inbox", "documents", "storage_paths"},
 			[]Field{inbox(4), count("documents", 104), count("storage_paths", 2)}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

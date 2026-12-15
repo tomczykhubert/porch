@@ -1027,7 +1027,7 @@ a.icon-link:hover {
 }
 /*
  * A widget tile with a figure past its threshold (tile-warn, set by widgets.ts): an up status shows
- * the warning glyph, in amber, in place of the check. Down keeps its cross, as an app that does not
+ * the warning glyph, in the warning colour, in place of the check. Down keeps its cross, as an app that does not
  * answer matters more than its figures, and checking its dots. A widget tile without a status
  * shows the warning glyph alone in the same place (tile-flag), only then.
  */

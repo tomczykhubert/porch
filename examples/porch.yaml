@@ -90,7 +90,7 @@ tabs:
             url: https://archive.example.com
             monitor: false
             icon: immich.svg
-            widget: # its disk is past 90%: the figure turns amber
+            widget: # its disk is past 90%: the figure shows as a warning
               type: immich
               url: http://127.0.0.1:8090/full
               api_key: { env: IMMICH_API_KEY }
@@ -148,7 +148,7 @@ tabs:
             url: https://alerts.example.com
             monitor: false
             icon: alertmanager.svg
-            widget: # active alerts turn amber; through Grafana, url and token differ (docs/widgets.md)
+            widget: # active alerts show as a warning; through Grafana, url and token differ (docs/widgets.md)
               type: alertmanager
               url: http://127.0.0.1:8090/alertmanager
               filter:
@@ -198,7 +198,7 @@ tabs:
             url: https://series.example.com
             monitor: false
             icon: sonarr.svg
-            widget: # this one has health issues: the figure turns amber; fields: [...] picks others
+            widget: # this one has health issues: the figure shows as a warning; fields: [...] picks others
               type: sonarr
               url: http://127.0.0.1:8090/sonarr-busy
               api_key: { env: SONARR_API_KEY }

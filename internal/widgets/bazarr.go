@@ -28,7 +28,7 @@ var bazarr = recipe{
 		// unreachable root folder or a missing languages profile. Bazarr's key for it is "status".
 		"health": {path: bazarrBadges, value: []string{"status"}, label: "widget.bazarr.health", unit: Count, warn: moreThan(0)},
 		// Providers Bazarr has paused after an error or a limit. Most pauses clear by themselves, so
-		// this figure never turns amber.
+		// this figure never warns.
 		"providers": {path: bazarrBadges, value: []string{"providers"}, label: "widget.bazarr.providers", unit: Count},
 		// Announcements not dismissed: news, not a fault.
 		"announcements": {path: bazarrBadges, value: []string{"announcements"}, label: "widget.bazarr.announcements", unit: Count},

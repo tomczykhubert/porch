@@ -95,7 +95,7 @@ func TestPBSFetch(t *testing.T) {
 		{"usage of local, as recorded", "local", 26, pbsRecorded,
 			"", recording("datastore-usage.json"), "", []string{"usage"},
 			[]Field{usage(134114836480.0 / 322122547200 * 100)}},
-		{"usage at 92%: amber", "local", 26, pbsRecorded,
+		{"usage at 92%: a warning", "local", 26, pbsRecorded,
 			"", `{"data":[{"store":"local","backend-type":"filesystem","used":92,"total":100}]}`, "", []string{"usage"},
 			[]Field{usage(92)}},
 		{"the failures of 30 days: readers and warnings are no failures, four are", "local", 26, pbsRecorded,

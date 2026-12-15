@@ -544,7 +544,7 @@ test("AdGuard shows queries over its period, the blocked share and the average t
   await expect(dns.locator(".widget-label")).toHaveText(["queries, 24 h", "blocked", "avg time"]);
 });
 
-test("Seerr shows the figures chosen from its menu, in their order, amber past 0", async ({
+test("Seerr shows the figures chosen from its menu, in their order, a warning past 0", async ({
   page,
 }) => {
   await page.goto("/");
@@ -552,9 +552,9 @@ test("Seerr shows the figures chosen from its menu, in their order, amber past 0
   await expect(requests.locator(".widget-value")).toHaveText(["2", "21", "1"], { timeout: 5000 });
   await expect(requests.locator(".widget-label")).toHaveText(["pending", "completed", "issues"]);
   const figures = requests.locator(".widget-figure");
-  for (const amber of [0, 2]) {
-    await expect(figures.nth(amber)).toHaveClass(/widget-warn/);
-    await expect(figures.nth(amber).locator(".visually-hidden")).toHaveText("needs attention");
+  for (const warned of [0, 2]) {
+    await expect(figures.nth(warned)).toHaveClass(/widget-warn/);
+    await expect(figures.nth(warned).locator(".visually-hidden")).toHaveText("needs attention");
   }
   await expect(figures.nth(1)).not.toHaveClass(/widget-warn/);
 });

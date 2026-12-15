@@ -8,8 +8,8 @@ import (
 	"net/url"
 )
 
-// alertmanager shows counts of an Alertmanager's alerts: by default the active ones (amber above
-// 0) and the silenced ones. One request, /api/v2/alerts, gives every alert that has not resolved,
+// alertmanager shows counts of an Alertmanager's alerts: by default the active ones (a warning
+// above 0) and the silenced ones. One request, /api/v2/alerts, gives every alert that has not resolved,
 // with its state; the config's filter goes with it, each matcher as its own filter parameter,
 // written as the config has it. Every figure is counted from that one answer, so no flag of the
 // API (active, silenced, inhibited, unprocessed) is sent. /api/v2/status, which holds the whole
