@@ -66,7 +66,7 @@ test.describe("while Space Grotesk is on its way", () => {
           timeout: 5000,
         })
         .toBe(true);
-      expect(await cardBoxes(page), "the clock card and the tiles").toEqual(before);
+      expect(movedCards(before, await cardBoxes(page)), "cards that moved").toEqual([]);
       if (browserName === "chromium") expect(await layoutShift(page), "layout shift").toBe(0);
     });
   }
@@ -184,14 +184,35 @@ async function holdDisplayFace(page: Page): Promise<() => void> {
   return release;
 }
 
-/** Where the clock card and every tile are, to the half pixel. */
-async function cardBoxes(page: Page): Promise<number[][]> {
+type CardBox = { name: string; rect: number[] };
+
+/** Where the clock card and every tile are, with their exact (sub-pixel) rects. */
+async function cardBoxes(page: Page): Promise<CardBox[]> {
   return page.locator(".clock, .bento > li").evaluateAll((els) =>
-    els.map((el) => {
+    els.map((el, i) => {
       const r = el.getBoundingClientRect();
-      return [r.x, r.y, r.width, r.height].map((n) => Math.round(n * 2) / 2);
+      return {
+        name: `${el.className || el.tagName.toLowerCase()} #${i}`,
+        rect: [r.x, r.y, r.width, r.height],
+      };
     }),
   );
+}
+
+/**
+ * The cards whose box differs at the half pixel, each with its rects before and after, so a
+ * failure says which card moved and by how much instead of two arrays of numbers.
+ */
+function movedCards(before: CardBox[], after: CardBox[]): string[] {
+  const half = (rect: number[] = []) => JSON.stringify(rect.map((n) => Math.round(n * 2) / 2));
+  const moved: string[] = [];
+  for (let i = 0; i < Math.max(before.length, after.length); i++) {
+    const was = before[i];
+    const now = after[i];
+    if (half(was?.rect) === half(now?.rect)) continue;
+    moved.push(`${(was ?? now)?.name}: [${was?.rect}] -> [${now?.rect}]`);
+  }
+  return moved;
 }
 
 /** Whether the page's Space Grotesk face has loaded. */

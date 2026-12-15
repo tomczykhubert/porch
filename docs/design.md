@@ -549,6 +549,12 @@ third-party app has write access to the repository.
     not need only costs one run.
 - **Code scanning** is GitHub's default CodeQL setup, a repository setting. Rejected: an advanced
   setup (a workflow to maintain for the same findings).
+- **The release App's key is a secret of the `release` environment**, which accepts only `main`,
+  and only the release job names the environment. The Client ID stays a repository variable: it is
+  not secret. Rejected: a repository secret (any workflow run on any branch of the repository can
+  read it, and the key can write to it; today only the maintainer pushes branches, but that
+  changes with the first other writer), and protecting it by review of every workflow change (a
+  branch's workflow runs before anyone reviews it).
 - **`SECURITY.md`** names the supported version, the scope and the private reporting form, which
   the issue forms link to.
 - Rejected, each with its reason:
@@ -1388,6 +1394,23 @@ both (a first visit drew the fallback in 38 of 39 loads). Measurements: #129.
     (one more thing to build and update).
   - The image tag written in the workflow: Dependabot does not update a job's container, so each
     Playwright bump would fail until the tag was edited by hand.
+- **The end-to-end tests run as one job per browser.** Chromium and WebKit are two Playwright
+  projects with the same tests, so a matrix runs them in parallel, each job on its own runner with
+  its own stand-in, Porch and fake apps: the one-test-at-a-time rule (the stand-in has one global
+  logged-in state) holds inside each job, and the wait of a pull request is the slower browser's,
+  not the sum. Each job uploads its traces under its own name (`e2e-traces-<browser>`), and a last
+  job named "end to end", which fails unless every browser's job succeeded, keeps one result for a
+  pull request to show and for a branch rule to name. `make e2e` with no arguments still runs both
+  browsers; `E2E_ARGS` passes arguments to Playwright. A failure in one browser does not cancel the
+  other's job. Rejected:
+  - Playwright's `--shard`: it splits by test file, and the few spec files are of very different
+    sizes, so the shards would be uneven. It can come on top of the browser split if the wait is
+    still too long.
+  - Skipping tests by changed paths, or `--only-changed`: a change to CSS, the page or the Go
+    server can break any scenario, and `--only-changed` follows only the test files' imports, not
+    the app's code. Docs-only pull requests already skip the whole job
+    ([§4.13](#413-repository-automation)).
+  - More workers in one job: the stand-in's single global state would need a stand-in per worker.
 - **Icons and the measurement.** In Chromium on a laptop, SVG icons can delay typing by one frame
   in about half the tabs: an effect of the probe's own key presses, not a cost per icon. None of
   `decoding="async"`, `fetchpriority="low"`, `contain`, setting `src` from script, PNG only,

@@ -53,10 +53,18 @@ To set it up, or again:
    select repositories", `porch`.
 3. **Its key**: on the App's settings page (General), copy the **Client ID**, and under "Private
    keys" choose "Generate a private key": a `.pem` file is downloaded.
-4. **In the repository's settings** (Secrets and variables, then Actions):
-   - the variable `RELEASE_APP_ID`: the Client ID (the numeric App ID also works);
-   - the secret `RELEASE_APP_PRIVATE_KEY`: the whole `.pem` file, with its BEGIN and END lines.
-     Keep no other copy outside a password manager.
+4. **In the repository's settings**:
+   - Environments, New environment `release`; under "Deployment branches and tags" choose
+     "Selected branches and tags" and add the branch `main`. Create it before the first run that
+     names it: a workflow that names a missing environment creates it with no branch limit and
+     no secret.
+   - in that environment, the secret `RELEASE_APP_PRIVATE_KEY`: the whole `.pem` file, with its
+     BEGIN and END lines. Keep no other copy outside a password manager. It is not a repository
+     secret: any workflow run on any branch can read those, and this key can write to the
+     repository. Only the release job names the environment, so only a run on `main` gets it.
+   - in Secrets and variables, then Actions, the repository variable `RELEASE_APP_ID`: the
+     Client ID (the numeric App ID also works). It stays a variable outside the environment: it
+     is public, and knowing it gives no access.
 5. **The `main` ruleset**: "Require branches to be up to date before merging" stays on. It
    protects releases: a release PR that has fallen behind `main` cannot be merged until "Update
    branch", which runs its checks again, among them the one that the quick start names the
@@ -65,8 +73,8 @@ To set it up, or again:
 `release.yml` asks for a token with only those three permissions (`permission-*`), whatever else
 the App is given.
 
-- **Rotating the key**: generate a new private key on the App's page, replace the secret, re-run
-  the latest Release run, then delete the old key on the App's page.
+- **Rotating the key**: generate a new private key on the App's page, replace the `release`
+  environment's secret, re-run the latest Release run, then delete the old key on the App's page.
 - **A Release run fails with "refusing to allow a GitHub App to create or update workflow"**
   (release-please updating its branch after `main` changed a file in `.github/workflows/`): give
   the App "Workflows: Read and write", accept the new permission on its installation, add
