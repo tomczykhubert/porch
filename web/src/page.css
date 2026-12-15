@@ -654,8 +654,8 @@ a.icon-link:hover {
 /*
  * A tile with a widget (docs/design.md §7): the icon beside the name and description,
  * up to three big figures below, a thin bar under a share of a whole. A figure past its threshold
- * turns amber with a ▲ by its label; the words are there for screen readers too, so colour is never
- * the only sign.
+ * turns amber and is underlined, and the tile's status glyph warns (below); the words are there for
+ * screen readers too, so colour is never the only sign.
  */
 .tile-widget {
   display: grid;
@@ -745,36 +745,20 @@ a.icon-link:hover {
 }
 .widget-warn .widget-value {
   color: var(--warn);
+  /* Which figure is past its threshold, told by more than its colour (WCAG 1.4.1). */
+  text-decoration: underline;
+  text-decoration-thickness: 0.125rem;
+  text-underline-offset: 0.1875rem;
+  /*
+   * The value clips a figure too wide for its column (above), and the underline falls just below
+   * its line: the padding gives it room inside the clip, and the margin gives that room back, so
+   * nothing moves when a figure crosses its threshold.
+   */
+  padding-bottom: 0.125rem;
+  margin-bottom: -0.125rem;
 }
 .widget-warn .widget-bar i {
   background: var(--warn);
-}
-/*
- * The ▲ is always drawn in place and only shows past the threshold, so nothing moves when a figure
- * crosses its threshold. It takes no width in the line: a label that fits its column without it
- * stays on one line, and when the label fills the column the ▲ hangs into the gap between columns.
- * An inline box of no width cannot be broken off the label, and "pre" keeps the space before the ▲.
- * No font has the ▲ in the label's face, so it comes from another font, on Linux one with taller
- * lines and a wider glyph: no line height keeps it from adding to the label's, and its size keeps
- * it, with the space, inside the gap between columns.
- */
-.widget-label::after {
-  content: " ▲";
-  display: inline-block;
-  width: 0;
-  font-size: 0.625rem;
-  line-height: 0;
-  white-space: pre;
-  visibility: hidden;
-}
-.widget-warn .widget-label::after {
-  visibility: visible;
-}
-/* Not read aloud where the browser allows it: screen readers get the words instead. */
-@supports (content: "x" / "") {
-  .widget-label::after {
-    content: " ▲" / "";
-  }
 }
 /*
  * "No data" and "Offline" stand in the figures' place, over them, and the figures stay in the

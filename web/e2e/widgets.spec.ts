@@ -296,11 +296,12 @@ test.describe("with the figures given by the test", () => {
     });
   }
 
-  // Regression test for #230: the room kept for the "▲" never wraps a label that fits its column
-  // without it, and a "▲" shown after a label that fills its column stays clear of the next figure.
-  // Each widget label of the locale is drawn in turn, at every band edge (layoutBands).
+  // Regression test for #230: a label that fits its column on one line is drawn on one line, so
+  // its tile's figures sit level with its neighbours'. Nothing is kept after the label for a mark
+  // (a hidden "▲" wrapped a label that just fit, and on Linux, drawn from a fallback font, made
+  // every label taller). Each widget label of the locale is drawn in turn, at every band edge.
   for (const [name, forms] of Object.entries(LOCALES)) {
-    test(`a label that fits without the marker stays on one line, at any width, in ${name}`, async ({
+    test(`a label that fits its column stays on one line, at any width, in ${name}`, async ({
       page,
     }) => {
       const labels = widgetLabels(forms);
@@ -332,7 +333,7 @@ test.describe("with the figures given by the test", () => {
       const problems: string[] = [];
       for (const width of await layoutBands(page)) {
         await page.setViewportSize({ width, height: 900 });
-        problems.push(...(await markerProblems(page)).map((p) => `${width} px: ${p}`));
+        problems.push(...(await wrapProblems(page)).map((p) => `${width} px: ${p}`));
       }
       expect(problems).toEqual([]);
     });
@@ -397,11 +398,17 @@ test("a value past its threshold is marked, with words for screen readers", asyn
   await expect(disk).toHaveClass(/widget-warn/, { timeout: 5000 });
   await expect(disk.locator(".widget-value")).toHaveText("96%");
   await expect(disk.locator(".visually-hidden")).toHaveText("almost full");
-  // The ▲ by the label shows only past the threshold; it keeps its room either way (#200).
-  const marker = (figure: Locator) =>
-    figure.locator(".widget-label").evaluate((el) => getComputedStyle(el, "::after").visibility);
-  expect(await marker(disk)).toBe("visible");
-  expect(await marker(tile(page, "Archive").locator(".widget-figure").nth(1))).toBe("hidden");
+  // Underlined, so which figure it is is not told by colour alone; the others are not.
+  await expect(disk.locator(".widget-value")).toHaveCSS("text-decoration-line", "underline");
+  await expect(
+    tile(page, "Archive").locator(".widget-figure").nth(1).locator(".widget-value"),
+  ).toHaveCSS("text-decoration-line", "none");
+  // The value clips what runs past its box (a figure too wide is cut): the underline stays inside
+  // it, at the large size and at a phone's smaller one.
+  for (const width of [1440, NARROWEST]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await underlineRoom(disk.locator(".widget-value")), `at ${width} px`).toBeGreaterThan(0);
+  }
 });
 
 test("a widget whose app fails says it has no data, quietly", async ({ page }) => {
@@ -735,53 +742,48 @@ async function figureProblems(page: Page): Promise<string[]> {
 }
 
 /**
- * What the room kept for the "▲" does wrong to the labels as drawn now: a label taller than it is
- * without the marker (the marker wrapped), or one whose marker, shown after the last line of its
- * text, would reach the figure beside it (the marker hangs out of a label that fills its column,
- * into the gap). A pixel is allowed for the latter: the glyph's own blank edge is wider than the
- * half pixel the sweeps allow elsewhere.
+ * The labels drawn taller than their text needs: each label whose text fits its column on one line
+ * is compared with its text alone, drawn on one line in the label's font (a plain span, so nothing
+ * the label's own style adds after the text counts).
  */
-async function markerProblems(page: Page): Promise<string[]> {
-  return page.locator(".widget-figures").evaluateAll((rows) => {
+async function wrapProblems(page: Page): Promise<string[]> {
+  return page.locator(".widget-label").evaluateAll((labels) => {
     const problems: string[] = [];
-    const labels = [...document.querySelectorAll<HTMLElement>(".widget-label")];
-    const heights = () => labels.map((label) => label.getBoundingClientRect().height);
-    const withMarker = heights();
-    const hide = document.createElement("style");
-    hide.textContent = ".widget-label::after { display: none }";
-    document.head.append(hide);
-    const without = heights();
-    hide.remove();
-    withMarker.forEach((h, i) => {
-      if (h > (without[i] ?? 0) + 0.5)
-        problems.push(`label ${i} wraps for its ▲ (${h} px, ${without[i]} without)`);
+    labels.forEach((label, i) => {
+      const probe = document.createElement("span");
+      probe.style.font = getComputedStyle(label).font;
+      probe.style.position = "absolute";
+      probe.style.whiteSpace = "nowrap";
+      probe.textContent = label.textContent;
+      label.after(probe);
+      const line = probe.getBoundingClientRect();
+      probe.remove();
+      const drawn = label.getBoundingClientRect();
+      if (line.width <= drawn.width && drawn.height > line.height + 0.5) {
+        problems.push(
+          `label ${i} "${label.textContent}" fits its column but is ${drawn.height} px tall, ${line.height} on one line`,
+        );
+      }
     });
-    for (const row of rows) {
-      const figures = [...row.querySelectorAll<HTMLElement>(".widget-figure")];
-      figures.forEach((figure, i) => {
-        const next = figures[i + 1]?.getBoundingClientRect();
-        const label = figure.querySelector(".widget-label") as HTMLElement;
-        const probe = document.createElement("span");
-        // Drawn as the marker is, whose box is of no width: only its text has one.
-        const marker = getComputedStyle(label, "::after");
-        probe.style.font = marker.font;
-        probe.style.whiteSpace = "pre";
-        probe.textContent = " ▲";
-        label.append(probe);
-        const markerWidth = probe.getBoundingClientRect().width;
-        probe.remove();
-        const text = document.createRange();
-        text.selectNodeContents(label);
-        const line = [...text.getClientRects()].at(-1);
-        const here = figure.getBoundingClientRect();
-        const sameRow = next && Math.abs(next.top - here.top) < 1;
-        if (line && next && sameRow && line.right + markerWidth > next.left + 1) {
-          const by = (line.right + markerWidth - next.left).toFixed(1);
-          problems.push(`label ${i} of a row: its ▲ reaches the next figure by ${by} px`);
-        }
-      });
-    }
     return problems;
+  });
+}
+
+/**
+ * The room under a value's underline inside the value's box, in px: the underline is drawn
+ * text-underline-offset below the baseline, text-decoration-thickness thick.
+ */
+async function underlineRoom(value: Locator): Promise<number> {
+  return value.evaluate((el) => {
+    const style = getComputedStyle(el);
+    const probe = document.createElement("span");
+    probe.style.display = "inline-block"; // empty, so its bottom sits on the baseline
+    el.append(probe);
+    const baseline = probe.getBoundingClientRect().bottom;
+    probe.remove();
+    const underline =
+      baseline + parseFloat(style.textUnderlineOffset) + parseFloat(style.textDecorationThickness);
+    return el.getBoundingClientRect().bottom - underline;
   });
 }
 
