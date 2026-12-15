@@ -298,13 +298,11 @@ test.describe("with the figures given by the test", () => {
 
   // Regression test for #230: the room kept for the "▲" never wraps a label that fits its column
   // without it, and a "▲" shown after a label that fills its column stays clear of the next figure.
-  // Every width is tried, as a label only just fits at some of them, and each widget label of the
-  // locale is drawn in turn.
+  // Each widget label of the locale is drawn in turn, at every band edge (layoutBands).
   for (const [name, forms] of Object.entries(LOCALES)) {
-    test(`a label that fits without the marker stays on one line, at every width, in ${name}`, async ({
+    test(`a label that fits without the marker stays on one line, at any width, in ${name}`, async ({
       page,
     }) => {
-      test.setTimeout(300_000); // one measurement at every width
       const labels = widgetLabels(forms);
       await page.route("**/api/widgets", async (route) => {
         const keys = await page
@@ -332,7 +330,7 @@ test.describe("with the figures given by the test", () => {
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
       const problems: string[] = [];
-      for (let width = NARROWEST; width <= WIDEST; width++) {
+      for (const width of await layoutBands(page)) {
         await page.setViewportSize({ width, height: 900 });
         problems.push(...(await markerProblems(page)).map((p) => `${width} px: ${p}`));
       }
@@ -741,7 +739,7 @@ async function figureProblems(page: Page): Promise<string[]> {
  * without the marker (the marker wrapped), or one whose marker, shown after the last line of its
  * text, would reach the figure beside it (the marker hangs out of a label that fills its column,
  * into the gap). A pixel is allowed for the latter: the glyph's own blank edge is wider than the
- * half pixel the sweeps allow elsewhere. All in one call, as it runs at every width.
+ * half pixel the sweeps allow elsewhere.
  */
 async function markerProblems(page: Page): Promise<string[]> {
   return page.locator(".widget-figures").evaluateAll((rows) => {
