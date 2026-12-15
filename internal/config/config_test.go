@@ -327,7 +327,7 @@ func TestErrors(t *testing.T) {
 		{"widget url with a fragment", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich:2283/#top\", api_key: { env: K } }\n",
 			[]Error{{8, 42, "tabs[0].groups[0].tiles[0].widget.url", "must not hold a query (?…) or fragment (#…); give the app's address only"}}},
 		{"unknown widget type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: imich, url: \"http://immich:2283\" }\n",
-			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, alertmanager, pbs, backrest, jellyfin, seerr, sonarr, radarr, bazarr, paperless`}}},
+			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, alertmanager, pbs, backrest, jellyfin, seerr, sonarr, radarr, bazarr, paperless, cleanuparr`}}},
 		{"a misspelt field", seerrFieldsSrc("[pendng]"),
 			[]Error{{8, 87, "tabs[0].groups[0].tiles[0].widget.fields[0]", `unknown value "pendng" (did you mean "pending"?); one of: pending, processing, issues, approved, completed, total`}}},
 		{"four fields", seerrFieldsSrc("[pending, total, issues, approved]"),
@@ -692,6 +692,7 @@ var widgetRequiredKeys = map[string]string{
 	"radarr":       "api_key: { env: K }",
 	"bazarr":       "api_key: { env: K }",
 	"paperless":    "api_key: { env: K }",
+	"cleanuparr":   "api_key: { env: K }",
 }
 
 // pbsSrc is a config with one Proxmox Backup Server widget with its credentials and keys, on line 8.
@@ -727,6 +728,7 @@ func TestWidgetFields(t *testing.T) {
 		{"radarr without the key, the defaults", widgetTileSrc(t, "radarr", "http://radarr", ""), []string{"queue", "missing", "health"}},
 		{"bazarr without the key, the defaults", widgetTileSrc(t, "bazarr", "http://bazarr", ""), []string{"episode_subtitles", "movie_subtitles", "health"}},
 		{"paperless without the key, the defaults", widgetTileSrc(t, "paperless", "http://paperless", ""), []string{"documents", "correspondents", "tags"}},
+		{"cleanuparr without the key, the defaults", widgetTileSrc(t, "cleanuparr", "http://cleanuparr", ""), []string{"removed", "strikes", "cleaned"}},
 		{"alertmanager without the key, the defaults", widgetTileSrc(t, "alertmanager", "http://alertmanager", ""), []string{"active", "silenced"}},
 		{"pbs without the key, the defaults", widgetTileSrc(t, "pbs", "https://pbs:8007", ""), []string{"overdue", "last_backup", "failed"}},
 		{"backrest without the key, the defaults", widgetTileSrc(t, "backrest", "http://backrest:9898", ""), []string{"overdue", "last_backup", "failing"}},
@@ -761,6 +763,7 @@ var publishedFields = map[string][]string{
 	"radarr":       {"queue", "missing", "health", "unknown", "cutoff"},
 	"bazarr":       {"episode_subtitles", "movie_subtitles", "health", "providers", "announcements", "episodes", "movies"},
 	"paperless":    {"documents", "inbox", "characters", "tags", "correspondents", "document_types", "storage_paths"},
+	"cleanuparr":   {"removed", "strikes", "recovered", "cleaned", "searches", "events"},
 }
 
 func TestPublishedFieldNamesStayInTheirMenus(t *testing.T) {

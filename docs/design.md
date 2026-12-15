@@ -841,7 +841,7 @@ Each has a test in `web/e2e/session.spec.ts`:
   client code. How it fetches is one of two kinds:
   - a **recipe**, for an app whose figures are all numbers at fixed places in the JSON answers to
     GET requests, or the counts of lists there that the app does not page (Seerr, Sonarr, Radarr,
-    Bazarr, Paperless-ngx): a value in the app's own file, run by one engine (below);
+    Bazarr, Cleanuparr, Paperless-ngx): a value in the app's own file, run by one engine (below);
   - **handwritten** Go, for anything else: a ratio (AdGuard Home's blocked share), a count of the
     items of a list that pass a condition (Proxmox's running guests, Alertmanager's alerts by
     state, Proxmox Backup Server's failed tasks, Backrest's failing plans, Jellyfin's streams
@@ -888,7 +888,7 @@ Each has a test in `web/e2e/session.spec.ts`:
   `fields` in the config picks up to three from its menu, in the order shown, and without `fields`
   the widget shows its defaults. Each name has a tested meaning and its threshold is fixed in code
   (Immich: disk ≥ 90%; Seerr: pending requests and open issues above 0; Sonarr and Radarr: health
-  entries and unmatched downloads above 0; Bazarr: health entries above 0; Paperless-ngx: documents in the inbox above 0;
+  entries and unmatched downloads above 0; Bazarr: health entries above 0; Cleanuparr: none; Paperless-ngx: documents in the inbox above 0;
   Alertmanager: active alerts above 0; Proxmox Backup Server: overdue machines and failed tasks
   above 0, a datastore 90% full, a newest backup past the limit; Backrest: overdue and failing
   plans above 0, a newest backup whose plan Backrest marks overdue). The names and the defaults
@@ -942,7 +942,38 @@ Each has a test in `web/e2e/session.spec.ts`:
   success, and a cancelled or running backup neither fails a plan nor clears its failure.
   Rejected: a warning on any failure of the 30 days, which stays on for a month after one failure
   that the next night's backup made good. Jellyfin's figures have no threshold: what plays and
-  what the libraries hold never needs anyone to act.
+  what the libraries hold never needs anyone to act. Cleanuparr's figures have no threshold: each
+  counts what Cleanuparr did by itself, and a high count means it was busy, not that anything
+  waits for an admin. Rejected: a warning on job failures, strikes or removals, which would be on
+  whenever the cleaning works.
+- **Cleanuparr shows a fixed rolling 7 days, from one request.** `GET /api/v2/stats?hours=168`
+  answers every figure; `hours` is sent although 168 is Cleanuparr's default, so a change of that
+  default cannot change what the figures and their "7 days" labels mean. A week is a window long
+  enough for the counts not to be zero most of the time and short enough to show a change.
+  Rejected: 24 hours (nearly always 0 for most setups); 30 days; a window in the config, which
+  makes the path depend on the config and so needs a handwritten widget; one figure per window,
+  which triples the menu; Cleanuparr's own default, which is Cleanuparr's to change.
+  The labels say "7 days", not "week", which reads as a calendar week.
+- **Cleanuparr offers the totals only: no malware, no health.** Its breakdowns (`byType`,
+  `byReason`) leave out every key whose count is 0, so a recipe cannot read one without failing
+  on a quiet week; only the `total` of each group and `strikes.recovered` are read. Malware blocked
+  is the sum of two such keys, and the health of its connections a filter on `isHealthy`: both
+  need a handwritten widget, and `removed` already includes the malware removals. Rejected: a
+  handwritten widget for two extra figures; `/api/v2/stats/timeline?metric=malwareBlocked`, a
+  list of time buckets that a recipe cannot sum; reading a missing breakdown key as 0 in the engine
+  (the default for a missing value that a recipe must not have); `events` as a default, which
+  counts a removal twice and says nothing a reader can act on; the jobs' counts, which are
+  dominated by a malware check that runs every few seconds. The defaults are `removed`,
+  `strikes` and `cleaned`: what Cleanuparr removed, how many strikes it issued, and what it
+  cleaned after seeding.
+- **Cleanuparr's key is required, and sent only in `X-Api-Key`.** Cleanuparr takes the key in
+  `X-Api-Key` or `apikey` in the query, or a JWT in `Authorization`, and checks one source, never
+  a second one after the first fails: a wrong or empty key, or an `Authorization` header without
+  the key, is refused (401) even from a local address. Its one key is the admin's. Rejected: an optional key
+  that relies on its setting that skips authentication for local addresses (the widget would
+  work or not by a setting the config cannot see, and with that setting on every private host is
+  admin); `?apikey=` (a key in a URL reaches logs); a JWT (a login, a refresh and a second secret
+  for one number). The docs state the facts about that setting and make no recommendation.
 - **A count the app leaves out is no data, so it is not a default.** Paperless-ngx answers `null`
   for its inbox count where no inbox tag exists (it creates none) or the token's user cannot see
   one, and the engine fails a widget on a `null` figure. So `inbox` is on the menu with a doc that

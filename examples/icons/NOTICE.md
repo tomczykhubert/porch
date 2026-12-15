@@ -34,6 +34,14 @@ copyright belongs to the Jellyfin contributors. It is licensed under the
 [Creative Commons Attribution-ShareAlike 4.0 International License](https://creativecommons.org/licenses/by-sa/4.0/)
 (CC BY-SA 4.0).
 
+## Cleanuparr
+
+`cleanuparr.png` is **not** from dashboard-icons and **not** under the Apache License 2.0. It is
+[`Logo/128.png`](https://github.com/Cleanuparr/Cleanuparr/blob/3b6cade96cabf2b585ed5eed7a87edfad9468506/Logo/128.png)
+from the [Cleanuparr repository](https://github.com/Cleanuparr/Cleanuparr) at the commit of its
+`v2.11.3` release, `3b6cade96cabf2b585ed5eed7a87edfad9468506`, copied unchanged. Cleanuparr is
+licensed under the [GNU General Public License v3.0](https://github.com/Cleanuparr/Cleanuparr/blob/3b6cade96cabf2b585ed5eed7a87edfad9468506/LICENSE).
+
 ## Paperless-ngx, white leaf
 
 `paperless-ngx-white.svg` is **not** from dashboard-icons and **not** under the Apache License 2.0.

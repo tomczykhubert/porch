@@ -329,6 +329,7 @@ type Widget struct {
 	Radarr       *RadarrWidget
 	Bazarr       *BazarrWidget
 	Paperless    *PaperlessWidget
+	Cleanuparr   *CleanuparrWidget
 }
 
 func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
@@ -372,6 +373,8 @@ func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 		d.decode(reflect.ValueOf(&w.Bazarr).Elem(), n, path)
 	case "paperless":
 		d.decode(reflect.ValueOf(&w.Paperless).Elem(), n, path)
+	case "cleanuparr":
+		d.decode(reflect.ValueOf(&w.Cleanuparr).Elem(), n, path)
 	default:
 		d.errorf(t, join(path, "type"), "unknown widget type %q%s; one of: %s",
 			w.Type, didYouMean(w.Type, WidgetTypes), strings.Join(WidgetTypes, ", "))

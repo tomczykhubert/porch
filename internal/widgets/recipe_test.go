@@ -304,11 +304,12 @@ func TestRecipePlaceholderHasTheChosenLabelsWithoutValues(t *testing.T) {
 
 // recipes lists every recipe by its widget type, for the checks below: a new recipe is added here.
 var recipes = map[string]recipe{
-	"seerr":     seerr,
-	"sonarr":    sonarr,
-	"radarr":    radarr,
-	"bazarr":    bazarr,
-	"paperless": paperless,
+	"seerr":      seerr,
+	"sonarr":     sonarr,
+	"radarr":     radarr,
+	"bazarr":     bazarr,
+	"paperless":  paperless,
+	"cleanuparr": cleanuparr,
 }
 
 // menu is a widget type's menu of figures, for the checks below: the names on it, and the widget

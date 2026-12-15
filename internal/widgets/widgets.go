@@ -81,6 +81,8 @@ func New(w config.Widget) (Widget, bool) {
 		return recipeWidget{recipe: bazarr, url: string(w.Bazarr.URL), shown: w.Bazarr.Fields}, true
 	case w.Paperless != nil:
 		return recipeWidget{recipe: paperless, url: string(w.Paperless.URL), shown: w.Paperless.Fields}, true
+	case w.Cleanuparr != nil:
+		return recipeWidget{recipe: cleanuparr, url: string(w.Cleanuparr.URL), shown: w.Cleanuparr.Fields}, true
 	}
 	return nil, false
 }

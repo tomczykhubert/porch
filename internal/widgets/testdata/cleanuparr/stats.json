@@ -1,0 +1,136 @@
+{
+  "events": {
+    "total": 275,
+    "byType": {
+      "DownloadCleaned": 11,
+      "DownloadingMetadataStrike": 22,
+      "DownloadMarkedForDeletion": 14,
+      "FailedImportStrike": 13,
+      "QueueItemDeleted": 14,
+      "SearchTriggered": 17,
+      "SlowSpeedStrike": 96,
+      "StalledStrike": 59,
+      "StrikeReset": 29
+    },
+    "bySeverity": {
+      "Important": 229,
+      "Information": 46
+    }
+  },
+  "strikes": {
+    "total": 190,
+    "byType": {
+      "Stalled": 59,
+      "DownloadingMetadata": 22,
+      "FailedImport": 13,
+      "SlowSpeed": 96
+    },
+    "recovered": 29
+  },
+  "removals": {
+    "total": 14,
+    "byReason": {
+      "DownloadingMetadata": 4,
+      "FailedImport": 3,
+      "SlowSpeed": 5,
+      "Stalled": 2
+    }
+  },
+  "cleaned": {
+    "total": 11,
+    "byReason": {
+      "MaxRatioReached": 11
+    }
+  },
+  "searches": {
+    "total": 17,
+    "completed": 16,
+    "failed": 1,
+    "grabbed": 8,
+    "byReason": {
+      "Replacement": 17
+    }
+  },
+  "jobs": {
+    "total": 123942,
+    "completed": 123941,
+    "failed": 0,
+    "byType": {
+      "DownloadCleaner": {
+        "total": 28,
+        "completed": 28,
+        "failed": 0,
+        "lastRunAt": "2026-12-15T18:05:00.0007274+00:00",
+        "nextRunAt": "2026-12-16T00:05:00+00:00"
+      },
+      "MalwareBlocker": {
+        "total": 120892,
+        "completed": 120892,
+        "failed": 0,
+        "lastRunAt": "2026-12-15T20:50:05.0001815+00:00",
+        "nextRunAt": "2026-12-15T20:50:15+00:00"
+      },
+      "QueueCleaner": {
+        "total": 2015,
+        "completed": 2015,
+        "failed": 0,
+        "lastRunAt": "2026-12-15T20:50:00.0006202+00:00",
+        "nextRunAt": "2026-12-15T20:55:00+00:00"
+      },
+      "Seeker": {
+        "total": 1007,
+        "completed": 1006,
+        "failed": 0,
+        "lastRunAt": "2026-12-15T20:50:00.0005735+00:00",
+        "nextRunAt": "2026-12-15T21:00:00+00:00"
+      },
+      "BlacklistSynchronizer": {
+        "total": 0,
+        "completed": 0,
+        "failed": 0,
+        "lastRunAt": null,
+        "nextRunAt": null
+      },
+      "CustomFormatScoreSyncer": {
+        "total": 0,
+        "completed": 0,
+        "failed": 0,
+        "lastRunAt": null,
+        "nextRunAt": null
+      }
+    }
+  },
+  "health": {
+    "downloadClients": [
+      {
+        "id": "5d0c7b1e-2f4a-4c8e-9a31-7e6b0d2f4a11",
+        "name": "qBittorrent",
+        "type": "qBittorrent",
+        "isHealthy": true,
+        "lastChecked": "2026-12-15T20:45:37.4523832+00:00",
+        "responseTimeMs": 1.5753,
+        "errorMessage": null
+      }
+    ],
+    "arrInstances": [
+      {
+        "id": "c91e3a58-6b7d-4f02-8d14-3a5e9b7c2d60",
+        "name": "Sonarr",
+        "type": "Sonarr",
+        "isHealthy": true,
+        "lastChecked": "2026-12-15T20:45:37.4543518+00:00",
+        "errorMessage": null
+      },
+      {
+        "id": "2b8f6d94-0e1c-4a37-b5a2-91c4d8e3f7a5",
+        "name": "Radarr",
+        "type": "Radarr",
+        "isHealthy": true,
+        "lastChecked": "2026-12-15T20:45:37.4554378+00:00",
+        "errorMessage": null
+      }
+    ]
+  },
+  "timeframeHours": 168,
+  "generatedAt": "2026-12-15T20:50:12.5540746+00:00"
+}
