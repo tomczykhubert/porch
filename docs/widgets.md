@@ -27,14 +27,14 @@ tabs:
               api_key: { env: IMMICH_API_KEY }  # or { file: /run/secrets/immich_api_key }
 ```
 
-- A widget shows up to three figures. Where a widget offers a menu (Jellyfin, Alertmanager,
-  Proxmox Backup Server, Backrest, Seerr, Sonarr, Radarr, Bazarr, Cleanuparr, Paperless-ngx),
+- A widget shows up to three figures. Where a widget offers a menu (Jellyfin, Alertmanager, Proxmox
+  Backup Server, Backrest, Seerr, Sonarr, Radarr, Bazarr, Cleanuparr, Paperless-ngx, SparkyFitness),
   `fields` picks up to three of its names, shown in the order given; without `fields`, the widget
-  shows its defaults. A name, once offered, keeps working: a rename keeps the old name as an
-  alias, with a warning in the log, for at least one release. Each figure's threshold is fixed:
-  the config holds where the app is, its credentials and, where offered, the figures. The one
-  exception is how old a backup may be on a Proxmox Backup Server, which PBS cannot know
-  (`max_age_hours`); Backrest knows its own schedules, so it needs none.
+  shows its defaults. A name, once offered, keeps working: a rename keeps the old name as an alias,
+  with a warning in the log, for at least one release. Each figure's threshold is fixed: the config
+  holds where the app is, its credentials and, where offered, the figures. The one exception is how
+  old a backup may be on a Proxmox Backup Server, which PBS cannot know (`max_age_hours`); Backrest
+  knows its own schedules, so it needs none.
 - The widget's `url` and the secret forms follow the rules in the reference's
   [Addresses](configuration.md#addresses) and [Secrets](configuration.md#secrets) sections: a
   secret that cannot be read leaves the widget out.
@@ -63,7 +63,66 @@ tabs:
 
   Each entry must be able to see the tile: under a tile for `[admin]`, `audiences: [family]` is an
   error. The entries are written as on any item
-  ([Audiences](configuration.md#audiences)).
+  ([Audiences](configuration.md#audiences)). A [personal widget](#personal-widgets) has no
+  `audiences`: its tile is for one person.
+- An admin's or superuser's key on a tile for everyone counts what that account may see, other
+  users' private items included (Immich's photos, Paperless-ngx's documents); for such a key, give
+  the figures to fewer viewers with `audiences: [admin]`.
+
+## Personal widgets
+
+Some apps answer with one person's own data, read with a key of that person's: SparkyFitness
+shows what they ate today. A widget of such a type is **personal**, and its tile is for that one
+person. Porch holds it to that:
+
+- The tile lists exactly one audience, of `users:` with exactly one user name. Anything else is a
+  config error with its position: no `audiences`, `everyone`, two audiences, an entry of several
+  (`[[alice, family]]`), an audience of groups, an audience of several users.
+- The widget has no `audiences` key: its figures are the tile's person's, so there is no one else
+  to give them to.
+- Each person's tile needs a secret of their own. The same environment variable, or the same file
+  path however it is written (relative or absolute, `/run/secrets/fit` and `/run/secrets/./fit`),
+  in personal tiles of two persons is an error, reported at the second one. Two tiles of one person
+  may share one. Porch compares the references, not what they hold: two links to one file, or two
+  variables holding the same key, pass unnoticed.
+- Audiences of users need a login (`auth.mode: forward`, [Audiences](configuration.md#audiences)),
+  so a personal tile does too.
+
+```yaml
+audiences:
+  alice: { users: [alice] }
+  bob: { users: [bob] }
+tabs:
+  - name: Home
+    groups:
+      - name: Health
+        tiles:
+          - name: Fitness
+            url: https://fitness.example.com
+            audiences: [alice]
+            widget:
+              type: sparkyfitness
+              url: http://sparkyfitness-server:3010
+              api_key: { env: SPARKYFITNESS_KEY_ALICE }   # alice's own key
+          - name: Fitness
+            url: https://fitness.example.com
+            audiences: [bob]
+            widget:
+              type: sparkyfitness
+              url: http://sparkyfitness-server:3010
+              api_key: { env: SPARKYFITNESS_KEY_BOB }     # bob's own key
+```
+
+The server sends a person's tile, and its figures, only to the viewer with that user name, as for
+any audience of users. The figures are never in the page the browser keeps, and the answer that
+carries them is never stored by the browser. The server keeps them for each person apart: a
+reload that gives a tile to someone else, even with the same secret file now holding their key,
+starts from nothing for them.
+
+What Porch cannot check is whose key a variable or file holds: alice's key in
+`SPARKYFITNESS_KEY_BOB` shows bob her figures. Name each variable or file after its person, and
+make the key read-only where the app can. The user name must be one people cannot change
+themselves ([Audiences](configuration.md#audiences)), or a person could take another's.
 
 ## Immich
 
@@ -672,6 +731,67 @@ widget:
   fields: [documents, inbox, correspondents]     # leave out for documents, correspondents, tags
 ```
 
+## SparkyFitness
+
+Shows one person's day in SparkyFitness, as its Diary shows it: by default, what they ate, what is
+left of their calorie goal, and their progress towards it. The widget is
+[personal](#personal-widgets): its tile is for the person whose key it has. `fields` picks up to
+three of:
+
+| Name | Shows | Default |
+| --- | --- | --- |
+| `eaten` | kcal of food and supplements logged today | yes |
+| `remaining` | kcal left of the day's goal; below 0 past it | yes |
+| `progress` | eaten as a share of the day's budget, with a bar; above 100% past it | yes |
+| `steps` | steps checked in for today | |
+| `burned` | kcal burned by exercise and steps, and the BMR where it counts | |
+| `net` | eaten minus burned, in kcal; below 0 when more was burned | |
+
+No figure warns: whether being past the goal is good depends on whether the goal is a floor or a
+ceiling, which the answer does not say.
+
+**The day.** Today is the day in the person's time zone set in SparkyFitness, or UTC if they have
+none: not the Porch server's. Porch sends no date, so the tile turns to the next day when
+SparkyFitness does.
+
+**What the figures mean.** They are SparkyFitness's own, read as it computes them:
+- `remaining` and `progress` follow the person's goal adjustment mode (fixed, dynamic, and the
+  others), which the answer does not name, so the labels stay neutral: "left" is what the Diary
+  shows as left. In the dynamic mode the budget grows with activity, so the same food gives a lower
+  `progress`.
+- `burned` holds the BMR only where the person has SparkyFitness count it in their net calories; a
+  morning with it counted and nothing eaten shows a `net` below 0.
+- `steps` is today's check-in alone, never carried over from an earlier day, and is compact from
+  10 000 ("12K").
+- Every figure is in kcal, also for a person who shows energy in kJ: SparkyFitness answers in kcal
+  only.
+
+**Below 0.** `remaining` and `net` have an ASCII minus in front ("-400 kcal"). Down to -9999 they
+are in full, and below that compact ("-12K kcal", "-12 tys. kcal"). A compact figure of three digits
+("-100 tys. kcal", from -99 500 kcal) is wider than the column of the narrowest tiles in Polish and
+is cut there with "…"; no day comes near it.
+
+**The key.** Each person's tile needs that person's own API key, made in SparkyFitness's settings
+(*API Key Management*) with read-only access: the figures are the key's user's, as Porch sends the
+key alone, in `X-Api-Key`, with no cookie and no other header that could name another user.
+Read-only keys came in 1.8; an older key can change the person's data. A wrong key is refused (401),
+and the log says so.
+
+**Reaching it.** The Porch server asks SparkyFitness at an address its container reaches: the
+server (`http://sparkyfitness-server:3010`) or the front end that passes `/api` on to it, not
+through the forward-auth proxy, which would answer with a login page.
+
+The widget is tested against the answers of SparkyFitness 1.13. It needs 1.7 or later, the first
+release whose figures match the Diary and whose `progress` goes past 100; read-only keys need 1.8.
+
+```yaml
+widget:
+  type: sparkyfitness
+  url: http://sparkyfitness-server:3010
+  api_key: { env: SPARKYFITNESS_KEY_ALICE }   # alice's own key; the tile's audiences: [alice]
+  fields: [eaten, remaining, steps]           # leave out for eaten, remaining, progress
+```
+
 ## Certificates
 
 A widget checks the app's certificate like a browser does. An app with a certificate from a public
@@ -704,6 +824,9 @@ request that depends on another's answer) is **handwritten** Go.
 1. **Config.** In `internal/config/widgets.go`, add a struct with a `type` field, the app's keys
    (secrets as `Secret`) and the fields every widget has: `CA`, `SkipTLSVerify` and `Audiences`,
    tagged as in the other structs, with `doc` and `example` tags that read well in the reference.
+   A widget that shows one person's own data with that person's key is
+   [personal](#personal-widgets): mark it `personal` in `widgetConfigs` and leave `Audiences` out;
+   the rules for its tile, and the person in its key, then apply with no more code.
    Add it to
    `widgetConfigs` (which gives `WidgetTypes`, the schema and the reference), a pointer to it in the
    `Widget` struct, and its case to `Widget.unmarshalNode` (`types.go`), `Widget.Secrets`,
@@ -724,7 +847,8 @@ request that depends on another's answer) is **handwritten** Go.
 2. **Fetching, for a recipe.** In `internal/widgets/<type>.go`, a `recipe` value: the header that
    carries the `api_key`, and for each name on the menu a `recipeField` with the request's path (a
    constant, which may hold a fixed query), the keys from the answer down to the number, the label
-   key, the unit and the threshold (`moreThan(0)`, or none). A figure that is the length of a list
+   key, the unit, the threshold (`moreThan(0)`, or none) and, for a share of a whole, `bar: true`.
+   A figure that is the length of a list
    sets `count: true` and its keys lead to the list (none, when the answer is the list): only for a
    list the app does not page, as every item counts. Add it to `recipes` in
    `recipe_test.go`, which checks it against its config and the locale files, and its case to
@@ -752,7 +876,8 @@ request that depends on another's answer) is **handwritten** Go.
    its config and the locale files.
 
    Either way, units are `Count`, `Percent`, `Ms`, `Age` (an instant, set in `At`, shown as how
-   long ago it was) and `Bytes` (a size, in steps of 1024), and every figure must fit a column of
+   long ago it was), `Bytes` (a size, in steps of 1024) and `Kcal` (energy, formatted as a count
+   with its symbol after it), and every figure must fit a column of
    the page: a widget that brings a longer figure (a new unit, a count with a large total) adds it
    to the longest figures in `web/e2e/widgets.spec.ts`, whose test checks them at every width.
 4. **Recorded answers.** Record real responses of the app (read-only), and anonymise them before
@@ -784,7 +909,8 @@ request that depends on another's answer) is **handwritten** Go.
 
 The server formats the numbers for the viewer's locale and the client puts them in place; a new
 widget needs no client code. Counts are compact from 10 000, with at most three digits ("284K",
-"1.2M"), sizes too ("273 MiB", "1.0 GiB"), and the scale is shown small, as a unit is; every figure
+"1.2M"), sizes too ("273 MiB", "1.0 GiB"), and the scale is shown small, as a unit is; a count
+below 0 has an ASCII minus in front ("-400", "-12K"); every figure
 keeps within the width the page gives a column, which an end-to-end test checks at every width.
 
 A menu's names are public from the release that first offers them: configs name them, so a name is

@@ -316,20 +316,21 @@ func (WidgetFields) jsonSchema() map[string]any {
 // Widget is a tile's widget: its type, and the type's own keys decoded into that type's struct
 // (exactly one is set).
 type Widget struct {
-	Type         string
-	Immich       *ImmichWidget
-	Proxmox      *ProxmoxWidget
-	AdGuard      *AdGuardWidget
-	Alertmanager *AlertmanagerWidget
-	PBS          *PBSWidget
-	Backrest     *BackrestWidget
-	Jellyfin     *JellyfinWidget
-	Seerr        *SeerrWidget
-	Sonarr       *SonarrWidget
-	Radarr       *RadarrWidget
-	Bazarr       *BazarrWidget
-	Paperless    *PaperlessWidget
-	Cleanuparr   *CleanuparrWidget
+	Type          string
+	Immich        *ImmichWidget
+	Proxmox       *ProxmoxWidget
+	AdGuard       *AdGuardWidget
+	Alertmanager  *AlertmanagerWidget
+	PBS           *PBSWidget
+	Backrest      *BackrestWidget
+	Jellyfin      *JellyfinWidget
+	Seerr         *SeerrWidget
+	Sonarr        *SonarrWidget
+	Radarr        *RadarrWidget
+	Bazarr        *BazarrWidget
+	Paperless     *PaperlessWidget
+	Cleanuparr    *CleanuparrWidget
+	SparkyFitness *SparkyFitnessWidget
 }
 
 func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
@@ -375,6 +376,8 @@ func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 		d.decode(reflect.ValueOf(&w.Paperless).Elem(), n, path)
 	case "cleanuparr":
 		d.decode(reflect.ValueOf(&w.Cleanuparr).Elem(), n, path)
+	case "sparkyfitness":
+		d.decode(reflect.ValueOf(&w.SparkyFitness).Elem(), n, path)
 	default:
 		d.errorf(t, join(path, "type"), "unknown widget type %q%s; one of: %s",
 			w.Type, didYouMean(w.Type, WidgetTypes), strings.Join(WidgetTypes, ", "))

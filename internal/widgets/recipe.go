@@ -33,6 +33,7 @@ type recipeField struct {
 	count bool
 	label string // i18n key
 	unit  Unit
+	bar   bool      // show the figure as a bar too (Field.Bar): a percentage of a whole
 	warn  threshold // nil when the figure never warns
 }
 
@@ -87,7 +88,7 @@ func (w recipeWidget) Placeholder() []Field {
 	fields := make([]Field, len(w.shown))
 	for i, name := range w.shown {
 		f := w.recipe.fields[name]
-		fields[i] = Field{Label: f.label, Unit: f.unit}
+		fields[i] = Field{Label: f.label, Unit: f.unit, Bar: f.bar}
 	}
 	return fields
 }

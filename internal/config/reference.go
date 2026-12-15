@@ -115,9 +115,10 @@ func (r *reference) table(path string, t reflect.Type) {
 // key, so they share the place in the file and have no path of their own.
 func (r *reference) widgets() {
 	r.line("### Widgets\n")
-	r.line("A tile's `widget` is an object whose `type` selects one of the types below. `audiences`, `ca` " +
-		"and `skip_tls_verify` are the same on every type; the other keys depend on it. What each widget " +
-		"shows and how to create its credentials: " +
+	r.line("A tile's `widget` is an object whose `type` selects one of the types below. `ca` and " +
+		"`skip_tls_verify` are the same on every type, and so is `audiences` on every type but a personal " +
+		"one, whose tile is for one person ([Personal widgets](widgets.md#personal-widgets)); the other keys " +
+		"depend on the type. What each widget shows and how to create its credentials: " +
 		"[widgets.md](widgets.md).\n")
 	for _, w := range widgetConfigs {
 		r.line("#### Widget: %s\n", w.name)

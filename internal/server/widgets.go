@@ -129,7 +129,7 @@ func (s *Widgets) usableWidgets(cfg *config.Config) []tileWidget {
 				if t.Widget == nil {
 					continue
 				}
-				key := widgetKey(tab.Name, g.Name, t)
+				key := widgetKey(cfg, tab.Name, g.Name, t)
 				if w, ok := widgets.New(*t.Widget); ok && s.usable(key, t.Name, *t.Widget) {
 					out = append(out, tileWidget{key: key, tile: t.Name, widget: w, config: *t.Widget})
 				}
@@ -205,10 +205,15 @@ func (s *Widgets) resolve(cw config.Widget) (map[string]string, error) {
 // widgetKey names a widget in pages and responses without revealing its address or credentials.
 // It covers where the secrets come from (never their values), so two tiles that differ only in
 // credentials (a different token for each audience) never share figures; the chosen figures in
-// their order, so the figures or last known labels of another choice are never shown; and the
-// other keys that change what is fetched (config.Widget.KeyOptions).
-func widgetKey(tab, group string, t config.Tile) string {
+// their order, so the figures or last known labels of another choice are never shown; the other
+// keys that change what is fetched (config.Widget.KeyOptions); and the person of a personal tile
+// in cfg (config.Config.Person), so a tile given to another person by a reload, whose secret file
+// may then hold their key, never shows them the first person's figures.
+func widgetKey(cfg *config.Config, tab, group string, t config.Tile) string {
 	parts := []string{tab, group, t.Name, t.Widget.Type, t.Widget.Address()}
+	if person := cfg.Person(t); person != "" {
+		parts = append(parts, "person="+strconv.Quote(person)) // quoted, as the options below
+	}
 	if fields := t.Widget.Fields(); fields != nil {
 		parts = append(parts, "fields="+strings.Join(fields, ","))
 	}

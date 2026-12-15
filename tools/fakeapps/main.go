@@ -1,6 +1,6 @@
 // Command fakeapps answers like the apps Porch's widgets read (Immich, Proxmox, AdGuard Home,
 // Alertmanager, Proxmox Backup Server, Backrest, Jellyfin, Seerr, Sonarr, Radarr, Bazarr,
-// Paperless-ngx), from the answers in internal/widgets/testdata, for `make dev` and the end-to-end
+// Paperless-ngx, SparkyFitness), from the answers in internal/widgets/testdata, for `make dev` and the end-to-end
 // tests. It is not part of the product.
 package main
 
@@ -15,7 +15,7 @@ import (
 func main() {
 	listen := flag.String("listen", "127.0.0.1:18090", "address to listen on")
 	dir := flag.String("dir", "internal/widgets/testdata", "the recorded answers")
-	key := flag.String("key", "test-key", "the API key (Immich, Seerr, Sonarr, Radarr, Bazarr), Paperless-ngx's token and the token secret (Proxmox VE and Backup Server) the fake apps accept")
+	key := flag.String("key", "test-key", "the API key (Immich, Seerr, Sonarr, Radarr, Bazarr, SparkyFitness), Paperless-ngx's token and the token secret (Proxmox VE and Backup Server) the fake apps accept")
 	flag.Parse()
 	srv := &http.Server{Addr: *listen, Handler: New(*dir, *key), ReadHeaderTimeout: 10 * time.Second}
 	if err := srv.ListenAndServe(); err != nil {

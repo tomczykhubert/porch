@@ -595,12 +595,16 @@ func TestWidgetFetchGivesUpWithinOneTimeoutInAll(t *testing.T) {
 	}
 }
 
+// noPersons is the config the key tests' tiles belong to: one with no personal tile, so widgetKey
+// adds no person to their keys.
+var noPersons = &config.Config{}
+
 func TestWidgetKeyDependsOnSecretReferences(t *testing.T) {
 	tile := func(env string) config.Tile {
 		return config.Tile{Name: "Photos", Widget: &config.Widget{Type: "immich", Immich: &config.ImmichWidget{
 			Type: "immich", URL: "http://immich:2283", APIKey: config.Secret{Env: env}}}}
 	}
-	a, again, other := widgetKey("Home", "Media", tile("KEY_A")), widgetKey("Home", "Media", tile("KEY_A")), widgetKey("Home", "Media", tile("KEY_B"))
+	a, again, other := widgetKey(noPersons, "Home", "Media", tile("KEY_A")), widgetKey(noPersons, "Home", "Media", tile("KEY_A")), widgetKey(noPersons, "Home", "Media", tile("KEY_B"))
 	if a != again || a == other || len(a) != 12 {
 		t.Errorf("keys %q %q %q: want the same for the same tile, different for another secret, 12 hex", a, again, other)
 	}
@@ -614,7 +618,7 @@ func TestWidgetKeyDependsOnTheChosenFields(t *testing.T) {
 		t.Helper()
 		src := "version: 1\ntabs:\n  - name: Home\n    groups:\n      - name: Media\n        tiles:\n          - name: Requests\n            url: https://requests.example.com\n" +
 			"            widget: { type: seerr, url: \"http://seerr:5055\", api_key: { env: K }" + fields + " }\n"
-		return widgetKey("Home", "Media", mustConfig(t, src).Tabs[0].Groups[0].Tiles[0])
+		return widgetKey(noPersons, "Home", "Media", mustConfig(t, src).Tabs[0].Groups[0].Tiles[0])
 	}
 	absent, defaults := key(""), key(", fields: [pending, processing, issues]")
 	other, reordered := key(", fields: [pending, total]"), key(", fields: [total, pending]")
@@ -633,7 +637,7 @@ func TestWidgetKeyDependsOnTheFilter(t *testing.T) {
 		t.Helper()
 		src := "version: 1\ntabs:\n  - name: Home\n    groups:\n      - name: Server\n        tiles:\n          - name: Alerts\n            url: https://alerts.example.com\n" +
 			"            widget: { type: alertmanager, url: \"http://alertmanager:9093\"" + filter + " }\n"
-		return widgetKey("Home", "Server", mustConfig(t, src).Tabs[0].Groups[0].Tiles[0])
+		return widgetKey(noPersons, "Home", "Server", mustConfig(t, src).Tabs[0].Groups[0].Tiles[0])
 	}
 	one, again := key(`, filter: ['severity!="none"']`), key(`, filter: ['severity!="none"']`)
 	if one != again {
@@ -653,7 +657,7 @@ func TestWidgetKeyDependsOnTheDatastoreAndLimit(t *testing.T) {
 		t.Helper()
 		src := "version: 1\ntabs:\n  - name: Home\n    groups:\n      - name: Server\n        tiles:\n          - name: Backups\n            url: https://backup.example.com\n" +
 			"            widget: { type: pbs, url: \"https://pbs:8007\", token_id: { env: I }, token_secret: { env: S }, " + keys + " }\n"
-		return widgetKey("Home", "Server", mustConfig(t, src).Tabs[0].Groups[0].Tiles[0])
+		return widgetKey(noPersons, "Home", "Server", mustConfig(t, src).Tabs[0].Groups[0].Tiles[0])
 	}
 	if absent, written := key("datastore: local"), key("datastore: local, max_age_hours: 26"); absent != written {
 		t.Errorf("keys %q (no limit) and %q (26 written out): want the same", absent, written)
@@ -671,7 +675,7 @@ func TestWidgetKeyIgnoresWhoGetsTheFigures(t *testing.T) {
 		t.Helper()
 		src := "version: 1\naudiences:\n  admin: { groups: [admins] }\ntabs:\n  - name: Home\n    groups:\n      - name: Media\n        tiles:\n          - name: Requests\n            url: https://requests.example.com\n" +
 			"            widget: { type: seerr, url: \"http://seerr:5055\", api_key: { env: K }" + audiences + " }\n"
-		return widgetKey("Home", "Media", mustConfig(t, src).Tabs[0].Groups[0].Tiles[0])
+		return widgetKey(noPersons, "Home", "Media", mustConfig(t, src).Tabs[0].Groups[0].Tiles[0])
 	}
 	if everyone, admins := key(""), key(", audiences: [admin]"); everyone != admins {
 		t.Errorf("keys %q (no audiences) and %q (admin): want the same", everyone, admins)
@@ -717,7 +721,7 @@ func TestWidgetWithoutOptionalCredentialsIsShown(t *testing.T) {
 	}
 	askWidgets(t, srv)
 	w.store.Settle()
-	if got := askAs(t, srv, "/api/widgets", "alice", "admins"); !strings.Contains(got, "zapytania, 24") || !strings.Contains(got, `"5,0"`) {
+	if got := askAs(t, srv, "/api/widgets", "alice", "admins"); !strings.Contains(got, "zapytania, 24") || !strings.Contains(got, `"value":"5","unit":"%"`) {
 		t.Errorf("/api/widgets: %s", got)
 	}
 	if strings.Contains(logs.String(), "left out") {

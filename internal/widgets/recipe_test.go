@@ -18,8 +18,8 @@ import (
 	"github.com/tomczykhubert/porch/internal/i18n"
 )
 
-// testRecipe runs the engine's tests: five figures from four paths, one of them nested, one with
-// a threshold and two that count the items of a list, one of them nested.
+// testRecipe runs the engine's tests: six figures from four paths, one of them nested, one with
+// a threshold, two that count the items of a list, one of them nested, and a share with a bar.
 var testRecipe = recipe{
 	name:      "test",
 	keyHeader: "X-Test-Key",
@@ -29,6 +29,7 @@ var testRecipe = recipe{
 		"three": {path: "/api/b", value: []string{"three"}, label: "widget.test.three", unit: Count},
 		"four":  {path: "/api/c", count: true, label: "widget.test.four", unit: Count},
 		"five":  {path: "/api/d", value: []string{"nested", "list"}, count: true, label: "widget.test.five", unit: Count},
+		"six":   {path: "/api/b", value: []string{"three"}, label: "widget.test.six", unit: Percent, bar: true},
 	},
 }
 
@@ -150,6 +151,19 @@ func TestRecipeShowsTheChosenFiguresInTheirOrder(t *testing.T) {
 				t.Errorf("got %+v, %v\nwant %+v", got, err, tc.want)
 			}
 		})
+	}
+}
+
+// A figure with a bar has it from the placeholder on, and keeps it with its value.
+func TestRecipeDrawsABarWhereAFigureHasOne(t *testing.T) {
+	w := recipeWidget{recipe: testRecipe, url: testApp(t, nil).URL, shown: []string{"six", "three"}}
+	wantPlaceholder := []Field{{Label: "widget.test.six", Unit: Percent, Bar: true}, {Label: "widget.test.three", Unit: Count}}
+	if got := w.Placeholder(); !reflect.DeepEqual(got, wantPlaceholder) {
+		t.Errorf("placeholder %+v, want %+v", got, wantPlaceholder)
+	}
+	want := []Field{{Label: "widget.test.six", Value: 3, Unit: Percent, Bar: true}, {Label: "widget.test.three", Value: 3, Unit: Count}}
+	if got, err := w.Fetch(context.Background(), &http.Client{}, map[string]string{"api_key": requestSecret}); err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("got %+v, %v\nwant %+v", got, err, want)
 	}
 }
 
@@ -304,12 +318,13 @@ func TestRecipePlaceholderHasTheChosenLabelsWithoutValues(t *testing.T) {
 
 // recipes lists every recipe by its widget type, for the checks below: a new recipe is added here.
 var recipes = map[string]recipe{
-	"seerr":      seerr,
-	"sonarr":     sonarr,
-	"radarr":     radarr,
-	"bazarr":     bazarr,
-	"paperless":  paperless,
-	"cleanuparr": cleanuparr,
+	"seerr":         seerr,
+	"sonarr":        sonarr,
+	"radarr":        radarr,
+	"bazarr":        bazarr,
+	"paperless":     paperless,
+	"cleanuparr":    cleanuparr,
+	"sparkyfitness": sparkyfitness,
 }
 
 // menu is a widget type's menu of figures, for the checks below: the names on it, and the widget

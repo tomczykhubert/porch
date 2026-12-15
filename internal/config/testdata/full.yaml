@@ -81,6 +81,14 @@ tabs:
               url: http://paperless:8000
               api_key: { env: PAPERLESS_API_KEY }
               fields: [inbox, correspondents]
+          - name: Fitness
+            url: https://fitness.example.com
+            audiences: [alice]   # a personal widget's tile is for one person
+            widget:
+              type: sparkyfitness
+              url: http://sparkyfitness-server:3010
+              api_key: { env: SPARKYFITNESS_KEY_ALICE }
+              fields: [eaten, net]
 
   - name: Server
     audiences: [admin]

@@ -13,8 +13,8 @@ import (
 )
 
 // Widget figures are formatted here, on the server, for the viewer's locale, so the client only
-// puts the strings in place. The separators, the scales of compact counts and the units of ages and
-// sizes come from the locale files.
+// puts the strings in place. The separators, the scales of compact counts and the units of ages,
+// sizes and energy come from the locale files.
 
 // staleAfter is how old the last good figures may be, after a failed fetch, before the widget says
 // it has no data instead.
@@ -33,7 +33,7 @@ func formatField(f widgets.Field, now time.Time, locale string) api.WidgetField 
 	out := api.WidgetField{
 		Label: fieldLabel(f, locale),
 		Value: value,
-		Unit:  scale + unitText(f.Unit),
+		Unit:  scale + unitText(f.Unit, locale),
 	}
 	if f.Total > 0 { // "9" with "/10" after it: running of all
 		total, totalScale := formatNumber(f.Total, widgets.Count, locale)
@@ -52,7 +52,7 @@ func formatField(f widgets.Field, now time.Time, locale string) api.WidgetField 
 // placeholderField is a field in the page before its figure arrives: its label, a dash for the
 // value and an empty bar, so the figure takes the same room when it comes.
 func placeholderField(f widgets.Field, locale string) api.WidgetField {
-	out := api.WidgetField{Label: fieldLabel(f, locale), Value: "–", Unit: unitText(f.Unit)}
+	out := api.WidgetField{Label: fieldLabel(f, locale), Value: "–", Unit: unitText(f.Unit, locale)}
 	if f.Bar {
 		out.Bar = new(float64)
 	}
@@ -65,23 +65,35 @@ func fieldLabel(f widgets.Field, locale string) string {
 }
 
 // formatNumber writes a figure and the scale shown after it, within the width the page budgets
-// (docs/design.md §7). A count is in full below 10 000 and compact above ("48" "K", "1.2" "M"); a
-// size is in binary steps ("273" " MiB"). Compact counts, sizes and percentages have at most three
-// digits: one decimal below 10, none from 10 up ("12%", not "12.05%"). Milliseconds show four
-// digits from 1000 ("1250") rather than switch to seconds.
+// (docs/design.md §7). A count is in full below 10 000 and compact above ("48" "K", "1.2" "M"),
+// and so is energy in kcal, whose symbol unitText adds; a size is in binary steps ("273" " MiB").
+// Compact counts, sizes and percentages have at most three digits: one decimal below 10, none from
+// 10 up ("12%", not "12.05%"), and none for a whole percentage ("5%", not "5.0%"), which an app
+// that counts in whole percents sends. Milliseconds show four digits from 1000 ("1250") rather
+// than switch to seconds.
 func formatNumber(v float64, unit widgets.Unit, locale string) (number, scale string) {
 	decimal := i18n.T(locale, "number.decimal")
 	switch unit {
-	case widgets.Count:
+	case widgets.Count, widgets.Kcal:
 		return formatCount(math.Round(v), locale, decimal)
 	case widgets.Bytes:
 		return formatBytes(math.Round(v), locale, decimal)
 	}
-	return threeDigits(math.Round(v*10), math.Round(v), decimal), ""
+	tenths := math.Round(v * 10)
+	if unit == widgets.Percent && math.Mod(tenths, 10) == 0 {
+		return strconv.Itoa(int(tenths / 10)), "" // a whole percentage: no decimal
+	}
+	return threeDigits(tenths, math.Round(v), decimal), ""
 }
 
-// formatCount writes a whole count: in full below 10 000, compact in the locale's scales above.
+// formatCount writes a whole count: in full below 10 000, compact in the locale's scales above. A
+// count below 0 (kcal left past a goal) is written as its size is, after an ASCII minus ("-12K"),
+// which every face draws at the width the figures budget for.
 func formatCount(n float64, locale, decimal string) (number, scale string) {
+	if n < 0 {
+		number, scale = formatCount(-n, locale, decimal)
+		return "-" + number, scale
+	}
 	if n < 10_000 {
 		return strconv.Itoa(int(n)), "" // no thousands separator below 10 000, in any locale
 	}
@@ -165,12 +177,15 @@ func threeDigits(tenths, whole float64, decimal string) string {
 	return strconv.Itoa(int(whole))
 }
 
-func unitText(u widgets.Unit) string {
+// unitText is the symbol written after a figure of unit u, after its scale if it has one.
+func unitText(u widgets.Unit, locale string) string {
 	switch u {
 	case widgets.Percent:
 		return "%"
 	case widgets.Ms:
 		return "ms"
+	case widgets.Kcal:
+		return i18n.T(locale, "unit.kcal")
 	}
 	return ""
 }

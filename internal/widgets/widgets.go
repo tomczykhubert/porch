@@ -27,6 +27,8 @@ const (
 	Age Unit = "age"
 	// Bytes is a size, shown in binary steps (KiB, MiB, ...).
 	Bytes Unit = "bytes"
+	// Kcal is energy in kilocalories, shown as a count is, with its symbol after it.
+	Kcal Unit = "kcal"
 )
 
 // needsAttention is the i18n key of the words read to screen readers for a figure past its
@@ -83,6 +85,8 @@ func New(w config.Widget) (Widget, bool) {
 		return recipeWidget{recipe: paperless, url: string(w.Paperless.URL), shown: w.Paperless.Fields}, true
 	case w.Cleanuparr != nil:
 		return recipeWidget{recipe: cleanuparr, url: string(w.Cleanuparr.URL), shown: w.Cleanuparr.Fields}, true
+	case w.SparkyFitness != nil:
+		return recipeWidget{recipe: sparkyfitness, url: string(w.SparkyFitness.URL), shown: w.SparkyFitness.Fields}, true
 	}
 	return nil, false
 }

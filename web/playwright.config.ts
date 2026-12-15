@@ -35,6 +35,9 @@ export default defineConfig({
         E2E_PVE_TOKEN_ID: "porch@pve!e2e",
         E2E_PVE_TOKEN_SECRET: "test-key",
         E2E_SEERR_KEY: "test-key",
+        // Each person's own key, by a variable of its own; the fake apps take one key for all.
+        E2E_FITNESS_KEY_ALICE: "test-key",
+        E2E_FITNESS_KEY_BOB: "test-key",
       } as Record<string, string>,
     },
     {

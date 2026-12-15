@@ -10,7 +10,8 @@ import (
 )
 
 // A count is in full below 10 000 and compact from there: one decimal below 10 of its scale and
-// none from 10 up, as percentages. The scale comes apart from the number, to be shown as its unit.
+// none from 10 up, as percentages, of which a whole one has no decimal at all. The scale comes
+// apart from the number, to be shown as its unit.
 func TestFormatNumber(t *testing.T) {
 	const tys, mln, mld = "\u00a0tys.", "\u00a0mln", "\u00a0mld" // a no-break space, as in CLDR
 	for _, tc := range []struct {
@@ -37,6 +38,11 @@ func TestFormatNumber(t *testing.T) {
 		{48_213_000_000, widgets.Count, "48", mld, "48", "B"},
 		{9.96, widgets.Percent, "10", "", "10", ""}, // rounds up to 10, so no decimal
 		{2.4, widgets.Percent, "2,4", "", "2.4", ""},
+		{0, widgets.Percent, "0", "", "0", ""},    // whole: no decimal
+		{5, widgets.Percent, "5", "", "5", ""},    // whole: no decimal
+		{2.04, widgets.Percent, "2", "", "2", ""}, // whole once rounded to tenths
+		{0.04, widgets.Percent, "0", "", "0", ""}, // likewise
+		{0.05, widgets.Percent, "0,1", "", "0.1", ""},
 		{12.05, widgets.Percent, "12", "", "12", ""},
 		{96.1, widgets.Percent, "96", "", "96", ""},
 		{4.358, widgets.Ms, "4,4", "", "4.4", ""},
@@ -66,6 +72,38 @@ func TestCompactCountHasAtMostThreeDigits(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// A count below 0 is written as its size is, with an ASCII minus in front: in full above -10 000,
+// compact below it ("-12K"). Kcal is a count with its symbol after it, in every form.
+func TestNegativeCountsAndKcal(t *testing.T) {
+	const tys = "\u00a0tys."
+	for _, tc := range []struct {
+		value                  float64
+		unit                   widgets.Unit
+		pl, plUnit, en, enUnit string
+	}{
+		{-400, widgets.Count, "-400", "", "-400", ""},
+		{-9_999, widgets.Count, "-9999", "", "-9999", ""},
+		{-9_999.6, widgets.Count, "-10", tys, "-10", "K"}, // rounds to -10 000
+		{-12_345, widgets.Count, "-12", tys, "-12", "K"},
+		{-0.4, widgets.Count, "0", "", "0", ""}, // rounds to 0, which has no sign
+		{1240, widgets.Kcal, "1240", " kcal", "1240", " kcal"},
+		{-400, widgets.Kcal, "-400", " kcal", "-400", " kcal"},
+		{-9_999, widgets.Kcal, "-9999", " kcal", "-9999", " kcal"},
+		{-12_345, widgets.Kcal, "-12", tys + " kcal", "-12", "K kcal"},
+		{0, widgets.Kcal, "0", " kcal", "0", " kcal"},
+	} {
+		for _, l := range []struct{ locale, value, unit string }{{"pl", tc.pl, tc.plUnit}, {"en", tc.en, tc.enUnit}} {
+			got := formatField(widgets.Field{Label: "widget.sparkyfitness.net", Value: tc.value, Unit: tc.unit}, time.Time{}, l.locale)
+			if got.Value != l.value || got.Unit != l.unit {
+				t.Errorf("%s %v %s: %q %q, want %q %q", l.locale, tc.value, tc.unit, got.Value, got.Unit, l.value, l.unit)
+			}
+		}
+	}
+	if got := placeholderField(widgets.Field{Label: "widget.sparkyfitness.eaten", Unit: widgets.Kcal}, "pl"); got.Unit != " kcal" {
+		t.Errorf("placeholder: %+v, want the unit kcal", got)
 	}
 }
 

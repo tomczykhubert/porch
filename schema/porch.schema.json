@@ -707,7 +707,7 @@
                         "type": "string"
                       },
                       "widget": {
-                        "description": "Live numbers from the app. 'type' selects the widget; audiences, ca and skip_tls_verify are the same on every type, the other keys depend on it.",
+                        "description": "Live numbers from the app. 'type' selects the widget; ca and skip_tls_verify are the same on every type, audiences on every type but a personal one, whose tile is for one person (docs/widgets.md, Personal widgets); the other keys depend on the type.",
                         "oneOf": [
                           {
                             "additionalProperties": false,
@@ -2880,6 +2880,137 @@
                                 "description": "Cleanuparr's address as the Porch server reaches it, with its base path if it has one.",
                                 "examples": [
                                   "http://cleanuparr:11011"
+                                ],
+                                "format": "uri",
+                                "pattern": "^https?://[^/]+",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "url",
+                              "api_key"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "api_key": {
+                                "description": "An API key of the person the tile is for: the figures are that user's own. From SparkyFitness 1.8, make it read-only. Each person's tile needs a key of their own.",
+                                "examples": [
+                                  {
+                                    "env": "SPARKYFITNESS_KEY_ALICE"
+                                  }
+                                ],
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "ca": {
+                                "description": "A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate.",
+                                "examples": [
+                                  {
+                                    "file": "/run/secrets/ca.pem"
+                                  }
+                                ],
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "fields": {
+                                "default": [
+                                  "eaten",
+                                  "remaining",
+                                  "progress"
+                                ],
+                                "description": "Up to three figures, shown in this order, all of today in the person's SparkyFitness time zone and in kcal: eaten (food logged), remaining (what is left of the day's goal, as SparkyFitness's Diary shows it; below 0 past the goal), progress (eaten as a share of the day's budget, with a bar; above 100% past it), steps (the steps checked in today), burned (exercise and steps, and the BMR where SparkyFitness counts it) and net (eaten minus burned; below 0 when more was burned).",
+                                "items": {
+                                  "enum": [
+                                    "eaten",
+                                    "remaining",
+                                    "progress",
+                                    "steps",
+                                    "burned",
+                                    "net"
+                                  ],
+                                  "type": "string"
+                                },
+                                "maxItems": 3,
+                                "minItems": 1,
+                                "type": "array",
+                                "uniqueItems": true
+                              },
+                              "skip_tls_verify": {
+                                "default": false,
+                                "description": "Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set.",
+                                "type": "boolean"
+                              },
+                              "type": {
+                                "description": "Selects this widget.",
+                                "enum": [
+                                  "sparkyfitness"
+                                ],
+                                "type": "string"
+                              },
+                              "url": {
+                                "description": "SparkyFitness's address as the Porch server reaches it: its server, or the front end that passes /api on to it.",
+                                "examples": [
+                                  "http://sparkyfitness-server:3010"
                                 ],
                                 "format": "uri",
                                 "pattern": "^https?://[^/]+",

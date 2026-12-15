@@ -132,19 +132,26 @@ func themeTokens(t *testing.T, css, selector string) map[string]string {
 	return tokens
 }
 
-// The page's colour tokens live in web/src/page.css; their contrast is checked here, next to the
-// palette, in both themes and on cards tinted by every palette colour.
-func TestThemeContrast(t *testing.T) {
-	css, err := os.ReadFile("../../web/src/page.css")
+// pageCSS is the page's style sheet, as written (web/src/page.css).
+func pageCSS(t *testing.T) string {
+	t.Helper()
+	b, err := os.ReadFile("../../web/src/page.css")
 	if err != nil {
 		t.Fatal(err)
 	}
+	return string(b)
+}
+
+// The page's colour tokens live in web/src/page.css; their contrast is checked here, next to the
+// palette, in both themes and on cards tinted by every palette colour.
+func TestThemeContrast(t *testing.T) {
+	css := pageCSS(t)
 	// The dark tokens are written twice (system dark mode, and data-theme="dark"); they must agree.
-	if a, b := themeTokens(t, string(css), `:root:not([data-theme="light"])`), themeTokens(t, string(css), `:root[data-theme="dark"]`); !reflect.DeepEqual(a, b) {
+	if a, b := themeTokens(t, css, `:root:not([data-theme="light"])`), themeTokens(t, css, `:root[data-theme="dark"]`); !reflect.DeepEqual(a, b) {
 		t.Errorf("the two dark theme blocks differ:\n%v\n%v", a, b)
 	}
 	for theme, selector := range map[string]string{"light": ":root", "dark": `:root[data-theme="dark"]`} {
-		tk := themeTokens(t, string(css), selector)
+		tk := themeTokens(t, css, selector)
 		color := func(name string) rgba { return parseColor(t, tk[name]) }
 		check := func(what string, fg, back rgba, want float64) {
 			if r := contrast(fg, back); r < want {
@@ -224,16 +231,13 @@ func checkWidgetWarning(t *testing.T, theme string, tk map[string]string, ground
 // Text sizes are in rem, never px; and every rem value (sizes, spacing) is a step of 0.125rem,
 // so it is a whole number of pixels at the default 16 px.
 func TestRemSteps(t *testing.T) {
-	css, err := os.ReadFile("../../web/src/page.css")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, m := range regexp.MustCompile(`font-size:\s*([^;]+);`).FindAllStringSubmatch(string(css), -1) {
+	css := pageCSS(t)
+	for _, m := range regexp.MustCompile(`font-size:\s*([^;]+);`).FindAllStringSubmatch(css, -1) {
 		if !strings.HasSuffix(m[1], "rem") {
 			t.Errorf("font-size: %s; want rem", m[1])
 		}
 	}
-	values := regexp.MustCompile(`(\d*\.?\d+)rem\b`).FindAllStringSubmatch(string(css), -1)
+	values := regexp.MustCompile(`(\d*\.?\d+)rem\b`).FindAllStringSubmatch(css, -1)
 	if len(values) < 10 {
 		t.Fatalf("only %d rem values found in page.css", len(values))
 	}

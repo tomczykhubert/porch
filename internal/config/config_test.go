@@ -68,6 +68,11 @@ func TestParseFullExample(t *testing.T) {
 		!slices.Equal(paperless.Fields(), []string{"inbox", "correspondents"}) {
 		t.Errorf("paperless widget: %+v", paperless)
 	}
+	fitness := c.Tabs[0].Groups[0].Tiles[5]
+	if w := fitness.Widget; w == nil || w.SparkyFitness == nil || w.SparkyFitness.APIKey.Env != "SPARKYFITNESS_KEY_ALICE" ||
+		!slices.Equal(w.Fields(), []string{"eaten", "net"}) || !w.Personal() || c.Person(fitness) != "alice" {
+		t.Errorf("sparkyfitness widget: %+v", w)
+	}
 	if seerr := c.Tabs[0].Groups[0].Tiles[2].Widget; seerr == nil || seerr.Seerr == nil || seerr.Seerr.APIKey.File != "/run/secrets/seerr_api_key" ||
 		!slices.Equal(seerr.Fields(), []string{"pending", "approved", "issues"}) || !reflect.DeepEqual(seerr.Audiences(), AudienceList{{"admin"}}) {
 		t.Errorf("seerr widget: %+v", seerr)
@@ -327,7 +332,7 @@ func TestErrors(t *testing.T) {
 		{"widget url with a fragment", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich:2283/#top\", api_key: { env: K } }\n",
 			[]Error{{8, 42, "tabs[0].groups[0].tiles[0].widget.url", "must not hold a query (?…) or fragment (#…); give the app's address only"}}},
 		{"unknown widget type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: imich, url: \"http://immich:2283\" }\n",
-			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, alertmanager, pbs, backrest, jellyfin, seerr, sonarr, radarr, bazarr, paperless, cleanuparr`}}},
+			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, alertmanager, pbs, backrest, jellyfin, seerr, sonarr, radarr, bazarr, paperless, cleanuparr, sparkyfitness`}}},
 		{"a misspelt field", seerrFieldsSrc("[pendng]"),
 			[]Error{{8, 87, "tabs[0].groups[0].tiles[0].widget.fields[0]", `unknown value "pendng" (did you mean "pending"?); one of: pending, processing, issues, approved, completed, total`}}},
 		{"four fields", seerrFieldsSrc("[pending, total, issues, approved]"),
@@ -680,19 +685,20 @@ func iconNames(c *Config) []string {
 // widgetRequiredKeys is each widget type's required keys besides type and url, for the tests that
 // cover every type: a new type must be added here.
 var widgetRequiredKeys = map[string]string{
-	"immich":       "api_key: { env: K }",
-	"proxmox":      "token_id: { env: I }, token_secret: { env: S }",
-	"adguard":      "",
-	"alertmanager": "",
-	"pbs":          "token_id: { env: I }, token_secret: { env: S }, datastore: local",
-	"backrest":     "",
-	"jellyfin":     "api_key: { env: K }",
-	"seerr":        "api_key: { env: K }",
-	"sonarr":       "api_key: { env: K }",
-	"radarr":       "api_key: { env: K }",
-	"bazarr":       "api_key: { env: K }",
-	"paperless":    "api_key: { env: K }",
-	"cleanuparr":   "api_key: { env: K }",
+	"immich":        "api_key: { env: K }",
+	"proxmox":       "token_id: { env: I }, token_secret: { env: S }",
+	"adguard":       "",
+	"alertmanager":  "",
+	"pbs":           "token_id: { env: I }, token_secret: { env: S }, datastore: local",
+	"backrest":      "",
+	"jellyfin":      "api_key: { env: K }",
+	"seerr":         "api_key: { env: K }",
+	"sonarr":        "api_key: { env: K }",
+	"radarr":        "api_key: { env: K }",
+	"bazarr":        "api_key: { env: K }",
+	"paperless":     "api_key: { env: K }",
+	"cleanuparr":    "api_key: { env: K }",
+	"sparkyfitness": "api_key: { env: K }",
 }
 
 // pbsSrc is a config with one Proxmox Backup Server widget with its credentials and keys, on line 8.
@@ -729,6 +735,7 @@ func TestWidgetFields(t *testing.T) {
 		{"bazarr without the key, the defaults", widgetTileSrc(t, "bazarr", "http://bazarr", ""), []string{"episode_subtitles", "movie_subtitles", "health"}},
 		{"paperless without the key, the defaults", widgetTileSrc(t, "paperless", "http://paperless", ""), []string{"documents", "correspondents", "tags"}},
 		{"cleanuparr without the key, the defaults", widgetTileSrc(t, "cleanuparr", "http://cleanuparr", ""), []string{"removed", "strikes", "cleaned"}},
+		{"sparkyfitness without the key, the defaults", widgetTileSrc(t, "sparkyfitness", "http://sparkyfitness", ""), []string{"eaten", "remaining", "progress"}},
 		{"alertmanager without the key, the defaults", widgetTileSrc(t, "alertmanager", "http://alertmanager", ""), []string{"active", "silenced"}},
 		{"pbs without the key, the defaults", widgetTileSrc(t, "pbs", "https://pbs:8007", ""), []string{"overdue", "last_backup", "failed"}},
 		{"backrest without the key, the defaults", widgetTileSrc(t, "backrest", "http://backrest:9898", ""), []string{"overdue", "last_backup", "failing"}},
@@ -754,16 +761,17 @@ func TestWidgetFields(t *testing.T) {
 // release (docs/widgets.md, "Adding a widget"). This list only grows, and a name added to a menu is
 // added here too.
 var publishedFields = map[string][]string{
-	"alertmanager": {"active", "silenced", "inhibited"},
-	"pbs":          {"overdue", "last_backup", "usage", "failed"},
-	"backrest":     {"overdue", "last_backup", "failing", "failed", "added"},
-	"jellyfin":     {"playing", "paused", "movies", "series", "episodes", "albums", "songs", "books", "music_videos", "collections"},
-	"seerr":        {"pending", "processing", "issues", "approved", "completed", "total"},
-	"sonarr":       {"queue", "missing", "health", "unknown", "cutoff"},
-	"radarr":       {"queue", "missing", "health", "unknown", "cutoff"},
-	"bazarr":       {"episode_subtitles", "movie_subtitles", "health", "providers", "announcements", "episodes", "movies"},
-	"paperless":    {"documents", "inbox", "characters", "tags", "correspondents", "document_types", "storage_paths"},
-	"cleanuparr":   {"removed", "strikes", "recovered", "cleaned", "searches", "events"},
+	"alertmanager":  {"active", "silenced", "inhibited"},
+	"pbs":           {"overdue", "last_backup", "usage", "failed"},
+	"backrest":      {"overdue", "last_backup", "failing", "failed", "added"},
+	"jellyfin":      {"playing", "paused", "movies", "series", "episodes", "albums", "songs", "books", "music_videos", "collections"},
+	"seerr":         {"pending", "processing", "issues", "approved", "completed", "total"},
+	"sonarr":        {"queue", "missing", "health", "unknown", "cutoff"},
+	"radarr":        {"queue", "missing", "health", "unknown", "cutoff"},
+	"bazarr":        {"episode_subtitles", "movie_subtitles", "health", "providers", "announcements", "episodes", "movies"},
+	"paperless":     {"documents", "inbox", "characters", "tags", "correspondents", "document_types", "storage_paths"},
+	"cleanuparr":    {"removed", "strikes", "recovered", "cleaned", "searches", "events"},
+	"sparkyfitness": {"eaten", "remaining", "progress", "steps", "burned", "net"},
 }
 
 func TestPublishedFieldNamesStayInTheirMenus(t *testing.T) {
@@ -793,7 +801,7 @@ func TestPublishedFieldNamesStayInTheirMenus(t *testing.T) {
 }
 
 // widgetTileSrc is a config with one tile whose widget is of type typ at url, with the type's
-// required keys and extra.
+// required keys and extra. A personal type's tile is alice's, so it is valid.
 func widgetTileSrc(t *testing.T, typ, url, extra string) string {
 	t.Helper()
 	required, ok := widgetRequiredKeys[typ]
@@ -806,8 +814,13 @@ func widgetTileSrc(t *testing.T, typ, url, extra string) string {
 			parts = append(parts, part)
 		}
 	}
-	return "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n" +
-		"            widget: { " + strings.Join(parts, ", ") + " }\n"
+	head, audiences := "version: 1\n", ""
+	if (Widget{Type: typ}).Personal() {
+		head = userAudienceSrc("{ users: [alice] }")
+		audiences = "            audiences: [alice]\n"
+	}
+	return head + "tabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n" +
+		audiences + "            widget: { " + strings.Join(parts, ", ") + " }\n"
 }
 
 // Every widget type takes the TLS options, and Widget.TLS reports them: a type whose options were
@@ -827,8 +840,9 @@ func TestEveryWidgetTypeTakesTLSOptions(t *testing.T) {
 	}
 }
 
-// Every widget type takes audiences, described the same way, and Widget.Audiences reports them: a
-// type whose audiences were decoded but not reported would give its figures to everyone.
+// Every widget type but a personal one takes audiences, described the same way, and
+// Widget.Audiences reports them: a type whose audiences were decoded but not reported would give its
+// figures to everyone. A personal type has no such key: its tile is for one person.
 func TestEveryWidgetTypeTakesAudiences(t *testing.T) {
 	type tags struct{ doc, example string }
 	described := map[tags][]string{} // the audiences key's doc and example -> the types with them
@@ -842,8 +856,16 @@ func TestEveryWidgetTypeTakesAudiences(t *testing.T) {
 	if len(described) != 1 {
 		t.Errorf("the audiences key is described in %d ways, want one: %v", len(described), described)
 	}
-	for _, typ := range WidgetTypes {
-		c, err := Parse("test.yaml", []byte(widgetTileSrc(t, typ, "https://app.example", "audiences: [everyone]")))
+	for _, w := range widgetConfigs {
+		typ := w.name
+		src := widgetTileSrc(t, typ, "https://app.example", "audiences: [everyone]")
+		if w.personal {
+			if got := parseErrors(t, src); len(got) != 1 || got[0].Msg != `unknown key "audiences"` {
+				t.Errorf("%s is personal: got %v, want the audiences key refused", typ, got)
+			}
+			continue
+		}
+		c, err := Parse("test.yaml", []byte(src))
 		if err != nil {
 			t.Fatalf("%s: %v", typ, err)
 		}

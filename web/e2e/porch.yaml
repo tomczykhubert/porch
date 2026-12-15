@@ -114,8 +114,10 @@ tabs:
               api_key: { env: E2E_SEERR_KEY }
               fields: [pending, completed, issues]
               audiences: [admin] # the figures for admins only; everyone else gets the plain tile
-      # A tile of one person each (audiences.spec.ts), in a group of their own, away from the
-      # tiles whose places the widget tests measure.
+      # A tile of one person each (audiences.spec.ts), and a personal widget's tile each
+      # (widgets.spec.ts): SparkyFitness, each with the key of a variable of its own, alice's on a
+      # day with food and bob's on a day with nothing logged. In a group of their own, away from
+      # the tiles whose places the widget tests measure.
       - name: Own apps
         tiles:
           - name: Ledger
@@ -126,6 +128,22 @@ tabs:
             url: "https://sketchbook.example.com"
             monitor: false
             audiences: [bob]
+          - name: Fitness
+            url: "https://fitness.example.com"
+            monitor: false
+            audiences: [alice]
+            widget:
+              type: sparkyfitness
+              url: "http://127.0.0.1:18090/sparkyfitness"
+              api_key: { env: E2E_FITNESS_KEY_ALICE }
+          - name: Fitness
+            url: "https://fitness.example.com"
+            monitor: false
+            audiences: [bob]
+            widget:
+              type: sparkyfitness
+              url: "http://127.0.0.1:18090/sparkyfitness-empty"
+              api_key: { env: E2E_FITNESS_KEY_BOB }
 
 sites:
   - { name: Shop, description: marketplace, url: "https://shop.example.com", icon: shop.svg }

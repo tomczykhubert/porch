@@ -10,20 +10,24 @@ import "strconv"
 var widgetConfigs = []struct {
 	name   string
 	config any
+	// personal marks a type that shows one person's own figures: its tile is for that person alone,
+	// and the type has no audiences key (validatePersonalTile).
+	personal bool
 }{
-	{"immich", ImmichWidget{}},
-	{"proxmox", ProxmoxWidget{}},
-	{"adguard", AdGuardWidget{}},
-	{"alertmanager", AlertmanagerWidget{}},
-	{"pbs", PBSWidget{}},
-	{"backrest", BackrestWidget{}},
-	{"jellyfin", JellyfinWidget{}},
-	{"seerr", SeerrWidget{}},
-	{"sonarr", SonarrWidget{}},
-	{"radarr", RadarrWidget{}},
-	{"bazarr", BazarrWidget{}},
-	{"paperless", PaperlessWidget{}},
-	{"cleanuparr", CleanuparrWidget{}},
+	{"immich", ImmichWidget{}, false},
+	{"proxmox", ProxmoxWidget{}, false},
+	{"adguard", AdGuardWidget{}, false},
+	{"alertmanager", AlertmanagerWidget{}, false},
+	{"pbs", PBSWidget{}, false},
+	{"backrest", BackrestWidget{}, false},
+	{"jellyfin", JellyfinWidget{}, false},
+	{"seerr", SeerrWidget{}, false},
+	{"sonarr", SonarrWidget{}, false},
+	{"radarr", RadarrWidget{}, false},
+	{"bazarr", BazarrWidget{}, false},
+	{"paperless", PaperlessWidget{}, false},
+	{"cleanuparr", CleanuparrWidget{}, false},
+	{"sparkyfitness", SparkyFitnessWidget{}, true},
 }
 
 // WidgetTypes lists the known widget types.
@@ -287,6 +291,23 @@ func (w CleanuparrWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"api_key": w.APIKey}
 }
 
+// SparkyFitnessWidget shows one person's day in SparkyFitness: what they ate, what is left of their
+// goal, their progress, steps, calories burned and net. It is personal: it has no audiences key, as
+// its tile is for the key's owner alone.
+type SparkyFitnessWidget struct {
+	Type          string       `yaml:"type" required:"true" enum:"sparkyfitness" doc:"Selects this widget."`
+	URL           URL          `yaml:"url" required:"true" doc:"SparkyFitness's address as the Porch server reaches it: its server, or the front end that passes /api on to it." example:"http://sparkyfitness-server:3010"`
+	APIKey        Secret       `yaml:"api_key" required:"true" doc:"An API key of the person the tile is for: the figures are that user's own. From SparkyFitness 1.8, make it read-only. Each person's tile needs a key of their own." example:"{ env: SPARKYFITNESS_KEY_ALICE }"`
+	Fields        WidgetFields `yaml:"fields" enum:"eaten,remaining,progress,steps,burned,net" default:"eaten,remaining,progress" doc:"Up to three figures, shown in this order, all of today in the person's SparkyFitness time zone and in kcal: eaten (food logged), remaining (what is left of the day's goal, as SparkyFitness's Diary shows it; below 0 past the goal), progress (eaten as a share of the day's budget, with a bar; above 100% past it), steps (the steps checked in today), burned (exercise and steps, and the BMR where SparkyFitness counts it) and net (eaten minus burned; below 0 when more was burned)."`
+	CA            *Secret      `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
+	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+}
+
+// Secrets lists the widget's secrets by name.
+func (w SparkyFitnessWidget) Secrets() map[string]Secret {
+	return map[string]Secret{"api_key": w.APIKey}
+}
+
 // WidgetTLS is how a widget checks the app's certificate: also trusting CA, or not checking at
 // all. Every widget type has the same two options.
 type WidgetTLS struct {
@@ -324,6 +345,8 @@ func (w Widget) Secrets() map[string]Secret {
 		return w.Paperless.Secrets()
 	case w.Cleanuparr != nil:
 		return w.Cleanuparr.Secrets()
+	case w.SparkyFitness != nil:
+		return w.SparkyFitness.Secrets()
 	}
 	return nil
 }
@@ -357,12 +380,14 @@ func (w Widget) TLS() WidgetTLS {
 		return WidgetTLS{CA: w.Paperless.CA, SkipVerify: w.Paperless.SkipTLSVerify}
 	case w.Cleanuparr != nil:
 		return WidgetTLS{CA: w.Cleanuparr.CA, SkipVerify: w.Cleanuparr.SkipTLSVerify}
+	case w.SparkyFitness != nil:
+		return WidgetTLS{CA: w.SparkyFitness.CA, SkipVerify: w.SparkyFitness.SkipTLSVerify}
 	}
 	return WidgetTLS{}
 }
 
 // Audiences returns who gets the figures of whichever type the widget is; empty for everyone who
-// sees the tile.
+// sees the tile, and for a personal type, which has no audiences key.
 func (w Widget) Audiences() AudienceList {
 	switch {
 	case w.Immich != nil:
@@ -424,6 +449,8 @@ func (w Widget) Address() string {
 		return string(w.Paperless.URL)
 	case w.Cleanuparr != nil:
 		return string(w.Cleanuparr.URL)
+	case w.SparkyFitness != nil:
+		return string(w.SparkyFitness.URL)
 	}
 	return ""
 }
@@ -452,8 +479,21 @@ func (w Widget) Fields() []string {
 		return w.Paperless.Fields
 	case w.Cleanuparr != nil:
 		return w.Cleanuparr.Fields
+	case w.SparkyFitness != nil:
+		return w.SparkyFitness.Fields
 	}
 	return nil
+}
+
+// Personal reports whether the widget's type shows one person's own figures, so that its tile is
+// for that person alone (validatePersonalTile).
+func (w Widget) Personal() bool {
+	for _, c := range widgetConfigs {
+		if c.name == w.Type {
+			return c.personal
+		}
+	}
+	return false
 }
 
 // KeyOptions lists the keys besides fields that change what the widget fetches or shows, as
