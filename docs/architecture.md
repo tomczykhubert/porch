@@ -260,7 +260,9 @@ every name a widget's menu has offered (`publishedFields`);
   merge into, or a push to `main` beside the previous one, there with `PERF_STRICT_BUDGETS=1`; the
   table goes to the log and the job summary), on every push to `main` and on PRs that change more
   than docs, Markdown, `examples/` and other workflows (its `paths` list: everything, then those
-  excluded; [design §4.13](design.md#413-repository-automation)).
+  excluded; [design §4.13](design.md#413-repository-automation)). Both jobs run in
+  Playwright's image at the version in `web/package-lock.json`, which the job "playwright version"
+  reads ([design §9](design.md#9-testing-and-measurement)).
 - `make check-examples` runs `docker compose config` on every compose file in `examples/` (a step of
   the job "lint, test, build"); `.github/workflows/examples.yml` runs `make check-proxy-configs`
   (`caddy adapt --validate` on the Caddyfiles, `authelia validate-config`) only when

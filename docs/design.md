@@ -1328,6 +1328,25 @@ both (a first visit drew the fallback in 38 of 39 loads). Measurements: #129.
     30, about 35 s more); the base's whole stack (two instruments); Element Timing on the tiles
     (adds markup only for the measurement); a "script ready" time without key presses as the
     checked metric (steadier, but not what a person feels).
+- **The browser jobs run in Playwright's own image** (`mcr.microsoft.com/playwright`, the runner's
+  Ubuntu release), at the version in `web/package-lock.json`, which a first job reads, so a
+  Dependabot bump moves the browsers with the package. Installing the browsers' system libraries on
+  the runner fetched a large set of Ubuntu packages on every run, and a slow apt mirror on one
+  runner used the whole job before any test ran (#227). The image has no `make`, so the runner's is
+  mounted in; the runner is pinned to the same Ubuntu release as the image. The speed comparison is
+  unaffected: both builds run in the same container. Rejected:
+  - Caching the downloaded browsers: they come from Playwright's CDN in seconds; the time and the
+    failures were in apt, which would still run.
+  - A time limit on the install with a retry: the retry runs on the same runner against the same
+    mirror, so it bounds the loss without removing it.
+  - A longer job timeout: at the slowest rate seen, the packages alone take longer than any
+    reasonable limit.
+  - Caching the Ubuntu packages: every miss (a Playwright bump, a new runner image) goes back to
+    the mirror, and the cache directory is root's.
+  - Installing `make` in the container with apt (the mirror again), or an image of our own with it
+    (one more thing to build and update).
+  - The image tag written in the workflow: Dependabot does not update a job's container, so each
+    Playwright bump would fail until the tag was edited by hand.
 - **Icons and the measurement.** In Chromium on a laptop, SVG icons can delay typing by one frame
   in about half the tabs: an effect of the probe's own key presses, not a cost per icon. None of
   `decoding="async"`, `fetchpriority="low"`, `contain`, setting `src` from script, PNG only,
