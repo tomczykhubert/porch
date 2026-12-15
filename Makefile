@@ -64,9 +64,12 @@ test: web/node_modules ## Run Go and client tests
 	go test -race $(GO_PKGS)
 	cd web && npm test
 
+# `make e2e E2E_ARGS=--project=chromium` passes arguments to Playwright; CI runs one browser per job.
+E2E_ARGS ?=
+
 .PHONY: e2e
-e2e: build authproxy fakeapps ## Run the end-to-end tests in Chromium and WebKit (first: cd web && npx playwright install chromium webkit)
-	cd web && npx playwright test
+e2e: build authproxy fakeapps ## Run the end-to-end tests in Chromium and WebKit, E2E_ARGS=--project=<name> for one (first: cd web && npx playwright install chromium webkit)
+	cd web && npx playwright test $(E2E_ARGS)
 
 # `make perf PERF_BASE=<commit>` also measures that commit, tab by tab beside this checkout, and
 # fails when this checkout is slower by more than allowed (docs/design.md §9). PERF_BASE_NAME is

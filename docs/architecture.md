@@ -218,7 +218,8 @@ every name a widget's menu has offered (`publishedFields`);
   `localhost:8001` (or answers 401); after the login it returns only to the stand-in's own
   addresses. Its `/_control/` API lets tests switch user, log out and read
   the request log (see [`CONTRIBUTING.md`](../CONTRIBUTING.md#setup)).
-- `make e2e` runs the end-to-end tests (`web/e2e`, Playwright, Chromium and WebKit) against
+- `make e2e` runs the end-to-end tests (`web/e2e`, Playwright, Chromium and WebKit; `E2E_ARGS`
+  passes arguments to Playwright, such as `--project=chromium`) against
   `bin/porch` with `web/e2e/porch.yaml` behind the stand-in, on ports 18080/18000 so they do not
   clash with `make dev`. `PORCH_TEST_PORTS` (default 18000) sets the base of every e2e, perf and
   screenshot port, so runs can go in parallel; `web/e2e/ports.ts` reads it once and both Playwright configs and
@@ -254,13 +255,15 @@ every name a widget's menu has offered (`publishedFields`);
   `make check-examples`, `make test`, `make build`, and on the release PR only
   `make check-release`, which fails if the quick start's image tag is not the `X.Y` of the
   manifest's version), required to merge, on every PR and push to `main`.
-- `.github/workflows/browser.yml`: the job "end to end" (`make e2e`; a failed test's Playwright
-  trace is uploaded as the artifact `e2e-traces`, opened with `npx playwright show-trace`) and the
-  job "speed" (`make perf PERF_BASE=HEAD^1`, with `fetch-depth: 2`: the PR beside the main it would
+- `.github/workflows/browser.yml`: the jobs "end to end (chromium)" and "end to end (webkit)" (a
+  matrix: each runs `make e2e E2E_ARGS=--project=<browser>`; a failed test's Playwright trace is
+  uploaded as the artifact `e2e-traces-<browser>`, opened with `npx playwright show-trace`), the
+  job "end to end" (`needs` the matrix, `if: always()`, fails unless every browser's job succeeded:
+  the one result a PR shows) and the job "speed" (`make perf PERF_BASE=HEAD^1`, with `fetch-depth: 2`: the PR beside the main it would
   merge into, or a push to `main` beside the previous one, there with `PERF_STRICT_BUDGETS=1`; the
   table goes to the log and the job summary), on every push to `main` and on PRs that change more
   than docs, Markdown, `examples/` and other workflows (its `paths` list: everything, then those
-  excluded; [design §4.13](design.md#413-repository-automation)). Both jobs run in
+  excluded; [design §4.13](design.md#413-repository-automation)). The browser jobs run in
   Playwright's image at the version in `web/package-lock.json`, which the job "playwright version"
   reads ([design §9](design.md#9-testing-and-measurement)).
 - `make check-examples` runs `docker compose config` on every compose file in `examples/` (a step of
