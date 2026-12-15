@@ -549,6 +549,12 @@ third-party app has write access to the repository.
     not need only costs one run.
 - **Code scanning** is GitHub's default CodeQL setup, a repository setting. Rejected: an advanced
   setup (a workflow to maintain for the same findings).
+- **The release App's key is a secret of the `release` environment**, which accepts only `main`,
+  and only the release job names the environment. The Client ID stays a repository variable: it is
+  not secret. Rejected: a repository secret (any workflow run on any branch of the repository can
+  read it, and the key can write to it; today only the maintainer pushes branches, but that
+  changes with the first other writer), and protecting it by review of every workflow change (a
+  branch's workflow runs before anyone reviews it).
 - **`SECURITY.md`** names the supported version, the scope and the private reporting form, which
   the issue forms link to.
 - Rejected, each with its reason:
