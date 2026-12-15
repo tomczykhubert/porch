@@ -201,7 +201,11 @@ every name a widget's menu has offered (`publishedFields`);
   tiles) returns the states by key, never the checked addresses; the client (`status.ts`)
   refreshes them two seconds after load, each minute while the tab is visible, when it is shown
   again and when it is restored from the back-forward cache. The status words the client sets come
-  in `BootData.Labels`.
+  in `BootData.Labels`. On a widget tile the glyph also shows whether a figure is past its
+  threshold: `widgets.ts` marks the tile (`tile-warn`), `page.css` shows the warning glyph the
+  template put beside the status glyph (or alone, on a widget tile without a status), and
+  `showStatusWords` (`status.ts`), called by both scripts, writes the words from the status and the
+  mark.
 - **Clock and weather.** The clock card's time is set by the browser (`clock.ts`), never by the
   server, so a page served from a cache still shows the right time. The weather comes from
   `GET /api/weather` (registered through `scoped`; 204 without a place, 503 before the first

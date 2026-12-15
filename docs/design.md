@@ -325,12 +325,34 @@ name and in the label's tooltip, hidden with the `visually-hidden` class. The sh
 states apart without colour. Unmonitored tiles have none, so the label also tells
 which tiles are watched.
 
+**The glyph shows the tile's state**, so a widget tile with a figure past its threshold
+([§7](#7-widgets)) says so in the same place, by priority:
+
+| State | Glyph | Colour | Words |
+|---|---|---|---|
+| Down | cross | `--status-down` | "Down" |
+| Up, and a figure of the tile past its threshold | warning triangle with "!" | `--warn` | "Up, needs attention" |
+| Up | check | `--status-up` | "Up" |
+| Not checked yet | three dots | `--status-unknown` | "Checking" |
+
+Down wins whatever the figures: an app that does not answer matters more than what it last
+counted. The warning glyph has the same 0.875rem box and stroke as the check and the cross, drawn
+larger on its grid so the three weigh the same. A widget tile without a status check shows the
+warning glyph alone in that corner while a figure is past its threshold, and nothing otherwise;
+its name keeps the glyph's room either way, so nothing moves when it shows. That glyph is for sight
+only: the figure's own words ("needs attention") are already read. Two scripts each know one half
+of the state (`status.ts` the status, `widgets.ts` the figures), so the glyph is chosen by CSS from
+both, and the words are written by one function that reads both, called by whichever script
+changes its half; the result does not depend on which answers first.
+
 Each locale picks words that read naturally rather than translating word for word (Polish:
 "Działa" / "Nie odpowiada"). "Running" was rejected: Porch knows only that the address answered,
 not that the app runs.
 
 Rejected:
 
+- a separate warning icon beside the status glyph: the name would give up 4rem of room on a tile
+  with a status, where one shared glyph costs it nothing more;
 - a coloured dot alone: colour as the only signal fails WCAG 1.4.1;
 - a solid badge with a glyph but no words: too loud on every tile;
 - words ("Up", "Down"), on every tile, only where there is room, or only for a problem: on narrow
@@ -1194,11 +1216,12 @@ Each has a test in `web/e2e/session.spec.ts`:
   display face, each with a short label under it, and a thin bar under a share of a whole. A unit
   or scale after a number is small and muted. Rows are at least 12.5rem, so widget and plain tiles
   share a row. The icon is always beside the name: a widget tile is never narrower than the grid's
-  smallest column above a phone ([§8](#8-look)), which leaves the name and description 12.625rem
-  (10.625rem beside a status label).
+  smallest column above a phone ([§8](#8-look)), which leaves the name and description 10.625rem
+  beside the room kept for the status glyph.
   The status label is the glyph alone ([§4.8](#48-tile-status)), with room kept for it beside the
-  name. A long name is cut with "…", never wrapped, so rows keep their heights. A test checks at
-  every band edge, in every locale, that no status label covers a tile's name.
+  name on every widget tile, also one without a status check, whose corner can hold the warning
+  glyph. A long name is cut with "…", never wrapped, so rows keep their heights. A test checks at
+  every band edge, in every locale, that no status label or warning glyph covers a tile's name.
 - **Figures never overlap.** The figures share the tile's width, each at least as wide as the
   longest figure the format allows in Space Grotesk and as its label's widest word; figures get
   smaller only where a tile is too narrow for three at the large size (a phone's row). The format
@@ -1222,26 +1245,31 @@ Each has a test in `web/e2e/session.spec.ts`:
   (every tile taller, and a long word still pushes the value down); balanced lines with
   hyphenation (breaks words that would fit, and Chromium on Linux, where CI runs, has no
   hyphenation dictionaries).
-- **Past a threshold:** the big figure and its bar turn amber (`#f5b754` dark, `#8f5200` light) and
-  the label gets a "▲"; screen readers get words ("almost full"). Every recipe's figures, and a
-  handwritten widget's past its threshold (Alertmanager's, Proxmox Backup Server's, Backrest's),
+- **Past a threshold:** the big figure and its bar turn amber (`#f5b754` dark, `#8f5200` light),
+  the figure is underlined, and the tile's status glyph becomes the warning
+  ([§4.8](#48-tile-status)); screen readers get words ("almost full"). Every recipe's figures, and
+  a handwritten widget's past its threshold (Alertmanager's, Proxmox Backup Server's, Backrest's),
   share one phrase, "needs attention", as the label already says what is counted. Colour is never
-  the only sign, and the bold figure and bar need 3:1, checked on every tile tint. The "▲" is in the
-  layout from the start and only shows past the threshold, so a figure crossing its threshold never
-  changes its tile's size; an e2e test marks every figure at every band edge, in every locale, and
-  compares. The marker is an inline box of no width, so it never makes a line break: a label that
-  fits its column without it stays on one line (a marker with width wrapped onto an empty second
-  line and lifted its tile's figures), and when the label fills the column the marker hangs into
-  the gap between columns, which holds it at its size (0.625rem, as the glyph comes from another font, wider on Linux, and no line height of its own keeps it from making the line taller). An e2e test draws every
-  widget label of every locale at every band edge and checks both. Rejected for the marker: shortening labels case by case (loses clarity and
-  fixes one width); a no-break space before it (the label would wrap as "music / videos ▲", still
-  two lines); a negative margin equal to its width (the width depends on the font, so the margin
-  would have to be kept in step). Rejected: an all-amber figure and label
-  (`#704000` to pass 4.5:1 on tinted tiles), which reads as brown in the light theme; amber only on
-  the bar, which is too quiet; colour alone (colour is never the only sign; WCAG 1.4.1); a colour
-  ramp by percentage (counts have no scale, still colour alone, and amber means "act", not "close
-  to acting"); the marker beside the figure, or another shape (a visible design change for a
-  layout bug).
+  the only sign, and the bold figure and bar need 3:1, checked on every tile tint. The glyph tells
+  that a tile needs attention, the underline which figure: amber against the normal figure colour
+  is 2.96:1 in the light theme and 1.47:1 in the dark, under 3:1, so colour alone would not tell
+  them apart. The underline sits inside the value's box (which cuts a figure too wide for its
+  column), with the room for it given back below, and the label is plain text, so a figure crossing
+  its threshold moves nothing; an e2e test marks every figure at every band edge, in every locale,
+  and compares the tiles, names, values, bars and labels. A label that fits its column stays on
+  one line: an e2e test draws every widget label of every locale at every band edge and checks.
+  Rejected: an all-amber figure and label (`#704000` to pass 4.5:1 on tinted tiles), which reads as
+  brown in the light theme; amber only on the bar, which is too quiet; colour alone (colour is
+  never the only sign; WCAG 1.4.1); a colour ramp by percentage (counts have no scale, still colour
+  alone, and amber means "act", not "close to acting"); a typed "▲" after the label, at any size
+  (no font in the label's face has it, so it is drawn from a fallback that differs by platform: on
+  Linux its taller lines made every label 2 px taller, and the room kept for it wrapped a label
+  that just fit); an icon after the label (it touches the next figure's label when the label fills
+  its column); an icon beside the number (it needs the gap between columns widened from 0.75rem to
+  1rem, which moves the four-tiles-per-row breakpoint past 1440 px, and at 0.75rem a small icon
+  touches its own number); an icon drawn with a CSS `mask-image` (a strict Content Security Policy
+  would have to allow `data:` images); an "up" arrow (amber also means overdue, failing or a firing
+  alert, not only "too high").
 - **Phone, and two columns too narrow for three figures:** a widget tile takes the whole row,
   laid out as on a desktop; plain tiles stay two to a row. A plain tile left without a partner (the
   last of an odd run between widget tiles, or at the end of a group) takes the whole row too, so no
