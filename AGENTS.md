@@ -85,7 +85,7 @@ The aim is code a newcomer can read top to bottom. In practice:
    commit and its changelog line, and the squash keeps no body: write the title for users, and
    mark a breaking change with `!` (`feat(config)!: …`).
 4. Open a PR that closes the issue and says **what was verified and how** (commands run, their
-   output, screenshots for visual changes, measurements for speed changes).
+   output, measurements for speed changes).
 5. Never push to `main`; never merge your own PR. The maintainer reviews and merges.
    Bot PRs (Dependabot, release-please) are exempt from the issue and branch-name rules; the
    maintainer still reviews and merges them.
@@ -101,4 +101,4 @@ The aim is code a newcomer can read top to bottom. In practice:
 
 - Run it before saying it works: tests, the app, the measurement. Paste the evidence in the PR.
 - Bugs: reproduce with a failing test first, then fix.
-- Visual changes: screenshots in both themes, desktop and phone width.
+- Visual changes: look at them in both themes, desktop and phone width, before asking for review.
