@@ -1221,9 +1221,16 @@ Each has a test in `web/e2e/session.spec.ts`:
   handwritten widget's past its threshold (Alertmanager's, Proxmox Backup Server's, Backrest's),
   share one phrase, "needs attention", as the label already says what is counted. Colour is never
   the only sign, and the bold figure and bar need 3:1, checked on every tile tint. The "▲" is in the
-  layout from the start and only shows past the threshold, so the label is as wide before as with
-  it and a figure crossing its threshold never changes its tile's size; an e2e test marks every
-  figure at every band edge, in every locale, and compares. Rejected: an all-amber figure and label
+  layout from the start and only shows past the threshold, so a figure crossing its threshold never
+  changes its tile's size; an e2e test marks every figure at every band edge, in every locale, and
+  compares. The marker is an inline box of no width, so it never makes a line break: a label that
+  fits its column without it stays on one line (a marker with width wrapped onto an empty second
+  line and lifted its tile's figures), and when the label fills the column the marker hangs into
+  the gap between columns, which is about as wide as the marker. An e2e test tries every width, in every
+  locale, for both. Rejected for the marker: shortening labels case by case (loses clarity and
+  fixes one width); a no-break space before it (the label would wrap as "music / videos ▲", still
+  two lines); a negative margin equal to its width (the width depends on the font, so the margin
+  would have to be kept in step). Rejected: an all-amber figure and label
   (`#704000` to pass 4.5:1 on tinted tiles), which reads as brown in the light theme; amber only on
   the bar, which is too quiet; colour alone (colour is never the only sign; WCAG 1.4.1); a colour
   ramp by percentage (counts have no scale, still colour alone, and amber means "act", not "close

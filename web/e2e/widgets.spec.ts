@@ -295,6 +295,50 @@ test.describe("with the figures given by the test", () => {
       expect(problems).toEqual([]);
     });
   }
+
+  // Regression test for #230: the room kept for the "▲" never wraps a label that fits its column
+  // without it, and a "▲" shown after a label that fills its column stays clear of the next figure.
+  // Every width is tried, as a label only just fits at some of them, and each widget label of the
+  // locale is drawn in turn.
+  for (const [name, forms] of Object.entries(LOCALES)) {
+    test(`a label that fits without the marker stays on one line, at every width, in ${name}`, async ({
+      page,
+    }) => {
+      test.setTimeout(300_000); // one measurement at every width
+      const labels = widgetLabels(forms);
+      await page.route("**/api/widgets", async (route) => {
+        const keys = await page
+          .locator("[data-widget-key]")
+          .evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.widgetKey ?? ""));
+        await route.fulfill({
+          json: Object.fromEntries(
+            keys.map((key, i) => [
+              key,
+              {
+                state: "ok",
+                fields: [0, 1, 2].map((n) => ({
+                  value: "8",
+                  unit: "",
+                  label: labels[(i * 3 + n) % labels.length],
+                })),
+              },
+            ]),
+          ),
+          headers: { "Cache-Control": "no-store" },
+        });
+      });
+      await page.goto("/");
+      await expect(page.locator(".widget:not([data-widget-state='ok'])")).toHaveCount(0);
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+      const problems: string[] = [];
+      for (let width = NARROWEST; width <= WIDEST; width++) {
+        await page.setViewportSize({ width, height: 900 });
+        problems.push(...(await markerProblems(page)).map((p) => `${width} px: ${p}`));
+      }
+      expect(problems).toEqual([]);
+    });
+  }
 });
 
 // Every word a status label holds, in every locale: "Checking" until the first check, then "Up" or
@@ -685,6 +729,53 @@ async function figureProblems(page: Page): Promise<string[]> {
             box.bottom <= other.top ||
             other.bottom <= box.top;
           if (!apart) problems.push(`${what} overlaps figure ${j + 1}`);
+        }
+      });
+    }
+    return problems;
+  });
+}
+
+/**
+ * What the room kept for the "▲" does wrong to the labels as drawn now: a label taller than it is
+ * without the marker (the marker wrapped), or one whose marker, shown after the last line of its
+ * text, would reach the figure beside it (the marker hangs out of a label that fills its column,
+ * into the gap). A pixel is allowed for the latter: the glyph's own blank edge is wider than the
+ * half pixel the sweeps allow elsewhere. All in one call, as it runs at every width.
+ */
+async function markerProblems(page: Page): Promise<string[]> {
+  return page.locator(".widget-figures").evaluateAll((rows) => {
+    const problems: string[] = [];
+    const labels = [...document.querySelectorAll<HTMLElement>(".widget-label")];
+    const heights = () => labels.map((label) => label.getBoundingClientRect().height);
+    const withMarker = heights();
+    const hide = document.createElement("style");
+    hide.textContent = ".widget-label::after { display: none }";
+    document.head.append(hide);
+    const without = heights();
+    hide.remove();
+    withMarker.forEach((h, i) => {
+      if (h > (without[i] ?? 0) + 0.5) problems.push(`label ${i} wraps for its ▲`);
+    });
+    for (const row of rows) {
+      const figures = [...row.querySelectorAll<HTMLElement>(".widget-figure")];
+      figures.forEach((figure, i) => {
+        const next = figures[i + 1]?.getBoundingClientRect();
+        const label = figure.querySelector(".widget-label") as HTMLElement;
+        const probe = document.createElement("span");
+        probe.style.whiteSpace = "pre";
+        probe.textContent = " ▲";
+        label.append(probe);
+        const markerWidth = probe.getBoundingClientRect().width;
+        probe.remove();
+        const text = document.createRange();
+        text.selectNodeContents(label);
+        const line = [...text.getClientRects()].at(-1);
+        const here = figure.getBoundingClientRect();
+        const sameRow = next && Math.abs(next.top - here.top) < 1;
+        if (line && next && sameRow && line.right + markerWidth > next.left + 1) {
+          const by = (line.right + markerWidth - next.left).toFixed(1);
+          problems.push(`label ${i} of a row: its ▲ reaches the next figure by ${by} px`);
         }
       });
     }

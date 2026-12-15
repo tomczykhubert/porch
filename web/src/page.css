@@ -750,11 +750,16 @@ a.icon-link:hover {
   background: var(--warn);
 }
 /*
- * The ▲ is always in the layout and only shows past the threshold, so a label is as wide from the
- * first layout as with it, and nothing moves when a figure crosses its threshold.
+ * The ▲ is always drawn in place and only shows past the threshold, so nothing moves when a figure
+ * crosses its threshold. It takes no width in the line: a label that fits its column without it
+ * stays on one line, and when the label fills the column the ▲ hangs into the gap between columns.
+ * An inline box of no width cannot be broken off the label, and "pre" keeps the space before the ▲.
  */
 .widget-label::after {
   content: " ▲";
+  display: inline-block;
+  width: 0;
+  white-space: pre;
   visibility: hidden;
 }
 .widget-warn .widget-label::after {
