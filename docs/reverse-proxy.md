@@ -33,8 +33,8 @@ These hold for any proxy, with or without an example:
    (never by `X-Forwarded-For`). Any other request gets a 403 and a log line. A whole Docker
    network, or `127.0.0.1`, would also trust every other container or local process there, and any
    of them could send `Remote-User` and `Remote-Groups` and claim a group. With audiences of users
-   ([`configuration.md`](configuration.md#audiences)), a claimed user name is that person's own
-   items too.
+   ([`configuration.md`](configuration.md#audiences)), claiming a user name also gets that person's
+   own items.
 2. **Give the proxy a fixed address, on a network only the proxy and Porch share.** In Compose that
    is `ipv4_address` on a network with a set `subnet`. The examples do both: the network keeps
    other containers away from Porch, and `trusted_proxies` names the proxy's one address. Naming
@@ -99,8 +99,8 @@ login service answers.
 The last column matters for audiences of users ([`configuration.md`](configuration.md#audiences)),
 which match the user header's value exactly. A name the config lists that no account holds any more,
 because its person's account was renamed or deleted, goes with its items to whoever takes the name
-next: a new account, or a user who can rename themselves. Keep renaming off, and remove a person's
-audience when their account goes.
+next: a new account, or a user who can rename themselves. Keep renaming off, and when an account
+goes, remove its audience as [`configuration.md`](configuration.md#audiences) says.
 
 For anything else, name the headers and the separator yourself with `auth.headers` and
 `auth.groups_separator` ([`configuration.md`](configuration.md#auth)). Porch reads every line of

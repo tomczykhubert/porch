@@ -194,8 +194,10 @@ list all audiences.
 An audience may list `users` instead of `groups`: the viewers whose user name it lists, for
 items meant for one person (or a few) without a group made for them at the identity provider. The
 user name is read from the same header that makes a request a logged-in one (one line, from a
-trusted proxy), and it matches byte for byte after the spaces around the header's value are
-dropped, as groups do. An audience of users is one more name among the viewer's audiences, so
+trusted proxy), and it matches byte for byte after the spaces and tabs around the header's value
+are dropped, as groups do: those are the only whitespace HTTP allows around a value, and dropping
+any other Unicode space would make "alice" and "alice" followed by a no-break space one user and
+one session. An audience of users is one more name among the viewer's audiences, so
 entries of several names, every level and a widget's `audiences` take it with no rule of their
 own. An audience has exactly one of `groups` and `users`, and a mix is written as two names on the
 item (`[family, alice]`). Audiences of users need `auth.mode: forward`, and

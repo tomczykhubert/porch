@@ -18,7 +18,7 @@ to reproduce.
 
 - Trust in the `Remote-User` and `Remote-Groups` headers and in `trusted_proxies`.
 - Audience separation: one audience's items or data in another audience's response, including
-  an audience of one user's (`users:`) items reaching another viewer.
+  items of an audience of users (`users:`) reaching another viewer.
 - Secrets or widget credentials reaching the browser, logs or errors.
 - The Service Worker serving one user's cached page to another user.
 
