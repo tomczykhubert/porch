@@ -30,11 +30,11 @@ tabs:
 - A widget shows up to three figures. Where a widget offers a menu (Jellyfin, Alertmanager,
   Proxmox Backup Server, Backrest, Seerr, Sonarr, Radarr, Bazarr, Cleanuparr, Paperless-ngx),
   `fields` picks up to three of its names, shown in the order given; without `fields`, the widget
-  shows its defaults. A name, once offered, keeps working: a rename keeps the old name as an alias, with a
-  warning in the log, for at least one release. Each figure's threshold is fixed: the config holds
-  where the app is, its credentials and, where offered, the figures. The one exception is how old
-  a backup may be on a Proxmox Backup Server, which PBS cannot know (`max_age_hours`); Backrest
-  knows its own schedules, so it needs none.
+  shows its defaults. A name, once offered, keeps working: a rename keeps the old name as an
+  alias, with a warning in the log, for at least one release. Each figure's threshold is fixed:
+  the config holds where the app is, its credentials and, where offered, the figures. The one
+  exception is how old a backup may be on a Proxmox Backup Server, which PBS cannot know
+  (`max_age_hours`); Backrest knows its own schedules, so it needs none.
 - The widget's `url` and the secret forms follow the rules in the reference's
   [Addresses](configuration.md#addresses) and [Secrets](configuration.md#secrets) sections: a
   secret that cannot be read leaves the widget out.
@@ -560,11 +560,11 @@ widget:
 ## Cleanuparr
 
 Shows what a Cleanuparr (which removes stalled, failed and malicious downloads from the queues of
-Sonarr, Radarr and the other *arr apps) did in the last 7 days: by default, the downloads it removed, the strikes it
-issued and the downloads it cleaned after seeding. The window is a rolling 7 days (168 hours
-before the request), not calendar days or a week from Monday, and it is the same for every
-figure; the labels say "7 days". The counts cover all of Cleanuparr's activity, whoever looks at
-the tile. `fields` picks up to three of:
+Sonarr, Radarr and the other *arr apps) did in the last 7 days: by default, the downloads it
+removed, the strikes it issued and the downloads it cleaned after seeding. The window is a
+rolling 7 days (168 hours before the request), not calendar days or a week from Monday, and it
+is the same for every figure; the labels say "7 days". The counts cover all of Cleanuparr's
+activity, whoever looks at the tile. `fields` picks up to three of:
 
 | Name | Counts | Warning | Default | Oldest version |
 | --- | --- | --- | --- | --- |

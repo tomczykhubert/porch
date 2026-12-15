@@ -10,8 +10,9 @@ const cleanuparrStats = "/api/v2/stats?hours=168"
 // The key is Cleanuparr's one API key, the admin's, with full rights; it goes in X-Api-Key and
 // nowhere else: Cleanuparr needs nothing more, and a key in the query ends up in logs. A wrong key
 // or none, an Authorization header alone included, is 401 with an empty body. Cleanuparr's setting
-// that skips authentication for local addresses does not matter here, as the key is always sent. Only totals are read: the breakdowns leave out
-// every key whose count is 0. Nothing warns, as each figure counts what Cleanuparr did by itself.
+// that skips authentication for local addresses does not matter here, as the key is always sent.
+// Only totals are read: the breakdowns leave out every key whose count is 0. Nothing warns, as each
+// figure counts what Cleanuparr did by itself.
 // What each figure counts, and the oldest version that has them: docs/widgets.md.
 var cleanuparr = recipe{
 	name:      "cleanuparr",

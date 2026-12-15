@@ -162,13 +162,20 @@ func TestFakeCleanuparr(t *testing.T) {
 		{"the stats, with the query the widget sends", "/cleanuparr/api/v2/stats?hours=168", "test-key", "", 200},
 		{"a window that is not an integer, refused as Cleanuparr does", "/cleanuparr/api/v2/stats?hours=abc", "test-key", "", 400},
 		{"a wrong key, refused with no body", "/cleanuparr/api/v2/stats?hours=168", "wrong", "", 401},
+		{"an empty key, refused too", "/cleanuparr/api/v2/stats?hours=168", "empty", "", 401},
 		{"an Authorization header without the key", "/cleanuparr/api/v2/stats?hours=168", "", "Bearer x", 401},
 		{"an Authorization header beside the right key: the key wins", "/cleanuparr/api/v2/stats?hours=168", "test-key", "Bearer x", 200},
 		{"an unknown path", "/cleanuparr/api/status", "test-key", "", 404},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			req, _ := http.NewRequest("GET", srv.URL+tc.path, nil)
-			req.Header.Set("X-Api-Key", tc.key)
+			switch tc.key {
+			case "":
+			case "empty":
+				req.Header.Set("X-Api-Key", "")
+			default:
+				req.Header.Set("X-Api-Key", tc.key)
+			}
 			if tc.authorization != "" {
 				req.Header.Set("Authorization", tc.authorization)
 			}
