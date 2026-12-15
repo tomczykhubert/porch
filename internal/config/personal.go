@@ -106,8 +106,8 @@ func secretReference(s Secret) string {
 	case s.File != "":
 		path, err := filepath.Abs(s.File)
 		if err != nil {
-			// Abs fails only without a working directory, where a relative secret cannot be read
-			// either; the cleaned path still matches two spellings of an absolute one.
+			// Abs fails only without a working directory: the check then falls back to the
+			// cleaned path, which still matches two spellings of an absolute one.
 			path = filepath.Clean(s.File)
 		}
 		return "file:" + path

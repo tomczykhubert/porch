@@ -1333,8 +1333,11 @@ Each has a test in `web/e2e/session.spec.ts`:
   bounds the width: a count is in full below 10 000 and compact above it with at most three digits
   ("284 tys.", "284K"), a size has at most three digits and its symbol ("273 MiB"), and milliseconds
   have at most four digits. A percentage has at most three digits: one decimal below 10, none from
-  10 up, and none for a whole one ("5%", not "5.0%"), so a figure an app counts in whole percents
-  shows no precision it does not have. The widest figure the format writes for any widget sets the
+  10 up, and none for one that is whole once rounded to tenths ("5%", not "5.0%"), for every
+  widget, so a figure an app counts in whole percents shows no precision it does not have.
+  Rejected: dropping the decimal only for exactly whole inputs (the rule would depend on each app's
+  precision, and a number could flip between forms on a rounding error); a flag on a recipe's
+  figure (plumbing for one app). The widest figure the format writes for any widget sets the
   column's width at each size (`--figure-min`): kcal below 0 with its symbol, in full or compact
   with two digits ("-9999 kcal", "-99 tys. kcal"), as drawn on Linux, where CI runs and the figures
   come out widest. Every figure of every widget gets that room, so a figure keeps its unit beside
