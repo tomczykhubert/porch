@@ -51,6 +51,7 @@ export default defineConfig({
         RADARR_API_KEY: KEY,
         BAZARR_API_KEY: KEY,
         PAPERLESS_API_KEY: KEY,
+        JELLYFIN_API_KEY: KEY,
       },
     },
     {

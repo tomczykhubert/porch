@@ -794,7 +794,8 @@ Each has a test in `web/e2e/session.spec.ts`:
     Bazarr, Paperless-ngx): a value in the app's own file, run by one engine (below);
   - **handwritten** Go, for anything else: a ratio (AdGuard Home's blocked share), a count of the
     items of a list that pass a condition (Proxmox's running guests, Alertmanager's alerts by
-    state, Proxmox Backup Server's failed tasks, Backrest's failing plans), a query from the config
+    state, Proxmox Backup Server's failed tasks, Backrest's failing plans, Jellyfin's streams
+    playing), a query from the config
     (Alertmanager's filter), a label from the data (AdGuard Home's period), requests that depend on
     each other, a time worked out at fetch time, a path built from the config, an instant as a
     figure (Proxmox Backup Server's, Backrest's), a request by POST (Backrest's).
@@ -843,7 +844,8 @@ Each has a test in `web/e2e/session.spec.ts`:
   plans above 0, a newest backup whose plan Backrest marks overdue). The
   names and the defaults are the `enum` and `default` tags of the type's `fields` key, so the
   schema, the configuration reference and `porch validate` know them, with positions and "did you mean"; a test checks each menu,
-  a recipe's or a handwritten widget's (Alertmanager's, Proxmox Backup Server's, Backrest's),
+  a recipe's or a handwritten widget's (Alertmanager's, Proxmox Backup Server's, Backrest's,
+  Jellyfin's),
   against them.
 
   Names are public, since configs name them: a name is never removed or renamed without an alias
@@ -890,7 +892,8 @@ Each has a test in `web/e2e/session.spec.ts`:
   to act on; the data added is a statistic. A warning is not a failure, as Backrest counts it a
   success, and a cancelled or running backup neither fails a plan nor clears its failure.
   Rejected: amber on any failure of the 30 days, which stays on for a month after one failure
-  that the next night's backup made good.
+  that the next night's backup made good. Jellyfin's figures have no threshold: what plays and
+  what the libraries hold never needs anyone to act.
 - **A count the app leaves out is no data, so it is not a default.** Paperless-ngx answers `null`
   for its inbox count where no inbox tag exists (it creates none) or the token's user cannot see
   one, and the engine fails a widget on a `null` figure. So `inbox` is on the menu with a doc that
@@ -899,6 +902,12 @@ Each has a test in `web/e2e/session.spec.ts`:
   Rejected: `inbox` as a default (a new installation would show "No data"); reading `null` as 0
   (a Paperless-ngx without an inbox would claim "0 in the inbox", the default for a missing value
   that a recipe must not have); a handwritten widget for one `null`.
+- **A count an older app leaves at 0 is not offered.** From 12.0 Jellyfin fills its counts of
+  artists, trailers, programs and all items; before, the same keys are there with 0. Nothing in
+  the answer tells that 0 from a true one, so those counts are not on Jellyfin's menu. Rejected:
+  offering them with "12.0 or later" in the docs (a tile on an older Jellyfin would show a false 0,
+  with nothing in the log); asking the version to refuse them (a request on every refresh for one
+  rule).
 - **Every recipe's secret is `api_key`, whatever the app calls it.** Paperless-ngx's is an "API
   auth token", sent after `Token `; the config key stays `api_key` and its doc names the app's
   word. Configs and the reference read alike across recipes, and the engine reads one secret
@@ -1024,6 +1033,29 @@ Each has a test in `web/e2e/session.spec.ts`:
   an optional `username` and `password`, as AdGuard Home does, with neither when Backrest's login
   is off. Rejected: a `token` key (a JWT that stops working within a week); calling `Login` and
   keeping the JWT (a second request, and state, to save a password check every 30 seconds).
+- **Jellyfin is handwritten, two answers asked at once.** `playing` and `paused` count the
+  sessions that pass a condition, which a recipe cannot do. The widget asks `GET /Sessions` and
+  `GET /Items/Counts`, each only when a shown figure needs it, both at once and with no query; the
+  library counts are read with the engine's `numberAt`, so a missing or `null` count fails the
+  widget as a recipe's does. When both requests fail, the error is always the sessions'. Rejected:
+  a recipe for the counts beside handwritten code for the sessions (one widget type split in two);
+  asking `/System/Info/Public` for the version, as no figure depends on it.
+- **Jellyfin's playing leaves paused streams out.** A stream is a session with an item on
+  (`NowPlayingItem`): `playing` counts those not paused (`PlayState.IsPaused`), and `paused` is a
+  figure of its own. So two people at one screen are one stream, and one person on two devices
+  two. Jellyfin stops a playing stream whose client no longer reports within about ten minutes,
+  but keeps a paused one until the client goes away, unless its inactive session threshold (from
+  10.9, off by default) ends it sooner: a screen left paused would show "1 playing" all night.
+  Rejected: counting paused streams as playing, for that reason; `activeWithinSeconds`, which
+  filters sessions by the client's last activity, not by playback, so it changes nothing while
+  something plays; `controllableByUserId`, the sessions a user may control remotely.
+- **Jellyfin's key goes in `Authorization: MediaBrowser Token="…"`**, the one form every Jellyfin
+  from 10.7 accepts with its default settings. Every Jellyfin API key has an administrator's
+  rights, and it is the only credential that sees every user's sessions; the docs say so.
+  Rejected: `X-Emby-Token`, `X-Emby-Authorization`, `X-MediaBrowser-Token` and the `Emby` scheme,
+  legacy forms that Jellyfin refuses by default from 12.0; `?ApiKey=` in the query, which puts the
+  secret in the URL, which Go's errors print; a user's own login token, which sees only that
+  user's sessions.
 - **One store for fetched values.** Widgets, the weather and the tile status keep their values in
   one shared store (`internal/live`): the last value is served at once, a stale one is refreshed
   by one background fetch per key, and the last good value stays through a failure. Widgets

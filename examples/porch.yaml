@@ -66,6 +66,10 @@ tabs:
             monitor: { url: "http://127.0.0.1:8090/" }
             icon: jellyfin.svg
             color: "#8b45a8"
+            widget: # one stream playing; a paused one is not counted
+              type: jellyfin
+              url: http://127.0.0.1:8090/jellyfin
+              api_key: { env: JELLYFIN_API_KEY }
           - name: Navidrome
             description: Music library
             url: https://music.example.com

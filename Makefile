@@ -34,6 +34,7 @@ SONARR_API_KEY ?= dev-key
 RADARR_API_KEY ?= dev-key
 BAZARR_API_KEY ?= dev-key
 PAPERLESS_API_KEY ?= dev-key
+JELLYFIN_API_KEY ?= dev-key
 
 .PHONY: dev
 dev: client ## Run the app with examples/porch.yaml behind the forward-auth stand-in: open http://localhost:8000
@@ -42,6 +43,7 @@ dev: client ## Run the app with examples/porch.yaml behind the forward-auth stan
 	IMMICH_API_KEY='$(IMMICH_API_KEY)' PROXMOX_TOKEN_ID='$(PROXMOX_TOKEN_ID)' PROXMOX_TOKEN_SECRET='$(PROXMOX_TOKEN_SECRET)' SEERR_API_KEY='$(SEERR_API_KEY)' \
 	SONARR_API_KEY='$(SONARR_API_KEY)' RADARR_API_KEY='$(RADARR_API_KEY)' BAZARR_API_KEY='$(BAZARR_API_KEY)' \
 	PAPERLESS_API_KEY='$(PAPERLESS_API_KEY)' PBS_TOKEN_ID='$(PBS_TOKEN_ID)' PBS_TOKEN_SECRET='$(PBS_TOKEN_SECRET)' \
+	JELLYFIN_API_KEY='$(JELLYFIN_API_KEY)' \
 	go run -ldflags "$(LDFLAGS)" ./cmd/porch -listen 127.0.0.1:7672 -config examples/porch.yaml & \
 	go run ./tools/authproxy -upstream http://127.0.0.1:7672 & \
 	go run ./tools/fakeapps -listen 127.0.0.1:8090 -dir internal/widgets/testdata -key dev-key & \

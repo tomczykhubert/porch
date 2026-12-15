@@ -323,6 +323,7 @@ type Widget struct {
 	Alertmanager *AlertmanagerWidget
 	PBS          *PBSWidget
 	Backrest     *BackrestWidget
+	Jellyfin     *JellyfinWidget
 	Seerr        *SeerrWidget
 	Sonarr       *SonarrWidget
 	Radarr       *RadarrWidget
@@ -359,6 +360,8 @@ func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 		d.decode(reflect.ValueOf(&w.PBS).Elem(), n, path)
 	case "backrest":
 		d.decode(reflect.ValueOf(&w.Backrest).Elem(), n, path)
+	case "jellyfin":
+		d.decode(reflect.ValueOf(&w.Jellyfin).Elem(), n, path)
 	case "seerr":
 		d.decode(reflect.ValueOf(&w.Seerr).Elem(), n, path)
 	case "sonarr":

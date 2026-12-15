@@ -337,6 +337,7 @@ var handwrittenMenus = map[string]menu{
 	"alertmanager": {slices.Sorted(maps.Keys(alertmanagerMenu)), func(shown []string) Widget { return alertmanager{shown: shown} }},
 	"pbs":          {slices.Sorted(maps.Keys(pbsMenu)), func(shown []string) Widget { return pbs{shown: shown} }},
 	"backrest":     {slices.Sorted(maps.Keys(backrestMenu)), func(shown []string) Widget { return backrest{shown: shown} }},
+	"jellyfin":     {slices.Sorted(maps.Keys(jellyfinMenu)), func(shown []string) Widget { return jellyfin{shown: shown} }},
 }
 
 // menus lists every widget type's menu: the recipes' and the handwritten ones.
