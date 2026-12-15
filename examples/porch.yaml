@@ -6,8 +6,8 @@
 # that never reaches the internet). It runs behind the forward-auth stand-in (tools/authproxy),
 # which sends Remote-User / Remote-Groups from 127.0.0.1. Icons come from examples/icons/ (the
 # icons directory next to this file). Log in as "alice" (group admins) to see everything, or "bob"
-# (group users) for the Home tab only; each of them also has a tile of their own, which the other
-# never sees. The apps are real products at invented addresses
+# (group users) for the Home tab only; each of them also has a tile of their own (Karakeep, Kavita)
+# that the server leaves out of the other's page. The apps are real products at invented addresses
 # (*.example.com), so most status checks are off (monitor: false). In `make dev` the fake apps
 # (tools/fakeapps on 127.0.0.1:8090) answer the widgets and the "Up" checks from recorded
 # responses, and the Server tab shows the other states (Down, Checking, No data). Where the logos
@@ -121,13 +121,9 @@ tabs:
             description: Family recipes
             url: https://recipes.example.com
             monitor: false
-          - name: Karakeep
+          - name: Karakeep # alice's alone: the server leaves it out of bob's page and search
             description: Saved links
             url: https://links.example.com
-            monitor: false
-          - name: Actual Budget # alice's alone: bob's page and search never hold it
-            description: Household budget
-            url: https://budget.example.com
             monitor: false
             audiences: [alice]
           - name: Kavita # bob's alone
