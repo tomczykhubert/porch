@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.2.3](https://github.com/tomczykhubert/porch/compare/v0.2.2...v0.2.3) (2026-12-15)
+
+
+### Features
+
+* **search:** the Visit URL row shows a link glyph ([#216](https://github.com/tomczykhubert/porch/issues/216)) ([0f019a2](https://github.com/tomczykhubert/porch/commit/0f019a2c82b73fb746a976dd184b4a583bfa6124))
+* **widgets:** a Backrest widget ([#226](https://github.com/tomczykhubert/porch/issues/226)) ([c8bd27c](https://github.com/tomczykhubert/porch/commit/c8bd27c63c5dab0a4253ce87245f6d9746d77a98))
+* **widgets:** a Proxmox Backup Server widget ([#225](https://github.com/tomczykhubert/porch/issues/225)) ([021929e](https://github.com/tomczykhubert/porch/commit/021929e7c7e04b18ce7d72b5b8328824d75fcb04))
+* **widgets:** an Alertmanager widget ([#218](https://github.com/tomczykhubert/porch/issues/218)) ([f4a7c4d](https://github.com/tomczykhubert/porch/commit/f4a7c4d232863070cd50a19535dc756cf1f83588))
+
+
+### Bug fixes
+
+* **icons:** only an icon's current address is cached for good ([#215](https://github.com/tomczykhubert/porch/issues/215)) ([6f6650d](https://github.com/tomczykhubert/porch/commit/6f6650d7999b2256d9b3745c49e23efb208c34bf))
+* **ui:** the tab bar marks the right tab however the URL spells its name ([#222](https://github.com/tomczykhubert/porch/issues/222)) ([c2bb2a8](https://github.com/tomczykhubert/porch/commit/c2bb2a8e869e80af639c54e2373d4f07f1f417b3))
+
 ## [0.2.2](https://github.com/tomczykhubert/porch/compare/v0.2.1...v0.2.2) (2026-12-14)
 
 
