@@ -715,8 +715,11 @@ a.icon-link:hover {
   line-height: 1.125;
   white-space: nowrap;
   contain: inline-size; /* its text does not size the figure (above) */
-  /* A last guard: a figure past the budget (a fallback font) is cut, never drawn over the next. */
-  overflow: hidden;
+  /*
+   * A last guard: a figure past the budget (a fallback font) is cut, never drawn over the next.
+   * Only sideways: the underline of a figure past its threshold falls just below the line.
+   */
+  overflow-x: clip;
   text-overflow: ellipsis;
 }
 .widget-unit {
@@ -751,13 +754,6 @@ a.icon-link:hover {
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
-  /*
-   * The value clips a figure too wide for its column (above), and the underline falls just below
-   * its line: the padding gives it room inside the clip, and the margin gives that room back, so
-   * nothing moves when a figure crosses its threshold.
-   */
-  padding-bottom: 0.125rem;
-  margin-bottom: -0.125rem;
 }
 .widget-warn .widget-bar i {
   background: var(--warn);
@@ -1035,27 +1031,21 @@ a.icon-link:hover {
  * answer matters more than its figures, and checking its dots. A widget tile without a status
  * shows the warning glyph alone in the same place (tile-flag), only then.
  */
-.status-warn {
+.status-warn,
+.tile-warn .tile-status[data-status="up"] svg:not(.status-warn) {
   display: none;
 }
-.tile-flag .status-warn {
-  display: block;
+.tile-warn :is(.tile-flag, .tile-status[data-status="up"]) {
+  --status-color: var(--warn);
 }
-.tile-warn .tile-status[data-status="up"] svg {
-  display: none;
-}
-.tile-warn .tile-status[data-status="up"] .status-warn {
+.tile-warn :is(.tile-flag, .tile-status[data-status="up"]) .status-warn {
   display: block;
 }
 .tile-flag {
-  --status-color: var(--warn);
   visibility: hidden;
 }
 .tile-warn .tile-flag {
   visibility: visible;
-}
-.tile-warn .tile-status[data-status="up"] {
-  --status-color: var(--warn);
 }
 /* "Checking": the three dots light up one after another, unless the viewer asks for less motion. */
 .status-checking circle {

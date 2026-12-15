@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import type { APIRequestContext, Locator, Page } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 import type { Widget, WidgetField } from "../src/generated/api";
 import { E2E } from "./ports";
 import { expect, test } from "./test";
@@ -311,27 +311,14 @@ test.describe("with the figures given by the test", () => {
       page,
     }) => {
       const labels = widgetLabels(forms);
-      await page.route("**/api/widgets", async (route) => {
-        const keys = await page
-          .locator("[data-widget-key]")
-          .evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.widgetKey ?? ""));
-        await route.fulfill({
-          json: Object.fromEntries(
-            keys.map((key, i) => [
-              key,
-              {
-                state: "ok",
-                fields: [0, 1, 2].map((n) => ({
-                  value: "8",
-                  unit: "",
-                  label: labels[(i * 3 + n) % labels.length],
-                })),
-              },
-            ]),
-          ),
-          headers: { "Cache-Control": "no-store" },
-        });
-      });
+      await serveFigures(page, (i) => ({
+        state: "ok",
+        fields: [0, 1, 2].map((n) => ({
+          value: "8",
+          unit: "",
+          label: labels[(i * 3 + n) % labels.length] ?? "",
+        })),
+      }));
       await page.goto("/");
       await expect(page.locator(".widget:not([data-widget-state='ok'])")).toHaveCount(0);
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
@@ -518,12 +505,9 @@ test("a value past its threshold is marked, with words for screen readers", asyn
   await expect(
     tile(page, "Archive").locator(".widget-figure").nth(1).locator(".widget-value"),
   ).toHaveCSS("text-decoration-line", "none");
-  // The value clips what runs past its box (a figure too wide is cut): the underline stays inside
-  // it, at the large size and at a phone's smaller one.
-  for (const width of [1440, NARROWEST]) {
-    await page.setViewportSize({ width, height: 900 });
-    expect(await underlineRoom(disk.locator(".widget-value")), `at ${width} px`).toBeGreaterThan(0);
-  }
+  // A figure too wide for its column is cut only sideways, so the underline, just below the line,
+  // never is.
+  await expect(disk.locator(".widget-value")).toHaveCSS("overflow-y", "visible");
 });
 
 test("a widget whose app fails says it has no data, quietly", async ({ page }) => {
@@ -675,23 +659,23 @@ async function serveStatuses(page: Page, state: () => string): Promise<void> {
 }
 
 /**
- * Answers /api/widgets with the widget given, now, for every widget on the page, or fails as a lost
- * connection would; once held is settled, if given.
+ * Answers /api/widgets with the widget given, now, for each widget on the page (by its place on the
+ * page), or fails as a lost connection would if any is "offline"; once held is settled, if given.
  */
 async function serveFigures(
   page: Page,
-  answer: () => Widget | "offline",
+  answer: (i: number) => Widget | "offline",
   held?: Promise<void>,
 ): Promise<void> {
   await page.route("**/api/widgets", async (route) => {
     await held;
-    const widget = answer();
-    if (widget === "offline") return route.abort("internetdisconnected");
     const keys = await page
       .locator("[data-widget-key]")
       .evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.widgetKey ?? ""));
+    const widgets = keys.map((_, i) => answer(i));
+    if (widgets.includes("offline")) return route.abort("internetdisconnected");
     await route.fulfill({
-      json: Object.fromEntries(keys.map((key) => [key, widget])),
+      json: Object.fromEntries(keys.map((key, i) => [key, widgets[i]])),
       headers: { "Cache-Control": "no-store" },
     });
   });
@@ -963,55 +947,37 @@ async function wrapProblems(page: Page): Promise<string[]> {
 }
 
 /**
- * The room under a value's underline inside the value's box, in px: the underline is drawn
- * text-underline-offset below the baseline, text-decoration-thickness thick.
- */
-async function underlineRoom(value: Locator): Promise<number> {
-  return value.evaluate((el) => {
-    const style = getComputedStyle(el);
-    const probe = document.createElement("span");
-    probe.style.display = "inline-block"; // empty, so its bottom sits on the baseline
-    el.append(probe);
-    const baseline = probe.getBoundingClientRect().bottom;
-    probe.remove();
-    const underline =
-      baseline + parseFloat(style.textUnderlineOffset) + parseFloat(style.textDecorationThickness);
-    return el.getBoundingClientRect().bottom - underline;
-  });
-}
-
-/**
  * Whether a tile, or a name, value, bar or label in it, moves or changes size when every figure
  * crosses its threshold, marked as widgets.ts marks it (widget-warn on the figure, tile-warn on its
  * tile), and back.
  */
 async function thresholdMovesAnything(page: Page): Promise<boolean> {
-  const mark = (warn: boolean) =>
-    page.locator(".tile-widget").evaluateAll((tiles, warn) => {
-      for (const tile of tiles) {
-        tile.classList.toggle("tile-warn", warn);
-        for (const figure of tile.querySelectorAll(".widget-figure")) {
-          figure.classList.toggle("widget-warn", warn);
-        }
-      }
-    }, warn);
-  // The unit stands for its value's text: the value's own box grows under it, for the underline.
-  const parts = ".bento > li, .tile-name, .widget-unit, .widget-bar, .widget-label";
+  const parts = ".bento > li, .tile-name, .widget-value, .widget-bar, .widget-label";
   const before = await boxesOf(page, parts);
-  await mark(true);
+  await markPastThreshold(page, true);
   const after = await boxesOf(page, parts);
-  await mark(false);
+  await markPastThreshold(page, false);
   return JSON.stringify(after) !== JSON.stringify(before);
 }
 
+/** Marks every figure of every widget tile, and the tile, past its threshold or not, as widgets.ts does. */
+async function markPastThreshold(page: Page, warn: boolean): Promise<void> {
+  await page.locator(".tile-widget").evaluateAll((tiles, warn) => {
+    for (const tile of tiles) {
+      tile.classList.toggle("tile-warn", warn);
+      for (const figure of tile.querySelectorAll(".widget-figure")) {
+        figure.classList.toggle("widget-warn", warn);
+      }
+    }
+  }, warn);
+}
+
 /**
- * Writes a state and its word on every status label, as status.ts does, and marks every widget tile
- * as having a figure past its threshold, or not, as widgets.ts does.
+ * Writes a state and its word on every status label, as status.ts does, and marks the widget tiles'
+ * figures past their thresholds, or not.
  */
 async function showStatus(page: Page, state: string, word: string, warn: boolean): Promise<void> {
-  await page.locator(".tile-widget").evaluateAll((tiles, warn) => {
-    for (const tile of tiles) tile.classList.toggle("tile-warn", warn);
-  }, warn);
+  await markPastThreshold(page, warn);
   await page.locator("[data-status-key]").evaluateAll(
     (labels, [state, word]) => {
       for (const label of labels as HTMLElement[]) {

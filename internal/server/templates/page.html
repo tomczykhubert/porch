@@ -53,7 +53,7 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
 </header>
 {{- template "palette" .Search}}
 {{- if .HasWeather}}{{template "weather-icons"}}{{end}}
-{{- if .HasStatus}}{{template "status-icons"}}{{end}}
+{{- if .HasStatusGlyphs}}{{template "status-icons"}}{{end}}
 {{- template "clock" .}}
 <main class="tabs">
 {{- range .Tabs}}
@@ -68,10 +68,8 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
       {{- range .Tiles}}
         <li{{if or .Widget .Lone}} class="row-wide"{{end}}>
           <a class="tile card{{if .Widget}} tile-widget{{else if .Lone}} tile-lone{{end}}" href="{{.URL}}" style="--tile-color: {{.Color}}">
-            {{- /* On a widget tile the status holds the warning glyph too, shown in place of the
-                   check while a figure is past its threshold: page.css picks the glyph, as
-                   status.ts and widgets.ts each set one half of the state. Without a status, the
-                   warning glyph stands alone in its place, for sight only: the figure's words say it. */}}
+            {{- /* A widget tile's status also holds the warning glyph, and a widget tile without a
+                   status has it alone (aria-hidden: the figure's words say it); page.css shows it. */}}
             {{- if .StatusKey}}
             <span class="tile-status" data-status-key="{{.StatusKey}}" data-status="{{.Status}}" title="{{.StatusLabel}}">{{if eq .Status "unknown"}}<svg class="status-checking" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.25"/><circle cx="12" cy="12" r="2.25"/><circle cx="19" cy="12" r="2.25"/></svg>{{else}}<svg aria-hidden="true"><use href="#status-{{.Status}}"></use></svg>{{end}}{{if .Widget}}{{template "status-warn"}}{{end}}<span class="tile-status-text visually-hidden">{{.StatusLabel}}</span></span>
             {{- else if .Widget}}

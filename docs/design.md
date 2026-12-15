@@ -1253,9 +1253,9 @@ Each has a test in `web/e2e/session.spec.ts`:
   the only sign, and the bold figure and bar need 3:1, checked on every tile tint. The glyph tells
   that a tile needs attention, the underline which figure: amber against the normal figure colour
   is 2.96:1 in the light theme and 1.47:1 in the dark, under 3:1, so colour alone would not tell
-  them apart. The underline sits inside the value's box (which cuts a figure too wide for its
-  column), with the room for it given back below, and the label is plain text, so a figure crossing
-  its threshold moves nothing; an e2e test marks every figure at every band edge, in every locale,
+  them apart. A figure too wide for its column is cut only sideways (`overflow-x: clip`), so the
+  underline just below its line is never cut, and the label is plain text, so a figure crossing its
+  threshold moves nothing; an e2e test marks every figure at every band edge, in every locale,
   and compares the tiles, names, values, bars and labels. A label that fits its column stays on
   one line: an e2e test draws every widget label of every locale at every band edge and checks.
   Rejected: an all-amber figure and label (`#704000` to pass 4.5:1 on tinted tiles), which reads as
