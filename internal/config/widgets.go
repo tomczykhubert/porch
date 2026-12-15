@@ -17,6 +17,7 @@ var widgetConfigs = []struct {
 	{"alertmanager", AlertmanagerWidget{}},
 	{"pbs", PBSWidget{}},
 	{"backrest", BackrestWidget{}},
+	{"jellyfin", JellyfinWidget{}},
 	{"seerr", SeerrWidget{}},
 	{"sonarr", SonarrWidget{}},
 	{"radarr", RadarrWidget{}},
@@ -172,6 +173,23 @@ func (w BackrestWidget) Secrets() map[string]Secret {
 	return loginSecrets(w.Username, w.Password)
 }
 
+// JellyfinWidget shows a Jellyfin server: the streams playing and paused now, and how many movies,
+// episodes and other items its libraries hold.
+type JellyfinWidget struct {
+	Type          string       `yaml:"type" required:"true" enum:"jellyfin" doc:"Selects this widget."`
+	URL           URL          `yaml:"url" required:"true" doc:"Jellyfin's address as the Porch server reaches it, with its base URL path if one is set (Dashboard → Networking)." example:"http://jellyfin:8096"`
+	APIKey        Secret       `yaml:"api_key" required:"true" doc:"A Jellyfin API key (Dashboard → API Keys). Every API key has an administrator's rights in Jellyfin." example:"{ env: JELLYFIN_API_KEY }"`
+	Fields        WidgetFields `yaml:"fields" enum:"playing,paused,movies,series,episodes,albums,songs,books,music_videos,collections" default:"playing,movies,episodes" doc:"Up to three figures, shown in this order: playing (streams playing now, paused ones left out; each device playing counts once, whoever watches), paused (streams paused now), and how many of each the server's libraries hold, every library whatever a user may see: movies, series, episodes (missing episodes not counted), albums, songs, books (audiobooks not counted), music_videos and collections."`
+	CA            *Secret      `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
+	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
+}
+
+// Secrets lists the widget's secrets by name.
+func (w JellyfinWidget) Secrets() map[string]Secret {
+	return map[string]Secret{"api_key": w.APIKey}
+}
+
 // SeerrWidget shows a Seerr's requests and issues: up to three counts, chosen from a menu.
 type SeerrWidget struct {
 	Type          string       `yaml:"type" required:"true" enum:"seerr" doc:"Selects this widget."`
@@ -275,6 +293,8 @@ func (w Widget) Secrets() map[string]Secret {
 		return w.PBS.Secrets()
 	case w.Backrest != nil:
 		return w.Backrest.Secrets()
+	case w.Jellyfin != nil:
+		return w.Jellyfin.Secrets()
 	case w.Seerr != nil:
 		return w.Seerr.Secrets()
 	case w.Sonarr != nil:
@@ -304,6 +324,8 @@ func (w Widget) TLS() WidgetTLS {
 		return WidgetTLS{CA: w.PBS.CA, SkipVerify: w.PBS.SkipTLSVerify}
 	case w.Backrest != nil:
 		return WidgetTLS{CA: w.Backrest.CA, SkipVerify: w.Backrest.SkipTLSVerify}
+	case w.Jellyfin != nil:
+		return WidgetTLS{CA: w.Jellyfin.CA, SkipVerify: w.Jellyfin.SkipTLSVerify}
 	case w.Seerr != nil:
 		return WidgetTLS{CA: w.Seerr.CA, SkipVerify: w.Seerr.SkipTLSVerify}
 	case w.Sonarr != nil:
@@ -334,6 +356,8 @@ func (w Widget) Audiences() AudienceList {
 		return w.PBS.Audiences
 	case w.Backrest != nil:
 		return w.Backrest.Audiences
+	case w.Jellyfin != nil:
+		return w.Jellyfin.Audiences
 	case w.Seerr != nil:
 		return w.Seerr.Audiences
 	case w.Sonarr != nil:
@@ -363,6 +387,8 @@ func (w Widget) Address() string {
 		return string(w.PBS.URL)
 	case w.Backrest != nil:
 		return string(w.Backrest.URL)
+	case w.Jellyfin != nil:
+		return string(w.Jellyfin.URL)
 	case w.Seerr != nil:
 		return string(w.Seerr.URL)
 	case w.Sonarr != nil:
@@ -387,6 +413,8 @@ func (w Widget) Fields() []string {
 		return w.PBS.Fields
 	case w.Backrest != nil:
 		return w.Backrest.Fields
+	case w.Jellyfin != nil:
+		return w.Jellyfin.Fields
 	case w.Seerr != nil:
 		return w.Seerr.Fields
 	case w.Sonarr != nil:

@@ -9,8 +9,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -20,30 +18,6 @@ import (
 // pbsRecorded is when the recordings in testdata/pbs were made: 00:10 UTC, ten minutes after the
 // daily backup to local, and 24 hours after the one whose copies the sync brought to offsite.
 var pbsRecorded = time.Unix(1797120600, 0)
-
-// pbsApp answers each path with its body, 404 to any other, and records what it was asked.
-func pbsApp(t *testing.T, answers map[string]string) (*httptest.Server, func() []*http.Request) {
-	t.Helper()
-	var mu sync.Mutex
-	var asked []*http.Request
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		mu.Lock()
-		asked = append(asked, r.Clone(context.Background()))
-		mu.Unlock()
-		body, ok := answers[r.URL.Path]
-		if !ok {
-			http.NotFound(w, r)
-			return
-		}
-		_, _ = w.Write([]byte(body))
-	}))
-	t.Cleanup(srv.Close)
-	return srv, func() []*http.Request {
-		mu.Lock()
-		defer mu.Unlock()
-		return asked
-	}
-}
 
 // pbsAt is the widget for datastore at url, with the limit in hours, as of now.
 func pbsAt(t *testing.T, url, datastore string, maxAgeHours int, now time.Time, fields ...string) Widget {
@@ -139,7 +113,7 @@ func TestPBSFetch(t *testing.T) {
 			[]Field{failed(4), usage(134114836480.0 / 322122547200 * 100), lastBackup(1797120085, false)}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			srv, _ := pbsApp(t, map[string]string{
+			srv, _ := recordingApp(t, map[string]string{
 				pbsGroupsPath(tc.datastore): tc.groups,
 				pbsUsagePath:                tc.usage,
 				pbsTasksPath:                tc.tasks,
@@ -269,7 +243,7 @@ func TestPBSAsksOnlyWhatTheChosenFiguresNeed(t *testing.T) {
 		{[]string{"last_backup", "usage", "failed"}, []string{pbsGroupsPath("local"), pbsTasksPath, pbsUsagePath}},
 	} {
 		t.Run(strings.Join(tc.fields, ","), func(t *testing.T) {
-			srv, asked := pbsApp(t, map[string]string{
+			srv, asked := recordingApp(t, map[string]string{
 				pbsGroupsPath("local"): groupsAt(pbsRecorded),
 				pbsUsagePath:           `{"data":[{"store":"local","backend-type":"filesystem","used":1,"total":2}]}`,
 				pbsTasksPath:           `{"data":[]}`,
@@ -296,20 +270,7 @@ func TestPBSAsksItsAnswersAtOnce(t *testing.T) {
 		pbsUsagePath:           `{"data":[{"store":"local","backend-type":"filesystem","used":1,"total":2}]}`,
 		pbsTasksPath:           `{"data":[]}`,
 	}
-	var arrived atomic.Int32
-	all := make(chan struct{})
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if arrived.Add(1) == int32(len(answers)) {
-			close(all)
-		}
-		select {
-		case <-all:
-			_, _ = w.Write([]byte(answers[r.URL.Path]))
-		case <-time.After(2 * time.Second):
-			w.WriteHeader(http.StatusServiceUnavailable)
-		}
-	}))
-	t.Cleanup(srv.Close)
+	srv := answersAtOnceApp(t, answers)
 	if _, err := pbsAt(t, srv.URL, "local", 26, pbsRecorded, "overdue", "usage", "failed").Fetch(context.Background(), testClient(), nil); err != nil {
 		t.Errorf("the requests did not run at once: %v", err)
 	}
@@ -317,7 +278,7 @@ func TestPBSAsksItsAnswersAtOnce(t *testing.T) {
 
 // The token goes in PBS's own header, ID and secret joined by a colon, never in the address.
 func TestPBSSendsTheTokenOnlyInItsHeader(t *testing.T) {
-	srv, asked := pbsApp(t, map[string]string{pbsGroupsPath("local"): groupsAt(pbsRecorded), pbsTasksPath: `{"data":[]}`})
+	srv, asked := recordingApp(t, map[string]string{pbsGroupsPath("local"): groupsAt(pbsRecorded), pbsTasksPath: `{"data":[]}`})
 	secrets := map[string]string{"token_id": "porch@pbs!dash", "token_secret": requestSecret}
 	if _, err := pbsAt(t, srv.URL, "local", 26, pbsRecorded, "overdue", "failed").Fetch(context.Background(), testClient(), secrets); err != nil {
 		t.Fatal(err)
@@ -335,7 +296,7 @@ func TestPBSSendsTheTokenOnlyInItsHeader(t *testing.T) {
 // The failed tasks are asked for the 24 hours before now, only the unsuccessful ones, and up to
 // a full page.
 func TestPBSAsksForTheLast24HoursOfFailures(t *testing.T) {
-	srv, asked := pbsApp(t, map[string]string{pbsTasksPath: `{"data":[]}`})
+	srv, asked := recordingApp(t, map[string]string{pbsTasksPath: `{"data":[]}`})
 	if _, err := pbsAt(t, srv.URL, "local", 26, pbsRecorded, "failed").Fetch(context.Background(), testClient(), nil); err != nil {
 		t.Fatal(err)
 	}

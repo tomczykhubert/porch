@@ -54,7 +54,7 @@ var bazarrFiles = map[string]map[string]string{
 // bazarrUnauthorized is Bazarr's answer to a wrong or missing key, as recorded.
 const bazarrUnauthorized = `{"message":"The server could not verify that you are authorized to access the URL requested. You either supplied the wrong credentials (e.g. a bad password), or your browser doesn't understand how to supply the credentials required."}`
 
-// New answers like the apps, from the recorded answers under dir (internal/widgets/testdata).
+// New answers like the apps, from the answers under dir (internal/widgets/testdata).
 // Immich: /ok/... as recorded, /full/... with a disk past the widget's threshold, /down/... with
 // 500, and 401 to a request without key. Proxmox: /pve/... as recorded, for any token whose secret
 // is key. AdGuard Home: /adguard/... as recorded, with no credentials, as one behind an SSO proxy.
@@ -70,7 +70,10 @@ const bazarrUnauthorized = `{"message":"The server could not verify that you are
 // whatever the query, and 401 in plain text to a request without a PBSAPIToken header ending in key.
 // Backrest: POST /backrest/v1.Backrest/GetSummaryDashboard as recorded and /backrest-busy/... with a
 // plan failing and overdue, both with the backups moved to the present, with no credentials, as a
-// Backrest with its login off, and 405 to a GET, as Connect RPC answers it.
+// Backrest with its login off, and 405 to a GET, as Connect RPC answers it. Jellyfin:
+// /jellyfin/Sessions (one stream playing, one paused, one session with nothing on) and
+// /jellyfin/Items/Counts, and 401 with no body to a request without MediaBrowser Token="key" in
+// Authorization.
 func New(dir, key string) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /down/", func(w http.ResponseWriter, _ *http.Request) {
@@ -194,6 +197,16 @@ func New(dir, key string) http.Handler {
 			serveBackrestMovedToNow(w, filepath.Join(dir, "backrest", file))
 		})
 	}
+	for path, file := range jellyfinFiles {
+		mux.HandleFunc("GET /jellyfin"+path, func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("Authorization") != `MediaBrowser Token="`+key+`"` {
+				w.Header()["Content-Type"] = nil // as Jellyfin: no body, no Content-Type
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+			serveFile(w, filepath.Join(dir, "jellyfin", file))
+		})
+	}
 	return mux
 }
 
@@ -249,6 +262,12 @@ func serveGroupsMovedToNow(w http.ResponseWriter, path string) {
 var backrestFiles = map[string]string{
 	"backrest":      "summary-dashboard.json",
 	"backrest-busy": "summary-dashboard-busy.json",
+}
+
+// jellyfinFiles maps a Jellyfin API path to its answer in the test data.
+var jellyfinFiles = map[string]string{
+	"/Sessions":     "sessions.json",
+	"/Items/Counts": "items-counts.json",
 }
 
 // backrestRecorded is when the Backrest answers in the test data were recorded.

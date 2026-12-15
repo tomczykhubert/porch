@@ -391,6 +391,18 @@ A tile's `widget` is an object whose `type` selects one of the types below. `aud
 | `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
 | `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
 
+#### Widget: jellyfin
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `type` | `jellyfin` | **required** | Selects this widget. |
+| `url` | [URL](#addresses) | **required** | Jellyfin's address as the Porch server reaches it, with its base URL path if one is set (Dashboard → Networking). Example: `http://jellyfin:8096` |
+| `api_key` | [secret](#secrets) | **required** | A Jellyfin API key (Dashboard → API Keys). Every API key has an administrator's rights in Jellyfin. Example: `{ env: JELLYFIN_API_KEY }` |
+| `fields` | list of any of `playing`, `paused`, `movies`, `series`, `episodes`, `albums`, `songs`, `books`, `music_videos`, `collections` | `[playing, movies, episodes]` | Up to three figures, shown in this order: playing (streams playing now, paused ones left out; each device playing counts once, whoever watches), paused (streams paused now), and how many of each the server's libraries hold, every library whatever a user may see: movies, series, episodes (missing episodes not counted), albums, songs, books (audiobooks not counted), music_videos and collections. |
+| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
+| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
+
 #### Widget: seerr
 
 | Key | Type | Default | Description |

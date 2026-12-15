@@ -13,7 +13,7 @@ proxy or none.
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-desktop-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/home-desktop-light.webp">
   <img src="docs/screenshots/home-desktop-light.webp" width="100%"
-       alt="Porch's Home tab in a desktop browser: a clock with the weather in Berlin, then tiles for Immich, Jellyfin, Navidrome, Seerr, Audiobookshelf, Paperless-ngx, Mealie and Karakeep. Two Immich tiles show photos, videos and disk use; one disk, at 96 %, is in amber. Seerr shows pending and processing requests and open issues. Paperless-ngx shows its documents, those in its inbox and its senders.">
+       alt="Porch's Home tab in a desktop browser: a clock with the weather in Berlin, then tiles for Immich, Jellyfin, Navidrome, Seerr, Audiobookshelf, Paperless-ngx, Mealie and Karakeep. Two Immich tiles show photos, videos and disk use; one disk, at 96 %, is in amber. Jellyfin shows the streams playing and its movies and episodes. Seerr shows pending and processing requests and open issues. Paperless-ngx shows its documents, those in its inbox and its senders.">
 </picture>
 
 <p>
@@ -53,9 +53,10 @@ proxy or none.
   audiences than the tile. The server builds each page, search list and widget answer for the
   viewer, so other audiences' items never reach the browser. [Audiences](docs/configuration.md#audiences)
 - **Live status and figures.** Each tile can show whether its app is up, and widgets show up to
-  three figures from Immich, Proxmox VE, AdGuard Home, Alertmanager, Proxmox Backup Server,
-  Backrest, Seerr, Sonarr, Radarr, Bazarr and Paperless-ngx, the last eight chosen from a menu; a
-  figure turns amber when it needs attention (a disk 90 % full, a firing alert, a backup overdue).
+  three figures from Immich, Proxmox VE, AdGuard Home, Jellyfin, Alertmanager, Proxmox Backup
+  Server, Backrest, Seerr, Sonarr, Radarr, Bazarr and Paperless-ngx, the last nine chosen from a
+  menu; a figure turns amber when it needs attention (a disk 90 % full, a firing alert, a backup
+  overdue).
   Credentials stay on the server.
   [Widgets](docs/widgets.md)
 - **No third-party requests from the page.** Icons, fonts and the weather (Open-Meteo, fetched by

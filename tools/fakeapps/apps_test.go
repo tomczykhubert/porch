@@ -449,6 +449,42 @@ func TestFakeBackrestMovesTheBackupsToNow(t *testing.T) {
 	}
 }
 
+func TestFakeJellyfin(t *testing.T) {
+	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
+	t.Cleanup(srv.Close)
+	const key = `MediaBrowser Token="test-key"`
+	for _, tc := range []struct {
+		name, path, authorization string
+		status                    int
+	}{
+		{"the sessions", "/jellyfin/Sessions", key, 200},
+		{"the library counts", "/jellyfin/Items/Counts", key, 200},
+		{"a wrong key, refused as Jellyfin does", "/jellyfin/Sessions", `MediaBrowser Token="wrong"`, 401},
+		{"the key in a legacy scheme", "/jellyfin/Items/Counts", `Emby Token="test-key"`, 401},
+		{"an unknown path", "/jellyfin/System/Info/Public", key, 404},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req, _ := http.NewRequest("GET", srv.URL+tc.path, nil)
+			req.Header.Set("Authorization", tc.authorization)
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer res.Body.Close()
+			body, _ := io.ReadAll(res.Body)
+			if res.StatusCode != tc.status {
+				t.Fatalf("status %d, want %d", res.StatusCode, tc.status)
+			}
+			if tc.status == 401 && (len(body) != 0 || res.Header.Get("Content-Type") != "") {
+				t.Errorf("a refused request got %q as %q, want no body", body, res.Header.Get("Content-Type"))
+			}
+			if tc.status == 200 && !json.Valid(body) {
+				t.Errorf("the answer is not JSON: %.80q", body)
+			}
+		})
+	}
+}
+
 // mustRequest is a request with body, as Connect takes it: JSON.
 func mustRequest(t *testing.T, method, url, body string) *http.Request {
 	t.Helper()

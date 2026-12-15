@@ -69,6 +69,8 @@ func New(w config.Widget) (Widget, bool) {
 		return newPBS(*w.PBS), true
 	case w.Backrest != nil:
 		return backrest{url: string(w.Backrest.URL), shown: w.Backrest.Fields}, true
+	case w.Jellyfin != nil:
+		return jellyfin{url: string(w.Jellyfin.URL), shown: w.Jellyfin.Fields}, true
 	case w.Seerr != nil:
 		return recipeWidget{recipe: seerr, url: string(w.Seerr.URL), shown: w.Seerr.Fields}, true
 	case w.Sonarr != nil:

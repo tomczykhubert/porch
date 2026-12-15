@@ -27,14 +27,14 @@ tabs:
               api_key: { env: IMMICH_API_KEY }  # or { file: /run/secrets/immich_api_key }
 ```
 
-- A widget shows up to three figures. Where a widget offers a menu (Alertmanager, Proxmox Backup
-  Server, Backrest, Seerr, Sonarr, Radarr, Bazarr, Paperless-ngx), `fields` picks up to three of
-  its names, shown in the order given; without `fields`, the widget shows its defaults. A name,
-  once offered, keeps working: a rename keeps the old name as an alias, with a warning in the log,
-  for at least one release. Each figure's threshold is fixed: the config holds where the app is,
-  its credentials and, where offered, the figures. The one exception is how old a backup may be on
-  a Proxmox Backup Server, which PBS cannot know (`max_age_hours`); Backrest knows its own
-  schedules, so it needs none.
+- A widget shows up to three figures. Where a widget offers a menu (Jellyfin, Alertmanager,
+  Proxmox Backup Server, Backrest, Seerr, Sonarr, Radarr, Bazarr, Paperless-ngx), `fields` picks up
+  to three of its names, shown in the order given; without `fields`, the widget shows its
+  defaults. A name, once offered, keeps working: a rename keeps the old name as an alias, with a
+  warning in the log, for at least one release. Each figure's threshold is fixed: the config holds
+  where the app is, its credentials and, where offered, the figures. The one exception is how old
+  a backup may be on a Proxmox Backup Server, which PBS cannot know (`max_age_hours`); Backrest
+  knows its own schedules, so it needs none.
 - The widget's `url` and the secret forms follow the rules in the reference's
   [Addresses](configuration.md#addresses) and [Secrets](configuration.md#secrets) sections: a
   secret that cannot be read leaves the widget out.
@@ -72,6 +72,69 @@ Shows photos, videos and how full the library's disk is; the disk turns amber at
 The key must belong to an **admin** account (Immich serves the statistics to admins only) and hold
 two permissions: `server.statistics` and `server.storage`. In Immich: *Account settings → API keys
 → New API key*, choose those two permissions, and give the key to Porch as a secret.
+
+## Jellyfin
+
+Shows a [Jellyfin](https://jellyfin.org) server: by default, the streams playing now and how many
+movies and episodes its libraries hold. `fields` picks up to three of:
+
+| Name | Shows | Default |
+| --- | --- | --- |
+| `playing` | streams playing now; paused ones are left out (below) | yes |
+| `paused` | streams paused now | |
+| `movies` | movies | yes |
+| `series` | series | |
+| `episodes` | episodes with a file; missing episodes are not counted | yes |
+| `albums` | music albums | |
+| `songs` | songs | |
+| `books` | books; audiobooks are not counted | |
+| `music_videos` | music videos | |
+| `collections` | collections of movies or series | |
+
+No figure has a threshold: what plays and what the libraries hold never needs anyone to act. The
+widget is for Jellyfin 10.7 or later, where every name answers, and is tested against the answers
+of Jellyfin 12.4.
+
+**What is counted.**
+- A stream is a device with something on, whoever watches: two people at one screen are one
+  stream, and one person on a phone and a laptop are two. Video, music and live TV all count.
+- `playing` leaves paused streams out, and `paused` counts them. Jellyfin stops a stream, playing
+  or paused, within about ten minutes of its client no longer reporting (it crashed, or lost the
+  network), so it may count until then. A client left on pause keeps reporting, so its stream
+  shows in `paused` for as long as the client stays on. From Jellyfin 10.9 the
+  `InactiveSessionThreshold` setting in Jellyfin's `system.xml` (minutes; 0, the default, is off)
+  ends a paused stream sooner; the dashboard has no field for it.
+- The library figures count every library on the server, whatever a user may see in Jellyfin. If
+  some viewers should not see them, give the widget `audiences`.
+- Artists, trailers and programs are not on the menu: Jellyfin before 12.0 always answers 0 for
+  them, which would show as a true figure.
+- Jellyfin lists every connected client among its sessions, each with what it plays; with a great
+  many at once, the answer can pass Porch's 1 MiB cap, and then the tile has no data.
+
+**Reaching it.** Point `url` at Jellyfin on the internal network, as Porch's container reaches it
+(`http://jellyfin:8096`), with Jellyfin's base URL if one is set (*Dashboard → Networking → Base
+URL*; for example `http://jellyfin:8096/jellyfin`), not through the forward-auth proxy, which
+would answer with its login (a redirect is never followed). The widget asks `GET /Sessions` and
+`GET /Items/Counts`, only those the shown figures need, and nothing else. Of the sessions it reads
+only whether each has something on and whether it is paused: no user, device or title reaches the
+page.
+
+**The key.** In Jellyfin, *Dashboard → API Keys*, add a key (named, for example, Porch) and give it
+to Porch as a secret. Every Jellyfin API key has an administrator's rights: whoever holds it can
+do anything on the server, so keep it in a secret. From 10.9 a user who is not an administrator
+sees only their own streams, and an administrator's login token belongs to a signed-in device and
+stops working when that device signs out, so an API key is the credential to use. The widget sends
+it in the `Authorization` header, as `MediaBrowser Token="…"`, the one form every Jellyfin from
+10.7 accepts with its default settings, never in the address. A wrong key is refused (401), and the
+log says so.
+
+```yaml
+widget:
+  type: jellyfin
+  url: http://jellyfin:8096
+  api_key: { env: JELLYFIN_API_KEY }   # or { file: /run/secrets/jellyfin_api_key }
+  fields: [playing, paused, songs]     # leave out for playing, movies, episodes
+```
 
 ## Proxmox VE
 
@@ -642,7 +705,9 @@ request that depends on another's answer) is **handwritten** Go.
 4. **Recorded answers.** Record real responses of the app (read-only), and anonymise them before
    committing: no deployment's names, hosts, users or clients
    ([design §4.11](design.md#411-neutral-examples)).
-   Keep only what the widget reads if the rest names things. Put them in
+   Keep only what the widget reads if the rest names things, or write the answers by hand with
+   made-up values in the full shape of a real one, as Jellyfin's are, where a recording is mostly
+   names (users, devices, titles). Put them in
    `internal/widgets/testdata/<type>/` and test `Fetch` against them with `httptest`, plus the
    app's own errors: a wrong key, a missing permission, an answer without the fields. A recipe's
    test also needs an answer where every figure is 0 and one where every threshold is passed,

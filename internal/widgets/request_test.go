@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"reflect"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -31,6 +32,51 @@ func checkErrorLeaksNothing(t *testing.T, err error) {
 			t.Errorf("error %q contains %q", err, leak)
 		}
 	}
+}
+
+// recordingApp answers each path with its body, 404 to any other, and records what it was asked.
+func recordingApp(t *testing.T, answers map[string]string) (*httptest.Server, func() []*http.Request) {
+	t.Helper()
+	var mu sync.Mutex
+	var asked []*http.Request
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		asked = append(asked, r.Clone(context.Background()))
+		mu.Unlock()
+		body, ok := answers[r.URL.Path]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(body))
+	}))
+	t.Cleanup(srv.Close)
+	return srv, func() []*http.Request {
+		mu.Lock()
+		defer mu.Unlock()
+		return asked
+	}
+}
+
+// answersAtOnceApp answers each path with its body only once a request for every path has
+// arrived, and 503 after 2 seconds without them: a widget that asks one path after another fails.
+func answersAtOnceApp(t *testing.T, answers map[string]string) *httptest.Server {
+	t.Helper()
+	var arrived atomic.Int32
+	all := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if arrived.Add(1) == int32(len(answers)) {
+			close(all)
+		}
+		select {
+		case <-all:
+			_, _ = w.Write([]byte(answers[r.URL.Path]))
+		case <-time.After(2 * time.Second):
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	return srv
 }
 
 func TestGetJSON(t *testing.T) {
