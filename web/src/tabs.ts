@@ -45,7 +45,7 @@ export function tabsOnBar(bar: BarSizes): number {
   for (let k = widths.length - 1; k >= 0; k--) {
     used -= (widths[k] ?? 0) + gap;
     widestName = Math.max(widestName, names[k] ?? 0);
-    // More with the widest name it may show, which it cuts at its cap.
+    // More with the widest name it may show, counted up to the cap.
     if (fits(used + Math.max(moreWidth, labelFrame + Math.min(widestName, nameCap)), room))
       return k;
   }

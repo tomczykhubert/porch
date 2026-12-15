@@ -81,7 +81,7 @@ describe("tabsOnBar", () => {
       bar: { room: 420, names: [300, 50, 50, 50] },
       want: 3,
     },
-    // The name is cut at 60 px: 30 + 60 = 90 beside 3 tabs is 420.
+    // Room is kept for 60 px of the name: 30 + 60 = 90 beside 3 tabs is 420.
     {
       name: "keeps room for a long name only up to the cap",
       bar: { room: 420, names: [50, 50, 50, 300], nameCap: 60 },
