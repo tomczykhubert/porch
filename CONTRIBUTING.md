@@ -59,7 +59,7 @@ curl -s localhost:8001/_control/requests                                  # requ
 |---|---|
 | `make dev` | The app with `examples/porch.yaml` behind the stand-in, as above |
 | `make test` | Go tests (with `-race`) and the client tests (Vitest) |
-| `make e2e` | End-to-end tests in Chromium and WebKit (Playwright, `web/e2e`) |
+| `make e2e` | End-to-end tests in Chromium and WebKit (Playwright, `web/e2e`); `make e2e E2E_ARGS=--project=chromium` runs one browser |
 | `make perf` | New-tab speed behind the stand-in: a table of medians (Chromium, `web/perf`); `make perf PERF_BASE=<commit>` measures that commit beside it |
 | `make screenshots` | Take the README's screenshots into `docs/screenshots/` (Chromium, `web/screenshots`; not run in CI) |
 | `make lint` | gofmt, go vet, staticcheck, Biome and the TypeScript type check |
@@ -125,7 +125,8 @@ CI runs "lint, test, build" (`make lint`, `make check-generated`, `make check-ex
 line) on every PR; both must pass to merge. The others are not required, and run only on a PR that
 can affect them ([design §4.13](docs/design.md#413-repository-automation)):
 
-- "end to end" and "speed" (`.github/workflows/browser.yml`): unless the PR changes only docs,
+- "end to end" (one job per browser, and a last job that passes when both did) and "speed"
+  (`.github/workflows/browser.yml`): unless the PR changes only docs,
   Markdown, `examples/` or other workflows.
 - "build image" (`.github/workflows/image.yml`, which builds the image for both platforms and runs
   the quick start against it): when what the Dockerfile copies or `examples/quickstart/` changes.
