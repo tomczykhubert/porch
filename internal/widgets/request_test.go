@@ -58,6 +58,27 @@ func recordingApp(t *testing.T, answers map[string]string) (*httptest.Server, fu
 	}
 }
 
+// answersAtOnceApp answers each path with its body only once a request for every path has
+// arrived, and 503 after 2 seconds without them: a widget that asks one path after another fails.
+func answersAtOnceApp(t *testing.T, answers map[string]string) *httptest.Server {
+	t.Helper()
+	var arrived atomic.Int32
+	all := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if arrived.Add(1) == int32(len(answers)) {
+			close(all)
+		}
+		select {
+		case <-all:
+			_, _ = w.Write([]byte(answers[r.URL.Path]))
+		case <-time.After(2 * time.Second):
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
 func TestGetJSON(t *testing.T) {
 	answer := func(status int, body string) http.HandlerFunc {
 		return func(w http.ResponseWriter, _ *http.Request) {

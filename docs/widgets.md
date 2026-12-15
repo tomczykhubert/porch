@@ -107,8 +107,8 @@ of Jellyfin 12.4.
   some viewers should not see them, give the widget `audiences`.
 - Artists, trailers and programs are not on the menu: Jellyfin before 12.0 always answers 0 for
   them, which would show as a true figure.
-- Jellyfin's answer of sessions passes Porch's 1 MiB cap only with about a hundred streams, or
-  several hundred clients connected, at once; then the tile has no data.
+- Jellyfin lists every connected client among its sessions, each with what it plays; with a great
+  many at once, the answer can pass Porch's 1 MiB cap, and then the tile has no data.
 
 **Reaching it.** Point `url` at Jellyfin on the internal network, as Porch's container reaches it
 (`http://jellyfin:8096`), with Jellyfin's base URL if one is set (*Dashboard → Networking → Base

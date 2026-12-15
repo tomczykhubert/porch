@@ -229,20 +229,7 @@ func TestRecipeAsksEachChosenPathOnce(t *testing.T) {
 // Two paths are asked at once: each answer waits until both requests have arrived, so an engine
 // that asked one after the other would time out here.
 func TestRecipeAsksItsPathsAtOnce(t *testing.T) {
-	var arrived atomic.Int32
-	both := make(chan struct{})
-	wait := func(w http.ResponseWriter, r *http.Request) {
-		if arrived.Add(1) == 2 {
-			close(both)
-		}
-		select {
-		case <-both:
-			_, _ = w.Write([]byte(testAnswers[r.URL.Path]))
-		case <-time.After(2 * time.Second):
-			w.WriteHeader(http.StatusServiceUnavailable)
-		}
-	}
-	srv := testApp(t, map[string]http.HandlerFunc{"/api/a": wait, "/api/b": wait})
+	srv := answersAtOnceApp(t, map[string]string{"/api/a": testAnswers["/api/a"], "/api/b": testAnswers["/api/b"]})
 	if _, err := fetchRecipe(t, context.Background(), srv.URL, "one", "three"); err != nil {
 		t.Errorf("the requests did not run at once: %v", err)
 	}

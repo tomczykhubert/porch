@@ -9,7 +9,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -271,20 +270,7 @@ func TestPBSAsksItsAnswersAtOnce(t *testing.T) {
 		pbsUsagePath:           `{"data":[{"store":"local","backend-type":"filesystem","used":1,"total":2}]}`,
 		pbsTasksPath:           `{"data":[]}`,
 	}
-	var arrived atomic.Int32
-	all := make(chan struct{})
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if arrived.Add(1) == int32(len(answers)) {
-			close(all)
-		}
-		select {
-		case <-all:
-			_, _ = w.Write([]byte(answers[r.URL.Path]))
-		case <-time.After(2 * time.Second):
-			w.WriteHeader(http.StatusServiceUnavailable)
-		}
-	}))
-	t.Cleanup(srv.Close)
+	srv := answersAtOnceApp(t, answers)
 	if _, err := pbsAt(t, srv.URL, "local", 26, pbsRecorded, "overdue", "usage", "failed").Fetch(context.Background(), testClient(), nil); err != nil {
 		t.Errorf("the requests did not run at once: %v", err)
 	}

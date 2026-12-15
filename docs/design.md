@@ -1037,9 +1037,9 @@ Each has a test in `web/e2e/session.spec.ts`:
   sessions that pass a condition, which a recipe cannot do. The widget asks `GET /Sessions` and
   `GET /Items/Counts`, each only when a shown figure needs it, both at once and with no query; the
   library counts are read with the engine's `numberAt`, so a missing or `null` count fails the
-  widget as a recipe's does. When both requests fail, the error is always the sessions'. Rejected:
-  a recipe for the counts beside handwritten code for the sessions (one widget type split in two);
-  asking `/System/Info/Public` for the version, as no figure depends on it.
+  widget as a recipe's does. Rejected: a recipe for the counts beside handwritten code for the
+  sessions (one widget type split in two); asking `/System/Info/Public` for the version, as no
+  figure depends on it.
 - **Jellyfin's playing leaves paused streams out.** A stream is a session with an item on
   (`NowPlayingItem`): `playing` counts those not paused (`PlayState.IsPaused`), and `paused` is a
   figure of its own. So two people at one screen are one stream, and one person on two devices

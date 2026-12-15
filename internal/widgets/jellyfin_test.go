@@ -6,10 +6,9 @@ import (
 	"net/http/httptest"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
-	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/tomczykhubert/porch/internal/config"
 )
@@ -26,11 +25,7 @@ func jellyfinAt(t *testing.T, url string, fields ...string) Widget {
 
 // jellyfinPlaying is a session with an item on, paused or not, as Jellyfin writes one in part.
 func jellyfinPlaying(paused bool) string {
-	state := "false"
-	if paused {
-		state = "true"
-	}
-	return `{"PlayState":{"CanSeek":true,"IsPaused":` + state + `,"PlayMethod":"DirectPlay"},"NowPlayingItem":{"Type":"Movie"},"DeviceName":"TV"}`
+	return `{"PlayState":{"CanSeek":true,"IsPaused":` + strconv.FormatBool(paused) + `,"PlayMethod":"DirectPlay"},"NowPlayingItem":{"Type":"Movie"},"DeviceName":"TV"}`
 }
 
 // jellyfinIdle is a session with nothing on.
@@ -192,21 +187,7 @@ func TestJellyfinAsksOnlyWhatTheChosenFiguresNeed(t *testing.T) {
 // The two requests are made at once: each answer waits until both have arrived, so a widget that
 // asked one after the other would time out here.
 func TestJellyfinAsksItsAnswersAtOnce(t *testing.T) {
-	answers := map[string]string{jellyfinSessionsPath: `[]`, jellyfinCountsPath: `{"MovieCount":1}`}
-	var arrived atomic.Int32
-	both := make(chan struct{})
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if arrived.Add(1) == int32(len(answers)) {
-			close(both)
-		}
-		select {
-		case <-both:
-			_, _ = w.Write([]byte(answers[r.URL.Path]))
-		case <-time.After(2 * time.Second):
-			w.WriteHeader(http.StatusServiceUnavailable)
-		}
-	}))
-	t.Cleanup(srv.Close)
+	srv := answersAtOnceApp(t, map[string]string{jellyfinSessionsPath: `[]`, jellyfinCountsPath: `{"MovieCount":1}`})
 	if _, err := jellyfinAt(t, srv.URL, "playing", "movies").Fetch(context.Background(), testClient(), nil); err != nil {
 		t.Errorf("the requests did not run at once: %v", err)
 	}
