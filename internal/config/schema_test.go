@@ -83,6 +83,7 @@ func TestSchemaAgreesWithParser(t *testing.T) {
 		"audience of neither":   "version: 1\naudiences: { admin: {} }\n",
 		"audience of both":      userAudienceSrc("{ groups: [family], users: [alice] }"),
 		"audience of no users":  userAudienceSrc("{ users: [] }"),
+		"an empty user name":    userAudienceSrc(`{ users: [""] }`),
 		"icon shape":            "version: 1\nsites: [{ name: A, url: https://a.example, icon: [a.svg] }]\n",
 		"icon pair half":        "version: 1\nsites: [{ name: A, url: https://a.example, icon: { light: a.svg } }]\n",
 		"icon pair key":         "version: 1\nsites: [{ name: A, url: https://a.example, icon: { light: a.svg, dark: b.svg, size: 2 } }]\n",

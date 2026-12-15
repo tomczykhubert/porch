@@ -105,7 +105,7 @@ func (d *decoder) validateAudience(path string, a Audience) {
 	_, users := d.nodes[path+".users"]
 	switch {
 	case groups && users:
-		d.atKey(path, "has groups and users; an audience takes one of them, so list two audiences where it is used, e.g. [family, alice]")
+		d.atKey(path, "has groups and users; an audience takes one of them: split it into two audiences and list both where it is used")
 	case !groups && !users:
 		d.atKey(path, "needs groups (the proxy's groups of its viewers) or users (their user names)")
 	case groups:
@@ -133,8 +133,8 @@ func (d *decoder) checkUsers(path string, users []string) {
 		switch {
 		case name == "":
 			d.at(p, "a user name must not be empty")
-		case strings.TrimSpace(name) != name:
-			d.at(p, "%q has a space at its start or end; the proxy's user header is read without them, so it would never match", name)
+		case TrimHeaderSpace(name) != name:
+			d.at(p, "%q has a space or tab at its start or end; the proxy's user header is read without them, so it would never match", name)
 		case seen[name]:
 			d.at(p, "%q is listed twice", name)
 		}

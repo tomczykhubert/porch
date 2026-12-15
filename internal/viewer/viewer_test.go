@@ -77,6 +77,14 @@ func TestAudiences(t *testing.T) {
 			map[string][]string{"X-authentik-username": {"Alice"}}, []string{"everyone"}, nil},
 		{"a user name matches without the spaces around the header's value", users, "172.18.0.5:5000",
 			map[string][]string{"X-authentik-username": {" alice "}}, []string{"everyone", "alice", "parents"}, nil},
+		{"a user name matches without the tabs around the header's value", users, "172.18.0.5:5000",
+			map[string][]string{"X-authentik-username": {"\talice\t"}}, []string{"everyone", "alice", "parents"}, nil},
+		{"a user name keeps any other space around it: alice and a no-break space is not alice", users, "172.18.0.5:5000",
+			map[string][]string{"X-authentik-username": {"alice "}}, []string{"everyone"}, nil},
+		{"a user name keeps an ideographic space before it", users, "172.18.0.5:5000",
+			map[string][]string{"X-authentik-username": {"　alice"}}, []string{"everyone"}, nil},
+		{"a group keeps any space other than a space or tab: admins and a no-break space is not admins", fwd, "172.18.0.5:5000",
+			map[string][]string{"X-authentik-username": {"alice"}, "X-authentik-groups": {"admins | media\t"}}, []string{"everyone", "media"}, nil},
 		{"a user name is matched whole, not as a part", users, "172.18.0.5:5000",
 			map[string][]string{"X-authentik-username": {"alice2"}}, []string{"everyone"}, nil},
 		{"a group named like a user does not make the viewer that user", users, "172.18.0.5:5000",
@@ -130,7 +138,7 @@ func TestAudiences(t *testing.T) {
 }
 
 // An audience of users is one more name among a viewer's audiences, so an entry of several names
-// (#202) can ask for one person in a group: [[alice, admin]] is alice, and only while she is an admin.
+// can ask for one person in a group: [[alice, admin]] is alice, and only while she is an admin (#202).
 func TestAudienceOfUsersInAnEntryOfSeveralNames(t *testing.T) {
 	cfg := mustConfig(t, usersConfig)
 	entry := config.AudienceList{{"alice", "admin"}}
@@ -166,7 +174,8 @@ func TestUser(t *testing.T) {
 		user string
 		want string
 	}{
-		{"forward: the proxy's user, trimmed", fwd, " alice ", "alice"},
+		{"forward: the proxy's user, trimmed", fwd, " alice\t", "alice"},
+		{"forward: a space other than a space or tab stays, so the session is another user's", fwd, "alice ", "alice "},
 		{"no auth: anonymous, whatever the headers say", none, "alice", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

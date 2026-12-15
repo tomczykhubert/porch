@@ -65,7 +65,7 @@ type Headers struct {
 // name. It has exactly one of the two (validateAudience), so it reads one way.
 type Audience struct {
 	Groups []string `yaml:"groups" doc:"Viewers in any of these proxy groups belong to this audience." example:"[admins]"`
-	Users  []string `yaml:"users" doc:"Viewers with one of these user names belong to this audience. A name matches the user header's value exactly, case included, after the spaces around the value are dropped. Needs auth.mode forward." example:"[alice]"`
+	Users  []string `yaml:"users" doc:"Viewers with one of these user names belong to this audience. A name matches the user header's value exactly, case included, after the spaces and tabs around the value are dropped. Needs auth.mode forward." example:"[alice]"`
 }
 
 // jsonSchema states the shape validateAudience checks: exactly one of groups and users, a list of
@@ -76,7 +76,7 @@ func (Audience) jsonSchema() map[string]any {
 	for _, f := range fieldsOf(reflect.TypeOf(Audience{})) {
 		names := map[string]any{
 			"type":        "array",
-			"items":       map[string]any{"type": "string"},
+			"items":       map[string]any{"type": "string", "minLength": 1},
 			"minItems":    1,
 			"description": f.doc,
 			"examples":    []any{exampleValue(f)},
@@ -168,6 +168,12 @@ var Presets = map[string]Preset{
 	"authelia":     {User: "Remote-User", Groups: "Remote-Groups", Separator: ","},
 	"oauth2-proxy": {User: "X-Auth-Request-User", Groups: "X-Auth-Request-Groups", Separator: ","},
 }
+
+// TrimHeaderSpace drops the spaces and tabs around a value read from the proxy's headers, the only
+// whitespace HTTP allows there (RFC 9110 §5.6.3), and nothing else. A user name or group then
+// matches byte for byte: a no-break space or any other Unicode space is part of it, so "alice"
+// followed by one is not alice.
+func TrimHeaderSpace(s string) string { return strings.Trim(s, " \t") }
 
 // Slug turns a name into a form usable in ids and URLs: lower-case letters and digits, with
 // every other run of characters as one "-" ("Home Lab" -> "home-lab", "Zdjęcia" -> "zdjęcia").

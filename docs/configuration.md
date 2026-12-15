@@ -240,7 +240,7 @@ Named groups of viewers: the viewers in some of the groups the proxy reports, or
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `groups` | list of strings | — | Viewers in any of these proxy groups belong to this audience. Example: `[admins]` |
-| `users` | list of strings | — | Viewers with one of these user names belong to this audience. A name matches the user header's value exactly, case included, after the spaces around the value are dropped. Needs auth.mode forward. Example: `[alice]` |
+| `users` | list of strings | — | Viewers with one of these user names belong to this audience. A name matches the user header's value exactly, case included, after the spaces and tabs around the value are dropped. Needs auth.mode forward. Example: `[alice]` |
 
 ### `search`
 

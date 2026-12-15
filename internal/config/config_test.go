@@ -228,8 +228,10 @@ func TestErrors(t *testing.T) {
 			[]Error{{3, 3, "audiences.Admins", `audience name "Admins": use lowercase letters, digits, - and _`}}},
 		{"audience without groups or users", "version: 1\naudiences:\n  admin: {}\n",
 			[]Error{{3, 3, "audiences.admin", "needs groups (the proxy's groups of its viewers) or users (their user names)"}}},
+		{"audience with no value", "version: 1\naudiences:\n  admin:\n",
+			[]Error{{3, 3, "audiences.admin", "needs groups (the proxy's groups of its viewers) or users (their user names)"}}},
 		{"audience with groups and users", userAudienceSrc("{ groups: [family], users: [alice] }"),
-			[]Error{{7, 3, "audiences.alice", "has groups and users; an audience takes one of them, so list two audiences where it is used, e.g. [family, alice]"}}},
+			[]Error{{7, 3, "audiences.alice", "has groups and users; an audience takes one of them: split it into two audiences and list both where it is used"}}},
 		{"audience of no groups", userAudienceSrc("{ groups: [] }"),
 			[]Error{{7, 20, "audiences.alice.groups", "must not be empty"}}},
 		{"audience of no users", userAudienceSrc("{ users: [] }"),
@@ -237,7 +239,9 @@ func TestErrors(t *testing.T) {
 		{"an empty user name", userAudienceSrc(`{ users: [alice, ""] }`),
 			[]Error{{7, 27, "audiences.alice.users[1]", "a user name must not be empty"}}},
 		{"a user name with a space around it", userAudienceSrc(`{ users: [" alice"] }`),
-			[]Error{{7, 20, "audiences.alice.users[0]", `" alice" has a space at its start or end; the proxy's user header is read without them, so it would never match`}}},
+			[]Error{{7, 20, "audiences.alice.users[0]", `" alice" has a space or tab at its start or end; the proxy's user header is read without them, so it would never match`}}},
+		{"a user name with a tab around it", userAudienceSrc(`{ users: ["alice\t"] }`),
+			[]Error{{7, 20, "audiences.alice.users[0]", `"alice\t" has a space or tab at its start or end; the proxy's user header is read without them, so it would never match`}}},
 		{"a user listed twice", userAudienceSrc("{ users: [alice, alice] }"),
 			[]Error{{7, 27, "audiences.alice.users[1]", `"alice" is listed twice`}}},
 		{"an audience of users without a login", "version: 1\naudiences:\n  alice: { users: [alice] }\n",
@@ -485,8 +489,9 @@ func siteAudiencesSrc(audiences string) string {
 // audiences. With no audience of groups, the groups header is not needed.
 func TestAudienceOfUsers(t *testing.T) {
 	alone := mustParse(t, "version: 1\nauth:\n  mode: forward\n  headers: { user: Remote-User }\n  trusted_proxies: [10.0.0.1]\n"+
-		"audiences:\n  alice: { users: [alice] }\n  bob: { users: [bob, carol] }\n")
-	if got := alone.Audiences["bob"].Users; !slices.Equal(got, []string{"bob", "carol"}) {
+		"audiences:\n  alice: { users: [alice] }\n  bob: { users: [bob, carol, \"dave \"] }\n")
+	// A no-break space is not trimmed from the header, so a name may hold one and still match.
+	if got := alone.Audiences["bob"].Users; !slices.Equal(got, []string{"bob", "carol", "dave "}) {
 		t.Errorf("users of bob: %v", got)
 	}
 	mixed := mustParse(t, userAudienceSrc("{ users: [alice] }")+"  admin: { groups: [admins] }\n"+`tabs:

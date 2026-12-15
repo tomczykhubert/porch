@@ -17,6 +17,7 @@
                   ]
                 ],
                 "items": {
+                  "minLength": 1,
                   "type": "string"
                 },
                 "minItems": 1,
@@ -32,13 +33,14 @@
             "additionalProperties": false,
             "properties": {
               "users": {
-                "description": "Viewers with one of these user names belong to this audience. A name matches the user header's value exactly, case included, after the spaces around the value are dropped. Needs auth.mode forward.",
+                "description": "Viewers with one of these user names belong to this audience. A name matches the user header's value exactly, case included, after the spaces and tabs around the value are dropped. Needs auth.mode forward.",
                 "examples": [
                   [
                     "alice"
                   ]
                 ],
                 "items": {
+                  "minLength": 1,
                   "type": "string"
                 },
                 "minItems": 1,
