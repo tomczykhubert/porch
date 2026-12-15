@@ -1246,30 +1246,45 @@ Each has a test in `web/e2e/session.spec.ts`:
   (every tile taller, and a long word still pushes the value down); balanced lines with
   hyphenation (breaks words that would fit, and Chromium on Linux, where CI runs, has no
   hyphenation dictionaries).
-- **Past a threshold:** the big figure and its bar turn amber (`#f5b754` dark, `#8f5200` light),
-  the figure is underlined, and the tile's status glyph becomes the warning
-  ([§4.8](#48-tile-status)); screen readers get words ("almost full"). Every recipe's figures, and
-  a handwritten widget's past its threshold (Alertmanager's, Proxmox Backup Server's, Backrest's),
-  share one phrase, "needs attention", as the label already says what is counted. Colour is never
-  the only sign, and the bold figure and bar need 3:1, checked on every tile tint. The glyph tells
-  that a tile needs attention, the underline which figure: amber is under 3:1 against the normal
-  figure colour in both themes, so colour alone would not tell them apart. A figure too wide for its column is cut only sideways (`overflow-x: clip`), so the
-  underline just below its line is never cut, and the label is plain text, so a figure crossing its
-  threshold moves nothing; an e2e test marks every figure at every band edge, in every locale,
-  and compares the tiles, names, values, bars and labels. A label that fits its column stays on
-  one line: an e2e test draws every widget label of every locale at every band edge and checks.
-  Rejected: an all-amber figure and label (`#704000` to pass 4.5:1 on tinted tiles), which reads as
-  brown in the light theme; amber only on the bar, which is too quiet; colour alone (colour is
-  never the only sign; WCAG 1.4.1); a colour ramp by percentage (counts have no scale, still colour
-  alone, and amber means "act", not "close to acting"); a typed "▲" after the label, at any size
-  (no font in the label's face has it, so it is drawn from a fallback that differs by platform: on
-  Linux its taller lines made every label 2 px taller, and the room kept for it wrapped a label
-  that just fit); an icon after the label (it touches the next figure's label when the label fills
-  its column); an icon beside the number (it needs the gap between columns widened from 0.75rem to
-  1rem, which moves the four-tiles-per-row breakpoint past 1440 px, and at 0.75rem a small icon
-  touches its own number); an icon drawn with a CSS `mask-image` (a strict Content Security Policy
-  would have to allow `data:` images); an "up" arrow (amber also means overdue, failing or a firing
-  alert, not only "too high").
+- **Past a threshold:** the big figure and its bar turn to the warning colour (`--warn`), and the
+  tile's status glyph becomes the warning, in the same colour ([§4.8](#48-tile-status)); screen
+  readers get words ("almost full"). Every recipe's figures, and a handwritten widget's past its
+  threshold (Alertmanager's, Proxmox Backup Server's, Backrest's), share one phrase, "needs
+  attention", as the label already says what is counted. Colour is never the only sign: the glyph
+  tells that a tile needs attention, and the figure's lightness which figure, as the warning colour
+  is at least 3:1 from the other figures and bars in relative luminance (a lightness difference
+  that WCAG 1.4.1 accepts as a sign besides hue). The figure, its bar and the glyph also need 3:1
+  from every ground they sit on: every tile tint at rest and on hover, the bars' track and the
+  glyph's circle. A test checks all of these on the tokens in both themes, and an e2e test that
+  the page draws the figures, bars and glyph in those tokens. The margins are thin, so the
+  colours are exact. One colour per theme for the figure, the bar and the glyph, an orange: light
+  enough in the dark theme and dark enough in the light theme to stand 3:1 from the other figures
+  while still 3:1 from the tints. For that the other figures are pure white in the dark theme,
+  the furthest a figure can be from the orange; only the figures, big bold digits, are white, while
+  smaller text keeps the softer off-white, which glares less. A normal bar is in the figures'
+  colour, not the tile's: a bar in the tile's colour could sit as close to the warning colour as an
+  orange tile's. The hover tint is weaker than before, so the warning keeps 3:1 on a hovered tile.
+  The label is plain text, so a figure crossing its threshold moves nothing; an e2e test marks
+  every figure at every band edge, in every locale, and compares the tiles, names, values, bars and
+  labels. A label that fits its column stays on one line: an e2e test draws every widget label of
+  every locale at every band edge and checks. Rejected: an underline under the figure, and a dotted
+  or dashed one (under a percentage it makes a second line beside the bar); a pill behind the
+  number, a tinted cell behind the figure, a mark at the label, a line above the number (each a new
+  shape for what the glyph and the lightness already say); a darker amber for the figure with a
+  separate amber for the bar and the glyph (two warning colours where one does); colour alone with
+  the earlier amber (too close in lightness to the dark theme's figures to pass 1.4.1); red (it
+  reads as "down", which the glyph already shows); an all-amber figure and label (`#704000` to pass
+  4.5:1 on tinted tiles), which reads as brown in the light theme; amber only on the bar, which is
+  too quiet; a colour ramp by percentage (counts have no scale, still colour alone, and amber means
+  "act", not "close to acting"); a typed "▲" after the label, at any size (no font in the label's
+  face has it, so it is drawn from a fallback that differs by platform: on Linux its taller lines
+  made every label 2 px taller, and the room kept for it wrapped a label that just fit); an icon
+  after the label (it touches the next figure's label when the label fills its column); an icon
+  beside the number (it needs the gap between columns widened from 0.75rem to 1rem, which moves the
+  four-tiles-per-row breakpoint past 1440 px, and at 0.75rem a small icon touches its own number);
+  an icon drawn with a CSS `mask-image` (a strict Content Security Policy would have to allow
+  `data:` images); an "up" arrow (the warning also means overdue, failing or a firing alert, not
+  only "too high").
 - **Phone, and two columns too narrow for three figures:** a widget tile takes the whole row,
   laid out as on a desktop; plain tiles stay two to a row. A plain tile left without a partner (the
   last of an odd run between widget tiles, or at the end of a group) takes the whole row too, so no
@@ -1307,7 +1322,9 @@ Each has a test in `web/e2e/session.spec.ts`:
   a border, because a scrolling box clips at its padding edge and a border would cut the tabs' 3rem
   clickable areas.
 - Tokens live in `web/src/page.css`; a test checks text contrast on cards in both themes,
-  including cards tinted by every palette colour, and that the two dark-theme blocks agree.
+  including cards tinted by every palette colour, the widget colours ([§7](#7-widgets)), and that
+  the two dark-theme blocks agree. The widget figures have a token of their own, pure white in the
+  dark theme where all other text is off-white ([§7](#7-widgets)).
 
 - **The grid has two, three or four columns by window width** (two on a phone), and above a phone a
   column is never narrower than 19.5rem + 2px: the tile that holds a widget's three figures at the

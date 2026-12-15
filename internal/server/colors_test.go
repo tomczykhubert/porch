@@ -162,19 +162,62 @@ func TestThemeContrast(t *testing.T) {
 		for _, label := range []string{"status-up", "status-unknown", "status-down"} {
 			check(label+" label on a card", color(label), card, 4.5)
 		}
-		// A widget figure past its threshold: big bold text and a bar, which need 3:1.
-		check("widget warning on a card", color("warn"), card, 3)
 		// Worst case: the card fully tinted (the gradient's start) by each palette colour, with the
 		// stronger tint a tile gets on hover.
-		tint, _ := strconv.ParseFloat(strings.TrimSuffix(tk["tint-hover"], "%"), 64)
-		for _, c := range tilePalette {
-			tinted := parseColor(t, c)
-			tinted.a = tint / 100
-			back := over(tinted, card)
-			check("text on a card tinted "+c, color("text"), back, 4.5)
-			check("muted text on a card tinted "+c, color("text-muted"), back, 4.5)
-			check("widget warning on a card tinted "+c, color("warn"), back, 3)
+		for _, back := range tintedCards(t, tk, card, "tint-hover") {
+			check("text on "+back.name, color("text"), back.color, 4.5)
+			check("muted text on "+back.name, color("text-muted"), back.color, 4.5)
 		}
+		checkWidgetWarning(t, theme, tk, append([]ground{{"the page", bg}, {"a card", card}},
+			append(tintedCards(t, tk, card, "tint"), tintedCards(t, tk, card, "tint-hover")...)...))
+	}
+}
+
+// ground is a colour a widget's figures may be drawn on, named for the error message.
+type ground struct {
+	name  string
+	color rgba
+}
+
+// tintedCards is the card tinted, at the gradient's start, by each palette colour at the tint the
+// token names (tint at rest, tint-hover on hover).
+func tintedCards(t *testing.T, tk map[string]string, card rgba, token string) []ground {
+	t.Helper()
+	tint, err := strconv.ParseFloat(strings.TrimSuffix(tk[token], "%"), 64)
+	if err != nil {
+		t.Fatalf("--%s: %v", token, err)
+	}
+	var out []ground
+	for _, c := range tilePalette {
+		tinted := parseColor(t, c)
+		tinted.a = tint / 100
+		out = append(out, ground{fmt.Sprintf("a card tinted %s (%s)", c, tk[token]), over(tinted, card)})
+	}
+	return out
+}
+
+// checkWidgetWarning checks the widget colours (docs/design.md §7): a figure past its threshold,
+// its bar and the tile's warning glyph share one colour, which needs 3:1 (big bold figures, bars and
+// glyphs) from every ground, from the bars' track and from its glyph's circle; and 3:1 from the
+// other figures and bars, so that which figure it is shows in its lightness too, not in hue alone
+// (WCAG 1.4.1). A normal bar needs 3:1 from the track.
+func checkWidgetWarning(t *testing.T, theme string, tk map[string]string, grounds []ground) {
+	t.Helper()
+	const circleAlpha = 0.14 // the status circle: color-mix(in srgb, var(--status-color) 14%, transparent)
+	warn, figure, track := parseColor(t, tk["warn"]), parseColor(t, tk["figure"]), parseColor(t, tk["bar-track"])
+	check := func(what string, fg, back rgba) {
+		if r := contrast(fg, back); r < 3 {
+			t.Errorf("%s theme: %s contrast %.2f:1, want at least 3:1", theme, what, r)
+		}
+	}
+	check("warning against a normal figure and bar", warn, figure)
+	for _, g := range grounds {
+		check("warning figure on "+g.name, warn, g.color)
+		circle := warn
+		circle.a = circleAlpha
+		check("warning glyph in its circle on "+g.name, warn, over(circle, g.color))
+		check("warning bar against its track on "+g.name, warn, over(track, g.color))
+		check("normal bar against its track on "+g.name, figure, over(track, g.color))
 	}
 }
 

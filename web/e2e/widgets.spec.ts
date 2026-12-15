@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import type { APIRequestContext, Locator, Page } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 import type { Widget, WidgetField } from "../src/generated/api";
 import { E2E } from "./ports";
 import { expect, test } from "./test";
@@ -499,16 +499,20 @@ test("a value past its threshold is marked, with words for screen readers", asyn
   await expect(disk).toHaveClass(/widget-warn/, { timeout: 5000 });
   await expect(disk.locator(".widget-value")).toHaveText("96%");
   await expect(disk.locator(".visually-hidden")).toHaveText("almost full");
-  // Underlined, so which figure it is is not told by colour alone; the others are not.
-  await expect(disk.locator(".widget-value")).toHaveCSS("text-decoration-line", "underline");
-  await expect(
-    tile(page, "Archive").locator(".widget-figure").nth(1).locator(".widget-value"),
-  ).toHaveCSS("text-decoration-line", "none");
-  // The underline, just below the line, is cut by no box, at the large size and at a phone's
-  // smaller one.
-  for (const width of [1440, NARROWEST]) {
-    await page.setViewportSize({ width, height: 900 });
-    expect(await underlineCutBy(disk.locator(".widget-value")), `at ${width} px`).toBe("");
+  // In both themes the figure, its bar and the tile's warning glyph are in the warning colour, and
+  // the other figures and bars in the figure colour: the two tokens TestThemeContrast (Go) keeps
+  // 3:1 apart, and from every tile tint, at rest and on hover.
+  const other = tile(page, "Archive").locator(".widget-figure").nth(1);
+  const normalBar = tile(page, "Library").locator(".widget-bar i");
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    const [warn, figure] = [await tokenColor(page, "--warn"), await tokenColor(page, "--figure")];
+    expect(warn, colorScheme).not.toBe(figure);
+    await expect(disk.locator(".widget-value")).toHaveCSS("color", warn);
+    await expect(disk.locator(".widget-bar i")).toHaveCSS("background-color", warn);
+    await expect(tile(page, "Archive").locator(".tile-flag")).toHaveCSS("color", warn);
+    await expect(other.locator(".widget-value")).toHaveCSS("color", figure);
+    await expect(normalBar).toHaveCSS("background-color", figure);
   }
 });
 
@@ -720,31 +724,6 @@ async function expectTileState(
   expect(await status.evaluate((el) => getComputedStyle(el).color)).toBe(
     await tokenColor(page, want.color),
   );
-}
-
-/**
- * The class of the first box that cuts a value's underline, from the value up to its tile, or ""
- * when none does: the underline is drawn text-underline-offset below the baseline,
- * text-decoration-thickness thick, and a box that clips below it (overflow other than visible) must
- * reach at least a pixel past it.
- */
-async function underlineCutBy(value: Locator): Promise<string> {
-  return value.evaluate((el) => {
-    const style = getComputedStyle(el);
-    const probe = document.createElement("span");
-    probe.style.display = "inline-block"; // empty, so its bottom sits on the baseline
-    el.append(probe);
-    const baseline = probe.getBoundingClientRect().bottom;
-    probe.remove();
-    const underline =
-      baseline + parseFloat(style.textUnderlineOffset) + parseFloat(style.textDecorationThickness);
-    for (let box: Element | null = el; box; box = box.parentElement) {
-      const clips = getComputedStyle(box).overflowY !== "visible";
-      if (clips && box.getBoundingClientRect().bottom < underline + 1) return box.className;
-      if (box.classList.contains("tile")) break;
-    }
-    return "";
-  });
 }
 
 /** The colour a token of page.css (a custom property) stands for, as computed styles give it. */

@@ -78,11 +78,16 @@
   --pill-active: #12141a;
   --pill-active-text: #eef0f4;
   --tint: 18%;
-  --tint-hover: 32%;
-  /* Widgets: a figure past its threshold (bold figures and bars need 3:1), and the bars' track. */
-  --warn: #8f5200;
+  --tint-hover: 28%;
+  /*
+   * Widgets: a figure and its bar, and a figure past its threshold, with its bar and the tile's
+   * warning glyph, in one colour; and the bars' track. TestThemeContrast checks that the warning is
+   * 3:1 from the figure (lightness tells which figure, not only hue), from every tile tint, from
+   * the track and from its glyph's circle (docs/design.md §7).
+   */
+  --figure: #12141a;
+  --warn: #9f4a00;
   --bar-track: rgb(15 20 30 / 0.08);
-  --bar-mix: black;
   --status-up: #15803d;
   --status-unknown: #4b5563;
   --status-down: #b91c1c;
@@ -109,10 +114,10 @@
     --pill-active: #e6e9ef;
     --pill-active-text: #0b0c10;
     --tint: 24%;
-    --tint-hover: 40%;
-    --warn: #f5b754;
+    --tint-hover: 34%;
+    --figure: #ffffff;
+    --warn: #ee6f00;
     --bar-track: rgb(255 255 255 / 0.09);
-    --bar-mix: white;
     --status-up: #34d399;
     --status-unknown: #9ca3af;
     --status-down: #f87171;
@@ -137,10 +142,10 @@
   --pill-active: #e6e9ef;
   --pill-active-text: #0b0c10;
   --tint: 24%;
-  --tint-hover: 40%;
-  --warn: #f5b754;
+  --tint-hover: 34%;
+  --figure: #ffffff;
+  --warn: #ee6f00;
   --bar-track: rgb(255 255 255 / 0.09);
-  --bar-mix: white;
   --status-up: #34d399;
   --status-unknown: #9ca3af;
   --status-down: #f87171;
@@ -654,8 +659,9 @@ a.icon-link:hover {
 /*
  * A tile with a widget (docs/design.md §7): the icon beside the name and description,
  * up to three big figures below, a thin bar under a share of a whole. A figure past its threshold
- * turns amber and is underlined, and the tile's status glyph warns (below); the words are there for
- * screen readers too, so colour is never the only sign.
+ * and its bar turn to the warning colour, far lighter or darker than the other figures, and the
+ * tile's status glyph warns (below); the words are there for screen readers too, so colour is never
+ * the only sign.
  */
 .tile-widget {
   display: grid;
@@ -714,12 +720,10 @@ a.icon-link:hover {
   font-weight: 600;
   line-height: 1.125;
   white-space: nowrap;
+  color: var(--figure);
   contain: inline-size; /* its text does not size the figure (above) */
-  /*
-   * A last guard: a figure past the budget (a fallback font) is cut, never drawn over the next.
-   * Only sideways: the underline of a figure past its threshold falls just below the line.
-   */
-  overflow-x: clip;
+  /* A last guard: a figure past the budget (a fallback font) is cut, never drawn over the next. */
+  overflow: hidden;
   text-overflow: ellipsis;
 }
 .widget-unit {
@@ -741,7 +745,7 @@ a.icon-link:hover {
   width: var(--bar);
   height: 100%;
   border-radius: inherit;
-  background: color-mix(in srgb, var(--tile-color) 70%, var(--bar-mix));
+  background: var(--figure);
 }
 .widget-label {
   margin-top: 0.25rem;
@@ -750,10 +754,6 @@ a.icon-link:hover {
 }
 .widget-warn .widget-value {
   color: var(--warn);
-  /* Which figure is past its threshold, told by more than its colour (WCAG 1.4.1). */
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
 }
 .widget-warn .widget-bar i {
   background: var(--warn);
