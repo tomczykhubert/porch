@@ -131,9 +131,9 @@ type jellyfinSession struct {
 	} `json:"PlayState"`
 }
 
-// streams asks for every session and counts those with an item on, playing or paused apart: by
-// default Jellyfin keeps a paused one until the client goes away, so a screen left paused would
-// count as playing all night (docs/design.md §7).
+// streams asks for every session and counts those with an item on, playing or paused apart: a
+// client left on pause keeps reporting, so Jellyfin keeps its stream until the client goes away,
+// and a screen left paused would count as playing all night (docs/design.md §7).
 func (w jellyfin) streams(ctx context.Context, client *http.Client, header http.Header) (jellyfinStreams, error) {
 	const where = "GET " + jellyfinSessionsPath + ": "
 	var sessions []jellyfinSession // null leaves it nil, [] makes it empty

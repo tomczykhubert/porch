@@ -55,7 +55,7 @@ func TestJellyfinFetch(t *testing.T) {
 			[]Field{field("playing", 0), field("paused", 0)}},
 		{"an item of null is nothing on", `[{"NowPlayingItem":null,"PlayState":{"IsPaused":false}}]`, "", []string{"playing"},
 			[]Field{field("playing", 0)}},
-		{"each device playing counts: two streams of one user are two",
+		{"each device playing counts: two streams are two",
 			`[` + jellyfinPlaying(false) + `,` + jellyfinPlaying(false) + `,` + jellyfinPlaying(true) + `]`, "", []string{"playing", "paused"},
 			[]Field{field("playing", 2), field("paused", 1)}},
 		{"every library figure, in another order", "", counts,

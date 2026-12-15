@@ -27,14 +27,14 @@ tabs:
               api_key: { env: IMMICH_API_KEY }  # or { file: /run/secrets/immich_api_key }
 ```
 
-- A widget shows up to three figures. Where a widget offers a menu (Jellyfin, Alertmanager, Proxmox
-  Backup Server, Backrest, Seerr, Sonarr, Radarr, Bazarr, Paperless-ngx), `fields` picks up to
-  three of its names, shown in the order given; without `fields`, the widget shows its defaults. A name,
-  once offered, keeps working: a rename keeps the old name as an alias, with a warning in the log,
-  for at least one release. Each figure's threshold is fixed: the config holds where the app is,
-  its credentials and, where offered, the figures. The one exception is how old a backup may be on
-  a Proxmox Backup Server, which PBS cannot know (`max_age_hours`); Backrest knows its own
-  schedules, so it needs none.
+- A widget shows up to three figures. Where a widget offers a menu (Jellyfin, Alertmanager,
+  Proxmox Backup Server, Backrest, Seerr, Sonarr, Radarr, Bazarr, Paperless-ngx), `fields` picks up
+  to three of its names, shown in the order given; without `fields`, the widget shows its
+  defaults. A name, once offered, keeps working: a rename keeps the old name as an alias, with a
+  warning in the log, for at least one release. Each figure's threshold is fixed: the config holds
+  where the app is, its credentials and, where offered, the figures. The one exception is how old
+  a backup may be on a Proxmox Backup Server, which PBS cannot know (`max_age_hours`); Backrest
+  knows its own schedules, so it needs none.
 - The widget's `url` and the secret forms follow the rules in the reference's
   [Addresses](configuration.md#addresses) and [Secrets](configuration.md#secrets) sections: a
   secret that cannot be read leaves the widget out.
@@ -98,11 +98,12 @@ of Jellyfin 12.4.
 **What is counted.**
 - A stream is a device with something on, whoever watches: two people at one screen are one
   stream, and one person on a phone and a laptop are two. Video, music and live TV all count.
-- `playing` leaves paused streams out, and `paused` counts them. A client that stops reporting
-  while it plays (it crashed, or lost the network) is stopped by Jellyfin within about ten
-  minutes, so it may count as playing until then. A paused stream is kept until the client goes
-  away, so a screen left paused shows in `paused` for as long as it stays on; from Jellyfin 10.9
-  its inactive session threshold, off by default, ends a paused stream after the minutes it sets.
+- `playing` leaves paused streams out, and `paused` counts them. Jellyfin stops a stream, playing
+  or paused, within about ten minutes of its client no longer reporting (it crashed, or lost the
+  network), so it may count until then. A client left on pause keeps reporting, so its stream
+  shows in `paused` for as long as the client stays on. From Jellyfin 10.9 the
+  `InactiveSessionThreshold` setting in Jellyfin's `system.xml` (minutes; 0, the default, is off)
+  ends a paused stream sooner; the dashboard has no field for it.
 - The library figures count every library on the server, whatever a user may see in Jellyfin. If
   some viewers should not see them, give the widget `audiences`.
 - Artists, trailers and programs are not on the menu: Jellyfin before 12.0 always answers 0 for
@@ -120,10 +121,12 @@ page.
 
 **The key.** In Jellyfin, *Dashboard → API Keys*, add a key (named, for example, Porch) and give it
 to Porch as a secret. Every Jellyfin API key has an administrator's rights: whoever holds it can
-do anything on the server, so keep it in a secret. It is also the only credential that sees every
-user's streams: a user's own login would see only that user's. The widget sends it in the
-`Authorization` header, as `MediaBrowser Token="…"`, the one form every Jellyfin from 10.7 accepts
-with its default settings, never in the address. A wrong key is refused (401), and the log says so.
+do anything on the server, so keep it in a secret. From 10.9 a user who is not an administrator
+sees only their own streams, and an administrator's login token belongs to a signed-in device and
+stops working when that device signs out, so an API key is the credential to use. The widget sends
+it in the `Authorization` header, as `MediaBrowser Token="…"`, the one form every Jellyfin from
+10.7 accepts with its default settings, never in the address. A wrong key is refused (401), and the
+log says so.
 
 ```yaml
 widget:

@@ -795,10 +795,10 @@ Each has a test in `web/e2e/session.spec.ts`:
   - **handwritten** Go, for anything else: a ratio (AdGuard Home's blocked share), a count of the
     items of a list that pass a condition (Proxmox's running guests, Alertmanager's alerts by
     state, Proxmox Backup Server's failed tasks, Backrest's failing plans, Jellyfin's streams
-    playing), a query from the config
-    (Alertmanager's filter), a label from the data (AdGuard Home's period), requests that depend on
-    each other, a time worked out at fetch time, a path built from the config, an instant as a
-    figure (Proxmox Backup Server's, Backrest's), a request by POST (Backrest's).
+    playing), a query from the config (Alertmanager's filter), a label from the data (AdGuard
+    Home's period), requests that depend on each other, a time worked out at fetch time, a path
+    built from the config, an instant as a figure (Proxmox Backup Server's, Backrest's), a request
+    by POST (Backrest's).
 
   How to add one: [`widgets.md`](widgets.md#adding-a-widget).
 - **Recipes are data in Go, run by one engine.** A recipe (`internal/widgets/seerr.go`) gives the
@@ -841,12 +841,11 @@ Each has a test in `web/e2e/session.spec.ts`:
   entries and unmatched downloads above 0; Bazarr: health entries above 0; Paperless-ngx: documents in the inbox above 0;
   Alertmanager: active alerts above 0; Proxmox Backup Server: overdue machines and failed tasks
   above 0, a datastore 90% full, a newest backup past the limit; Backrest: overdue and failing
-  plans above 0, a newest backup whose plan Backrest marks overdue). The
-  names and the defaults are the `enum` and `default` tags of the type's `fields` key, so the
-  schema, the configuration reference and `porch validate` know them, with positions and "did you mean"; a test checks each menu,
-  a recipe's or a handwritten widget's (Alertmanager's, Proxmox Backup Server's, Backrest's,
-  Jellyfin's),
-  against them.
+  plans above 0, a newest backup whose plan Backrest marks overdue). The names and the defaults
+  are the `enum` and `default` tags of the type's `fields` key, so the schema, the configuration
+  reference and `porch validate` know them, with positions and "did you mean"; a test checks each
+  menu, a recipe's or a handwritten widget's (Alertmanager's, Proxmox Backup Server's, Backrest's,
+  Jellyfin's), against them.
 
   Names are public, since configs name them: a name is never removed or renamed without an alias
   that keeps the old name working, with a warning in the log, for at least one release; a test
@@ -1043,19 +1042,22 @@ Each has a test in `web/e2e/session.spec.ts`:
 - **Jellyfin's playing leaves paused streams out.** A stream is a session with an item on
   (`NowPlayingItem`): `playing` counts those not paused (`PlayState.IsPaused`), and `paused` is a
   figure of its own. So two people at one screen are one stream, and one person on two devices
-  two. Jellyfin stops a playing stream whose client no longer reports within about ten minutes,
-  but keeps a paused one until the client goes away, unless its inactive session threshold (from
-  10.9, off by default) ends it sooner: a screen left paused would show "1 playing" all night.
+  two. Jellyfin stops a stream, playing or paused, within about ten minutes of its client no longer
+  reporting, but a client left on pause keeps reporting, so its stream stays until the client goes
+  away, unless `InactiveSessionThreshold` in `system.xml` (from 10.9; 0, the default, is off, and
+  the dashboard has no field for it) ends it sooner: a screen left paused would show "1 playing"
+  all night.
   Rejected: counting paused streams as playing, for that reason; `activeWithinSeconds`, which
   filters sessions by the client's last activity, not by playback, so it changes nothing while
   something plays; `controllableByUserId`, the sessions a user may control remotely.
 - **Jellyfin's key goes in `Authorization: MediaBrowser Token="…"`**, the one form every Jellyfin
   from 10.7 accepts with its default settings. Every Jellyfin API key has an administrator's
-  rights, and it is the only credential that sees every user's sessions; the docs say so.
-  Rejected: `X-Emby-Token`, `X-Emby-Authorization`, `X-MediaBrowser-Token` and the `Emby` scheme,
-  legacy forms that Jellyfin refuses by default from 12.0; `?ApiKey=` in the query, which puts the
-  secret in the URL, which Go's errors print; a user's own login token, which sees only that
-  user's sessions.
+  rights; the docs say so. Rejected: `X-Emby-Token`, `X-Emby-Authorization`,
+  `X-MediaBrowser-Token` and the `Emby` scheme, legacy forms that Jellyfin refuses by default from
+  12.0; `?ApiKey=` in the query, which puts the secret in the URL, which Go's errors print; a
+  user's login token instead of a key: from 10.9 one who is not an administrator sees only their
+  own sessions, and an administrator's token belongs to a signed-in device and stops working when
+  that device signs out.
 - **One store for fetched values.** Widgets, the weather and the tile status keep their values in
   one shared store (`internal/live`): the last value is served at once, a stale one is refreshed
   by one background fetch per key, and the last good value stays through a failure. Widgets
