@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.4](https://github.com/tomczykhubert/porch/compare/v0.2.3...v0.2.4) (2026-12-15)
+
+
+### Features
+
+* **widgets:** a Jellyfin widget ([#229](https://github.com/tomczykhubert/porch/issues/229)) ([b8e6096](https://github.com/tomczykhubert/porch/commit/b8e6096063afc6f93feea262e98c8074595275fb))
+
 ## [0.2.3](https://github.com/tomczykhubert/porch/compare/v0.2.2...v0.2.3) (2026-12-15)
 
 
