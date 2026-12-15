@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -122,5 +123,76 @@ func TestTileStatusAndEndpoint(t *testing.T) {
 	}
 	if !strings.Contains(body, status.Key(up)) {
 		t.Errorf("a non-admin's statuses lack their tile: %s", body)
+	}
+}
+
+// A widget tile's status holds the warning glyph, which page.css shows in place of the check while
+// a figure is past its threshold; a widget tile without a status has the glyph alone, for sight
+// only; a plain tile has neither. The page carries the glyphs whenever a tile can show one.
+func TestWidgetTilesCarryTheWarningGlyph(t *testing.T) {
+	up, _ := apps(t)
+	immich, _ := fakeImmich(t, false)
+	cfg := fmt.Sprintf(`version: 1
+auth:
+  mode: forward
+  headers: { user: Remote-User, groups: Remote-Groups }
+  trusted_proxies: [127.0.0.1]
+tabs:
+  - name: Home
+    groups:
+      - tiles:
+          - name: Photos
+            url: https://photos.example.com
+            monitor: { url: "%[1]s" }
+            widget: { type: immich, url: "%[2]s", api_key: { env: IMMICH_KEY } }
+          - name: Archive
+            url: https://archive.example.com
+            monitor: false
+            widget: { type: immich, url: "%[2]s", api_key: { env: IMMICH_KEY } }
+          - { name: Mail, url: "https://mail.example.com", monitor: { url: "%[1]s" } }
+`, up, immich.URL)
+	secrets := config.SecretSource{LookupEnv: func(k string) (string, bool) { return immichKey, k == "IMMICH_KEY" }}
+	srv := httptest.NewServer(New(Options{
+		Config:  config.NewStore(mustConfig(t, cfg)),
+		Status:  status.New(),
+		Assets:  fakeBuild(),
+		Widgets: NewWidgets(secrets, slog.New(slog.NewTextHandler(io.Discard, nil))),
+	}))
+	defer srv.Close()
+	page := requestStatus(t, srv, "/", "alice", "users")
+
+	if !strings.Contains(page, `<symbol id="status-warn"`) {
+		t.Error("the page lacks the warning glyph's symbol")
+	}
+	warn := `<svg class="status-warn" aria-hidden="true"><use href="#status-warn"></use></svg>`
+	for _, tc := range []struct {
+		name, url string
+		want      []string
+		not       []string
+	}{
+		{"a widget tile with a status", "https://photos.example.com", []string{`data-status-key=`, warn}, []string{"tile-flag"}},
+		{"a widget tile without one", "https://archive.example.com", []string{`<span class="tile-status tile-flag" aria-hidden="true">` + warn + `</span>`}, []string{"data-status-key="}},
+		{"a plain tile with a status", "https://mail.example.com", []string{`data-status-key=`}, []string{"status-warn", "tile-flag"}},
+	} {
+		start := strings.Index(page, `href="`+tc.url+`"`)
+		if start < 0 {
+			t.Fatalf("%s: not on the page", tc.name)
+		}
+		tile := page[start : start+strings.Index(page[start:], "</a>")]
+		for _, want := range tc.want {
+			if !strings.Contains(tile, want) {
+				t.Errorf("%s lacks %s", tc.name, want)
+			}
+		}
+		for _, not := range tc.not {
+			if strings.Contains(tile, not) {
+				t.Errorf("%s has %s", tc.name, not)
+			}
+		}
+	}
+
+	// A page with neither a status nor a widget carries no glyphs.
+	if body := renderPage(t, twoTabs); strings.Contains(body, `id="status-up"`) {
+		t.Error("a page without statuses or widgets carries the status glyphs")
 	}
 }

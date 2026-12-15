@@ -665,8 +665,10 @@ a.icon-link:hover {
   column-gap: 0.875rem;
   row-gap: 1rem;
 }
-.tile-widget:has(.tile-status) .tile-text {
-  padding-right: 2rem; /* room for the status glyph, top right, and a 0.5rem gap */
+/* Room for the status glyph, top right, and a 0.5rem gap; kept on a tile without a status for its
+   warning glyph, so the name never moves when the glyph shows. */
+.tile-widget .tile-text {
+  padding-right: 2rem;
 }
 .tile-widget .tile-name {
   overflow: hidden;
@@ -747,8 +749,8 @@ a.icon-link:hover {
   color: var(--warn);
   /* Which figure is past its threshold, told by more than its colour (WCAG 1.4.1). */
   text-decoration: underline;
-  text-decoration-thickness: 0.125rem;
-  text-underline-offset: 0.1875rem;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
   /*
    * The value clips a figure too wide for its column (above), and the underline falls just below
    * its line: the padding gives it room inside the clip, and the margin gives that room back, so
@@ -1026,6 +1028,34 @@ a.icon-link:hover {
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+/*
+ * A widget tile with a figure past its threshold (tile-warn, set by widgets.ts): an up status shows
+ * the warning glyph, in amber, in place of the check. Down keeps its cross, as an app that does not
+ * answer matters more than its figures, and checking its dots. A widget tile without a status
+ * shows the warning glyph alone in the same place (tile-flag), only then.
+ */
+.status-warn {
+  display: none;
+}
+.tile-flag .status-warn {
+  display: block;
+}
+.tile-warn .tile-status[data-status="up"] svg {
+  display: none;
+}
+.tile-warn .tile-status[data-status="up"] .status-warn {
+  display: block;
+}
+.tile-flag {
+  --status-color: var(--warn);
+  visibility: hidden;
+}
+.tile-warn .tile-flag {
+  visibility: visible;
+}
+.tile-warn .tile-status[data-status="up"] {
+  --status-color: var(--warn);
 }
 /* "Checking": the three dots light up one after another, unless the viewer asks for less motion. */
 .status-checking circle {

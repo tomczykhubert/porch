@@ -68,6 +68,14 @@ function without(shown: WidgetView, state: "pending" | "unavailable" | "offline"
   return fields ? { state, fields } : { state };
 }
 
+/**
+ * Whether the tile shows a figure past its threshold, for its status glyph to warn. Only shown
+ * figures count: placeholders, "No data" and "Offline" warn of nothing.
+ */
+export function pastThreshold(view: WidgetView): boolean {
+  return view.state === "ok" && view.fields.some((f) => f.warn);
+}
+
 /** Whether the round is over, asks again in RETRY_MS, or gives up because no retry would fit. */
 export function roundStep(
   answer: Answer,

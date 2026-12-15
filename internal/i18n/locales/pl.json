@@ -24,6 +24,7 @@
   "theme.dark": "Motyw: ciemny",
   "status.up": "Działa",
   "status.down": "Nie odpowiada",
+  "status.up_attention": "Działa, wymaga uwagi",
   "status.unknown": "Sprawdzanie",
   "search.label": "Szukaj",
   "search.hint_keyboard": "Pisz, aby wyszukać",

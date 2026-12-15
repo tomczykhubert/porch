@@ -20,7 +20,7 @@ type pageView struct {
 	Theme         string           // system, dark or light: the default theme from the config
 	ThemeSwitch   *themeSwitchView // nil when the config hides the switch
 	HasWeather    bool             // the config has a place: the clock card shows the weather
-	HasStatus     bool             // some tile has a status label
+	HasStatus     bool             // some tile has a status label or a widget: the page needs the status glyphs
 	HeaderLinks   []linkView
 	Tabs          []tabView
 	Search        searchView
@@ -106,7 +106,9 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 			"status.up":      i18n.T(cfg.Locale, "status.up"),
 			"status.down":    i18n.T(cfg.Locale, "status.down"),
 			"status.unknown": i18n.T(cfg.Locale, "status.unknown"),
-			"search.visit":   i18n.T(cfg.Locale, "search.visit"),
+			// "Up" while a figure of the tile is past its threshold (status.ts).
+			"status.up_attention": i18n.T(cfg.Locale, "status.up_attention"),
+			"search.visit":        i18n.T(cfg.Locale, "search.visit"),
 			// The widgets' words when they have no figures: the client decides which applies.
 			"widget.unavailable": i18n.T(cfg.Locale, "widget.unavailable"),
 			"widget.offline":     i18n.T(cfg.Locale, "widget.offline"),
@@ -120,7 +122,7 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 		tab := tabView{ID: "tab-" + config.Slug(t.Name), Name: t.Name}
 		for _, g := range t.Groups {
 			group := newGroupView(t.Name, g, cfg.Locale, icon, states, widgets)
-			v.HasStatus = v.HasStatus || slices.ContainsFunc(group.Tiles, func(tv tileView) bool { return tv.StatusKey != "" })
+			v.HasStatus = v.HasStatus || slices.ContainsFunc(group.Tiles, func(tv tileView) bool { return tv.StatusKey != "" || tv.Widget != nil })
 			tab.Groups = append(tab.Groups, group)
 		}
 		v.Tabs = append(v.Tabs, tab)

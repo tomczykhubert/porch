@@ -1,8 +1,10 @@
 import type { Widget, WidgetField } from "./generated/api";
+import { showStatusWords } from "./status";
 import {
   type Answer,
   atRoundStart,
   nextView,
+  pastThreshold,
   RETRY_MS,
   ROUND_TIMEOUT_MS,
   roundStep,
@@ -125,8 +127,9 @@ async function askWidgets(signal: AbortSignal): Promise<Answer> {
 
 /**
  * Shows a view on a widget element: its figures, its placeholders, or the words for no data or
- * offline over the placeholders (which keep the tile's height). While pending, the dashes are
- * hidden from screen readers, which would otherwise read them in the tile link's name.
+ * offline over the placeholders (which keep the tile's height), and on its tile whether a figure is
+ * past its threshold. While pending, the dashes are hidden from screen readers, which would
+ * otherwise read them in the tile link's name.
  */
 function renderWidget(el: HTMLElement, view: WidgetView, labels: Record<string, string>) {
   const figures = el.querySelector<HTMLElement>(".widget-figures");
@@ -144,6 +147,19 @@ function renderWidget(el: HTMLElement, view: WidgetView, labels: Record<string, 
   const words = view.state === "unavailable" || view.state === "offline";
   message.hidden = !words;
   message.textContent = words ? (labels[`widget.${view.state}`] ?? "") : "";
+  showTileWarning(el, pastThreshold(view), labels);
+}
+
+/**
+ * Marks the widget's tile while a figure is past its threshold, which turns its status glyph into
+ * the warning (page.css), and rewrites the status's words to match.
+ */
+function showTileWarning(el: HTMLElement, warn: boolean, labels: Record<string, string>) {
+  const tile = el.closest(".tile");
+  if (!tile || tile.classList.contains("tile-warn") === warn) return;
+  tile.classList.toggle("tile-warn", warn);
+  const dot = tile.querySelector<HTMLElement>("[data-status-key]");
+  if (dot) showStatusWords(dot, labels);
 }
 
 /** One figure, built like the server's markup in templates/page.html. */

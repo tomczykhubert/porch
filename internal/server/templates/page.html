@@ -68,8 +68,14 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
       {{- range .Tiles}}
         <li{{if or .Widget .Lone}} class="row-wide"{{end}}>
           <a class="tile card{{if .Widget}} tile-widget{{else if .Lone}} tile-lone{{end}}" href="{{.URL}}" style="--tile-color: {{.Color}}">
+            {{- /* On a widget tile the status holds the warning glyph too, shown in place of the
+                   check while a figure is past its threshold: page.css picks the glyph, as
+                   status.ts and widgets.ts each set one half of the state. Without a status, the
+                   warning glyph stands alone in its place, for sight only: the figure's words say it. */}}
             {{- if .StatusKey}}
-            <span class="tile-status" data-status-key="{{.StatusKey}}" data-status="{{.Status}}" title="{{.StatusLabel}}">{{if eq .Status "unknown"}}<svg class="status-checking" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.25"/><circle cx="12" cy="12" r="2.25"/><circle cx="19" cy="12" r="2.25"/></svg>{{else}}<svg aria-hidden="true"><use href="#status-{{.Status}}"></use></svg>{{end}}<span class="tile-status-text visually-hidden">{{.StatusLabel}}</span></span>
+            <span class="tile-status" data-status-key="{{.StatusKey}}" data-status="{{.Status}}" title="{{.StatusLabel}}">{{if eq .Status "unknown"}}<svg class="status-checking" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.25"/><circle cx="12" cy="12" r="2.25"/><circle cx="19" cy="12" r="2.25"/></svg>{{else}}<svg aria-hidden="true"><use href="#status-{{.Status}}"></use></svg>{{end}}{{if .Widget}}{{template "status-warn"}}{{end}}<span class="tile-status-text visually-hidden">{{.StatusLabel}}</span></span>
+            {{- else if .Widget}}
+            <span class="tile-status tile-flag" aria-hidden="true">{{template "status-warn"}}</span>
             {{- end}}
             {{- if .Icon.DarkURL}}
             <img class="tile-icon tile-logo light-only" src="{{.Icon.URL}}" alt="" width="48" height="48">
@@ -164,14 +170,18 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
   <symbol id="weather-storm" viewBox="0 0 24 24"><use href="#weather-cloud" y="-4"/><path d="M13 14l-2.5 4h3L11 22"/></symbol>
 </svg>
 {{- end}}
-{{- /* The glyphs of a checked status, so it is told by shape and words as well as colour. (The
-       dots of "checking" are drawn in the tile, so each can be animated.) */}}
+{{- /* The glyphs of a checked status, so it is told by shape and words as well as colour, and the
+       warning of a widget tile with a figure past its threshold. (The dots of "checking" are drawn
+       in the tile, so each can be animated.) The warning is drawn larger on its grid than the
+       check and the cross, so the three weigh the same in one box. */}}
 {{- define "status-icons"}}
 <svg class="sprite" aria-hidden="true">
   <symbol id="status-up" viewBox="0 0 24 24"><path d="M6 12.5l4 4L18 8"/></symbol>
   <symbol id="status-down" viewBox="0 0 24 24"><path d="M7.5 7.5l9 9M16.5 7.5l-9 9"/></symbol>
+  <symbol id="status-warn" viewBox="0 0 24 24"><path d="M12 2.5l10.5 18.5h-21z"/><path d="M12 9.5v5.5M12 18.5h.01"/></symbol>
 </svg>
 {{- end}}
+{{- define "status-warn"}}<svg class="status-warn" aria-hidden="true"><use href="#status-warn"></use></svg>{{end}}
 {{- /* The search palette (docs/design.md §6). The client fills the groups as the viewer types. */}}
 {{- define "palette"}}
 <dialog class="palette" id="search" aria-label="{{.Label}}">
