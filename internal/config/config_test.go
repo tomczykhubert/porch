@@ -29,6 +29,12 @@ func TestParseFullExample(t *testing.T) {
 	if got := c.Audiences["admin"].Groups; !reflect.DeepEqual(got, []string{"admins"}) {
 		t.Errorf("audience admin: %v", got)
 	}
+	if got := c.Audiences["alice"]; !reflect.DeepEqual(got, Audience{Users: []string{"alice"}}) {
+		t.Errorf("audience alice: %+v", got)
+	}
+	if got := c.Header.Links[2].Audiences; !reflect.DeepEqual(got, AudienceList{{"alice"}}) {
+		t.Errorf("header link of one person: %v", got)
+	}
 	if c.Search.Engine != "google" || c.Weather == nil || c.Weather.Latitude != 50.06 || c.Weather.Units != "metric" {
 		t.Errorf("search/weather: %+v %+v", c.Search, c.Weather)
 	}
@@ -220,8 +226,30 @@ func TestErrors(t *testing.T) {
 			[]Error{{3, 3, "audiences.everyone", `"everyone" is built in; every viewer is in it`}}},
 		{"bad audience name", "version: 1\naudiences:\n  Admins:\n    groups: [admins]\n",
 			[]Error{{3, 3, "audiences.Admins", `audience name "Admins": use lowercase letters, digits, - and _`}}},
-		{"audience without groups", "version: 1\naudiences:\n  admin: {}\n",
-			[]Error{{3, 10, "audiences.admin", `missing required key "groups"`}}},
+		{"audience without groups or users", "version: 1\naudiences:\n  admin: {}\n",
+			[]Error{{3, 3, "audiences.admin", "needs groups (the proxy's groups of its viewers) or users (their user names)"}}},
+		{"audience with no value", "version: 1\naudiences:\n  admin:\n",
+			[]Error{{3, 3, "audiences.admin", "needs groups (the proxy's groups of its viewers) or users (their user names)"}}},
+		{"audience with groups and users", userAudienceSrc("{ groups: [family], users: [alice] }"),
+			[]Error{{7, 3, "audiences.alice", "has groups and users; an audience takes one of them: split it into two audiences and list both where it is used"}}},
+		{"audience of no groups", userAudienceSrc("{ groups: [] }"),
+			[]Error{{7, 20, "audiences.alice.groups", "must not be empty"}}},
+		{"audience of no users", userAudienceSrc("{ users: [] }"),
+			[]Error{{7, 19, "audiences.alice.users", "must not be empty"}}},
+		{"an empty user name", userAudienceSrc(`{ users: [alice, ""] }`),
+			[]Error{{7, 27, "audiences.alice.users[1]", "a user name must not be empty"}}},
+		{"a user name with a space around it", userAudienceSrc(`{ users: [" alice"] }`),
+			[]Error{{7, 20, "audiences.alice.users[0]", `" alice" has a space or tab at its start or end; the proxy's user header is read without them, so it would never match`}}},
+		{"a user name with a tab around it", userAudienceSrc(`{ users: ["alice\t"] }`),
+			[]Error{{7, 20, "audiences.alice.users[0]", `"alice\t" has a space or tab at its start or end; the proxy's user header is read without them, so it would never match`}}},
+		{"a user listed twice", userAudienceSrc("{ users: [alice, alice] }"),
+			[]Error{{7, 27, "audiences.alice.users[1]", `"alice" is listed twice`}}},
+		{"an audience of users without a login", "version: 1\naudiences:\n  alice: { users: [alice] }\n",
+			[]Error{{3, 19, "audiences.alice.users", "an audience of users needs auth.mode forward; with mode none every viewer is anonymous"}}},
+		{"an audience of users granted to anonymous viewers", "version: 1\nauth:\n  mode: forward\n  preset: authelia\n  trusted_proxies: [10.0.0.1]\n  anonymous_audiences: [alice]\naudiences:\n  alice: { users: [alice] }\n",
+			[]Error{{6, 25, "auth.anonymous_audiences[0]", `"alice" is an audience of users; an anonymous viewer has no user name`}}},
+		{"an audience of groups without the groups header", "version: 1\nauth:\n  mode: forward\n  headers: { user: Remote-User }\n  trusted_proxies: [10.0.0.1]\naudiences:\n  admin: { groups: [admins] }\n",
+			[]Error{{3, 3, "auth", "audiences of groups need the groups header: set preset or headers.groups"}}},
 		{"custom search without {query}", "version: 1\nsearch:\n  engine: custom\n  url: https://search.example.com/\n",
 			[]Error{{4, 8, "search.url", "must contain {query} where the search text goes"}}},
 		{"searxng without url", "version: 1\nsearch:\n  engine: searxng\n",
@@ -445,10 +473,43 @@ func TestAudienceEntries(t *testing.T) {
 	}
 }
 
+// userAudienceSrc is a config in forward mode with one audience, alice, whose value is audience,
+// on line 7 from column 10.
+func userAudienceSrc(audience string) string {
+	return "version: 1\nauth:\n  mode: forward\n  preset: authelia\n  trusted_proxies: [10.0.0.1]\naudiences:\n  alice: " + audience + "\n"
+}
+
 // siteAudiencesSrc is a config with audiences admin and family, and a site whose audiences key holds
 // audiences, on line 8 from column 16.
 func siteAudiencesSrc(audiences string) string {
 	return "version: 1\naudiences:\n  admin: { groups: [a] }\n  family: { groups: [f] }\nsites:\n  - name: A\n    url: https://a.example\n    audiences: " + audiences + "\n"
+}
+
+// An audience of users is a name like any other: in an entry of several names, and in a widget's
+// audiences. With no audience of groups, the groups header is not needed.
+func TestAudienceOfUsers(t *testing.T) {
+	alone := mustParse(t, "version: 1\nauth:\n  mode: forward\n  headers: { user: Remote-User }\n  trusted_proxies: [10.0.0.1]\n"+
+		"audiences:\n  alice: { users: [alice] }\n  bob: { users: [bob, carol, \"dave\u00a0\"] }\n")
+	// A no-break space is not trimmed from the header, so a name may hold one and still match.
+	if got := alone.Audiences["bob"].Users; !slices.Equal(got, []string{"bob", "carol", "dave\u00a0"}) {
+		t.Errorf("users of bob: %v", got)
+	}
+	mixed := mustParse(t, userAudienceSrc("{ users: [alice] }")+"  admin: { groups: [admins] }\n"+`tabs:
+  - name: Home
+    groups:
+      - tiles:
+          - name: A
+            url: https://a.example
+            audiences: [[alice, admin], admin]
+            widget: { type: seerr, url: "http://seerr", api_key: { env: K }, audiences: [[alice, admin]] }
+`)
+	tile := mixed.Tabs[0].Groups[0].Tiles[0]
+	if want := (AudienceList{{"alice", "admin"}, {"admin"}}); !reflect.DeepEqual(tile.Audiences, want) {
+		t.Errorf("tile audiences: %v, want %v", tile.Audiences, want)
+	}
+	if want := (AudienceList{{"alice", "admin"}}); !reflect.DeepEqual(tile.Widget.Audiences(), want) {
+		t.Errorf("widget audiences: %v, want %v", tile.Widget.Audiences(), want)
+	}
 }
 
 func TestErrorsAreAllReportedInOrder(t *testing.T) {

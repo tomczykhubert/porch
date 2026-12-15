@@ -18,6 +18,11 @@ search:
 audiences:
   admin:
     groups: [admins]
+  # One person each, by the user name the stand-in sends.
+  alice:
+    users: [alice]
+  bob:
+    users: [bob]
 
 header:
   links:
@@ -109,6 +114,18 @@ tabs:
               api_key: { env: E2E_SEERR_KEY }
               fields: [pending, completed, issues]
               audiences: [admin] # the figures for admins only; everyone else gets the plain tile
+      # A tile of one person each (audiences.spec.ts), in a group of their own, away from the
+      # tiles whose places the widget tests measure.
+      - name: Own apps
+        tiles:
+          - name: Ledger
+            url: "https://ledger.example.com"
+            monitor: false
+            audiences: [alice]
+          - name: Sketchbook
+            url: "https://sketchbook.example.com"
+            monitor: false
+            audiences: [bob]
 
 sites:
   - { name: Shop, description: marketplace, url: "https://shop.example.com", icon: shop.svg }

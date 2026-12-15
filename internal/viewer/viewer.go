@@ -1,5 +1,5 @@
 // Package viewer works out who is looking at the page: which audiences the viewer belongs to,
-// from the groups a forward-auth proxy reports.
+// from the user and the groups a forward-auth proxy reports.
 package viewer
 
 import (
@@ -41,7 +41,8 @@ func Audiences(r *http.Request, cfg *config.Config) ([]string, error) {
 	if len(r.Header.Values(a.Headers.User)) > 1 {
 		return nil, ErrSeveralUsers
 	}
-	if strings.TrimSpace(r.Header.Get(a.Headers.User)) == "" {
+	user := config.TrimHeaderSpace(r.Header.Get(a.Headers.User))
+	if user == "" {
 		return nil, ErrNoUser
 	}
 	// Groups may come one per line (some proxies pass repeated lines on), several per line, or both.
@@ -49,7 +50,10 @@ func Audiences(r *http.Request, cfg *config.Config) ([]string, error) {
 	groups := splitGroups(strings.Join(lines, a.GroupsSeparator), a.GroupsSeparator)
 	result := []string{config.Everyone}
 	for _, name := range slices.Sorted(maps.Keys(cfg.Audiences)) {
-		if config.Overlaps(cfg.Audiences[name].Groups, groups) {
+		// A user name matches as written, case included, like a group: an identity provider may
+		// hold "Alice" and "alice" as two accounts (docs/design.md §4.4).
+		aud := cfg.Audiences[name]
+		if config.Overlaps(aud.Groups, groups) || slices.Contains(aud.Users, user) {
 			result = append(result, name)
 		}
 	}
@@ -62,7 +66,7 @@ func User(r *http.Request, cfg *config.Config) string {
 	if cfg.Auth.Mode != "forward" {
 		return ""
 	}
-	return strings.TrimSpace(r.Header.Get(cfg.Auth.Headers.User))
+	return config.TrimHeaderSpace(r.Header.Get(cfg.Auth.Headers.User))
 }
 
 // trusted reports whether the request came straight from one of the trusted proxies.
@@ -78,7 +82,7 @@ func trusted(remoteAddr string, proxies []config.CIDR) bool {
 func splitGroups(header, separator string) []string {
 	var groups []string
 	for g := range strings.SplitSeq(header, separator) {
-		if g = strings.TrimSpace(g); g != "" {
+		if g = config.TrimHeaderSpace(g); g != "" {
 			groups = append(groups, g)
 		}
 	}

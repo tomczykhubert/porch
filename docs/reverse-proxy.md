@@ -32,7 +32,9 @@ These hold for any proxy, with or without an example:
    only from the addresses in `trusted_proxies`, judged by the address the connection came from
    (never by `X-Forwarded-For`). Any other request gets a 403 and a log line. A whole Docker
    network, or `127.0.0.1`, would also trust every other container or local process there, and any
-   of them could send `Remote-User` and `Remote-Groups` and claim a group.
+   of them could send `Remote-User` and `Remote-Groups` and claim a group. With audiences of users
+   ([`configuration.md`](configuration.md#audiences)), claiming a user name also gets that person's
+   own items.
 2. **Give the proxy a fixed address, on a network only the proxy and Porch share.** In Compose that
    is `ipv4_address` on a network with a set `subnet`. The examples do both: the network keeps
    other containers away from Porch, and `trusted_proxies` names the proxy's one address. Naming
@@ -48,7 +50,8 @@ These hold for any proxy, with or without an example:
    requests anyway (no trusted address, no user), but there is no reason to offer the way.
 4. **The proxy must copy both the user and the groups header** from the login service's answer.
    A proxy replaces a visitor's own copy of a header only for the headers it copies, so a header
-   that is not on its list can be forged by the visitor. The proxy must replace the visitor's copy,
+   that is not on its list can be forged by the visitor: a forged user header makes the visitor
+   any person they name, with that person's own items. The proxy must replace the visitor's copy,
    not add its own line next to it: Porch reads every line of the groups header, so a visitor's
    line kept beside the proxy's adds the visitor's groups. Where you write the header rules
    yourself, use the directive that sets a request header, not one that adds a line to it.
@@ -59,7 +62,7 @@ These hold for any proxy, with or without an example:
      proxy then does not ask the login service about that path, so it does not replace the
      visitor's own user and groups headers either, and passes them on from its trusted address.
      Porch believes them: on that path anyone can claim any user and any group, and get the items
-     of that group's audiences.
+     of that group's audiences, and of that user's own.
    - **An exception at the login service breaks Porch on that path**: Authelia `policy: bypass`
      rules, authentik "Unauthenticated Paths", oauth2-proxy `--skip-auth-route` and
      `--skip-auth-regex`. The proxy still asks and still replaces the visitor's headers with the
@@ -87,11 +90,17 @@ sees the items meant for everyone.
 The preset follows the **login service**, not the reverse proxy: Caddy and Traefik pass on what the
 login service answers.
 
-| Login service | `preset` | User header | Groups header | Groups separator |
-|---|---|---|---|---|
-| authentik | `authentik` | `X-authentik-username` | `X-authentik-groups` | `\|` |
-| Authelia | `authelia` | `Remote-User` | `Remote-Groups` | `,` |
-| oauth2-proxy (with `--set-xauthrequest`) | `oauth2-proxy` | `X-Auth-Request-User` | `X-Auth-Request-Groups` | `,` |
+| Login service | `preset` | User header | Groups header | Groups separator | Can users change their user name? |
+|---|---|---|---|---|---|
+| authentik | `authentik` | `X-authentik-username` | `X-authentik-groups` | `\|` | Only if an admin turns on "Allow users to change username" in the system settings (off by default) |
+| Authelia | `authelia` | `Remote-User` | `Remote-Groups` | `,` | With the file of users, no: its admin writes the names. With LDAP, check your directory |
+| oauth2-proxy (with `--set-xauthrequest`) | `oauth2-proxy` | `X-Auth-Request-User` | `X-Auth-Request-Groups` | `,` | It passes on what the identity provider behind it says: check your provider |
+
+The last column matters for audiences of users ([`configuration.md`](configuration.md#audiences)),
+which match the user header's value exactly. A name the config lists that no account holds any more,
+because its person's account was renamed or deleted, goes with its items to whoever takes the name
+next: a new account, or a user who can rename themselves. Keep renaming off, and when an account
+goes, remove its audience as [`configuration.md`](configuration.md#audiences) says.
 
 For anything else, name the headers and the separator yourself with `auth.headers` and
 `auth.groups_separator` ([`configuration.md`](configuration.md#auth)). Porch reads every line of

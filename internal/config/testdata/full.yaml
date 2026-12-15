@@ -15,6 +15,8 @@ audiences:
     groups: [admins]
   family:
     groups: [family]
+  alice:
+    users: [alice]   # one person, by the user name the proxy sends
 
 search:
   engine: google
@@ -33,6 +35,9 @@ header:
     - name: Budget
       url: https://budget.example.com
       audiences: [[admin, family]]   # admins who are also in family
+    - name: Journal
+      url: https://journal.example.com
+      audiences: [alice]
 
 tabs:
   - name: Home

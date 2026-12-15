@@ -5,27 +5,56 @@
   "properties": {
     "audiences": {
       "additionalProperties": {
-        "additionalProperties": false,
-        "properties": {
-          "groups": {
-            "description": "Viewers in any of these proxy groups belong to this audience.",
-            "examples": [
-              [
-                "admins"
-              ]
-            ],
-            "items": {
-              "type": "string"
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "groups": {
+                "description": "Viewers in any of these proxy groups belong to this audience.",
+                "examples": [
+                  [
+                    "admins"
+                  ]
+                ],
+                "items": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              }
             },
-            "type": "array"
+            "required": [
+              "groups"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "users": {
+                "description": "Viewers with one of these user names belong to this audience. A name matches the user header's value exactly, case included, after the spaces and tabs around the value are dropped. Needs auth.mode forward.",
+                "examples": [
+                  [
+                    "alice"
+                  ]
+                ],
+                "items": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "users"
+            ],
+            "type": "object"
           }
-        },
-        "required": [
-          "groups"
-        ],
-        "type": "object"
+        ]
       },
-      "description": "Named groups of viewers, mapped from the groups the proxy reports. A name starts with a lowercase letter, then lowercase letters, digits, - and _. 'everyone' is reserved: every viewer is in that built-in audience.",
+      "description": "Named groups of viewers: the viewers in some of the groups the proxy reports, or some users by name. Each audience has groups or users, not both. A name starts with a lowercase letter, then lowercase letters, digits, - and _. 'everyone' is reserved: every viewer is in that built-in audience.",
       "propertyNames": {
         "pattern": "^[a-z][a-z0-9_-]*$"
       },
@@ -36,7 +65,7 @@
       "description": "How viewers are identified.",
       "properties": {
         "anonymous_audiences": {
-          "description": "Audiences granted to anonymous viewers (mode 'none'), besides 'everyone'.",
+          "description": "Audiences granted to anonymous viewers (mode 'none'), besides 'everyone'. Not an audience of users: an anonymous viewer has no user name.",
           "examples": [
             [
               "family"
@@ -56,7 +85,7 @@
         },
         "headers": {
           "additionalProperties": false,
-          "description": "Names of the headers carrying the user and their groups. In 'forward' mode 'user' is required, and 'groups' too when 'audiences' is set; 'preset' fills both.",
+          "description": "Names of the headers carrying the user and their groups. In 'forward' mode 'user' is required, and 'groups' too when an audience has groups; 'preset' fills both.",
           "properties": {
             "groups": {
               "description": "Header with the user's groups.",

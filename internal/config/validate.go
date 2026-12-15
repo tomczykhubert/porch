@@ -37,34 +37,109 @@ func (d *decoder) validate(c *Config) {
 func (d *decoder) validateAuth(c *Config, audiences []string) {
 	a := &c.Auth
 	d.checkAudienceNames("auth.anonymous_audiences", a.AnonymousAudiences, audiences)
+	d.checkAudiencesOfUsers(c)
 	if a.Mode != "forward" {
 		return
 	}
 	if a.Headers.User == "" {
 		d.at("auth", "mode forward needs the header names: set preset, or headers.user and headers.groups")
 	}
-	if a.Headers.Groups == "" && len(c.Audiences) > 0 {
-		d.at("auth", "audiences need the groups header: set preset or headers.groups")
+	if a.Headers.Groups == "" && anyOfGroups(c.Audiences) {
+		d.at("auth", "audiences of groups need the groups header: set preset or headers.groups")
 	}
 	if len(a.TrustedProxies) == 0 {
 		d.at("auth", "mode forward needs trusted_proxies: the addresses of the proxy allowed to send the headers")
 	}
 }
 
-// validateAudiences checks the audience names and returns every name items may refer to.
+// checkAudiencesOfUsers keeps audiences of users to logged-in viewers, the only ones with a user
+// name: they need forward mode, and anonymous viewers cannot be granted one.
+func (d *decoder) checkAudiencesOfUsers(c *Config) {
+	for name, aud := range c.Audiences {
+		if len(aud.Users) > 0 && c.Auth.Mode != "forward" {
+			d.at("audiences."+name+".users", "an audience of users needs auth.mode forward; with mode none every viewer is anonymous")
+		}
+	}
+	for i, name := range c.Auth.AnonymousAudiences {
+		if len(c.Audiences[name].Users) > 0 {
+			d.at(fmt.Sprintf("auth.anonymous_audiences[%d]", i), "%q is an audience of users; an anonymous viewer has no user name", name)
+		}
+	}
+}
+
+// anyOfGroups reports whether some audience has groups, which the groups header is read for.
+func anyOfGroups(audiences map[string]Audience) bool {
+	for _, a := range audiences {
+		if len(a.Groups) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// validateAudiences checks the audiences and returns every name items may refer to.
 func (d *decoder) validateAudiences(audiences map[string]Audience) []string {
 	known := []string{Everyone}
 	for _, name := range slices.Sorted(maps.Keys(audiences)) {
+		path := "audiences." + name
 		if name == Everyone {
-			d.atKey("audiences."+name, "%q is built in; every viewer is in it", Everyone)
+			d.atKey(path, "%q is built in; every viewer is in it", Everyone)
 			continue
 		}
 		if !audienceName.MatchString(name) {
-			d.atKey("audiences."+name, "audience name %q: use lowercase letters, digits, - and _", name)
+			d.atKey(path, "audience name %q: use lowercase letters, digits, - and _", name)
 		}
+		d.validateAudience(path, audiences[name])
 		known = append(known, name) // still known, so references to it don't add a second error
 	}
 	return known
+}
+
+// validateAudience checks that an audience has exactly one of groups and users, so it reads one
+// way, and that each of them lists someone.
+func (d *decoder) validateAudience(path string, a Audience) {
+	if n := d.nodes[path]; n != nil && n.Kind != yaml.MappingNode {
+		return // not a mapping: the decoder said so
+	}
+	_, groups := d.nodes[path+".groups"]
+	_, users := d.nodes[path+".users"]
+	switch {
+	case groups && users:
+		d.atKey(path, "has groups and users; an audience takes one of them: split it into two audiences and list both where it is used")
+	case !groups && !users:
+		d.atKey(path, "needs groups (the proxy's groups of its viewers) or users (their user names)")
+	case groups:
+		d.checkListed(path+".groups", a.Groups)
+	default:
+		d.checkUsers(path+".users", a.Users)
+	}
+}
+
+// checkListed reports a list given in the file with nothing in it. A value that is not a list at
+// all was reported by the decoder.
+func (d *decoder) checkListed(path string, list []string) {
+	if n := d.nodes[path]; len(list) == 0 && n != nil && n.Kind == yaml.SequenceNode {
+		d.at(path, "must not be empty")
+	}
+}
+
+// checkUsers checks the user names of an audience of users. A name must be able to match: the
+// proxy's user header is read without the spaces around it.
+func (d *decoder) checkUsers(path string, users []string) {
+	d.checkListed(path, users)
+	seen := map[string]bool{}
+	for i, name := range users {
+		p := fmt.Sprintf("%s[%d]", path, i)
+		switch {
+		case name == "":
+			d.at(p, "a user name must not be empty")
+		case TrimHeaderSpace(name) != name:
+			d.at(p, "%q has a space or tab at its start or end; the proxy's user header is read without them, so it would never match", name)
+		case seen[name]:
+			d.at(p, "%q is listed twice", name)
+		}
+		seen[name] = true
+	}
 }
 
 func (d *decoder) validateSearch(s *Search) {
