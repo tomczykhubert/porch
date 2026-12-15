@@ -4,7 +4,8 @@ name: Browser
 # take most of a pull request's wait. On a pull request only when it changes something they can
 # see: not when it touches only docs, Markdown, examples or other workflows (docs/design.md
 # §4.13). Every push to main runs them, so a filter that skips too much shows there. They run in
-# Playwright's image for the locked version, so no system packages are installed per run (docs/design.md §9).
+# Playwright's image for the locked version, so no system packages are installed per run
+# (docs/design.md §9).
 
 on:
   pull_request:
