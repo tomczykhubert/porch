@@ -13,7 +13,7 @@ proxy or none.
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-desktop-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/home-desktop-light.webp">
   <img src="docs/screenshots/home-desktop-light.webp" width="100%"
-       alt="Porch's Home tab in a desktop browser: a clock with the weather in Berlin, then tiles for Immich, Jellyfin, Navidrome, Seerr, Audiobookshelf, Paperless-ngx, Mealie and Karakeep. Two Immich tiles show photos, videos and disk use; one disk, at 96 %, is in amber. Jellyfin shows the streams playing and its movies and episodes. Seerr shows pending and processing requests and open issues. Paperless-ngx shows its documents, those in its inbox and its senders.">
+       alt="Porch's Home tab in a desktop browser: a clock with the weather in Berlin, then tiles for Immich, Jellyfin, Navidrome, Seerr, Audiobookshelf, Paperless-ngx, Mealie and Karakeep. Two Immich tiles show photos, videos and disk use; one disk, at 96 %, is in orange. Jellyfin shows the streams playing and its movies and episodes. Seerr shows pending and processing requests and open issues. Paperless-ngx shows its documents, those in its inbox and its senders.">
 </picture>
 
 <p>
