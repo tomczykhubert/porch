@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/tomczykhubert/porch/internal/api"
 	"github.com/tomczykhubert/porch/internal/config"
+	"github.com/tomczykhubert/porch/internal/status"
 	"github.com/tomczykhubert/porch/internal/widgets"
 )
 
@@ -463,6 +465,63 @@ func TestWidgetsFollowAudiences(t *testing.T) {
 			}
 			if got := askWidgetsAs(t, srv, "bob", "users"); len(got) != 0 {
 				t.Errorf("/api/widgets for bob: %v, want empty", got)
+			}
+		})
+	}
+}
+
+// A tile of an audience of users reaches that user alone: its name and address (the page and its
+// search index), its widget (the page's key and /api/widgets) and its status key (/api/status).
+func TestTileOfOneUserReachesThemAlone(t *testing.T) {
+	immich, _ := fakeImmich(t, false)
+	checked := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	t.Cleanup(checked.Close)
+	cfg := fmt.Sprintf(`version: 1
+auth:
+  mode: forward
+  headers: { user: Remote-User }
+  trusted_proxies: [127.0.0.1]
+audiences:
+  alice: { users: [alice] }
+tabs:
+  - name: Home
+    groups:
+      - tiles:
+          - name: Ledger
+            url: https://ledger.example.com
+            audiences: [alice]
+            monitor: { url: "%s" }
+            widget: { type: immich, url: "%s", api_key: { env: IMMICH_KEY } }
+          - { name: Mail, url: "https://mail.example.com", monitor: false }
+`, checked.URL, immich.URL)
+	secrets := config.SecretSource{LookupEnv: func(k string) (string, bool) { return immichKey, k == "IMMICH_KEY" }}
+	srv := httptest.NewServer(New(Options{
+		Config:  config.NewStore(mustConfig(t, cfg)),
+		Status:  status.New(),
+		Assets:  fakeBuild(),
+		Widgets: NewWidgets(secrets, slog.New(slog.NewTextHandler(io.Discard, nil))),
+	}))
+	t.Cleanup(srv.Close)
+	statusKey := status.Key(checked.URL)
+	for _, tc := range []struct {
+		user string
+		owns bool
+	}{{"alice", true}, {"bob", false}, {"Alice", false}} {
+		t.Run(tc.user, func(t *testing.T) {
+			page := askAs(t, srv, "/", tc.user, "")
+			if !strings.Contains(page, "https://mail.example.com") {
+				t.Fatal("the page lacks the tile for everyone")
+			}
+			for _, part := range []string{">Ledger<", "https://ledger.example.com", "data-widget-key", statusKey} {
+				if got := strings.Contains(page, part); got != tc.owns {
+					t.Errorf("the page holds %s: %v, want %v", part, got, tc.owns)
+				}
+			}
+			if got := len(askWidgetsAs(t, srv, tc.user, "")) == 1; got != tc.owns {
+				t.Errorf("/api/widgets holds the tile's widget: %v, want %v", got, tc.owns)
+			}
+			if got := strings.Contains(askAs(t, srv, "/api/status", tc.user, ""), statusKey); got != tc.owns {
+				t.Errorf("/api/status holds the tile's key: %v, want %v", got, tc.owns)
 			}
 		})
 	}
