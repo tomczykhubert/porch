@@ -69,11 +69,12 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
         <li{{if or .Widget .Lone}} class="row-wide"{{end}}>
           <a class="tile card{{if .Widget}} tile-widget{{else if .Lone}} tile-lone{{end}}" href="{{.URL}}" style="--tile-color: {{.Color}}">
             {{- /* A widget tile's status also holds the warning glyph, and a widget tile without a
-                   status has it alone (aria-hidden: the figure's words say it); page.css shows it. */}}
+                   status has it alone, with a tooltip (aria-hidden: the figure's words say it);
+                   page.css shows it. */}}
             {{- if .StatusKey}}
             <span class="tile-status" data-status-key="{{.StatusKey}}" data-status="{{.Status}}" title="{{.StatusLabel}}">{{if eq .Status "unknown"}}<svg class="status-checking" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.25"/><circle cx="12" cy="12" r="2.25"/><circle cx="19" cy="12" r="2.25"/></svg>{{else}}<svg aria-hidden="true"><use href="#status-{{.Status}}"></use></svg>{{end}}{{if .Widget}}{{template "status-warn"}}{{end}}<span class="tile-status-text visually-hidden">{{.StatusLabel}}</span></span>
             {{- else if .Widget}}
-            <span class="tile-status tile-flag" aria-hidden="true">{{template "status-warn"}}</span>
+            <span class="tile-status tile-flag" title="{{.StatusLabel}}" aria-hidden="true">{{template "status-warn"}}</span>
             {{- end}}
             {{- if .Icon.DarkURL}}
             <img class="tile-icon tile-logo light-only" src="{{.Icon.URL}}" alt="" width="48" height="48">

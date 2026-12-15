@@ -50,7 +50,7 @@ type tileView struct {
 	Icon        iconView
 	StatusKey   string      // names the tile's status for the client; "" when not monitored
 	Status      string      // up, down or unknown
-	StatusLabel string      // the status in words, for the tooltip and screen readers
+	StatusLabel string      // the status in words (tooltip, screen readers), or a lone warning glyph's tooltip
 	Initial     string      // shown when there is no icon
 	Color       string      // from the config, else one of Porch's palette picked by the name
 	Widget      *widgetView // nil when the tile has no widget (or its secrets cannot be read)
@@ -106,7 +106,7 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 			"status.up":      i18n.T(cfg.Locale, "status.up"),
 			"status.down":    i18n.T(cfg.Locale, "status.down"),
 			"status.unknown": i18n.T(cfg.Locale, "status.unknown"),
-			// "Up" while a figure of the tile is past its threshold (status.ts).
+			// The words for up while a figure of the tile is past its threshold.
 			"status.up_attention": i18n.T(cfg.Locale, "status.up_attention"),
 			"search.visit":        i18n.T(cfg.Locale, "search.visit"),
 			// The widgets' words when they have no figures: the client decides which applies.
@@ -155,6 +155,10 @@ func newGroupView(tab string, g config.Group, locale string, icon iconURL, state
 		}
 		if key, ok := shown(tile); ok {
 			tv.Widget = &widgetView{Key: key, Fields: widgets[key]}
+			if tv.StatusKey == "" {
+				// Its warning glyph stands alone, shown only while a figure is past its threshold.
+				tv.StatusLabel = i18n.T(locale, "status.attention")
+			}
 		}
 		tv.Lone = lone[i]
 		group.Tiles = append(group.Tiles, tv)

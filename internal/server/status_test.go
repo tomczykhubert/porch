@@ -127,8 +127,9 @@ func TestTileStatusAndEndpoint(t *testing.T) {
 }
 
 // A widget tile's status holds the warning glyph, which page.css shows in place of the check while
-// a figure is past its threshold; a widget tile without a status has the glyph alone, for sight
-// only; a plain tile has neither. The page carries the glyphs whenever a tile can show one.
+// a figure is past its threshold; a widget tile without a status has the glyph alone, with a
+// tooltip, hidden from screen readers; a plain tile has neither. The page carries the glyphs
+// whenever a tile can show one.
 func TestWidgetTilesCarryTheWarningGlyph(t *testing.T) {
 	up, _ := apps(t)
 	immich, _ := fakeImmich(t, false)
@@ -171,14 +172,18 @@ tabs:
 		not       []string
 	}{
 		{"a widget tile with a status", "https://photos.example.com", []string{`data-status-key=`, warn}, []string{"tile-flag"}},
-		{"a widget tile without one", "https://archive.example.com", []string{`<span class="tile-status tile-flag" aria-hidden="true">` + warn + `</span>`}, []string{"data-status-key="}},
+		{"a widget tile without one", "https://archive.example.com", []string{`<span class="tile-status tile-flag" title="Needs attention" aria-hidden="true">` + warn + `</span>`}, []string{"data-status-key="}},
 		{"a plain tile with a status", "https://mail.example.com", []string{`data-status-key=`}, []string{"status-warn", "tile-flag"}},
 	} {
 		start := strings.Index(page, `href="`+tc.url+`"`)
 		if start < 0 {
 			t.Fatalf("%s: not on the page", tc.name)
 		}
-		tile := page[start : start+strings.Index(page[start:], "</a>")]
+		end := strings.Index(page[start:], "</a>")
+		if end < 0 {
+			t.Fatalf("%s: its link is not closed", tc.name)
+		}
+		tile := page[start : start+end]
 		for _, want := range tc.want {
 			if !strings.Contains(tile, want) {
 				t.Errorf("%s lacks %s", tc.name, want)

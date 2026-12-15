@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import type { APIRequestContext, Page } from "@playwright/test";
+import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import type { Widget, WidgetField } from "../src/generated/api";
 import { E2E } from "./ports";
 import { expect, test } from "./test";
@@ -395,26 +395,20 @@ test("a status label's words stay in its link's accessible name and its tooltip"
 
 // The tile's status glyph shows the tile's state (docs/design.md §4.8): the cross while it is down,
 // whatever its figures; the warning while it is up and a figure is past its threshold; the check
-// while it is up otherwise; the dots until the first check. The statuses and figures are the
-// test's, written by status.ts and widgets.ts on the page's own clock; the Service Worker is kept
-// out as above.
+// while it is up otherwise. The statuses and figures are the test's, written by status.ts and
+// widgets.ts on the page's own clock; the Service Worker is kept out as above. (The dots of a tile
+// not checked yet are drawn by the server only before an address's first check, which the server
+// these tests share has long made by then; the Go tests cover them beside the warning glyph.)
 test.describe("with the statuses and figures given by the test", () => {
   test.use({ serviceWorkers: "block" });
 
   for (const { status, warn, glyph, color, words } of [
-    { status: "down", warn: true, glyph: "status", color: "--status-down", words: "Down" },
+    { status: "down", warn: true, glyph: "down", color: "--status-down", words: "Down" },
     { status: "up", warn: true, glyph: "warning", color: "--warn", words: "Up, needs attention" },
-    { status: "up", warn: false, glyph: "status", color: "--status-up", words: "Up" },
-    {
-      status: "unknown",
-      warn: true,
-      glyph: "status",
-      color: "--status-unknown",
-      words: "Checking",
-    },
+    { status: "up", warn: false, glyph: "up", color: "--status-up", words: "Up" },
   ] as const) {
     const figures = warn ? "a figure past its threshold" : "no figure past its threshold";
-    test(`a widget tile ${status} with ${figures} shows its ${glyph} glyph and says "${words}"`, async ({
+    test(`a widget tile ${status} with ${figures} shows the ${glyph} glyph and says "${words}"`, async ({
       page,
     }) => {
       await page.clock.install();
@@ -422,6 +416,10 @@ test.describe("with the statuses and figures given by the test", () => {
       await serveFigures(page, () => answerWith(warn));
       await page.goto("/");
       await page.clock.runFor(FIRST_STATUS_MS);
+      // Before its figures a tile shows no warning either: the glyph is checked once they are drawn.
+      const pve = tile(page, "Hypervisor cluster");
+      await expect(pve.locator(".widget")).toHaveAttribute("data-widget-state", "ok");
+      await expect(pve.locator(".widget-warn")).toHaveCount(warn ? 1 : 0);
       await expectTileState(page, "Hypervisor cluster", { glyph, color, words });
     });
   }
@@ -437,7 +435,7 @@ test.describe("with the statuses and figures given by the test", () => {
     await serveFigures(page, () => answerWith(warn), held);
     await page.goto("/");
     await page.clock.runFor(FIRST_STATUS_MS);
-    const up = { glyph: "status", color: "--status-up", words: "Up" } as const;
+    const up = { glyph: "up", color: "--status-up", words: "Up" } as const;
     await expectTileState(page, "Hypervisor cluster", up);
 
     release(); // the figures after the status
@@ -469,8 +467,9 @@ test.describe("with the statuses and figures given by the test", () => {
     expect(await flag.evaluate((el) => getComputedStyle(el).color)).toBe(
       await tokenColor(page, "--warn"),
     );
-    // For sight only: the figure's own words say it.
-    await expect(tile(page, "Archive").locator("a")).toHaveAccessibleName(/^Archive/);
+    // A tooltip for sight; hidden from screen readers, as the figure's own words say it.
+    await expect(flag).toHaveAttribute("title", "Needs attention");
+    await expect(flag).toHaveAttribute("aria-hidden", "true");
     // A plain tile never has it.
     await expect(page.locator(".tile:not(.tile-widget) .status-warn")).toHaveCount(0);
 
@@ -505,9 +504,12 @@ test("a value past its threshold is marked, with words for screen readers", asyn
   await expect(
     tile(page, "Archive").locator(".widget-figure").nth(1).locator(".widget-value"),
   ).toHaveCSS("text-decoration-line", "none");
-  // A figure too wide for its column is cut only sideways, so the underline, just below the line,
-  // never is.
-  await expect(disk.locator(".widget-value")).toHaveCSS("overflow-y", "visible");
+  // The underline, just below the line, is cut by no box, at the large size and at a phone's
+  // smaller one.
+  for (const width of [1440, NARROWEST]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await underlineCutBy(disk.locator(".widget-value")), `at ${width} px`).toBe("");
+  }
 });
 
 test("a widget whose app fails says it has no data, quietly", async ({ page }) => {
@@ -691,17 +693,26 @@ function answerWith(warn: boolean): Widget {
 }
 
 /**
- * Checks what a tile's status shows: the glyph (its state's, or the warning), its colour (a token
- * of page.css) and its words, in the tooltip and first in the link's accessible name.
+ * Checks what a tile's status shows: the glyph (the cross, the check, or the warning in their
+ * place), its colour (a token of page.css) and its words, in the tooltip and first in the link's
+ * accessible name.
  */
 async function expectTileState(
   page: Page,
   name: string,
-  want: { glyph: "status" | "warning"; color: string; words: string },
+  want: { glyph: "up" | "down" | "warning"; color: string; words: string },
 ): Promise<void> {
   const status = tile(page, name).locator(".tile-status");
-  await expect(status.locator(".status-warn")).toBeVisible({ visible: want.glyph === "warning" });
-  await expect(status.locator("svg").first()).toBeVisible({ visible: want.glyph === "status" });
+  const glyph = status.locator("svg:not(.status-warn)");
+  const warning = status.locator(".status-warn");
+  if (want.glyph === "warning") {
+    await expect(warning).toBeVisible();
+    await expect(glyph).toBeHidden();
+  } else {
+    await expect(glyph.locator("use")).toHaveAttribute("href", `#status-${want.glyph}`);
+    await expect(glyph).toBeVisible();
+    await expect(warning).toBeHidden();
+  }
   await expect(status).toHaveAttribute("title", want.words);
   await expect(tile(page, name).locator("a")).toHaveAccessibleName(
     new RegExp(`^${want.words} ${name}`),
@@ -709,6 +720,31 @@ async function expectTileState(
   expect(await status.evaluate((el) => getComputedStyle(el).color)).toBe(
     await tokenColor(page, want.color),
   );
+}
+
+/**
+ * The class of the first box that cuts a value's underline, from the value up to its tile, or ""
+ * when none does: the underline is drawn text-underline-offset below the baseline,
+ * text-decoration-thickness thick, and a box that clips below it (overflow other than visible) must
+ * reach at least a pixel past it.
+ */
+async function underlineCutBy(value: Locator): Promise<string> {
+  return value.evaluate((el) => {
+    const style = getComputedStyle(el);
+    const probe = document.createElement("span");
+    probe.style.display = "inline-block"; // empty, so its bottom sits on the baseline
+    el.append(probe);
+    const baseline = probe.getBoundingClientRect().bottom;
+    probe.remove();
+    const underline =
+      baseline + parseFloat(style.textUnderlineOffset) + parseFloat(style.textDecorationThickness);
+    for (let box: Element | null = el; box; box = box.parentElement) {
+      const clips = getComputedStyle(box).overflowY !== "visible";
+      if (clips && box.getBoundingClientRect().bottom < underline + 1) return box.className;
+      if (box.classList.contains("tile")) break;
+    }
+    return "";
+  });
 }
 
 /** The colour a token of page.css (a custom property) stands for, as computed styles give it. */

@@ -25,6 +25,7 @@
   "status.up": "Up",
   "status.down": "Down",
   "status.up_attention": "Up, needs attention",
+  "status.attention": "Needs attention",
   "status.unknown": "Checking",
   "search.label": "Search",
   "search.hint_keyboard": "Type to search",

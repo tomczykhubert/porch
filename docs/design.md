@@ -339,8 +339,9 @@ Down wins whatever the figures: an app that does not answer matters more than wh
 counted. The warning glyph has the same 0.875rem box and stroke as the check and the cross, drawn
 larger on its grid so the three weigh the same. A widget tile without a status check shows the
 warning glyph alone in that corner while a figure is past its threshold, and nothing otherwise;
-its name keeps the glyph's room either way, so nothing moves when it shows. That glyph is for sight
-only: the figure's own words ("needs attention") are already read. Two scripts each know one half
+its name keeps the glyph's room either way, so nothing moves when it shows. That glyph has a
+tooltip ("Needs attention") and is hidden from screen readers: the figure's own words ("needs
+attention") are already read. Two scripts each know one half
 of the state (`status.ts` the status, `widgets.ts` the figures), so the glyph is chosen by CSS from
 both, and the words are written by one function that reads both, called by whichever script
 changes its half; the result does not depend on which answers first.
@@ -1251,9 +1252,8 @@ Each has a test in `web/e2e/session.spec.ts`:
   a handwritten widget's past its threshold (Alertmanager's, Proxmox Backup Server's, Backrest's),
   share one phrase, "needs attention", as the label already says what is counted. Colour is never
   the only sign, and the bold figure and bar need 3:1, checked on every tile tint. The glyph tells
-  that a tile needs attention, the underline which figure: amber against the normal figure colour
-  is 2.96:1 in the light theme and 1.47:1 in the dark, under 3:1, so colour alone would not tell
-  them apart. A figure too wide for its column is cut only sideways (`overflow-x: clip`), so the
+  that a tile needs attention, the underline which figure: amber is under 3:1 against the normal
+  figure colour in both themes, so colour alone would not tell them apart. A figure too wide for its column is cut only sideways (`overflow-x: clip`), so the
   underline just below its line is never cut, and the label is plain text, so a figure crossing its
   threshold moves nothing; an e2e test marks every figure at every band edge, in every locale,
   and compares the tiles, names, values, bars and labels. A label that fits its column stays on

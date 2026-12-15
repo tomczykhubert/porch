@@ -44,7 +44,7 @@ export function statusWordsKey(state: string, pastThreshold: boolean): string {
  * replaced, never drawn here.
  */
 function showGlyph(dot: HTMLElement, state: string): void {
-  const svg = dot.querySelector("svg");
+  const svg = dot.querySelector("svg:not(.status-warn)");
   if (!svg || state === "unknown") return;
   const use = document.createElementNS(SVG_NS, "use");
   use.setAttribute("href", `#status-${state}`);
