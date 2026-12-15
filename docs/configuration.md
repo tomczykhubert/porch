@@ -116,8 +116,26 @@ headers each login service sends and why no path may skip the login:
 
 ## Audiences
 
-Every viewer is in the built-in audience `everyone` and in each audience in `audiences` whose
-`groups` contain one of the viewer's groups. An item (tab, group, tile, link or site) with
+Every viewer is in the built-in audience `everyone` and in each audience in `audiences` that
+takes them in: by `groups`, when it lists one of the viewer's groups, or by `users`, when it lists
+the viewer's user name.
+
+```yaml
+audiences:
+  family: { groups: [family] }
+  alice: { users: [alice] }   # one person
+```
+
+An audience has `groups` or `users`, not both; for an item meant for a group and a person, list
+both audiences on it (`audiences: [family, alice]`). A user name matches the user header exactly,
+case included: `Alice` is not `alice`. Only the spaces around the header's value are dropped. Write
+each name as the login service sends it, and use a name its users cannot change themselves
+([which header that is](reverse-proxy.md#headers-by-login-service)); remove a person's audience when
+their account goes, so a new account given the same name does not get their items. Audiences of
+users need a login (`auth.mode: forward`), and `auth.anonymous_audiences` cannot name one: an
+anonymous viewer has no user name.
+
+An item (tab, group, tile, link or site) with
 `audiences` is shown only to viewers one of its entries lets through, and only if every level above
 it lets the viewer through too; an item without `audiences`, or with `[]`, is for everyone.
 
@@ -178,7 +196,7 @@ file's directory and reads the file 150 ms after the last change, so a file repl
 | `theme_switch` | boolean | `true` | Show the theme switch in the top bar; a viewer's choice is remembered in their browser. false hides it and keeps everyone on 'theme'. |
 | `service_worker` | boolean | `true` | Serve the page and its files from the browser's own cache (a Service Worker), so a new tab opens at once. Browsers allow it only over HTTPS or on localhost. false removes the worker from browsers that have it. |
 | `auth` | [`auth`](#auth) | — | How viewers are identified. |
-| `audiences` | map of names to [`audiences.<name>`](#audiencesname) | — | Named groups of viewers, mapped from the groups the proxy reports. A name starts with a lowercase letter, then lowercase letters, digits, - and _. 'everyone' is reserved: every viewer is in that built-in audience. |
+| `audiences` | map of names to [`audiences.<name>`](#audiencesname) | — | Named groups of viewers: the viewers in some of the groups the proxy reports, or some users by name. Each audience has groups or users, not both. A name starts with a lowercase letter, then lowercase letters, digits, - and _. 'everyone' is reserved: every viewer is in that built-in audience. |
 | `search` | [`search`](#search) | — | The web search offered as the last search result. |
 | `weather` | [`weather`](#weather) | — | Weather on the clock card. Omit to show the clock alone. |
 | `header` | [`header`](#header) | — | The top bar. |
@@ -193,10 +211,10 @@ How viewers are identified.
 | --- | --- | --- | --- |
 | `mode` | one of `none`, `forward` | `none` | 'forward': read the user and groups from headers set by a forward-auth proxy. 'none': no login; every viewer is anonymous. |
 | `preset` | one of `authentik`, `authelia`, `oauth2-proxy` | — | Fills the header names and the groups separator for a known proxy. Explicit 'headers' and 'groups_separator' take precedence. |
-| `headers` | [`auth.headers`](#authheaders) | — | Names of the headers carrying the user and their groups. In 'forward' mode 'user' is required, and 'groups' too when 'audiences' is set; 'preset' fills both. |
+| `headers` | [`auth.headers`](#authheaders) | — | Names of the headers carrying the user and their groups. In 'forward' mode 'user' is required, and 'groups' too when an audience has groups; 'preset' fills both. |
 | `groups_separator` | string | — | Separator between groups in the groups header. Default: from the preset, else ','. Example: `"\|"` |
 | `trusted_proxies` | list of IP addresses or CIDRs | — | Addresses or CIDRs of the proxy allowed to send the headers. Requests from anywhere else are refused (403). Required in 'forward' mode. Example: `[172.18.0.5]` |
-| `anonymous_audiences` | list of strings | — | Audiences granted to anonymous viewers (mode 'none'), besides 'everyone'. Example: `[family]` |
+| `anonymous_audiences` | list of strings | — | Audiences granted to anonymous viewers (mode 'none'), besides 'everyone'. Not an audience of users: an anonymous viewer has no user name. Example: `[family]` |
 
 The values `preset` fills in, where `headers` and `groups_separator` do not set them:
 
@@ -208,7 +226,7 @@ The values `preset` fills in, where `headers` and `groups_separator` do not set 
 
 ### `auth.headers`
 
-Names of the headers carrying the user and their groups. In 'forward' mode 'user' is required, and 'groups' too when 'audiences' is set; 'preset' fills both.
+Names of the headers carrying the user and their groups. In 'forward' mode 'user' is required, and 'groups' too when an audience has groups; 'preset' fills both.
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -217,11 +235,12 @@ Names of the headers carrying the user and their groups. In 'forward' mode 'user
 
 ### `audiences.<name>`
 
-Named groups of viewers, mapped from the groups the proxy reports. A name starts with a lowercase letter, then lowercase letters, digits, - and _. 'everyone' is reserved: every viewer is in that built-in audience.
+Named groups of viewers: the viewers in some of the groups the proxy reports, or some users by name. Each audience has groups or users, not both. A name starts with a lowercase letter, then lowercase letters, digits, - and _. 'everyone' is reserved: every viewer is in that built-in audience.
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `groups` | list of strings | **required** | Viewers in any of these proxy groups belong to this audience. Example: `[admins]` |
+| `groups` | list of strings | — | Viewers in any of these proxy groups belong to this audience. Example: `[admins]` |
+| `users` | list of strings | — | Viewers with one of these user names belong to this audience. A name matches the user header's value exactly, case included, after the spaces around the value are dropped. Needs auth.mode forward. Example: `[alice]` |
 
 ### `search`
 

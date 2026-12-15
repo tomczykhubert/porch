@@ -36,7 +36,7 @@ type Config struct {
 	ThemeSwitch   bool                `yaml:"theme_switch" default:"true" doc:"Show the theme switch in the top bar; a viewer's choice is remembered in their browser. false hides it and keeps everyone on 'theme'."`
 	ServiceWorker bool                `yaml:"service_worker" default:"true" doc:"Serve the page and its files from the browser's own cache (a Service Worker), so a new tab opens at once. Browsers allow it only over HTTPS or on localhost. false removes the worker from browsers that have it."`
 	Auth          Auth                `yaml:"auth" doc:"How viewers are identified."`
-	Audiences     map[string]Audience `yaml:"audiences" doc:"Named groups of viewers, mapped from the groups the proxy reports. A name starts with a lowercase letter, then lowercase letters, digits, - and _. 'everyone' is reserved: every viewer is in that built-in audience."`
+	Audiences     map[string]Audience `yaml:"audiences" doc:"Named groups of viewers: the viewers in some of the groups the proxy reports, or some users by name. Each audience has groups or users, not both. A name starts with a lowercase letter, then lowercase letters, digits, - and _. 'everyone' is reserved: every viewer is in that built-in audience."`
 	Search        Search              `yaml:"search" doc:"The web search offered as the last search result."`
 	Weather       *Weather            `yaml:"weather" doc:"Weather on the clock card. Omit to show the clock alone."`
 	Header        Header              `yaml:"header" doc:"The top bar."`
@@ -48,10 +48,10 @@ type Config struct {
 type Auth struct {
 	Mode               string   `yaml:"mode" default:"none" enum:"none,forward" doc:"'forward': read the user and groups from headers set by a forward-auth proxy. 'none': no login; every viewer is anonymous."`
 	Preset             string   `yaml:"preset" enum:"authentik,authelia,oauth2-proxy" doc:"Fills the header names and the groups separator for a known proxy. Explicit 'headers' and 'groups_separator' take precedence."`
-	Headers            Headers  `yaml:"headers" doc:"Names of the headers carrying the user and their groups. In 'forward' mode 'user' is required, and 'groups' too when 'audiences' is set; 'preset' fills both."`
+	Headers            Headers  `yaml:"headers" doc:"Names of the headers carrying the user and their groups. In 'forward' mode 'user' is required, and 'groups' too when an audience has groups; 'preset' fills both."`
 	GroupsSeparator    string   `yaml:"groups_separator" doc:"Separator between groups in the groups header. Default: from the preset, else ','." example:"\"|\""`
 	TrustedProxies     []CIDR   `yaml:"trusted_proxies" doc:"Addresses or CIDRs of the proxy allowed to send the headers. Requests from anywhere else are refused (403). Required in 'forward' mode." example:"[172.18.0.5]"`
-	AnonymousAudiences []string `yaml:"anonymous_audiences" doc:"Audiences granted to anonymous viewers (mode 'none'), besides 'everyone'." example:"[family]"`
+	AnonymousAudiences []string `yaml:"anonymous_audiences" doc:"Audiences granted to anonymous viewers (mode 'none'), besides 'everyone'. Not an audience of users: an anonymous viewer has no user name." example:"[family]"`
 }
 
 // Headers names the forward-auth headers.
@@ -60,9 +60,11 @@ type Headers struct {
 	Groups string `yaml:"groups" doc:"Header with the user's groups." example:"Remote-Groups"`
 }
 
-// Audience is a named group of viewers.
+// Audience is a named group of viewers: those in some of the proxy's groups, or some users by
+// name. It has exactly one of the two (validateAudience), so it reads one way.
 type Audience struct {
-	Groups []string `yaml:"groups" required:"true" doc:"Viewers in any of these proxy groups belong to this audience." example:"[admins]"`
+	Groups []string `yaml:"groups" doc:"Viewers in any of these proxy groups belong to this audience." example:"[admins]"`
+	Users  []string `yaml:"users" doc:"Viewers with one of these user names belong to this audience. A name matches the user header's value exactly, case included, after the spaces around the value are dropped. Needs auth.mode forward." example:"[alice]"`
 }
 
 // Search configures the web search engine.

@@ -191,6 +191,25 @@ viewers are anonymous and see only `everyone`'s items, unless `anonymous_audienc
 Rejected: one audience per viewer (first match wins), which would force every shared item to
 list all audiences.
 
+An audience may list `users` instead of `groups`: the viewers whose user name it lists, for
+items meant for one person (or a few) without a group made for them at the identity provider. The
+user name is read from the same header that makes a request a logged-in one (one line, from a
+trusted proxy), and it matches byte for byte after the spaces around the header's value are
+dropped, as groups do. An audience of users is one more name among the viewer's audiences, so
+entries of several names, every level and a widget's `audiences` take it with no rule of their
+own. An audience has exactly one of `groups` and `users`, and a mix is written as two names on the
+item (`[family, alice]`). Audiences of users need `auth.mode: forward`, and
+`anonymous_audiences` cannot name one: there is no user name to match, and granting a person's
+items to every anonymous viewer would no longer be that person's. Config errors catch user names
+that can never match: empty, with a space around them, or listed twice. Rejected:
+- Case-insensitive or otherwise normalised matching: an identity provider may hold "Alice" and
+  "alice" as two accounts, and folding them would give one the other's items; with exact matching
+  a mismatch only hides a person's own items from them.
+- `groups` and `users` in one audience, meaning either: the audience would read two ways, and
+  allowing it later breaks no config, while taking it back would.
+- A person written in place, as `user:alice` among an item's audiences: a second syntax inside
+  every `audiences` list, and the same name repeated on each item rather than defined once.
+
 An entry of an `audiences` list is a name, or a list of names a viewer must all be in:
 `[[admin, family], coworkers]` is for admins who are also in family, and for coworkers. A viewer
 passes the list when they pass one of its entries, and `[admin]` is the same as `[[admin]]`, so a
