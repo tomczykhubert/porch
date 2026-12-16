@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.6](https://github.com/tomczykhubert/porch/compare/v0.2.5...v0.2.6) (2026-12-16)
+
+
+### Features
+
+* **config:** audiences of single users ([#245](https://github.com/tomczykhubert/porch/issues/245)) ([7dc68a1](https://github.com/tomczykhubert/porch/commit/7dc68a104aa862a42f5526257bdb3fb9ba704b22))
+* **widgets:** Cleanuparr ([#247](https://github.com/tomczykhubert/porch/issues/247)) ([309c5cf](https://github.com/tomczykhubert/porch/commit/309c5cf7f412c65d7d2e0bae4f602a5e1e68e0aa))
+* **widgets:** personal tiles and SparkyFitness ([#248](https://github.com/tomczykhubert/porch/issues/248)) ([520f0d5](https://github.com/tomczykhubert/porch/commit/520f0d5f92632014f1bc2d02bf1f1e7b102a7bdc))
+
 ## [0.2.5](https://github.com/tomczykhubert/porch/compare/v0.2.4...v0.2.5) (2026-12-15)
 
 
