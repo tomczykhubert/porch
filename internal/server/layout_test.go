@@ -34,11 +34,35 @@ func TestGridFollowsTheFigureWidth(t *testing.T) {
 		{"three columns from", `@media \(min-width: ([\d.]+)em\) \{\s*\.bento \{\s*grid-template-columns: repeat\(3,`, three},
 		{"four columns from", `@media \(min-width: ([\d.]+)em\) \{\s*\.bento \{\s*grid-template-columns: repeat\(4,`, four},
 		{"a widget tile across two columns up to", `@media \(max-width: ([\d.]+)em\) \{\s*\.bento > \.row-wide \{`, two},
-		{"the figures smaller in a tile below", `@container \(width < ([\d.]+)rem\)`, content},
 	} {
 		if got := cssNumber(t, css, tc.pattern); got != tc.want {
 			t.Errorf("%s %v, want %v (from --figure-min %vrem)", tc.what, got, tc.want, figure)
 		}
+	}
+}
+
+// The figures get smaller in steps as a widget tile narrows: each step starts where three figures
+// of the one above, with their two gaps of 0.75rem, stop fitting, and the smallest still fits three
+// in the narrowest window the page is drawn for, 320 px, in a tile across the row (the side
+// padding of 16 px, a phone tile's padding of 1.125rem and its border on each side).
+func TestFigureStepsFollowEachOther(t *testing.T) {
+	css := pageCSS(t)
+	above := cssNumber(t, css, `\.widget-figures \{\s*--figure-min: ([\d.]+)rem;`)
+	steps := regexp.MustCompile(`@container \(width < ([\d.]+)rem\) \{\s*\.widget-figures \{\s*--figure-min: ([\d.]+)rem;`).
+		FindAllStringSubmatch(css, -1)
+	if len(steps) == 0 {
+		t.Fatal("page.css has no smaller figure step")
+	}
+	for _, step := range steps {
+		below, _ := strconv.ParseFloat(step[1], 64)
+		if want := 3*above + 2*0.75; below != want {
+			t.Errorf("a step for tiles below %vrem, want below %vrem (three of %vrem and two gaps)", below, want, above)
+		}
+		above, _ = strconv.ParseFloat(step[2], 64)
+	}
+	if narrowest := (320.0 - 2*16 - 2*18 - 2) / 16; 3*above+2*0.75 > narrowest {
+		t.Errorf("three of the smallest figures (%vrem) and two gaps need %vrem, more than a tile at 320 px (%vrem)",
+			above, 3*above+2*0.75, narrowest)
 	}
 }
 

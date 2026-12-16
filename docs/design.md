@@ -1329,24 +1329,26 @@ Each has a test in `web/e2e/session.spec.ts`:
   every band edge, in every locale, that no status label or warning glyph covers a tile's name.
 - **Figures never overlap.** The figures share the tile's width, each at least as wide as the
   longest figure the format allows in Space Grotesk and as its label's widest word; figures get
-  smaller only where a tile is too narrow for three at the large size (a phone's row). The format
-  bounds the width: a count is in full below 10 000 and compact above it with at most three digits
-  ("284 tys.", "284K"), a size has at most three digits and its symbol ("273 MiB"), and milliseconds
-  have at most four digits. A percentage has at most three digits: one decimal below 10, none from
-  10 up, and none for one that is whole once rounded to tenths ("5%", not "5.0%"), for every
-  widget, so a figure an app counts in whole percents shows no precision it does not have.
-  Rejected: dropping the decimal only for exactly whole inputs (the rule would depend on each app's
-  precision, and a number could flip between forms on a rounding error); a flag on a recipe's
-  figure (plumbing for one app). The widest figure the format writes for any widget sets the
-  column's width at each size (`--figure-min`): kcal below 0 with its symbol, in full or compact
-  with two digits ("-9999 kcal", "-99 tys. kcal"), as drawn on Linux, where CI runs and the figures
-  come out widest. Every figure of every widget gets that room, so a figure keeps its unit beside
-  it, as `%`, `ms` and sizes do, and the figures of one tile may each have their own unit. Anything
-  wider (a fallback face, an extreme value such as a compact kcal figure of three digits, far
-  past any day's goal) is cut with "…", never drawn over its neighbour. Cost accepted: the grid's
-  columns are wider ([§8](#8-look)), so some window widths that had three or four columns have one
-  fewer, widget tiles take the whole row up to a wider window, and in a tile too narrow for three
-  figures at the smaller size (the narrowest phones) a figure moves to a second row. Rejected, after
+  smaller only where a tile is too narrow for three at the size above, in steps (on a phone's row),
+  each starting where three figures of the step above stop fitting, down to the narrowest window the
+  page is drawn for (320 px), where the number is 1rem and its unit smaller; a Go test checks that
+  the steps follow each other and that the smallest fits. The format bounds the width: a count is in
+  full below 10 000 and compact above it with at most three digits ("284 tys.", "284K"), a size has
+  at most three digits and its symbol ("273 MiB"), and milliseconds have at most four digits. A
+  percentage has at most three digits: one decimal below 10, none from 10 up, and none for one that
+  is whole once rounded to tenths ("5%", not "5.0%"), for every widget, so a figure an app counts in
+  whole percents shows no precision it does not have. Rejected: dropping the decimal only for
+  exactly whole inputs (the rule would depend on each app's precision, and a number could flip
+  between forms on a rounding error); a flag on a recipe's figure (plumbing for one app). The widest
+  figure the format writes for any widget sets the column's width at each size (`--figure-min`):
+  kcal below 0 with its symbol, in full or compact with two digits ("-9999 kcal", "-99 tys. kcal"),
+  as drawn on Linux, where CI runs and the figures come out widest. Every figure of every widget
+  gets that room, so a figure keeps its unit beside it, as `%`, `ms` and sizes do, and the figures
+  of one tile may each have their own unit. Anything wider (a fallback face, an extreme value such
+  as a compact kcal figure of three digits, far past any day's goal) is cut with "…", never drawn
+  over its neighbour. Cost accepted: the grid's columns are wider ([§8](#8-look)), so some window
+  widths that had three or four columns have one fewer, widget tiles take the whole row up to a
+  wider window, and on the narrowest phones the figures are smaller than before. Rejected, after
   mock-ups of the whole page: "kcal" in the labels ("eaten, kcal"; Polish labels wrap to two lines,
   and the unit leaves the place where other units sit); fewer figures per row for a widget with wide
   figures (its tile grows taller than its neighbours, and above a phone a widget's figures no longer
@@ -1355,12 +1357,16 @@ Each has a test in `web/e2e/session.spec.ts`:
   description is cut at common laptop widths and the unit with it, a line of "kcal" alone reads as a
   description, and it cannot work when a tile's figures have different units); compacting kcal from
   1000 ("-1.2K kcal") to keep the narrower column (a person counts calories in tens, and one
-  widget's figures would follow a rule of their own). A label wraps only between words and never
-  runs past its figure, in any language, with no word or width written in the CSS. Above a phone, a
-  widget's figures always share one row (the grid in [§8](#8-look) gives them the room); on a phone,
-  a figure whose label needs more room leaves fewer to the row. The layout follows the labels, not
-  the values, and the placeholder already has the labels, so nothing moves when the figures arrive.
-  An e2e test checks the longest figures of every locale, under each locale's widest label, at both
+  widget's figures would follow a rule of their own). On the narrowest phones, rejected: the third
+  figure on a second row (every widget's tile taller there, also with short numbers that fit);
+  cutting a large value with "…" (the figure no longer says what it is); narrower gaps between the
+  figures instead of a smaller unit (the gaps would need to shrink to a quarter rem, and the figures
+  run together); numbers below 1rem. A label wraps only between words and never runs past its
+  figure, in any language, with no word or width written in the CSS. Above a phone, a widget's
+  figures always share one row (the grid in [§8](#8-look) gives them the room); on a phone, a figure
+  whose label needs more room leaves fewer to the row. The layout follows the labels, not the
+  values, and the placeholder already has the labels, so nothing moves when the figures arrive. An
+  e2e test checks the longest figures of every locale, under each locale's widest label, at both
   edges of every band from 320 to 1920 px. Rejected: columns sized for fallback faces (they differ
   per system); columns sized to the values (labels move when figures arrive); wrapping a long figure
   (the tile grows); a smaller size for a long value (CSS cannot size by text length); a shorter

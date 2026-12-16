@@ -810,9 +810,11 @@ a.icon-link:hover {
 /*
  * The figures follow the tile's content box (the tile is their container). Where three columns of
  * the large size stop fitting (three --figure-min and two gaps: a widget tile across a phone's
- * row), they are smaller, with the width of their longest figure at that size (--figure-min), so
- * three still share the row in all but the narrowest phones, where a figure moves to a second
- * row.
+ * row), they are smaller, with the width of their longest figure at that size (--figure-min).
+ * Where three of those stop fitting too (three of the smaller --figure-min and two gaps: the
+ * narrowest phones), they are smaller again, the number at 1rem and its unit at 0.625rem, so three
+ * figures share the row down to a 320 px window. TestGridFollowsTheFigureWidth checks that each
+ * step starts where the one above it stops fitting.
  */
 @container (width < 20.25rem) {
   .widget-figures {
@@ -820,6 +822,17 @@ a.icon-link:hover {
   }
   .widget-value {
     font-size: 1.25rem;
+  }
+}
+@container (width < 18rem) {
+  .widget-figures {
+    --figure-min: 4.625rem;
+  }
+  .widget-value {
+    font-size: 1rem;
+  }
+  .widget-unit {
+    font-size: 0.625rem;
   }
 }
 
