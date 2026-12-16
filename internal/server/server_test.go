@@ -1,6 +1,8 @@
 package server
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"hash/fnv"
@@ -114,6 +116,50 @@ func TestPageLinksVersionedAssets(t *testing.T) {
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("page lacks %s", want)
+		}
+	}
+}
+
+// Regression test for #127: the page carries a strict Content-Security-Policy, and the hashes in
+// it name the page's only inline script and style, so editing either without updating the policy
+// fails here instead of in the browser.
+func TestPageContentSecurityPolicy(t *testing.T) {
+	res, body := get(t, newTestServer(t, nil), "/")
+	policy := res.Header.Get("Content-Security-Policy")
+	for _, want := range []string{
+		"default-src 'none'",
+		"script-src 'self' 'sha256-",
+		"style-src 'self' 'sha256-",
+		"style-src-attr 'unsafe-inline'",
+		"img-src 'self'",
+		"font-src 'self'",
+		"connect-src 'self'",
+		"worker-src 'self'",
+		"manifest-src 'self'",
+		"base-uri 'none'",
+		"form-action 'none'",
+		"frame-ancestors 'none'",
+	} {
+		if !strings.Contains(policy, want) {
+			t.Errorf("policy %q lacks %q", policy, want)
+		}
+	}
+	if strings.Contains(policy, "script-src 'self' 'unsafe-inline'") || strings.Contains(policy, "'unsafe-eval'") {
+		t.Errorf("policy %q lets injected scripts run", policy)
+	}
+	// Every inline script and style in the page is allowed by its hash, and nothing else is.
+	for _, block := range []struct{ name, pattern string }{
+		{"theme script", `(?s)<script>(.*?)</script>`},
+		{"noscript style", `<noscript><style>(.*?)</style></noscript>`},
+	} {
+		m := regexp.MustCompile(block.pattern).FindStringSubmatch(body)
+		if m == nil {
+			t.Fatalf("%s not found in page:\n%s", block.name, body)
+		}
+		sum := sha256.Sum256([]byte(m[1]))
+		hash := "'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
+		if !strings.Contains(policy, hash) {
+			t.Errorf("policy %q lacks the %s hash %s", policy, block.name, hash)
 		}
 	}
 }

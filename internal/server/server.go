@@ -25,6 +25,18 @@ var templates embed.FS
 
 var page = template.Must(template.New("page.html").Funcs(template.FuncMap{"barWidth": barWidth}).ParseFS(templates, "templates/page.html"))
 
+// pageContentSecurityPolicy is the strict policy the page is served with: everything it loads
+// is its own, and its only inline script (the theme, set before the first paint) and inline
+// style (the noscript rule) are allowed by hash. The style attributes that carry each tile's
+// colour and each widget bar's width are the one inline allowance. TestPageContentSecurityPolicy
+// keeps the hashes in step with templates/page.html.
+const pageContentSecurityPolicy = "default-src 'none'; " +
+	"script-src 'self' 'sha256-mPLfUG1t1T7veMytdNRSceiAF8du0Goi3l/Tfh7/Cdw='; " +
+	"style-src 'self' 'sha256-ClXS6KS1oiJ5Yi+ACaBghS9rbB45bwLaFjkz+OjA/2E='; " +
+	"style-src-attr 'unsafe-inline'; " +
+	"img-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; " +
+	"manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
 // barWidth writes a widget bar's share (0–1) as a CSS percentage for its style attribute.
 func barWidth(share *float64) template.CSS {
 	return template.CSS(strconv.FormatFloat(*share*100, 'f', 2, 64) + "%")
@@ -132,6 +144,7 @@ func pageHandler(version string, assets assetIndex, iconDir icons.Dir, svc *weat
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Content-Security-Policy", pageContentSecurityPolicy)
 		// The page is per user; never store it in shared caches.
 		w.Header().Set("Cache-Control", "private, no-cache")
 		w.Header().Set("Porch-Version", workerVersion(assets, visible.ServiceWorker))

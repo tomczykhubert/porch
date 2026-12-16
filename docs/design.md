@@ -614,6 +614,23 @@ third-party app has write access to the repository.
   - Harden-Runner: a third-party agent in every runner, for workflows that already pin every
     action by SHA and ask for the least permissions.
 
+### 4.14 The page's Content-Security-Policy
+
+The page is served with a strict policy, so a script injected into it does not run. It loads
+nothing from third parties, so every source is `'self'` over a `default-src 'none'`: scripts,
+styles, images, fonts, connections, the Service Worker and the manifest. The page's only inline
+script (the viewer's theme, set before the first paint) and its only inline style (the noscript
+rule that hides widget placeholders) are constant, so each is allowed by its `sha256-` hash
+rather than `'unsafe-inline'`; a test keeps the hashes in step with the template, so editing
+either without updating the policy fails before it reaches a browser. The one inline allowance
+is `style-src-attr 'unsafe-inline'`, for the style attributes that carry each tile's colour and
+each widget bar's width. `base-uri`, `form-action` and `frame-ancestors` are `'none'`: the page
+has no base, no form and no reason to be framed. The header travels with the Service Worker's
+cached page, because Cache Storage keeps response headers. Rejected: moving the theme script
+into a versioned file (it must run before the first paint, and a separate request can only make
+that later); `'unsafe-inline'` for scripts or styles (it would let an injected script run,
+which is the thing the policy exists to stop).
+
 ## 5. Instant load and the session
 
 ### 5.1 Constraints
