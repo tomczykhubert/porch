@@ -187,6 +187,7 @@ type audienceLevel struct {
 func (d *decoder) validateItems(c *Config, audiences []string) {
 	d.validateLinks("header.links", c.Header.Links, audiences)
 	tabs := map[string]string{} // slug -> path of the tab that has it
+	personal := &personalTiles{audiences: c.Audiences, secrets: map[string]secretUse{}}
 	for ti, tab := range c.Tabs {
 		tp := fmt.Sprintf("tabs[%d]", ti)
 		d.checkTabName(tp, tab.Name, tabs)
@@ -196,7 +197,7 @@ func (d *decoder) validateItems(c *Config, audiences []string) {
 			groupLevel := audienceLevel{gp + ".audiences", g.Audiences, d.checkAudiences(gp+".audiences", g.Audiences, audiences)}
 			above := []audienceLevel{tabLevel, groupLevel}
 			for i, t := range g.Tiles {
-				d.validateTile(fmt.Sprintf("%s.tiles[%d]", gp, i), t, audiences, above)
+				d.validateTile(fmt.Sprintf("%s.tiles[%d]", gp, i), t, audiences, above, personal)
 			}
 			d.validateLinks(gp+".links", g.Links, audiences)
 		}
@@ -224,8 +225,9 @@ func (d *decoder) checkTabName(path, name string, seen map[string]string) {
 	}
 }
 
-// validateTile checks a tile and its widget; above is the audiences of its tab and group.
-func (d *decoder) validateTile(path string, t Tile, audiences []string, above []audienceLevel) {
+// validateTile checks a tile and its widget; above is the audiences of its tab and group, and
+// personal what the personal tiles before it read.
+func (d *decoder) validateTile(path string, t Tile, audiences []string, above []audienceLevel, personal *personalTiles) {
 	d.checkIcon(path, t.Icon)
 	if t.Color != "" && !colorValue.MatchString(t.Color) {
 		d.at(path+".color", "%q is not a colour; use '#rgb' or '#rrggbb' in quotes", t.Color)
@@ -241,6 +243,9 @@ func (d *decoder) validateTile(path string, t Tile, audiences []string, above []
 		sound := !slices.ContainsFunc(levels, func(l audienceLevel) bool { return !l.sound })
 		if figures := t.Widget.Audiences(); d.checkAudiences(path+".widget.audiences", figures, audiences) && sound {
 			d.checkWidgetAudiences(path+".widget.audiences", figures, levels)
+		}
+		if t.Widget.Personal() && tileLevel.sound {
+			d.validatePersonalTile(path, t, personal)
 		}
 	}
 }

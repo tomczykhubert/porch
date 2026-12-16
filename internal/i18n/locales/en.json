@@ -53,6 +53,7 @@
   "size.mib": " MiB",
   "size.gib": " GiB",
   "size.tib": " TiB",
+  "unit.kcal": " kcal",
   "widget.proxmox.guests": "guests",
   "widget.proxmox.cpu": "CPU",
   "widget.proxmox.memory": "memory",
@@ -119,5 +120,11 @@
   "widget.paperless.correspondents": "senders",
   "widget.paperless.document_types": "types",
   "widget.paperless.storage_paths": "paths",
+  "widget.sparkyfitness.eaten": "eaten",
+  "widget.sparkyfitness.remaining": "left",
+  "widget.sparkyfitness.progress": "progress",
+  "widget.sparkyfitness.steps": "steps",
+  "widget.sparkyfitness.burned": "burned",
+  "widget.sparkyfitness.net": "net",
   "widget.needs_attention": "needs attention"
 }

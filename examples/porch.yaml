@@ -131,6 +131,28 @@ tabs:
             url: https://comics.example.com
             monitor: false
             audiences: [bob]
+      # A personal widget (docs/widgets.md): each person's tile reads SparkyFitness with their own
+      # key, and shows them their own day; alice's is past her goal.
+      - name: Health
+        tiles:
+          - name: Fitness
+            description: Food and activity today
+            url: https://fitness.example.com
+            monitor: false
+            audiences: [alice] # a personal tile is for one person
+            widget:
+              type: sparkyfitness
+              url: http://127.0.0.1:8090/sparkyfitness-over
+              api_key: { env: SPARKYFITNESS_KEY_ALICE } # alice's own key
+          - name: Fitness
+            description: Food and activity today
+            url: https://fitness.example.com
+            monitor: false
+            audiences: [bob]
+            widget:
+              type: sparkyfitness
+              url: http://127.0.0.1:8090/sparkyfitness
+              api_key: { env: SPARKYFITNESS_KEY_BOB } # bob's own key, never alice's
 
   - name: Server
     audiences: [admin]

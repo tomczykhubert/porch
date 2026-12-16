@@ -32,6 +32,8 @@ const WIDGET_CREDENTIALS = {
   E2E_PVE_TOKEN_ID: "porch@pve!e2e",
   E2E_PVE_TOKEN_SECRET: "test-key",
   E2E_SEERR_KEY: "test-key",
+  E2E_FITNESS_KEY_ALICE: "test-key",
+  E2E_FITNESS_KEY_BOB: "test-key",
 };
 
 const baseSideServers = (baseDir: string) => [

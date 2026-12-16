@@ -38,9 +38,10 @@ You start logged in as `alice` (group `admins`, who sees every tab).
 
 The example's widgets take their credentials from `IMMICH_API_KEY`, `JELLYFIN_API_KEY`,
 `PROXMOX_TOKEN_ID`, `PROXMOX_TOKEN_SECRET`, `PBS_TOKEN_ID`, `PBS_TOKEN_SECRET`, `SEERR_API_KEY`,
-`SONARR_API_KEY`, `RADARR_API_KEY`, `BAZARR_API_KEY`, `CLEANUPARR_API_KEY` and
-`PAPERLESS_API_KEY`, which default to the ones the fake apps accept. To see your own apps'
-figures, set them in the environment and point the widgets' `url` at your apps.
+`SONARR_API_KEY`, `RADARR_API_KEY`, `BAZARR_API_KEY`, `CLEANUPARR_API_KEY`, `PAPERLESS_API_KEY`,
+`SPARKYFITNESS_KEY_ALICE` and `SPARKYFITNESS_KEY_BOB`, which default to the ones the fake apps
+accept. To see your own apps' figures, set them in the environment and point the widgets' `url` at
+your apps.
 
 `make dev` builds the client once, at start: restart it after a change in `web/`.
 
@@ -170,7 +171,7 @@ runner, tab by tab (30 pairs), and prints a table in its log and on the run's su
 
 ## Workflow
 
-The rules (issues, branches, commits, PRs, docs in the same PR, review, screenshots, new
+The rules (issues, branches, commits, PRs, docs in the same PR, review, visual checks, new
 dependencies) are in [`AGENTS.md`](AGENTS.md): Workflow, Verification and Code style. Beyond them:
 
 - Without write access, work in a fork.
@@ -217,7 +218,7 @@ fake-app route and a tile to `examples/porch.yaml` (step 7 in `widgets.md`).
 5. Run `make test`. Three tests guard the locales: `TestLocalesAreComplete` (every key, none
    empty), `TestLocalesKeepThePlaceholders` and `TestConfigAcceptsExactlyTheLocaleFiles`.
 6. Run `make dev` with `locale: <code>` in `examples/porch.yaml` (not committed) and check long
-   words and long figures at 1280 and 390 px in both themes. Add the screenshots to the PR.
+   words and long figures at 1280 and 390 px in both themes before asking for review.
 
 The browser formats the time and the temperature with `Intl`, so the client usually needs no
 change. A new language may need letters added to the search's folding table (`letterFolds` in

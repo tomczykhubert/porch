@@ -841,7 +841,8 @@ Each has a test in `web/e2e/session.spec.ts`:
   client code. How it fetches is one of two kinds:
   - a **recipe**, for an app whose figures are all numbers at fixed places in the JSON answers to
     GET requests, or the counts of lists there that the app does not page (Seerr, Sonarr, Radarr,
-    Bazarr, Cleanuparr, Paperless-ngx): a value in the app's own file, run by one engine (below);
+    Bazarr, Cleanuparr, Paperless-ngx, SparkyFitness): a value in the app's own file, run by one
+    engine (below);
   - **handwritten** Go, for anything else: a ratio (AdGuard Home's blocked share), a count of the
     items of a list that pass a condition (Proxmox's running guests, Alertmanager's alerts by
     state, Proxmox Backup Server's failed tasks, Backrest's failing plans, Jellyfin's streams
@@ -891,7 +892,8 @@ Each has a test in `web/e2e/session.spec.ts`:
   entries and unmatched downloads above 0; Bazarr: health entries above 0; Cleanuparr: none; Paperless-ngx: documents in the inbox above 0;
   Alertmanager: active alerts above 0; Proxmox Backup Server: overdue machines and failed tasks
   above 0, a datastore 90% full, a newest backup past the limit; Backrest: overdue and failing
-  plans above 0, a newest backup whose plan Backrest marks overdue). The names and the defaults
+  plans above 0, a newest backup whose plan Backrest marks overdue; SparkyFitness: none, below).
+  The names and the defaults
   are the `enum` and `default` tags of the type's `fields` key, so the schema, the configuration
   reference and `porch validate` know them, with positions and "did you mean"; a test checks each
   menu, a recipe's or a handwritten widget's (Alertmanager's, Proxmox Backup Server's, Backrest's,
@@ -1217,6 +1219,51 @@ Each has a test in `web/e2e/session.spec.ts`:
   are not; decimal steps (restic and Backrest count in steps of 1024, and Backrest's own page shows
   KiB, MiB and GiB, so the figure would differ from the app's); "KB", "MB" and "GB" for steps of
   1024 (which of the two they mean is left unsaid).
+- **Personal widgets are a property of the type.** Some apps answer with one person's own data,
+  read with that person's key (SparkyFitness: what they ate today). Such a type is marked
+  `personal` in `widgetConfigs`, and its tile is for one person: exactly one audience, of `users:`
+  with exactly one user. The widget has no `audiences` key: its figures are that person's, so there
+  is no one else to give them to, and a key the decoder does not know is refused with its position
+  (`unknown key "audiences"`), while the schema and the reference show only the keys that work.
+  The rules are written over `Widget.Secrets` and the tile's audiences, so a new personal type only
+  sets the mark. Rejected: a `personal: true` key in the config (the author of a tile could leave
+  out the one thing that keeps a person's figures theirs); the widget's `audiences` naming the
+  person (a second place for who sees the tile, which could only repeat it); allowing the key and
+  refusing it in validation (the schema would offer a key that never works); one tile shown to every
+  viewer with each viewer's own key (the server would need a key per viewer, and a viewer without
+  one would see a tile with no data).
+- **A person's secret is theirs alone.** The same secret reference in personal tiles of two
+  persons is a config error, reported at the second tile's secret with the first one's path: a
+  reference is the same environment variable name, or the same file path made absolute
+  (`filepath.Abs`, against the working directory the secret is read from), so a relative and an
+  absolute path to one file, or `/run/secrets/./fit` and `/run/secrets/fit`, are one reference. Two
+  tiles of one person may share one, also through two audiences that name the same user. `ca` does
+  not count: a CA certificate names no one. What the rule cannot see, and the docs say: two links to
+  one file, and two variables that hold the same key. Rejected: comparing the resolved values at run
+  time (`porch validate` cannot see them, and every request would gain a way to fail); comparing the
+  raw text (two spellings of one path would pass); resolving links at load (the files may not exist
+  where `porch validate` runs, and a link can change after it). Whose key a variable holds is beyond
+  any check: the docs say to name each after its person.
+- **SparkyFitness is a recipe.** One `GET /api/dashboard/stats`, with the key in `X-Api-Key` and
+  nothing else that could name a user (no cookie, no on-behalf-of header, which its family access
+  reads), gives every figure: the numbers its Diary shows for the day, in kcal. `progress` is a
+  percentage with a bar (`recipeField.bar`); the bar stops at full, the number does not. The
+  oldest version in the docs is 1.7, whose figures match the Diary and whose `progress` passes 100;
+  read-only keys came in 1.8. Rejected:
+  - A warning past the goal: whether that is good depends on whether the goal is a floor or a
+    ceiling, which comes as text beside the numbers; reading it needs a handwritten widget.
+  - Converting to kJ for a person who shows kJ: the answer is kcal for everyone and does not say
+    which unit the person chose, so a conversion would need another request and a setting.
+  - A date worked out by Porch (`?date=`): the server's day is not the person's (SparkyFitness
+    uses their time zone, else UTC), and a date it cannot read answers 500. With none sent,
+    SparkyFitness decides what today is.
+  - Labels that name the goal mode ("left of a fixed goal"): the mode is a setting the answer does
+    not carry; "left" is what the Diary shows as left.
+- **A count below 0 has an ASCII minus.** Kcal left past a goal, and net kcal when more was
+  burned, are below 0. A negative count is written as its size is, with "-" in front: "-400",
+  "-12K"; the bar of a share stays clamped to 0–100%. Rejected: U+2212, the typographic minus,
+  which would need checking in every face a figure may fall back to; showing 0 instead (the person
+  is past the goal, and the figure would say they are at it).
 - **A widget is named by a key**, a digest of its tab, group, tile, type, address, where its
   secrets come from (never their values) and, for a widget with a menu, the figures it shows in
   their order. Two tiles that differ only in credentials (a token per audience) never share
@@ -1228,7 +1275,12 @@ Each has a test in `web/e2e/session.spec.ts`:
   option is quoted and a NUL inside a value cannot make two filters read alike). The widget's
   `audiences` stay
   out: they decide who is sent the figures, not what they are, so every viewer who gets them shares
-  one fetch. The key reveals neither the address nor the credentials.
+  one fetch. The one exception is a personal tile's person (`Config.Person`, the one user of its
+  one audience), which joins its key: two persons' tiles never share figures, even when a reload
+  gives a tile to someone else and its secret file now holds their key, while the figures fetched
+  with the first key are still fresh. Rejected: leaving the person out and relying on the rule that
+  two persons' tiles never share a secret (it holds within one config, not across a reload). The
+  key reveals neither the address nor the credentials.
 - **Failure is quiet.** A secret that cannot be read leaves the widget out: the tile shows as a
   plain tile and the server logs it once. An app that fails keeps its last figures for 5 minutes;
   after that, or when it never answered, the widget says it has no data.
@@ -1269,35 +1321,62 @@ Each has a test in `web/e2e/session.spec.ts`:
   display face, each with a short label under it, and a thin bar under a share of a whole. A unit
   or scale after a number is small and muted. Rows are at least 12.5rem, so widget and plain tiles
   share a row. The icon is always beside the name: a widget tile is never narrower than the grid's
-  smallest column above a phone ([§8](#8-look)), which leaves the name and description 10.625rem
-  beside the room kept for the status glyph.
+  smallest column above a phone ([§8](#8-look)), which leaves the name and description room beside
+  the icon and the room kept for the status glyph.
   The status label is the glyph alone ([§4.8](#48-tile-status)), with room kept for it beside the
   name on every widget tile, also one without a status check, whose corner can hold the warning
   glyph. A long name is cut with "…", never wrapped, so rows keep their heights. A test checks at
   every band edge, in every locale, that no status label or warning glyph covers a tile's name.
 - **Figures never overlap.** The figures share the tile's width, each at least as wide as the
   longest figure the format allows in Space Grotesk and as its label's widest word; figures get
-  smaller only where a tile is too narrow for three at the large size (a phone's row). The format
-  bounds the width: a count is in full below 10 000 and compact above it with at most three digits
-  ("284 tys.", "284K"), a size has at most three digits and its symbol ("273 MiB"), and
-  milliseconds have at most four digits. Anything wider (a fallback face,
-  an extreme value) is cut with "…", never drawn over its neighbour. A label wraps only between
-  words and never runs past its figure, in any language, with no word or width written in the
-  CSS. Above a phone, a widget's figures always share one row (the grid in [§8](#8-look) gives
-  them the room); on a phone, a figure whose label needs more room leaves fewer to the row. The
-  layout follows the labels, not the values, and the placeholder already has the labels, so
-  nothing moves when the figures arrive. An e2e test checks the longest figures of every locale,
-  under each locale's widest label, at both edges of every band from 320 to 1920 px. Rejected:
-  columns sized for fallback faces (they differ per system); columns sized to the values (labels
-  move when figures arrive); wrapping a long figure (the tile grows); a smaller size for a long
-  value (CSS cannot size by text length); a shorter Polish scale ("k": colloquial, and CLDR has
-  nothing shorter than "tys."); three significant digits (wider for no more meaning); the scale in
-  the big type (fewer figures per row). For labels: shorter words (every new locale would need its
-  own); wider fixed columns (every locale pays for the longest word of any, with taller tiles);
-  smaller labels (below a comfortable size); one figure per row with the label beside its value
-  (every tile taller, and a long word still pushes the value down); balanced lines with
-  hyphenation (breaks words that would fit, and Chromium on Linux, where CI runs, has no
-  hyphenation dictionaries).
+  smaller only where a tile is too narrow for three at the size above, in steps (on a phone's row),
+  each starting where three figures of the step above stop fitting, down to the narrowest window the
+  page is drawn for (320 px), where the number is 1rem and its unit smaller; a Go test checks that
+  the steps follow each other and that the smallest fits. The format bounds the width: a count is in
+  full below 10 000 and compact above it with at most three digits ("284 tys.", "284K"), a size has
+  at most three digits and its symbol ("273 MiB"), and milliseconds have at most four digits. A
+  percentage has at most three digits: one decimal below 10, none from 10 up, and none for one that
+  is whole once rounded to tenths ("5%", not "5.0%"), for every widget, so a figure an app counts in
+  whole percents shows no precision it does not have. Rejected: dropping the decimal only for
+  exactly whole inputs (the rule would depend on each app's precision, and a number could flip
+  between forms on a rounding error); a flag on a recipe's figure (plumbing for one app). The widest
+  figure the format writes for any widget sets the column's width at each size (`--figure-min`):
+  kcal below 0 with its symbol, in full or compact with two digits ("-9999 kcal", "-99 tys. kcal"),
+  as drawn on Linux, where CI runs and the figures come out widest. Every figure of every widget
+  gets that room, so a figure keeps its unit beside it, as `%`, `ms` and sizes do, and the figures
+  of one tile may each have their own unit. Anything wider (a fallback face, an extreme value such
+  as a compact kcal figure of three digits, far past any day's goal) is cut with "…", never drawn
+  over its neighbour. Cost accepted: the grid's columns are wider ([§8](#8-look)), so some window
+  widths that had three or four columns have one fewer, widget tiles take the whole row up to a
+  wider window, and on the narrowest phones the figures are smaller than before. Rejected, after
+  mock-ups of the whole page: "kcal" in the labels ("eaten, kcal"; Polish labels wrap to two lines,
+  and the unit leaves the place where other units sit); fewer figures per row for a widget with wide
+  figures (its tile grows taller than its neighbours, and above a phone a widget's figures no longer
+  share one row); a tile across two columns for such a widget (wide and half empty, and the next
+  tile is pushed alone into a new row); the unit once per tile on the description line (the
+  description is cut at common laptop widths and the unit with it, a line of "kcal" alone reads as a
+  description, and it cannot work when a tile's figures have different units); compacting kcal from
+  1000 ("-1.2K kcal") to keep the narrower column (a person counts calories in tens, and one
+  widget's figures would follow a rule of their own). On the narrowest phones, rejected: the third
+  figure on a second row (every widget's tile taller there, also with short numbers that fit);
+  cutting a large value with "…" (the figure no longer says what it is); narrower gaps between the
+  figures instead of a smaller unit (the gaps would need to shrink to a quarter rem, and the figures
+  run together); numbers below 1rem. A label wraps only between words and never runs past its
+  figure, in any language, with no word or width written in the CSS. Above a phone, a widget's
+  figures always share one row (the grid in [§8](#8-look) gives them the room); on a phone, a figure
+  whose label needs more room leaves fewer to the row. The layout follows the labels, not the
+  values, and the placeholder already has the labels, so nothing moves when the figures arrive. An
+  e2e test checks the longest figures of every locale, under each locale's widest label, at both
+  edges of every band from 320 to 1920 px. Rejected: columns sized for fallback faces (they differ
+  per system); columns sized to the values (labels move when figures arrive); wrapping a long figure
+  (the tile grows); a smaller size for a long value (CSS cannot size by text length); a shorter
+  Polish scale ("k": colloquial, and CLDR has nothing shorter than "tys."); three significant digits
+  (wider for no more meaning); the scale in the big type (fewer figures per row). For labels:
+  shorter words (every new locale would need its own); wider fixed columns (every locale pays for
+  the longest word of any, with taller tiles); smaller labels (below a comfortable size); one figure
+  per row with the label beside its value (every tile taller, and a long word still pushes the value
+  down); balanced lines with hyphenation (breaks words that would fit, and Chromium on Linux, where
+  CI runs, has no hyphenation dictionaries).
 - **Past a threshold:** the big figure and its bar turn to the warning colour (`--warn`), and the
   tile's status glyph becomes the warning, in the same colour ([§4.8](#48-tile-status)); screen
   readers get words ("almost full"). Every recipe's figures, and a handwritten widget's past its
@@ -1378,16 +1457,17 @@ Each has a test in `web/e2e/session.spec.ts`:
   the two dark-theme blocks agree. The widget figures have a token of their own, pure white in the
   dark theme where all other text is off-white ([§7](#7-widgets)).
 
-- **The grid has two, three or four columns by window width** (two on a phone), and above a phone a
-  column is never narrower than 19.5rem + 2px: the tile that holds a widget's three figures at the
-  large size, which also leaves a widget tile's name and description beside its icon and the clock
-  card (two columns) its date and weather on one line each. Four columns from 89.625em, three from
-  67.375em; the arithmetic is in `web/src/page.css`. Where two columns are narrower than that (40em
-  to 45em), a widget tile takes the whole row, as on a phone. Each breakpoint allows for a classic
-  scrollbar of 17 px (Windows, Linux): a media query counts its width, the page cannot use it, and
-  without the allowance a column just above a breakpoint would fall short and its figures would be
-  a size smaller. Cost accepted: on a laptop of
-  1280 px there are three tiles to a row, not four, and pages are taller. Rejected: four columns
+- **The grid has two, three or four columns by window width** (two on a phone), and above a phone
+  a column is never narrower than the tile that holds a widget's three figures at the large size
+  ([§7](#7-widgets)), which also leaves a widget tile's name and description beside its icon and the
+  clock card (two columns) its date and weather on one line each. Every breakpoint follows from the
+  figure's width (`--figure-min`): the arithmetic is in `web/src/page.css`, and a Go test does it
+  from `--figure-min`, so a change to the figure's width cannot leave a breakpoint behind. Where two
+  columns are narrower than that (from 40em to a breakpoint of its own), a widget tile takes the
+  whole row, as on a phone. Each breakpoint allows for a classic scrollbar of 17 px (Windows,
+  Linux): a media query counts its width, the page cannot use it, and without the allowance a column
+  just above a breakpoint would fall short and its figures would be a size smaller. Cost accepted:
+  common laptops show three tiles to a row, not four, and pages are taller. Rejected: four columns
   from 40em (tiles of about 135 px at 641 px: names, descriptions and the clock's date cut or
   wrapped, figures one per row); two columns, then four from about 64em (tiles of about 223 px at
   1024 px, still too narrow for three figures).
@@ -1419,14 +1499,20 @@ both (a first visit drew the fallback in 38 of 39 loads). Measurements: #129.
 
 - **Unit**: `go test` for config, auth, audiences, widgets (recorded fixtures; the ways an answer
   can fail, in one table for every recipe); client tests for folding, matching, ranking and the URL
-  row.
+  row. Personal tiles: a table of every way a tile can be for more or fewer than one person, the
+  same secret in two persons' tiles, and on the server a tile given to another person by a reload
+  that never shows them the first person's figures.
 - **End to end**: Playwright on Chromium and WebKit, against a **forward-auth stand-in**: a small
   proxy that delays every request (200 ms by default), sets the user and group headers, and when
   logged out answers with a 302 to a login on another origin, or a 401. Every row of the table in
   [§5.2](#52-design) and every failure in [§5.4](#54-failure-modes-the-tests-cover) is a test.
   Widget tests cover the placeholder, "Offline", "No data", and that nothing moves when figures,
   words or the Space Grotesk file arrive or a figure crosses its threshold, at every band from 320
-  to 1920 px. How each check works is in the specs' comments.
+  to 1920 px. The longest figures of every locale are checked in their columns at every band edge,
+  in passes when there are more of them than widget tiles. A personal tile is checked for each
+  of two persons: each sees their own figures, neither's answer holds the other's widget, and the
+  second person in the same browser never sees the first one's figures. How each check works is in
+  the specs' comments.
   - **A face is checked by the width it draws**, not with `document.fonts.check`, which is true in
     Chromium and WebKit while the page draws a fallback (#129).
   - Playwright's WebKit is not Safari: a manual Safari check is on the

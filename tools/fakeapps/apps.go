@@ -17,6 +17,13 @@ var immichFiles = map[string]map[string]string{
 	"full": {"/api/server/statistics": "statistics.json", "/api/server/storage": "storage-full.json"},
 }
 
+// sparkyFitnessFiles maps a variant to its dashboard answer in the test data.
+var sparkyFitnessFiles = map[string]string{
+	"sparkyfitness":       "stats-food-day.json",
+	"sparkyfitness-empty": "stats-empty-day.json",
+	"sparkyfitness-over":  "stats-over-goal.json",
+}
+
 // seerrFiles maps a variant and a Seerr API path to its answer in the test data.
 var seerrFiles = map[string]map[string]string{
 	"seerr":      {"/api/v1/request/count": "request-count.json", "/api/v1/issue/count": "issue-count.json"},
@@ -70,6 +77,9 @@ const bazarrUnauthorized = `{"message":"The server could not verify that you are
 // request without "Token " and key in Authorization. Proxmox Backup Server: /pbs/... as recorded and
 // /pbs-busy/... with a machine overdue and failed tasks, both with the backups moved to the present,
 // whatever the query, and 401 in plain text to a request without a PBSAPIToken header ending in key.
+// SparkyFitness: /sparkyfitness/api/dashboard/stats (a day with food), /sparkyfitness-empty/...
+// (nothing logged) and /sparkyfitness-over/... (past the goal), 401 with the recorded body to a
+// request without key in X-Api-Key, and 500 to any query, as to a date SparkyFitness cannot read.
 // Backrest: POST /backrest/v1.Backrest/GetSummaryDashboard as recorded and /backrest-busy/... with a
 // plan failing and overdue, both with the backups moved to the present, with no credentials, as a
 // Backrest with its login off, and 405 to a GET, as Connect RPC answers it. Jellyfin:
@@ -191,6 +201,23 @@ func New(dir, key string) http.Handler {
 		}
 		serveFile(w, filepath.Join(dir, "paperless", "statistics.json"))
 	})
+	for variant, file := range sparkyFitnessFiles {
+		mux.HandleFunc("GET /"+variant+"/api/dashboard/stats", func(w http.ResponseWriter, r *http.Request) {
+			switch {
+			case r.Header.Get("X-Api-Key") != key:
+				w.Header().Set("Content-Type", "application/json; charset=utf-8")
+				w.WriteHeader(http.StatusUnauthorized)
+				body, _ := os.ReadFile(filepath.Join(dir, "sparkyfitness", "401.json"))
+				_, _ = w.Write(body)
+			case r.URL.RawQuery != "":
+				w.Header().Set("Content-Type", "application/json; charset=utf-8")
+				w.WriteHeader(http.StatusInternalServerError)
+				_, _ = w.Write([]byte(`{"error":"Internal Server Error"}`))
+			default:
+				serveFile(w, filepath.Join(dir, "sparkyfitness", file))
+			}
+		})
+	}
 	for variant, files := range pbsFiles {
 		mux.HandleFunc("GET /"+variant+"/", func(w http.ResponseWriter, r *http.Request) {
 			auth := r.Header.Get("Authorization")

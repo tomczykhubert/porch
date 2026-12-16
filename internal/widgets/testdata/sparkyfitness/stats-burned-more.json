@@ -1,0 +1,16 @@
+{
+  "eaten": 0,
+  "burned": 1700,
+  "remaining": 2000,
+  "goal": 2000,
+  "net": -1700,
+  "progress": 0,
+  "steps": 0,
+  "stepCalories": 0,
+  "bmr": 1700,
+  "unit": "kcal",
+  "calorieGoalType": {
+    "goalType": "minimum",
+    "isDefault": true
+  }
+}

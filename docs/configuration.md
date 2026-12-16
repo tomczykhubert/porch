@@ -330,7 +330,7 @@ Apps shown as tiles.
 | `color` | string | — | Tint of the tile, '#rgb' or '#rrggbb' (quote it: a bare # starts a YAML comment). Example: `"#4250af"` |
 | `audiences` | [audiences](#audiences) | — | Only these audiences see the tile. Default: everyone. Example: `[admin]` |
 | `monitor` | `false` or [`tabs[].groups[].tiles[].monitor`](#tabsgroupstilesmonitor) | — | Status check. Default: probe 'url' (any answer below 500 is up). false turns it off; {url: ...} probes another address. |
-| `widget` | [widget](#widgets) | — | Live numbers from the app. 'type' selects the widget; audiences, ca and skip_tls_verify are the same on every type, the other keys depend on it. |
+| `widget` | [widget](#widgets) | — | Live numbers from the app. 'type' selects the widget; ca and skip_tls_verify are the same on every type, audiences on every type but a personal one, whose tile is for one person (docs/widgets.md, Personal widgets); the other keys depend on the type. |
 
 ### `tabs[].groups[].tiles[].monitor`
 
@@ -342,7 +342,7 @@ Status check. Default: probe 'url' (any answer below 500 is up). false turns it 
 
 ### Widgets
 
-A tile's `widget` is an object whose `type` selects one of the types below. `audiences`, `ca` and `skip_tls_verify` are the same on every type; the other keys depend on it. What each widget shows and how to create its credentials: [widgets.md](widgets.md).
+A tile's `widget` is an object whose `type` selects one of the types below. `ca` and `skip_tls_verify` are the same on every type, and so is `audiences` on every type but a personal one, whose tile is for one person ([Personal widgets](widgets.md#personal-widgets)); the other keys depend on the type. What each widget shows and how to create its credentials: [widgets.md](widgets.md).
 
 #### Widget: immich
 
@@ -505,6 +505,17 @@ A tile's `widget` is an object whose `type` selects one of the types below. `aud
 | `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
 | `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
 | `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
+
+#### Widget: sparkyfitness
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `type` | `sparkyfitness` | **required** | Selects this widget. |
+| `url` | [URL](#addresses) | **required** | SparkyFitness's address as the Porch server reaches it: its server, or the front end that passes /api on to it. Example: `http://sparkyfitness-server:3010` |
+| `api_key` | [secret](#secrets) | **required** | An API key of the person the tile is for: the figures are that user's own. From SparkyFitness 1.8, make it read-only. Each person's tile needs a key of their own. Example: `{ env: SPARKYFITNESS_KEY_ALICE }` |
+| `fields` | list of any of `eaten`, `remaining`, `progress`, `steps`, `burned`, `net` | `[eaten, remaining, progress]` | Up to three figures, shown in this order, all of today in the person's SparkyFitness time zone and in kcal: eaten (food logged), remaining (what is left of the day's goal, as SparkyFitness's Diary shows it; below 0 past the goal), progress (eaten as a share of the day's budget, with a bar; above 100% past it), steps (the steps checked in today), burned (exercise and steps, and the BMR where SparkyFitness counts it) and net (eaten minus burned; below 0 when more was burned). |
+| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
+| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
 
 ### `sites[]`
 

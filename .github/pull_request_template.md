@@ -6,7 +6,7 @@ Closes #
 
 ## Verified
 
-<!-- What you ran and what came out: tests, commands, screenshots, measurements. -->
+<!-- What you ran and what came out: tests, commands, measurements. -->
 
 ## Docs
 

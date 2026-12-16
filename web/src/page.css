@@ -469,15 +469,17 @@ a.icon-link:hover {
  * span more columns (grid-column).
  *
  * Above the phone, a column is never narrower than the tile that holds a widget's three figures at
- * the large size: content 16.5rem (three of 5rem and two gaps of 0.75rem, below), padding
- * 2 x 1.5rem and border 2 x 1px, so 19.5rem + 2px = 314 px. That also leaves the name and
- * description 12.625rem beside the icon (10.625rem beside a status label), and the clock card (two
- * columns) room for its date and weather on one line each. The window W holds n such columns,
- * n - 1 gaps of 1rem, the page's side padding (2 x clamp(16px, 4vw, 56px)) and a classic
- * scrollbar of up to 17 px (Windows, Linux), which a media query counts in W but the page cannot
- * use; each breakpoint is rounded up to the next 0.125em:
- *   four:  4 x 314 + 3 x 16 + 2 x 56 + 17          = 1433 px  ->  89.625em (1434 px)
- *   three: 3 x 314 + 2 x 16 + 17 = W - 2 x 0.04 W  ->  W = 1077.2 px  ->  67.375em (1078 px)
+ * the large size: content of three --figure-min and two gaps of 0.75rem (below), padding
+ * 2 x 1.5rem and border 2 x 1px. That also leaves the name and description room beside the icon
+ * and a status label, and the clock card (two columns) room for its date and weather on one line
+ * each. The window W holds n such columns, n - 1 gaps of 1rem, the page's side padding
+ * (2 x clamp(16px, 4vw, 56px)) and a classic scrollbar of up to 17 px (Windows, Linux), which a
+ * media query counts in W but the page cannot use; each breakpoint is rounded up to the next
+ * 0.125em:
+ *   four:  4 columns + 3 x 16 + 2 x 56 + 17
+ *   three: 3 columns + 2 x 16 + 17 = W - 2 x 0.04 W
+ * So every breakpoint follows from --figure-min, and TestGridFollowsTheFigureWidth
+ * (internal/server) does these sums from it: a change of the figure's width updates them all.
  * Breakpoints are in em, so they follow the reader's text size as the rem sizes do. The sums
  * assume the default 16 px: the side padding's 56 px and the border are px, so with a smaller
  * default they weigh more, and with a scrollbar a column just above a breakpoint can be up to
@@ -493,12 +495,12 @@ a.icon-link:hover {
   grid-auto-rows: minmax(12.5rem, auto); /* taller only if a tile needs it */
   gap: 1rem;
 }
-@media (min-width: 67.375em) {
+@media (min-width: 79.625em) {
   .bento {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (min-width: 89.625em) {
+@media (min-width: 104.625em) {
   .bento {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -510,13 +512,13 @@ a.icon-link:hover {
   }
 }
 /*
- * Where a column is narrower than 314 px (above), a tile with a widget takes the whole row, so its
+ * Where a column is narrower than that (above), a tile with a widget takes the whole row, so its
  * three figures still share one. So does a plain tile that this leaves without a partner in its
- * row (the server marks it), so no row has a hole and the order stays the config's. Two columns
- * of 314 px, with the scrollbar's allowance, need 2 x 314 + 16 + 17 = W - 2 x 0.04 W, so
- * W = 718.5 px, rounded up to 45em (720 px); a phone is below it.
+ * row (the server marks it), so no row has a hole and the order stays the config's. Two columns,
+ * with the scrollbar's allowance, need 2 columns + 16 + 17 = W - 2 x 0.04 W, rounded up to the
+ * next 0.125em; a phone is below it.
  */
-@media (max-width: 45em) {
+@media (max-width: 53.125em) {
   .bento > .row-wide {
     grid-column: 1 / -1;
   }
@@ -694,7 +696,7 @@ a.icon-link:hover {
 }
 /*
  * The figures share the tile's width, each at least --figure-min (the width of the longest figure
- * at this size in the display face: "8888ms", "888 tys.", "128/128") and at least its label's
+ * at this size in the display face: "-9999 kcal", "-99 tys. kcal") and at least its label's
  * widest word, so neither a value nor a label runs into its neighbour, in any language. A figure
  * that needs more room than that leaves fewer figures to the row. Only the labels count, not the
  * values (contain: inline-size): the placeholder already has the labels, so nothing moves when
@@ -702,7 +704,7 @@ a.icon-link:hover {
  * column.
  */
 .widget-figures {
-  --figure-min: 5rem;
+  --figure-min: 6.25rem;
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
@@ -807,16 +809,30 @@ a.icon-link:hover {
 }
 /*
  * The figures follow the tile's content box (the tile is their container). Where three columns of
- * the large size stop fitting (three of 5rem and two gaps need 16.5rem: a widget tile across a
- * phone's row), they are smaller, with the width of their longest figure (--figure-min, a few
- * pixels to spare), so three still share the row.
+ * the large size stop fitting (three --figure-min and two gaps: a widget tile across a phone's
+ * row), they are smaller, with the width of their longest figure at that size (--figure-min).
+ * Where three of those stop fitting too (three of the smaller --figure-min and two gaps: the
+ * narrowest phones), they are smaller again, the number at 1rem and its unit at 0.625rem, so three
+ * figures share the row down to a 320 px window. TestGridFollowsTheFigureWidth checks that each
+ * step starts where the one above it stops fitting.
  */
-@container (width < 16.5rem) {
+@container (width < 20.25rem) {
   .widget-figures {
-    --figure-min: 4.5rem;
+    --figure-min: 5.5rem;
   }
   .widget-value {
     font-size: 1.25rem;
+  }
+}
+@container (width < 18rem) {
+  .widget-figures {
+    --figure-min: 4.625rem;
+  }
+  .widget-value {
+    font-size: 1rem;
+  }
+  .widget-unit {
+    font-size: 0.625rem;
   }
 }
 

@@ -121,7 +121,7 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 	for _, t := range cfg.Tabs {
 		tab := tabView{ID: "tab-" + config.Slug(t.Name), Name: t.Name}
 		for _, g := range t.Groups {
-			group := newGroupView(t.Name, g, cfg.Locale, icon, states, widgets)
+			group := newGroupView(cfg, t.Name, g, icon, states, widgets)
 			v.HasStatusGlyphs = v.HasStatusGlyphs || slices.ContainsFunc(group.Tiles, func(tv tileView) bool { return tv.StatusKey != "" || tv.Widget != nil })
 			tab.Groups = append(tab.Groups, group)
 		}
@@ -133,16 +133,16 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 	return v
 }
 
-// newGroupView builds a group's tiles with their statuses and widgets, and marks the tiles left
-// without a partner in their row where widget tiles take the whole row.
-func newGroupView(tab string, g config.Group, locale string, icon iconURL, states map[string]status.State, widgets map[string][]api.WidgetField) groupView {
+// newGroupView builds a group of cfg's tab with its tiles' statuses and widgets, and marks the
+// tiles left without a partner in their row where widget tiles take the whole row.
+func newGroupView(cfg *config.Config, tab string, g config.Group, icon iconURL, states map[string]status.State, widgets map[string][]api.WidgetField) groupView {
 	group := groupView{Name: g.Name, Links: newLinkViews(g.Links, icon)}
 	colors := groupColors(g.Tiles)
 	shown := func(t config.Tile) (string, bool) {
 		if t.Widget == nil {
 			return "", false
 		}
-		key := widgetKey(tab, g.Name, t)
+		key := widgetKey(cfg, tab, g.Name, t)
 		_, ok := widgets[key]
 		return key, ok
 	}
@@ -151,13 +151,13 @@ func newGroupView(tab string, g config.Group, locale string, icon iconURL, state
 		tv := newTileView(tile, colors[i], icon)
 		if u := monitorURL(tile); u != "" && states != nil {
 			st := cmp.Or(states[u], status.Unknown)
-			tv.StatusKey, tv.Status, tv.StatusLabel = status.Key(u), string(st), i18n.T(locale, "status."+string(st))
+			tv.StatusKey, tv.Status, tv.StatusLabel = status.Key(u), string(st), i18n.T(cfg.Locale, "status."+string(st))
 		}
 		if key, ok := shown(tile); ok {
 			tv.Widget = &widgetView{Key: key, Fields: widgets[key]}
 			if tv.StatusKey == "" {
 				// Its warning glyph stands alone, shown only while a figure is past its threshold.
-				tv.StatusLabel = i18n.T(locale, "status.attention")
+				tv.StatusLabel = i18n.T(cfg.Locale, "status.attention")
 			}
 		}
 		tv.Lone = lone[i]

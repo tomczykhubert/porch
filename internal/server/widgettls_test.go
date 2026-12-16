@@ -134,7 +134,7 @@ func TestWidgetKeyDependsOnTLSOptions(t *testing.T) {
 		return config.Tile{Name: "Photos", Widget: &config.Widget{Type: "immich", Immich: &config.ImmichWidget{
 			Type: "immich", URL: "https://immich", APIKey: config.Secret{Env: "K"}, SkipTLSVerify: skip, CA: ca}}}
 	}
-	plain, skip, ca := widgetKey("H", "M", tile(false, nil)), widgetKey("H", "M", tile(true, nil)), widgetKey("H", "M", tile(false, &config.Secret{File: "/ca.pem"}))
+	plain, skip, ca := widgetKey(noPersons, "H", "M", tile(false, nil)), widgetKey(noPersons, "H", "M", tile(true, nil)), widgetKey(noPersons, "H", "M", tile(false, &config.Secret{File: "/ca.pem"}))
 	if plain == skip || plain == ca || skip == ca {
 		t.Errorf("keys %q %q %q: want a different key per TLS option", plain, skip, ca)
 	}

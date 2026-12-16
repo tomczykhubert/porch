@@ -300,6 +300,50 @@ func TestFakePaperless(t *testing.T) {
 	}
 }
 
+func TestFakeSparkyFitness(t *testing.T) {
+	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
+	t.Cleanup(srv.Close)
+	for _, tc := range []struct {
+		name, path, key string
+		status          int
+		wantEaten       float64 // of a 200 answer
+		wantBody        string  // of an error
+	}{
+		{"a day with food", "/sparkyfitness/api/dashboard/stats", "test-key", 200, 1240, ""},
+		{"a day with nothing logged", "/sparkyfitness-empty/api/dashboard/stats", "test-key", 200, 0, ""},
+		{"a day past the goal", "/sparkyfitness-over/api/dashboard/stats", "test-key", 200, 2400, ""},
+		{"no key, refused with the recorded body", "/sparkyfitness/api/dashboard/stats", "", 401, 0, `{"error":"Authentication required."}`},
+		{"a wrong key", "/sparkyfitness/api/dashboard/stats", "wrong", 401, 0, `{"error":"Authentication required."}`},
+		{"any query, as a date SparkyFitness cannot read", "/sparkyfitness/api/dashboard/stats?date=2020-01-01", "test-key", 500, 0, `{"error":"Internal Server Error"}`},
+		{"an unknown path", "/sparkyfitness/api/daily-summary", "test-key", 404, 0, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req, _ := http.NewRequest("GET", srv.URL+tc.path, nil)
+			if tc.key != "" {
+				req.Header.Set("X-Api-Key", tc.key)
+			}
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer res.Body.Close()
+			if res.StatusCode != tc.status {
+				t.Fatalf("status %d, want %d", res.StatusCode, tc.status)
+			}
+			body, _ := io.ReadAll(res.Body)
+			if tc.wantBody != "" && strings.TrimSpace(string(body)) != tc.wantBody {
+				t.Errorf("body %q, want %q", body, tc.wantBody)
+			}
+			if tc.status == 200 {
+				var stats map[string]any
+				if err := json.Unmarshal(body, &stats); err != nil || stats["eaten"] != tc.wantEaten {
+					t.Errorf("eaten %v (%v), want %v", stats["eaten"], err, tc.wantEaten)
+				}
+			}
+		})
+	}
+}
+
 func TestFakeAdGuard(t *testing.T) {
 	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
 	t.Cleanup(srv.Close)

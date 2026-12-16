@@ -7,14 +7,15 @@ import { expect, test } from "./test";
 // Widgets (docs/design.md §7) against the fake apps (tools/fakeapps): "Library" reads a recorded
 // Immich, "Archive" (admins only) one whose disk is past the threshold, "Backup" one that fails;
 // "Requests" reads a Seerr with figures past their thresholds, chosen from its menu, for admins only
-// (everyone else sees the tile without them). The server's store is shared by every test and both
+// (everyone else sees the tile without them); "Fitness" is a personal SparkyFitness tile, alice's
+// on a day with food and bob's on a day with nothing logged. The server's store is shared by every test and both
 // browsers: a test may find its figures fresh or older than the 30 s after which the server fetches
 // them again.
 
 const CONTROL = `http://127.0.0.1:${E2E.loginPage}/_control`;
-// The widget tiles of porch.yaml an admin sees; everyone else sees all but Archive, and Requests as
-// a plain tile.
-const WIDGETS = 6;
+// The widget tiles of porch.yaml alice (an admin) sees, her Fitness tile included; bob sees all but
+// Archive, Requests as a plain tile, and his own Fitness tile instead of hers.
+const WIDGETS = 7;
 
 test.beforeEach(async ({ request }) => as(request, "alice", ["admins"]));
 test.afterEach(async ({ request }) => as(request, "alice", ["admins"]));
@@ -54,12 +55,15 @@ const LOCALES: Record<string, Forms> = Object.fromEntries(
  * The longest figures the server writes (docs/design.md §7), three per widget, in a locale's forms:
  * a count in full below 10 000, a compact one with at most three digits and its scale, a
  * percentage with at most three digits, milliseconds with up to four, a count with its total, an
- * age in minutes, hours or days, a size with at most three digits and its binary symbol.
+ * age in minutes, hours or days, a size with at most three digits and its binary symbol, and kcal
+ * below 0 in full or compact with two digits. A row for each widget of the page; the test draws
+ * any more in passes.
  */
 function longestFigures(forms: Forms): Figure[][] {
   const say = (key: string) => forms[key] ?? "";
   const tenths = `8${say("number.decimal")}8`;
   const count = (value: string, unit = ""): Figure => ({ value, unit });
+  const kcal = (value: string, scale = ""): Figure => ({ value, unit: scale + say("unit.kcal") });
   const percent = (value: string): Figure => ({ value, unit: "%", bar: 1 });
   const ms = (value: string): Figure => ({ value, unit: "ms" });
   const age = (value: string, unit: string): Figure => ({ value, unit: say(unit) });
@@ -67,9 +71,9 @@ function longestFigures(forms: Forms): Figure[][] {
   return [
     [count("888", say("number.thousand")), count("888", say("number.million")), percent("100")],
     [count("888", say("number.billion")), percent(tenths), ms("888")],
-    [count("8888"), percent("100"), ms(tenths)],
-    [count("128", "/128"), percent("100"), percent("100")],
-    [count(tenths, say("number.million")), count("888", say("number.thousand")), ms("8888")],
+    [count("8888"), kcal("-99", say("number.thousand")), ms(tenths)],
+    [count("128", "/128"), kcal("-9999"), percent("100")],
+    [count(tenths, say("number.million")), count("-888", say("number.thousand")), ms("8888")],
     [age("999", "age.days"), age("47", "age.hours"), age("59", "age.minutes")],
     [size("888", "size.mib"), size(tenths, "size.gib"), size("888", "size.kib")],
   ];
@@ -266,6 +270,8 @@ test.describe("with the figures given by the test", () => {
       page,
     }) => {
       const figures = longestFigures(forms);
+      // Each pass gives the widgets the next rows, so every row is drawn in some pass.
+      let pass = 0;
       await page.route("**/api/widgets", async (route) => {
         // The page asks once it is drawn, so its widgets can be read and the labels measured.
         const keys = await page
@@ -278,24 +284,35 @@ test.describe("with the figures given by the test", () => {
               key,
               {
                 state: "ok",
-                fields: (figures[i % figures.length] ?? []).map((f) => ({ ...f, label })),
+                fields: (figures[(pass * WIDGETS + i) % figures.length] ?? []).map((f) => ({
+                  ...f,
+                  label,
+                })),
               },
             ]),
           ),
           headers: { "Cache-Control": "no-store" },
         });
       });
-      await page.goto("/");
-      await expect(page.locator(".widget:not([data-widget-state='ok'])")).toHaveCount(0);
-      await page.evaluate(() => document.fonts.ready.then(() => undefined));
-      expect(await page.evaluate(drawnInDisplayFace), "figures drawn in Space Grotesk").toBe(true);
 
       const problems: string[] = [];
-      for (const width of await layoutBands(page)) {
-        await page.setViewportSize({ width, height: 900 });
-        problems.push(...(await figureProblems(page)).map((p) => `${width} px: ${p}`));
-        if (await thresholdMovesAnything(page)) {
-          problems.push(`${width} px: something moves when the figures cross their thresholds`);
+      let bands: number[] = [];
+      for (; pass * WIDGETS < figures.length; pass++) {
+        await page.setViewportSize({ width: NARROWEST, height: 900 });
+        await page.goto("/");
+        await expect(page.locator(".widget[data-widget-state='ok']")).toHaveCount(WIDGETS);
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        expect(await page.evaluate(drawnInDisplayFace), "figures drawn in Space Grotesk").toBe(
+          true,
+        );
+        // The bands follow the labels, the same in every pass.
+        if (pass === 0) bands = await layoutBands(page);
+        for (const width of bands) {
+          await page.setViewportSize({ width, height: 900 });
+          problems.push(...(await figureProblems(page)).map((p) => `${width} px: ${p}`));
+          if (await thresholdMovesAnything(page)) {
+            problems.push(`${width} px: something moves when the figures cross their thresholds`);
+          }
         }
       }
       expect(problems).toEqual([]);
@@ -559,6 +576,47 @@ test("Seerr shows the figures chosen from its menu, in their order, a warning pa
   await expect(figures.nth(1)).not.toHaveClass(/widget-warn/);
 });
 
+test("SparkyFitness shows each person their own day, in kcal, and never the other's", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  const fitness = tile(page, "Fitness");
+  await expect(fitness.locator(".widget-value")).toHaveText(["1240 kcal", "960 kcal", "56%"], {
+    timeout: 5000,
+  });
+  await expect(fitness.locator(".widget-label")).toHaveText(["eaten", "left", "progress"]);
+  const alices = Object.keys(await (await request.get("/api/widgets")).json());
+  const aliceKey =
+    (await fitness.locator("[data-widget-key]").getAttribute("data-widget-key")) ?? "";
+  expect(alices).toContain(aliceKey);
+
+  // Bob, in the same browser: the figures shown on his Fitness tile, from the first frame, are
+  // never alice's.
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      const shown = [...document.querySelectorAll(".widget-value")].map((v) => v.textContent);
+      if (shown.some((text) => text?.startsWith("1240"))) {
+        (window as unknown as { sawAlices: boolean }).sawAlices = true;
+      }
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
+  await as(request, "bob", ["users"]);
+  await page.goto("/");
+  await expect(fitness.locator(".widget-value")).toHaveText(["0 kcal", "2000 kcal", "0%"], {
+    timeout: 5000,
+  });
+  expect(await page.evaluate(() => (window as unknown as { sawAlices?: boolean }).sawAlices)).toBe(
+    undefined,
+  );
+  const bobs = Object.keys(await (await request.get("/api/widgets")).json());
+  const bobKey = (await fitness.locator("[data-widget-key]").getAttribute("data-widget-key")) ?? "";
+  expect(bobs).toContain(bobKey);
+  expect(bobs).not.toContain(aliceKey);
+  expect(alices).not.toContain(bobKey);
+  expect(await (await request.get("/")).text()).not.toContain(aliceKey);
+});
+
 test("a widget of another audience is in neither the page nor /api/widgets", async ({
   page,
   request,
@@ -599,8 +657,8 @@ const ACROSS = { Library: 1, Notes: 1, Archive: 1, Backup: 1, Tasks: 0.5, Mail: 
 const PAIRED = { Library: 0.5, Notes: 0.5, Archive: 0.5, Backup: 0.5, Tasks: 0.5, Mail: 0.5 };
 for (const { width, where, shares } of [
   { width: 390, where: "on a phone", shares: ACROSS },
-  { width: 680, where: "in two columns too narrow for three figures", shares: ACROSS },
-  { width: 730, where: "in two columns wide enough", shares: PAIRED },
+  { width: 800, where: "in two columns too narrow for three figures", shares: ACROSS },
+  { width: 860, where: "in two columns wide enough", shares: PAIRED },
 ]) {
   test(`${where} (${width} px), tiles take their share of the row, in config order`, async ({
     page,

@@ -53,6 +53,8 @@ export default defineConfig({
         CLEANUPARR_API_KEY: KEY,
         PAPERLESS_API_KEY: KEY,
         JELLYFIN_API_KEY: KEY,
+        SPARKYFITNESS_KEY_ALICE: KEY,
+        SPARKYFITNESS_KEY_BOB: KEY,
       },
     },
     {
