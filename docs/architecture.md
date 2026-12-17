@@ -1,8 +1,9 @@
 # Porch — architecture
 
 A map of the code for someone opening it for the first time: what each part owns, how data flows
-from the config file to the page, and how to make the common changes. *Why* the product works
-this way is in [`design.md`](design.md); this document is about *where*.
+from the config file to the page. How to make the common changes is under "Skills" in
+[`AGENTS.md`](../AGENTS.md). *Why* the product works this way is in [`design.md`](design.md); this
+document is about *where*.
 
 Keep it current: a PR that moves responsibilities between packages, adds a package or changes a
 flow below updates this file.
@@ -14,8 +15,7 @@ flow below updates this file.
 3. [The config package](#3-the-config-package)
 4. [Server and client](#4-server-and-client)
 5. [Development tools and CI](#5-development-tools-and-ci)
-6. [How to…](#6-how-to)
-7. [Non-obvious choices](#7-non-obvious-choices)
+6. [Non-obvious choices](#6-non-obvious-choices)
 
 ## 1. The parts
 
@@ -310,35 +310,7 @@ every name a widget's menu has offered (`publishedFields`);
 - `Dockerfile`: Node builds the client, Go cross-compiles the binary, the final image is
   distroless with only `/porch`; its `HEALTHCHECK` runs `porch healthcheck`.
 
-## 6. How to…
-
-**Add a config key.** Add the field with its tags to the right type in `config.go`. If its
-validity depends on other values, add the check to `validate.go`. Add error cases to
-`config_test.go` (with the exact position) and, if useful, the key to `testdata/full.yaml` and
-`examples/porch.yaml`. Give it `doc` and `example` tags that read well in the reference (a test
-fails a key that holds text, a number, an address or a secret without an example or a default). Run
-`make generate` to update the schema and the reference; commit both.
-
-**Add a type that decodes itself** (a value with its own syntax). Implement `unmarshalNode` and
-`jsonSchema` on it in `types.go`, as `URL` does.
-
-**Send new data to the client.** Add it to a type in `internal/api`, run `make generate`, use the
-generated TypeScript type in `web/src`.
-
-**Add a command.** Write a function for it that returns an error, call it from a new case in
-`runCommand` (`cmd/porch/main.go`), and describe it in the `usage` text.
-
-**Add an end-to-end test.** Add a `*.spec.ts` to `web/e2e` (entries it needs go into
-`web/e2e/porch.yaml`, icons it needs into `web/e2e/icons/`) and run `make e2e`. Import `test` and
-`expect` from `./test`, not from `@playwright/test`: its `test` waits after each test for the Service
-Worker of every page the test opened, so an install that outlives its test cannot add requests to
-the next test's count (#148). What the worker, session and font specs share (a visit that installs
-the worker, reading its caches) is in `worker.ts`.
-
-**Test behaviour behind forward auth.** Run the app behind `tools/authproxy` (as `make dev`
-does) and drive it through `/_control/state`.
-
-## 7. Non-obvious choices
+## 6. Non-obvious choices
 
 - **A reflection-based decoder** (`decode.go`) instead of plain `yaml.Unmarshal`: the library
   stops at the first error and loses positions; walking the node tree with the types reports
