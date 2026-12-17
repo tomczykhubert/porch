@@ -1,104 +1,103 @@
 # AGENTS.md
 
-Rules for anyone (people and coding agents) changing this repository.
-
-## The project
-
-Porch is a fast, typing-first start page and new-tab page for self-hosted apps, behind any
-forward-auth proxy or none.
-
-Read first:
-
-- [`docs/design.md`](docs/design.md): what Porch is for, every decision with the alternatives
-  rejected and why, and the failure modes the tests cover. Read it before changing behaviour.
-- [`docs/architecture.md`](docs/architecture.md): where the code is, how the parts connect, and
-  how to add a config key, a command or a test.
-- [`CONTRIBUTING.md`](CONTRIBUTING.md): how to build, run (`make dev`) and test.
+Porch is a fast, typing-first start page and new-tab page for self-hosted apps. The server is Go
+(`cmd/`, `internal/`), the client TypeScript (`web/`), the test stand-ins are in `tools/`.
+[`docs/architecture.md`](docs/architecture.md) maps the code. Before changing behaviour, read the
+part of [`docs/design.md`](docs/design.md) that covers it.
 
 ## Product rules
 
-- **Nothing deployment-specific in code**: no hosts, groups, apps, identity provider, language or
-  place hard-coded. All of it is configuration or a documented default.
-- **Secrets** come only from environment variables or files referenced by the config; never in the
-  config file, the repository, logs, errors or responses.
-- **Audiences are separated on the server**: a response for one audience never contains another
-  audience's items or data.
-- **Speed and session behaviour are requirements**, not polish: a change that touches the page,
-  the Service Worker or the session check must keep the e2e session scenarios and the speed
-  measurement passing.
-- **User-facing strings** live in locale files, never in templates or code.
+- Nothing deployment-specific in code. Hosts, groups, apps, identity providers, languages and
+  places are configuration or a documented default.
+- Secrets come only from environment variables or files named in the config. Never put them in
+  the config file, the repository, logs, errors or responses.
+- Separate audiences on the server. A response for one audience never holds another audience's
+  items or data.
+- Speed and session behaviour are requirements. A change to the page, the Service Worker or the
+  session check keeps the e2e session scenarios and the speed measurement passing.
+- User-facing strings live in locale files.
 
-## Language
+## Code
 
-Code, comments, docs, issues, commit messages and PRs are in English.
+- Write the obvious version first. Use reflection, generics, channels or a new abstraction only
+  when the obvious version is clearly worse, and say why in a comment.
+- One function does one job, in about 40 lines at most. `main` only parses flags and dispatches.
+- Order a file top-down: the entry point first, helpers below in the order they are used.
+- Name things by what they are in the product (tile, audience, session), not by how they are
+  built.
+- Add code only with a caller in the same PR.
+- Don't repeat logic, but don't merge two things only because they look alike today.
+- Prefer the standard library. Give a reason for a new dependency in the PR.
+- Wrap errors with context (`fmt.Errorf("load config: %w", err)`) and report them once, in `main`
+  or the HTTP handler.
+- Log with `log/slog` in the server. Print to stdout or stderr only as a CLI command's output.
+- Keep interfaces small and declare them where they are used.
+- In TypeScript, keep logic (search, folding, ranking) in pure functions, apart from code that
+  touches the page.
+- Make every link, button and tab clickable over at least 3rem × 3rem. The visible shape may be
+  smaller.
+- In CSS, size text and the space around it in `rem`, in steps of 0.125rem. Breakpoints are in
+  `em`; borders, shadows and decoration in px.
+- Format only with `make fmt`.
+- Comment only to explain a workaround or a hidden invariant, in a line or two. Every package
+  starts with a comment saying what it is for.
 
-## Code style
+## Tests
 
-The aim is code a newcomer can read top to bottom. In practice:
-
-- **Readable over clever.** Write the obvious version first. Use reflection, generics, channels
-  or new abstractions only when the obvious version is clearly worse, and say why in a comment.
-- **One function, one job**, short enough to read without scrolling (about 40 lines as a guide).
-  `main` only parses flags and dispatches; each command is its own function.
-- **Files read top-down**: the file's main entry point first, helpers below in the order they
-  are used.
-- **Names say what a thing is in the product** (tile, audience, session), not how it is built.
-- **Comments explain why**, not what the code already says. Every package starts with a comment
-  saying what it is for.
-- **Docs and comments are for a reader who wasn't there**: no references to things outside the
-  repository (mockups, chats); no transient state ("until #N lands", "for now"); no numbers that
-  drift (state the rule; evidence goes in [design §9](docs/design.md#9-testing-and-measurement)
-  or the PR); and a comment changes in the same commit as the code it describes.
-- **Code only with a caller.** No mechanism or option without a user in the same PR; ideas for
-  later go into an issue, not into the code.
-- **Don't repeat logic**, but don't merge two things only because they look alike today.
-- **Standard library first.** A new dependency needs a reason in the PR description.
-- **Errors carry context** (`fmt.Errorf("load config: %w", err)`) and are reported in one place,
-  at the top: `main` (exit code) or the HTTP handler (status and log line).
-- **Logging**: `log/slog` in the server; plain output to stdout/stderr only as the result of a
-  CLI command (`validate`, `schema`).
-- **Tests** check behaviour through the package's API; cases in tables; test names describe the
+- Reproduce a bug with a failing test first, then fix it. Mark that test "Regression test for #N:
+  <what>".
+- Test behaviour through the package's API, with cases in tables and names that describe the
   behaviour.
-- **Issue numbers in test comments** take one form: "Regression test for #N: <what>" above the
-  test that guards that bug, or a trailing "(#N)" where the issue is a reference; never as history.
-- **Interfaces** are small and declared where they are used ("accept interfaces, return
-  structs").
-- **Touch targets**: the clickable area of a link, button or tab is at least 3rem × 3rem (48 px at
-  the default size). The visible shape may be smaller if its clickable area extends around it.
-- **Sizes in CSS**: font sizes, and the sizes and spacing around text, are in `rem`, in steps of
-  0.125rem (2 px at the default 16 px): whole pixels that still follow the reader's font-size
-  setting; breakpoints in `em`. Borders, shadows and decoration stay in px.
-- **TypeScript**: the same rules; logic (search, folding, ranking) in pure functions, separate
-  from code that touches the page.
-- **Formatting** only with the repository's tools (`make fmt`: gofmt, and Biome with
-  `web/biome.json`); another formatter rewraps lines the change never touched.
-- **Before opening a PR**, reread the whole diff as a reviewer would and run a simplification pass
-  (agents: `/simplify`); fix what it finds before asking for review.
+- Run it before saying it works: tests, the app, the speed measurement.
+- Look at visual changes in both themes, at desktop and phone width, before asking for review.
+
+## Skills
+
+- **Add a config key**: add the field, with `doc` and `example` tags, to its type in
+  `internal/config/config.go`. A check that depends on other values goes in `validate.go`. Add
+  error cases with positions to `config_test.go`, then run `make generate` and commit the schema
+  and `docs/configuration.md`.
+- **Add a type that decodes itself**: implement `unmarshalNode` and `jsonSchema` in
+  `internal/config/types.go`, as `URL` does.
+- **Send new data to the client**: add it to a type in `internal/api`, run `make generate`, and use
+  the generated type in `web/src`.
+- **Add a command**: write a function that returns an error, call it from `runCommand` in
+  `cmd/porch/main.go`, and add it to `usage`.
+- **Add a widget**: follow [`docs/widgets.md`](docs/widgets.md#adding-a-widget).
+- **Add a locale**: follow [`CONTRIBUTING.md`](CONTRIBUTING.md#adding-a-locale).
+- **Add an end-to-end test**: add a `*.spec.ts` to `web/e2e` and import `test` and `expect` from
+  `./test`, which waits for each page's Service Worker so one test can't add requests to the next.
+  Config the test needs goes in `web/e2e/porch.yaml`. Run `make e2e`.
+- **Test behind forward auth**: run the app behind `tools/authproxy`, as `make dev` does, and drive
+  it through `/_control/state`.
 
 ## Workflow
 
-1. Every change starts from an issue.
-2. Branch from `main` as `<type>/<issue>-<short-description>`, e.g. `feat/23-diacritic-folding`.
-3. Commits follow [Conventional Commits](https://www.conventionalcommits.org/)
-   (`feat`, `fix`, `docs`, `test`, `ci`, `chore`, `refactor`, `perf`), with an optional scope:
-   `feat(search): fold diacritics with one table for all locales`. A PR title becomes the squash
-   commit and its changelog line, and the squash keeps no body: write the title for users, and
-   mark a breaking change with `!` (`feat(config)!: …`).
-4. Open a PR that closes the issue and says **what was verified and how** (commands run, their
-   output, measurements for speed changes).
-5. Never push to `main`; never merge your own PR. The maintainer reviews and merges.
-   Bot PRs (Dependabot, release-please) are exempt from the issue and branch-name rules; the
-   maintainer still reviews and merges them.
-6. **Keep the docs current in the same PR**: a change of structure updates
-   `docs/architecture.md`; a decision (a choice between alternatives) is recorded in
-   `docs/design.md` with what was rejected and why; not history, who asked, one deployment's setup
-   or measurement logs, which go in the PR.
-7. **Turn corrections into rules**: when a review corrects how something was done and the lesson
-   applies to anyone working here, add it to this file as one line (details go to `docs/`, with
-   a link). Remove rules that no longer apply.
+1. Open an issue first for a feature or a larger change, to agree on the approach. A small fix,
+   docs or cleanup can go straight to a PR.
+2. Branch from `main` as `<type>/<issue>-<short-description>`, e.g. `feat/23-diacritic-folding`,
+   or `<type>/<short-description>` without an issue.
+3. Title commits and PRs as [Conventional Commits](https://www.conventionalcommits.org/): `feat`,
+   `fix`, `docs`, `test`, `ci`, `chore`, `refactor` or `perf`, with an optional scope. The PR
+   title becomes the commit and the changelog line, so write it for users. Mark a breaking change
+   with `!`.
+4. Before opening a PR, reread the diff as a reviewer would and run a simplification pass
+   (`/simplify`).
+5. Open a PR that closes its issue, if it has one. Never push to `main` or merge your own PR.
+6. Update the docs in the same PR: a change of structure in `docs/architecture.md`, a decision in
+   `docs/design.md`, with what was rejected, in a sentence or two.
+7. When a review corrects something that applies to everyone, add it here as one line. Remove
+   rules that no longer apply.
 
-## Verification
+## Writing
 
-- Run it before saying it works: tests, the app, the measurement. Paste the evidence in the PR.
-- Bugs: reproduce with a failing test first, then fix.
-- Visual changes: look at them in both themes, desktop and phone width, before asking for review.
+- Write in English, in short, plain sentences. Leave out what the reader can see in the diff or CI.
+- A PR gives the problem and the change in one to three sentences under "What". Without an issue,
+  the problem is stated there. Under "Tested",
+  say in one to three sentences what was checked by hand. Put screenshots of UI changes in `<details>`.
+- Agents give the maintainer the full details of their checks in chat, not in the PR.
+- An issue gives the problem from the user's side and the proposal, in a few sentences. When it
+  records a decision, it says in one sentence what was rejected and why.
+- Docs are for a reader who wasn't there: no references outside the repository, no transient
+  state ("for now", "until #N"), no numbers that drift.
+- Use backticks only for code, paths and keys.

@@ -1,14 +1,12 @@
 name: Widget request
 description: Live figures on the tile of an app Porch has no widget for yet.
-title: "feat(widgets): "
 labels: ["type:feat", "area:widgets"]
 body:
   - type: markdown
     attributes:
       value: |
-        A widget shows up to three figures about an app, fixed or chosen from a menu; a figure
-        shows as a warning only past a threshold the viewer should act on; credentials stay on the server.
-        See docs/widgets.md and docs/design.md §7.
+        A widget shows a few live figures from an app on its tile. Credentials stay on the server.
+        See docs/widgets.md for the widgets Porch already has.
   - type: input
     id: app
     attributes:

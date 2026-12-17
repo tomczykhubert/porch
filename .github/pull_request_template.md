@@ -1,13 +1,17 @@
-Closes #
+<!-- Closes #N, if there is an issue. -->
 
 ## What
 
-<!-- What changed and why, in a few bullets. -->
+<!-- The problem and the change, in one to three sentences. -->
 
-## Verified
+## Tested
 
-<!-- What you ran and what came out: tests, commands, measurements. -->
+<!-- What you checked by hand, in one to three sentences. CI covers the tests. -->
 
-## Docs
+## Screenshots
 
-<!-- Updated: <which docs> — or: not needed because … -->
+<!-- For a UI change; delete this section otherwise. -->
+
+<details><summary>Screenshots</summary>
+
+</details>

@@ -1,6 +1,5 @@
 name: Feature request
 description: Something Porch should do that it does not do yet.
-title: "feat: "
 labels: ["type:feat"]
 body:
   - type: textarea
@@ -27,10 +26,3 @@ body:
         - "Yes"
         - With some help
         - "No"
-  - type: checkboxes
-    id: checks
-    attributes:
-      label: Checks
-      options:
-        - label: I read the goals and non-goals in docs/design.md §2.
-          required: true
