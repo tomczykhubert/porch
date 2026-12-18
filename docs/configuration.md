@@ -14,9 +14,8 @@ For autocomplete and validation in an editor, start the file with the schema lin
 ```
 
 `porch validate` reads the file, prints every problem with its line and column, and exits with a
-non-zero status if there is one. It checks the file and the rules between its keys, but not whether
-the secrets it refers to can be read. `porch schema` prints the schema. If the file does not exist,
-the server starts with an empty page and, if the file's directory exists, picks the file up when it
+non-zero status if there is one. `porch schema` prints the schema. If the file does not exist, the
+server starts with an empty page and, if the file's directory exists, picks the file up when it
 appears.
 
 - [Reading the tables](#reading-the-tables)
@@ -92,13 +91,11 @@ icon: { light: github-black.svg, dark: github-white.svg } # one file per theme
   light theme, `dark` the file shown in the dark theme. Icon sets name their files after the
   logo's colour, so a set's `-light` file (a light logo, made for dark backgrounds) usually goes
   under `dark:`, and its `-dark` file under `light:`.
-- The page shows the file of the theme it is in, and follows `theme` and the theme switch,
-  including "system", which follows the device's setting. It shows the right file from the first
-  paint, and a switch needs no download.
-- Both files are loaded with the page, and kept by the browser like any icon.
+- The page shows the file of the theme it is in, from the first paint. Both files are loaded with
+  the page, so a switch of theme needs no download.
 - A pair needs both keys: `{ light: a.svg }` alone is an error, as it says no more than `a.svg`.
 - If one file of a pair is missing, the other one shows in both themes and the server logs the
-  missing one once; if both are missing, the initial shows.
+  missing one once.
 - Without an `icon`, or when its file is missing, a tile or a row of the search shows its initial
   on its colour.
 - Porch ships no logos of web search engines.
@@ -136,14 +133,12 @@ both audiences on it (`audiences: [family, alice]`). Audiences of users need a l
 user name.
 
 A user name matches the user header exactly, case included: `Alice` is not `alice`. Only the spaces
-and tabs around the header's value are dropped; any other character, a no-break space among them, is
-part of the name. Write each name as the login service sends it; Porch never logs user names, so to
-see the exact value and case, look at the user in the login service's admin pages (or in its own
-log). Use a name its users cannot change themselves
-([whether its users can rename themselves](reverse-proxy.md#headers-by-login-service)). When a
-person's account goes, remove their audience and every `audiences` entry that names it, and check
-the file with `porch validate`: a file that still names the audience is not applied, the old
-configuration stays, and a new account given the same name would get the person's items.
+and tabs around the header's value are dropped. Porch never logs user names, so take each name from
+the login service's admin pages or its log. Use a name its users cannot change themselves
+([by login service](reverse-proxy.md#headers-by-login-service)). When a person's account goes,
+remove their audience and every `audiences` entry that names it, and check the file with
+`porch validate`: a file that still names the audience is not applied, and a new account given the
+same name would get the person's items.
 
 On a browser profile that two people share, the first tab after one logs out and the other logs in
 can show the previous person's page, kept by the Service Worker, for one round trip through the

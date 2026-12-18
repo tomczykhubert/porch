@@ -1,11 +1,8 @@
 name: Image
 
-# Pull request that changes anything in the image or the quick start: build for both platforms,
-#   smoke-test and run the quick start against the new image, no push.
-# Push to main that changes anything in the image: ghcr.io/<owner>/porch:edge and :sha-<short>.
-# A published GitHub Release vX.Y.Z (release.yml creates it when the release PR is merged):
-#   :X.Y.Z, :X.Y and :latest. A pre-release (a version such as vX.Y.Z-rc.N, or a release marked
-#   as one) gets only its own version tag.
+# Builds the image, smoke-tests it and runs the quick start against it before anything is pushed,
+# so a broken image or quick start fails on the pull request. Only main and a published release
+# (release.yml creates it when the release PR is merged) push.
 
 on:
   # What the Dockerfile copies, and the quick start the job starts.
