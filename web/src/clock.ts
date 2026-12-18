@@ -1,7 +1,6 @@
 /**
- * The clock card's text, formatted for the page's locale: the date, the time, and the day period
- * ("AM"/"PM") of a 12-hour locale, shown smaller beside the digits; "" in a 24-hour locale. A
- * 24-hour locale pads the hour ("07:43"); a 12-hour one does not ("7:43").
+ * period is the day period ("AM"/"PM") of a 12-hour locale, "" in a 24-hour one. A 24-hour locale
+ * pads the hour ("07:43"); a 12-hour one does not ("7:43").
  */
 export function formatClock(
   now: Date,
@@ -26,15 +25,13 @@ export function formatClock(
   };
 }
 
-/** Milliseconds until the next minute starts, so the clock turns over on time. */
 export function msUntilNextMinute(now: Date): number {
   return 60_000 - (now.getSeconds() * 1000 + now.getMilliseconds());
 }
 
 /**
- * Keeps every clock card on the page current: now, at each new minute, and when the tab comes
- * back into view (timers are slowed while it is hidden). The time comes from the browser, not the
- * server, so a page served from a cache still shows the right time.
+ * The time comes from the browser, not the server, so a page served from a cache shows the right
+ * time. Timers are slowed while the tab is hidden, so the clock also updates when it is shown.
  */
 export function mountClock(locale: string): void {
   const update = () => {
