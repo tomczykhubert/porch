@@ -11,11 +11,10 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// The proxy examples (examples/proxies/<proxy>-<identity provider>/) are copied by readers who
-// then trust a proxy with the right to say who a viewer is. These tests keep each one from
-// becoming a way to get that wrong: a trusted subnet, a published port, a header the proxy does
-// not copy. They read the compose files and the proxy's own file as text or small structs, so
-// they need no Docker.
+// Readers copy the proxy examples (examples/proxies/<proxy>-<identity provider>/) and then trust a
+// proxy to say who a viewer is. These tests keep each from getting that wrong: a trusted subnet, a
+// published port, a header the proxy does not copy. They read the files as text, so they need no
+// Docker.
 
 // composeFile is the part of a Compose file these tests read.
 type composeFile struct {
@@ -43,8 +42,7 @@ type serviceNetwork struct {
 	IPv4Address string `yaml:"ipv4_address"`
 }
 
-// serviceNetworks is a service's networks by name. Compose allows a list of names (no settings)
-// or a map from name to settings; both are read into the map.
+// Compose allows a list of names or a map from name to settings; both are read into the map.
 type serviceNetworks map[string]serviceNetwork
 
 func (n *serviceNetworks) UnmarshalYAML(node *yaml.Node) error {
@@ -68,7 +66,6 @@ func (n *serviceNetworks) UnmarshalYAML(node *yaml.Node) error {
 	return nil
 }
 
-// proxyExample is one folder of examples/proxies.
 type proxyExample struct {
 	name    string // the folder's name, e.g. caddy-authentik
 	dir     string
@@ -140,8 +137,7 @@ func TestProxyExamplesTrustOnlyTheProxy(t *testing.T) {
 	}
 }
 
-// checkOnlyProxyAndPorchShare fails if a service besides the proxy and Porch is on the network:
-// it could then reach Porch from its own address, but never from the proxy's.
+// Any other service on the network could reach Porch from its own address.
 func (ex proxyExample) checkOnlyProxyAndPorchShare(t *testing.T, network string) {
 	t.Helper()
 	if _, ok := ex.compose.Services["porch"].Networks[network]; !ok {
@@ -154,10 +150,8 @@ func (ex proxyExample) checkOnlyProxyAndPorchShare(t *testing.T, network string)
 	}
 }
 
-// checkEveryAddressIsFixed fails unless every service on the network has its own fixed address in
-// the network's subnet. Docker gives a service without one a free address, which can be the
-// proxy's if that service starts first: the proxy then cannot start, and the trusted address
-// belongs to another container.
+// Docker gives a service without a fixed address a free one, which can be the proxy's if that
+// service starts first: the trusted address then belongs to another container.
 func (ex proxyExample) checkEveryAddressIsFixed(t *testing.T, network string) {
 	t.Helper()
 	owners := map[netip.Addr]string{} // address -> service
@@ -190,9 +184,8 @@ func (ex proxyExample) networkHasSubnetWith(network string, address netip.Addr) 
 	return false
 }
 
-// oauth2-proxy believes X-Forwarded-* from the addresses in --trusted-proxy-ip. In an example it
-// must name the proxy's own address on the network the two share, so that nothing else, whatever
-// it can reach, is believed.
+// oauth2-proxy believes X-Forwarded-* from the addresses in --trusted-proxy-ip, so an example must
+// name only the proxy's own address on the network the two share.
 func TestOAuth2ProxyExamplesTrustOnlyTheProxy(t *testing.T) {
 	const flag = "--trusted-proxy-ip="
 	for _, ex := range loadProxyExamples(t) {
@@ -336,8 +329,8 @@ func TestProxyExamplesUseTheQuickStartImage(t *testing.T) {
 	}
 }
 
-// The page shows excerpts of the example files, not whole files; each block must be whole lines of
-// one file of the example its section is about, so that a reader who copies it gets what CI checks.
+// Each block the page shows must be whole lines of one file of its section's example, so a reader
+// who copies it gets what CI checks.
 func TestReverseProxyPageQuotesTheExampleFiles(t *testing.T) {
 	page := normaliseLineEndings(string(readFile(t, "../../docs/reverse-proxy.md")))
 	folders := exampleFoldersBySection(page)
@@ -377,8 +370,7 @@ func exampleFoldersBySection(page string) map[string]string {
 	return folders
 }
 
-// headingAnchor is the anchor GitHub gives a heading: lower case, spaces as "-", other
-// punctuation dropped.
+// headingAnchor is the anchor GitHub gives a heading.
 func headingAnchor(heading string) string {
 	var b strings.Builder
 	for _, r := range strings.ToLower(strings.TrimSpace(heading)) {
@@ -392,8 +384,8 @@ func headingAnchor(heading string) string {
 	return b.String()
 }
 
-// folderHasLines reports whether text, which ends with a newline, is a run of whole lines of one
-// file in dir or below it.
+// folderHasLines reports whether text, which ends with a newline, is whole lines of one file in
+// dir or below it.
 func folderHasLines(t *testing.T, dir, text string) bool {
 	t.Helper()
 	found := false
