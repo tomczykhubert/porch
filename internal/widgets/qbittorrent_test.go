@@ -16,9 +16,9 @@ import (
 // The answers in testdata/qbittorrent are written by hand in the key set and order of qBittorrent
 // 5.3.1's: the recorded client was idle, and a torrent list is mostly names.
 
-// fakeQBittorrent answers each request, path and query, from its file in files, with the key as a
-// Bearer token. Anything else gets 403 with "Forbidden" as plain text, as recorded: a missing,
-// wrong or deleted key, from any address.
+// fakeQBittorrent answers each request, path and query, from its file in files. A request without
+// the key as a Bearer token gets 403 with "Forbidden" as plain text, as recorded: a missing, wrong
+// or deleted key, from any address.
 func fakeQBittorrent(t *testing.T, files map[string]string) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -64,6 +64,11 @@ func TestQBittorrentFetch(t *testing.T) {
 		"/api/v2/torrents/info?filter=downloading": "torrents-downloading.json",
 		"/api/v2/torrents/info?filter=errored":     "torrents-errored.json",
 	}
+	busyOneErrored := map[string]string{
+		"/api/v2/transfer/info":                    "transfer-info-busy.json",
+		"/api/v2/torrents/info?filter=downloading": "torrents-downloading.json",
+		"/api/v2/torrents/info?filter=errored":     "torrents-errored-one.json",
+	}
 	rate := func(name string, value float64) Field {
 		return Field{Label: "widget.qbittorrent." + name, Value: value, Unit: ByteRate}
 	}
@@ -83,14 +88,16 @@ func TestQBittorrentFetch(t *testing.T) {
 		fields []string
 		want   []Field
 	}{
-		{"the defaults, idle: zeros", idle, defaults,
-			[]Field{rate("download", 0), rate("upload", 0), count("unfinished", 0)}},
+		{"every figure, idle: zeros, no warning", idle, all,
+			[]Field{rate("download", 0), rate("upload", 0), count("unfinished", 0), errored(0)}},
 		{"the defaults, busy", busy, defaults,
 			[]Field{rate("download", 5_400_000), rate("upload", 180_000), count("unfinished", 5)}},
 		{"every figure, nothing errored: no warning", busy, all,
 			[]Field{rate("download", 5_400_000), rate("upload", 180_000), count("unfinished", 5), errored(0)}},
 		{"every figure, a torrent in error and one with missing files: a warning", busyErrored, all,
 			[]Field{rate("download", 5_400_000), rate("upload", 180_000), count("unfinished", 5), errored(2)}},
+		{"one torrent with missing files: a warning", busyOneErrored, []string{"errored"},
+			[]Field{errored(1)}},
 		{"the chosen figures in their order", busyErrored, []string{"errored", "upload"},
 			[]Field{errored(2), rate("upload", 180_000)}},
 	} {
@@ -104,7 +111,6 @@ func TestQBittorrentFetch(t *testing.T) {
 	}
 }
 
-// The docs explain the 403: the key, never the address.
 func TestQBittorrentWithAWrongKeyIsAnErrorWithoutTheKey(t *testing.T) {
 	srv := fakeQBittorrent(t, nil)
 	_, err := qbittorrentAt(t, srv.URL, "download").Fetch(context.Background(), testClient(), map[string]string{"api_key": requestSecret})

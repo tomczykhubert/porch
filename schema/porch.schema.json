@@ -3001,7 +3001,7 @@
                                   "upload",
                                   "unfinished"
                                 ],
-                                "description": "Up to three figures, shown in this order: download and upload (the speeds when the figures were fetched, in bytes per second), unfinished (torrents not yet complete, as qBittorrent's Downloading filter counts them: stopped, queued and stalled ones included) and errored (torrents in error or with missing files; a warning above 0). qBittorrent 5.2 or later.",
+                                "description": "Up to three figures, shown in this order: download and upload (the speeds when the figures were fetched, in bytes per second), unfinished (torrents not yet complete, as qBittorrent's Downloading filter counts them: stopped, queued and stalled ones included) and errored (torrents in error or with missing files; a warning above 0).",
                                 "items": {
                                   "enum": [
                                     "download",
