@@ -148,11 +148,11 @@ comment saying what it starts and why, and the reasons are in [testing](decision
 
 Each file in `.github/workflows/` starts with a comment saying what it runs, when and why.
 
-## Two choices that are asked about
+## Why Go, and why no UI framework
 
-- **No UI framework on the client.** The server renders the page, which works without script, and
-  the client only adds behaviour to it. A framework's runtime would count against the JS budget
-  and render again what the server already drew.
 - **Go was not chosen for speed.** The new-tab targets are met by the Service Worker serving from
   the browser's cache, which the server takes no part in
   ([session and instant load](decisions/session-and-instant-load.md)).
+- **No UI framework on the client.** The server renders the page, which works without script, and
+  the client only adds behaviour to it. A framework's runtime would count against the JS budget
+  and render again what the server already drew.
