@@ -7,10 +7,8 @@ import (
 	"net/http"
 )
 
-// proxmox shows a Proxmox VE server, or a whole cluster added up: guests running of all, CPU and
-// memory in use. One request, /api2/json/cluster/resources, gives all of it, and a token with
-// the PVEAuditor role may read it. Neither CPU nor memory has a threshold, since neither would
-// mean "act": CPU peaks briefly all the time, and with ZFS memory is full by design (its cache).
+// proxmox shows a Proxmox VE server, or a whole cluster added up, from one request. Neither CPU nor
+// memory has a threshold: CPU peaks briefly all the time, and with ZFS memory is full by design.
 type proxmox struct{ url string }
 
 // proxmoxResource is one entry of cluster/resources; pointers tell a missing field from a zero.
@@ -49,7 +47,6 @@ func (proxmox) Placeholder() []Field {
 	}
 }
 
-// resources asks Proxmox for every resource of the cluster.
 func (w proxmox) resources(ctx context.Context, client *http.Client, secrets map[string]string) ([]proxmoxResource, error) {
 	header := http.Header{"Authorization": {"PVEAPIToken=" + secrets["token_id"] + "=" + secrets["token_secret"]}}
 	var body struct {
@@ -61,8 +58,8 @@ func (w proxmox) resources(ctx context.Context, client *http.Client, secrets map
 	return body.Data, nil
 }
 
-// proxmoxGuests counts the virtual machines and containers, and those running. A guest on a node
-// that is offline still counts, as not running.
+// proxmoxGuests counts the virtual machines and containers. A guest on an offline node still
+// counts, as not running.
 func proxmoxGuests(resources []proxmoxResource) (running, all float64) {
 	for _, r := range resources {
 		if r.Type == nil || (*r.Type != "qemu" && *r.Type != "lxc") || r.Template == 1 {
@@ -76,8 +73,7 @@ func proxmoxGuests(resources []proxmoxResource) (running, all float64) {
 	return running, all
 }
 
-// proxmoxUse adds up the online nodes: CPU in use over all their CPUs, memory in use over all
-// their memory, as percentages.
+// proxmoxUse adds up the online nodes only, as percentages.
 func proxmoxUse(resources []proxmoxResource) (cpu, memory float64, err error) {
 	var cpuUsed, cpuAll, memUsed, memAll float64
 	for _, r := range resources {

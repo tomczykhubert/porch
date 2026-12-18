@@ -8,22 +8,17 @@ import (
 	"strconv"
 )
 
-// adguard shows an AdGuard Home's statistics over the period it keeps them for, set in AdGuard (a
-// day, 7, 30 or 90 days, or a custom number of hours): DNS queries, the share it blocked, and the
-// average time it took. /control/stats gives the figures, /control/stats/config the period.
-// Credentials are sent only when the config has them: AdGuard behind an SSO proxy usually has its
-// own login off.
+// adguard shows an AdGuard Home's statistics over the period AdGuard keeps them for: /control/stats
+// gives the figures, /control/stats/config the period.
 type adguard struct{ url string }
 
-// adguardStats is the part of /control/stats the widget reads; pointers tell a missing field from
-// a zero.
+// Pointers tell a missing field from a zero.
 type adguardStats struct {
 	Queries    *float64 `json:"num_dns_queries"`
 	Blocked    *float64 `json:"num_blocked_filtering"`
 	AvgSeconds *float64 `json:"avg_processing_time"`
 }
 
-// adguardStatsConfig is the part of /control/stats/config the widget reads.
 type adguardStatsConfig struct {
 	IntervalMs *int64 `json:"interval"` // how long AdGuard keeps its statistics
 }
@@ -67,8 +62,7 @@ func (adguard) Placeholder() []Field {
 
 const hourMs = 3_600_000
 
-// adguardPeriod is the queries' label and its {n} for a period: whole days past one day read as
-// days ("7 days"), anything else as hours ("24 h", a custom "36 h").
+// adguardPeriod reads whole days past one day as days ("7 days"), anything else as hours ("36 h").
 func adguardPeriod(intervalMs int64) (label, arg string) {
 	hours := intervalMs / hourMs
 	if hours > 24 && hours%24 == 0 {

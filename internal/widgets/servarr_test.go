@@ -14,10 +14,9 @@ import (
 )
 
 // Sonarr and Radarr answer the same requests in the same shapes, so one table covers both. The
-// files are in testdata/sonarr and testdata/radarr: the queue, wanted-missing, wanted-cutoff and
-// health answers as recorded from each app (the Radarr record of wanted-missing removed, as the
-// widget reads only its total and the record names a film), and made by hand from them the busy,
-// zero and issues variants that the recordings, taken from quiet apps, do not hold.
+// files in testdata/sonarr and testdata/radarr are recorded from each app. The busy, zero and
+// issues variants are made by hand, as the recordings come from quiet apps, and Radarr's
+// wanted-missing has its record removed, as it names a film.
 
 // servarrFiles maps each path an app answers, without its query, to the file that holds the answer.
 type servarrFiles map[string]string
@@ -45,8 +44,8 @@ var servarrQueries = map[string]string{
 	"/api/v3/wanted/cutoff":  "pageSize=1",
 }
 
-// fakeServarr answers like Sonarr or Radarr from the files in testdata/<app>, and with 401 and no
-// body to a request without the key in X-Api-Key, as both apps do.
+// fakeServarr answers from the files in testdata/<app>, and 401 with no body without the key in
+// X-Api-Key, as both apps do.
 func fakeServarr(t *testing.T, app string, files servarrFiles) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -54,8 +53,7 @@ func fakeServarr(t *testing.T, app string, files servarrFiles) *httptest.Server 
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
-		// The wanted lists must be asked with a page size of 1, as the widget's paths fix: without it
-		// the app answers every record.
+		// Without a page size of 1 the app answers every record.
 		if r.URL.RawQuery != servarrQueries[r.URL.Path] {
 			http.Error(w, "unexpected query "+r.URL.RawQuery, http.StatusBadRequest)
 			return
@@ -71,8 +69,7 @@ func fakeServarr(t *testing.T, app string, files servarrFiles) *httptest.Server 
 	return srv
 }
 
-// servarrAt builds the widget the way the server does, through New and the config's struct for the
-// type, so a type missing from New fails here.
+// servarrAt builds the widget through New, as the server does: a type missing from New fails here.
 func servarrAt(t *testing.T, app string, srv *httptest.Server, fields ...string) Widget {
 	t.Helper()
 	var w config.Widget
@@ -90,9 +87,8 @@ func servarrAt(t *testing.T, app string, srv *httptest.Server, fields ...string)
 	return widget
 }
 
-// Both apps share one table because they answer the same requests in the same shapes; each app
-// has its own files and expected figures, so a recipe that read a wrong key in one of them fails
-// in that app's rows.
+// Each app has its own files and expected figures, so a recipe that reads a wrong key in one app
+// fails in that app's rows.
 func TestServarrFetch(t *testing.T) {
 	recorded := servarrRecorded()
 	busy := servarrFiles{

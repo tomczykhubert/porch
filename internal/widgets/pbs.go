@@ -15,11 +15,8 @@ import (
 	"github.com/tomczykhubert/porch/internal/config"
 )
 
-// pbs shows one datastore of a Proxmox Backup Server, read with an API token that has the Audit
-// role on /. It makes up to three requests, only those the shown figures need, all at once: the
-// datastore's backup groups (one per machine), every datastore's usage, and the server's failed
-// tasks. The limit past which a machine is overdue comes from the config, as PBS does not know when
-// backups are due: the schedules live in Proxmox VE.
+// pbs shows one datastore of a Proxmox Backup Server. The limit past which a machine is overdue
+// comes from the config: PBS does not know when backups are due.
 type pbs struct {
 	url       string
 	datastore string        // checked by the config as PBS checks it, so it is one path segment
@@ -47,7 +44,6 @@ const (
 	pbsTasks
 )
 
-// The paths the widget asks; the groups' holds the datastore's name.
 const (
 	pbsUsagePath = "/api2/json/status/datastore-usage"
 	pbsTasksPath = "/api2/json/nodes/localhost/tasks"
@@ -65,7 +61,6 @@ var pbsMenu = map[string]pbsFigure{
 	"failed":      {label: "widget.pbs.failed", unit: Count, answer: pbsTasks},
 }
 
-// pbsFigure is one figure on the menu.
 type pbsFigure struct {
 	label  string // i18n key
 	unit   Unit
@@ -73,7 +68,6 @@ type pbsFigure struct {
 	answer pbsAnswer
 }
 
-// pbsAnswers is what the figures read, from the requests they need.
 type pbsAnswers struct {
 	overdue int       // machines whose newest backup is past the limit
 	newest  time.Time // the newest backup of all the machines
@@ -91,8 +85,8 @@ func (w pbs) Fetch(ctx context.Context, client *http.Client, secrets map[string]
 	fields := w.Placeholder()
 	for i, name := range w.shown {
 		f := &fields[i]
-		// Every figure has a threshold. last_backup's warning is decided here, its age when the
-		// answer is formatted, so right at the limit the two can disagree while an answer is kept.
+		// last_backup's warning is decided here, its age when the answer is formatted, so right at
+		// the limit the two can disagree while an answer is kept.
 		switch name {
 		case "overdue":
 			f.Value, f.Warn = float64(a.overdue), a.overdue > 0
@@ -108,7 +102,6 @@ func (w pbs) Fetch(ctx context.Context, client *http.Client, secrets map[string]
 	return fields, nil
 }
 
-// Placeholder gives the shown figures' labels, units and bars.
 func (w pbs) Placeholder() []Field {
 	fields := make([]Field, len(w.shown))
 	for i, name := range w.shown {
@@ -118,9 +111,8 @@ func (w pbs) Placeholder() []Field {
 	return fields
 }
 
-// ask makes the requests the shown figures need, all at once: one after another, their times
-// would add up against the single deadline of a widget's fetch. It returns the first failed
-// request's error, in the order of pbsAnswer.
+// ask makes the requests at once: one after another, their times would add up against the fetch's
+// single deadline. The error is the first in the order of pbsAnswer, not of arrival.
 func (w pbs) ask(ctx context.Context, client *http.Client, secrets map[string]string, now, oldest time.Time) (pbsAnswers, error) {
 	header := http.Header{"Authorization": {"PBSAPIToken=" + secrets["token_id"] + ":" + secrets["token_secret"]}}
 	var a pbsAnswers
@@ -144,16 +136,14 @@ func (w pbs) ask(ctx context.Context, client *http.Client, secrets map[string]st
 	return a, nil
 }
 
-// needs reports whether a shown figure is read from answer.
 func (w pbs) needs(answer pbsAnswer) bool {
 	return slices.ContainsFunc(w.shown, func(name string) bool { return pbsMenu[name].answer == answer })
 }
 
-// backups asks for the datastore's backup groups, one per machine (vm, ct or host), and counts
-// those whose newest backup is older than oldest (one exactly at it is not overdue yet), and finds
-// the newest backup of all. Without a namespace PBS lists the root namespace only, so backups in
-// other namespaces are not read; a store with no backup there is an error, never a reassuring 0
-// overdue. PBS gives a group without a finished backup the time 0, which counts as overdue.
+// backups counts the groups, one per machine, whose newest backup is older than oldest, and finds
+// the newest of all. Without a namespace PBS lists the root namespace only; no backup there is an
+// error, never a reassuring 0 overdue. PBS gives a group without a finished backup the time 0,
+// which counts as overdue.
 func (w pbs) backups(ctx context.Context, client *http.Client, header http.Header, oldest time.Time) (overdue int, newest time.Time, err error) {
 	path := pbsGroupsPath(w.datastore)
 	where := "GET " + path + ": "
@@ -187,10 +177,8 @@ func (w pbs) backups(ctx context.Context, client *http.Client, header http.Heade
 	return overdue, newest, nil
 }
 
-// usage reads the datastore's row of every datastore's usage. On a filesystem store, used and
-// total describe its disk; on an S3 store they describe the local cache, so the figure is refused
-// there. PBS names the backend from 4.1.6; before that an S3 store looks like any other, so a row
-// without the backend is refused too.
+// usage is refused on an S3 store, where used and total describe the local cache. PBS names the
+// backend from 4.1.6, so a row without it is refused too: it may be an S3 store.
 func (w pbs) usage(ctx context.Context, client *http.Client, header http.Header) (float64, error) {
 	const where = "GET " + pbsUsagePath + ": "
 	var answer struct {
@@ -222,8 +210,7 @@ func (w pbs) usage(ctx context.Context, client *http.Client, header http.Header)
 	}
 }
 
-// pbsStoreUsage is the part of a datastore's usage the widget reads; pointers tell a missing field
-// from a zero.
+// Pointers tell a missing field from a zero.
 type pbsStoreUsage struct {
 	Store       *string  `json:"store"`
 	BackendType *string  `json:"backend-type"` // filesystem or s3
@@ -233,9 +220,8 @@ type pbsStoreUsage struct {
 	Error       *string  `json:"error"`        // why PBS could not open the store
 }
 
-// whyNoFigures says why PBS sent a store's row without used and total: a removable store that is
-// not mounted, a store PBS could not open (its error text is not repeated: an answer may hold
-// anything), or a token that may see the store but not audit it.
+// whyNoFigures says why PBS sent a store's row without used and total. PBS's own error text is not
+// repeated: an answer may hold anything.
 func (s pbsStoreUsage) whyNoFigures() string {
 	switch {
 	case s.MountStatus != nil && *s.MountStatus == "notmounted":
@@ -247,15 +233,12 @@ func (s pbsStoreUsage) whyNoFigures() string {
 	}
 }
 
-// pbsTasksLimit is how many unsuccessful tasks the widget reads. It asks for one more: an answer
-// that holds more may have left failures out, and PBS's total only says whether more may follow,
-// so it is an error rather than a count too low.
+// pbsTasksLimit is how many unsuccessful tasks the widget reads. It asks for one more and fails on
+// a fuller answer, which may have left failures out: PBS's total only says whether more may follow.
 const pbsTasksLimit = 500
 
-// pbsBackupTasks are the types of the tasks that make and keep backups, as PBS names its workers:
-// a backup; a verification of a store, group or snapshot, or by a verify job; a sync, or by a sync
-// job; a prune, or by a prune job; garbage collection. Others, such as a restore's reader, which
-// fails whenever a client goes away, or a tape job, are not counted.
+// pbsBackupTasks are the worker types of the tasks that make and keep backups. Others are not
+// counted: a restore's reader, for one, fails whenever a client goes away.
 var pbsBackupTasks = []string{
 	"backup",
 	"verify", "verify_group", "verify_snapshot", "verificationjob",
@@ -264,11 +247,10 @@ var pbsBackupTasks = []string{
 	"garbage_collection",
 }
 
-// failedTasks counts the tasks of pbsBackupTasks's types, on the whole server, that started in
-// the 24 hours before now and failed. errors=1 leaves out the tasks that ended OK, and from PBS
-// 4.2.8 the running ones, which before that come without a status and are skipped here. Of the
-// rest, those that ended with warnings ("WARNINGS: n") are not failures. Any other status,
-// "unknown" included, is one.
+// failedTasks counts the backup tasks, on the whole server, that started in the 24 hours before now
+// and failed. errors=1 leaves out the tasks that ended OK and, from PBS 4.2.8, the running ones;
+// before that those come without a status and are skipped. "WARNINGS: n" is not a failure; any
+// other status, "unknown" included, is.
 func (w pbs) failedTasks(ctx context.Context, client *http.Client, header http.Header, now time.Time) (int, error) {
 	const where = "GET " + pbsTasksPath + ": "
 	query := url.Values{
