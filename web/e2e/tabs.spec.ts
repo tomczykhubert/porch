@@ -2,16 +2,15 @@ import type { Locator, Page } from "@playwright/test";
 import { E2E } from "./ports";
 import { expect, test } from "./test";
 
-// The tab bar when the tabs do not fit: web/e2e/tabs/porch-many.yaml has
-// more tabs than fit at any of these widths, two-word names and one long name among them. The
-// checks are invariants, not counts: how many tabs fit differs between browsers.
+// The tab bar when the tabs do not fit: web/e2e/tabs/porch-many.yaml has more tabs than fit at any
+// of these widths. The checks are invariants, not counts: how many tabs fit differs between
+// browsers.
 const MANY_TABS = `http://127.0.0.1:${E2E.manyTabs}/`;
 const WIDTHS = [320, 390, 1024, 1280];
 const LAST_TAB = "tab-family-photos-and-videos-archive";
 
 const tabLinks = (page: Page) => page.locator(".tab-links a");
 
-/** Whether the tab is entirely inside the bar. */
 function insideBar(link: Locator): Promise<boolean> {
   return link.evaluate((a) => {
     const bar = a.getBoundingClientRect();
@@ -50,8 +49,8 @@ for (const width of WIDTHS) {
         };
       });
       expect(sizes.page).toBeLessThanOrEqual(sizes.window);
-      // Inside the top bar on both sides: the bar once ran off the left edge, where the page
-      // cannot scroll. A pixel of tolerance for rounding.
+      // The bar must not run off the left edge, where the page cannot scroll. A pixel of
+      // tolerance for rounding.
       expect(sizes.barLeft).toBeGreaterThanOrEqual(-1);
       expect(sizes.barRight).toBeGreaterThanOrEqual(-1);
       expect(sizes.barOverflows).toBe(true);

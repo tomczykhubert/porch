@@ -1,16 +1,13 @@
 import { defineConfig, devices } from "@playwright/test";
 import { OUTPUT_DIR, SHOTS, writeConfigWithFakeApps } from "../e2e/ports";
 
-// The README's screenshots (docs/screenshots, docs/development/decisions/examples.md), taken by
-// `make screenshots`: the sample config as alice, behind the forward-auth stand-in, in Chromium.
-// Not run in CI: it writes the images, and comparing pixels across Chromium versions would be
-// noise. It uses its own ports, so it can run beside `make dev`, `make e2e` and `make perf`.
+// The README's screenshots (docs/development/decisions/examples.md), taken by `make screenshots`:
+// the sample config as alice, behind the forward-auth stand-in. Not run in CI: comparing pixels
+// across Chromium versions would be noise. Its own ports, so it can run beside the other runs.
 
-// Porch gets the sample config with its widgets and status checks reading these fake apps instead
-// of `make dev`'s on 8090 (writeConfigWithFakeApps), written to bin/ on every run with the sample's
-// icons linked beside it. HTTPS_PROXY names a port where nothing listens, so the weather (the only
-// address the sample's server reaches over HTTPS) never leaves the machine; the fake apps, over
-// plain HTTP on loopback, still answer.
+// The sample's widgets and status checks read these fake apps instead of `make dev`'s.
+// HTTPS_PROXY names a port where nothing listens, so the weather, the only address the sample's
+// server reaches over HTTPS, never leaves the machine.
 const SAMPLE = "../../examples/porch.yaml";
 const SAMPLE_FAKEAPPS_PORT = 8090;
 const CONFIG = `../../bin/shots-porch-${SHOTS.standIn}/porch.yaml`;
@@ -27,9 +24,8 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      // The full Chromium in its new headless mode, not the headless shell Playwright uses by
-      // default: the shell draws the glass (backdrop-filter) of the phone's search field and the
-      // palette without its blur, so the page underneath shows through sharp, unlike in a browser.
+      // The full Chromium, not the headless shell Playwright uses by default: the shell draws the
+      // glass (backdrop-filter) of the search field and the palette without its blur.
       use: { ...devices["Desktop Chrome"], channel: "chromium" },
     },
   ],
@@ -63,7 +59,7 @@ export default defineConfig({
       url: `http://127.0.0.1:${SHOTS.fakeApps}/ok/api/server/statistics`,
     },
     {
-      // Logged in as the first user, alice (group admins), with no delay: speed is not measured.
+      // The stand-in starts logged in as its first user, alice. No delay: speed is not measured.
       command:
         `../../bin/authproxy -listen 127.0.0.1:${SHOTS.standIn} -login-listen 127.0.0.1:${SHOTS.loginPage} ` +
         `-upstream http://127.0.0.1:${SHOTS.porch} -delay 0 -quiet`,
