@@ -1,9 +1,6 @@
 import type { SearchItem } from "./generated/api";
 
-/**
- * How well an item matches, best first: the name starts with the query,
- * a word of the name does, the name contains it, the description does, the address does.
- */
+/** How well an item matches, best first. */
 export const Rank = {
   NamePrefix: 0,
   WordPrefix: 1,
@@ -17,14 +14,14 @@ export type Rank = (typeof Rank)[keyof typeof Rank];
 export interface Match {
   item: SearchItem;
   rank: Rank;
-  /** The text the query was found in; "address" is the item's address as `shownAddress` gives it. */
+  /** "address" is the item's address as `shownAddress` gives it. */
   field: "name" | "description" | "address";
   /** The matched part of that text, as indices into it. */
   start: number;
   end: number;
 }
 
-/** Finds the items that match the query, best first; equal ranks keep the items' order. */
+/** Best first; equal ranks keep the items' order. */
 export function search(items: SearchItem[], query: string): Match[] {
   const q = fold(query.trim()).text;
   if (q === "") return [];
@@ -36,10 +33,7 @@ export function search(items: SearchItem[], query: string): Match[] {
   return matches.sort((a, b) => a.rank - b.rank); // sort is stable
 }
 
-/**
- * An address as people type it and as a row shows it: no scheme, no "www.", no trailing slash
- * ("https://www.example.com/" → "example.com").
- */
+/** An address as a row shows it: "https://www.example.com/" → "example.com". */
 export function shownAddress(url: string): string {
   return url
     .replace(/^[a-z][a-z0-9+.-]*:\/\//i, "")
@@ -47,19 +41,12 @@ export function shownAddress(url: string): string {
     .replace(/\/$/, "");
 }
 
-/**
- * The web search address for the typed text: the engine's template with {query} replaced by the
- * text, encoded but otherwise as typed (docs/development/decisions/search.md: the typed text is never
- * rewritten).
- */
+/** The text goes encoded but otherwise as typed (docs/development/decisions/search.md). */
 export function webSearchURL(template: string, query: string): string {
   return template.replaceAll("{query}", encodeURIComponent(query));
 }
 
-/**
- * The address to visit when the typed text looks like one,
- * with https:// added when it has no scheme; undefined otherwise.
- */
+/** The address to visit when the typed text looks like one; https:// is added to a bare host. */
 export function typedAddress(query: string): string | undefined {
   const text = query.trim();
   if (/\s/.test(text)) return undefined;
@@ -86,7 +73,7 @@ function isIPv4(host: string): boolean {
   return octets.length === 4 && octets.every((o) => /^\d{1,3}$/.test(o) && Number(o) <= 255);
 }
 
-/** Whether the name has a dot and ends in letters only, two or more ("example.com", not "1.2.3"). */
+/** A dot, and an ending of two or more letters ("example.com", not "1.2.3"). */
 function hasTopLevelDomain(host: string): boolean {
   return /^(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}$/u.test(host);
 }
@@ -115,7 +102,7 @@ function matchItem(item: SearchItem, q: string): Match | undefined {
   return undefined;
 }
 
-/** Where q starts a word of text after the first (a letter or digit not preceded by one); -1 if nowhere. */
+/** Where q starts a word of text after the first; -1 if nowhere. */
 function wordStart(text: string, q: string): number {
   for (let at = text.indexOf(q, 1); at > 0; at = text.indexOf(q, at + 1)) {
     if (!isWordChar(text[at - 1] ?? "")) return at;
@@ -147,9 +134,9 @@ export interface Folded {
 }
 
 /**
- * Prepares text for matching (docs/development/decisions/search.md): lower case, without diacritics, so
- * "tlumacz" finds "Tłumacz". A character may become several ("ß" → "ss") or none (a combining
- * mark), so each folded character remembers where in the original it came from, for the highlight.
+ * Prepares text for matching (docs/development/decisions/search.md): lower case, without
+ * diacritics. A character may become several ("ß" → "ss") or none (a combining mark), so each
+ * folded character remembers where in the original it came from, for the highlight.
  */
 export function fold(original: string): Folded {
   let text = "";
@@ -174,8 +161,8 @@ export function fold(original: string): Folded {
 }
 
 /**
- * One character folded: lower-cased, decomposed (NFD) and stripped of its accents ("ą" → "a"),
- * the combining marks that are diacritics (not vowel signs, see docs/development/decisions/search.md).
+ * Strips only the combining marks that are diacritics, not vowel signs
+ * (docs/development/decisions/search.md).
  */
 function foldCharacter(ch: string): string {
   // ASCII has no accents and nothing in the table; most text is ASCII and this runs per keystroke.
@@ -190,9 +177,9 @@ function foldCharacter(ch: string): string {
 }
 
 /**
- * Letters that NFD does not decompose, as people type them without the diacritic. One table
- * shared by all locales, not one per locale (docs/development/decisions/search.md). Lower case only: the text
- * is lower-cased first.
+ * Letters that NFD does not decompose, as people type them without the diacritic. One table for
+ * all locales (docs/development/decisions/search.md). Lower case only: the text is lower-cased
+ * first.
  */
 const letterFolds: Readonly<Record<string, string>> = {
   æ: "ae",

@@ -1,13 +1,13 @@
 import { type Answer, checkDelay, leaveReason, mayLeave, verdict } from "./session";
 import { CACHE_PREFIX } from "./worker-rules";
 
-// The session check on the page (docs/development/decisions/session-and-instant-load.md): the page may come
-// from the Service Worker's cache, so it asks /api/session on load and whenever the viewer returns
-// to the tab. When the session is gone, or belongs to someone else, it purges the caches, then
-// leaves through one navigation, which finds nothing cached and reaches the proxy's login or the
-// other account's page. The decisions are in session.ts.
+// The session check on the page (docs/development/decisions/session-and-instant-load.md). The page
+// may come from the Service Worker's cache, so it asks /api/session on load and on every return to
+// the tab. When the session is gone, or belongs to someone else, it purges the caches, then
+// navigates once: nothing is cached, so the proxy's login or the other account's page answers.
+// The decisions are in session.ts.
 
-/** Starts checking the session of the user this page was rendered for. */
+/** pageUser is the user this page was rendered for. */
 export function mountSessionCheck(pageUser: string): void {
   let lastStart: number | undefined;
   let busy = false; // a check in flight or scheduled: asking again changes nothing
@@ -49,17 +49,16 @@ export function mountSessionCheck(pageUser: string): void {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") request();
   });
-  // Back to the page with the back button: a page restored from the browser's back-forward cache
-  // is not loaded again, and Safari may send neither focus nor visibilitychange.
+  // A page restored from the back-forward cache is not loaded again, and Safari may send neither
+  // focus nor visibilitychange.
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) request();
   });
 }
 
 /**
- * Deletes Porch's caches, so the navigation that follows cannot be served the old page. It never
- * fails: Cache Storage can refuse (a private window), and the page must leave anyway. If the old
- * page is then served again, the guard against leaving twice in a row stops there.
+ * Never fails: Cache Storage can refuse (a private window), and the page must leave anyway. If the
+ * old page is then served again, mayLeave stops it leaving twice in a row.
  */
 export async function purgeCaches(storage: CacheStorage | undefined): Promise<void> {
   if (!storage) return; // an insecure context has no Cache Storage, and so nothing cached
@@ -71,8 +70,8 @@ export async function purgeCaches(storage: CacheStorage | undefined): Promise<vo
   } catch {}
 }
 
-// When this tab last left, kept per tab across its navigations (sessionStorage). Storage can be
-// unavailable (blocked, private modes): then the guard is simply off.
+// When this tab last left, kept per tab (sessionStorage). Where storage is blocked, the guard
+// against leaving twice is off.
 const LEFT_AT = "porch-left-at";
 
 function lastLeft(): number | undefined {
@@ -100,7 +99,7 @@ function forgetLeaving(): void {
 // sleeping laptop can hang for minutes, and no later check may wait for it.
 const SESSION_TIMEOUT_MS = 10_000;
 
-/** Asks /api/session without following redirects: a redirect is the proxy saying "gone". */
+/** Does not follow redirects: a redirect is the proxy saying "gone". */
 export async function askSession(): Promise<Answer> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SESSION_TIMEOUT_MS);
@@ -124,7 +123,7 @@ export async function askSession(): Promise<Answer> {
   };
 }
 
-/** The user in Porch's answer, or undefined when the body is something else (a proxy's page). */
+/** undefined when the body is not Porch's answer (a proxy's page). */
 async function userOf(response: Response): Promise<string | undefined> {
   if (response.status !== 200) return undefined;
   try {
