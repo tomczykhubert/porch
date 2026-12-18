@@ -1,7 +1,6 @@
-# Configuration for the end-to-end tests (web/e2e). Nothing here reaches the internet: no weather,
-# status checks only of the fake apps, and the tests answer every *.example.com address themselves.
-# The speed measurement (web/perf) uses it too: a change here can move its numbers.
-# Its icons are in icons/, next to it.
+# Configuration for the end-to-end tests (web/e2e). Nothing here reaches the internet: the tests
+# answer every *.example.com address themselves. The speed measurement (web/perf) uses it too: a
+# change here can move its numbers.
 version: 1
 locale: en
 
@@ -64,8 +63,8 @@ tabs:
               url: "https://wiki.example.com",
               icon: { light: for-light.svg, dark: for-dark.svg },
             }
-      # Widgets, read from the fake apps (tools/fakeapps, started by the Playwright config). The
-      # plain tiles between them show how a tile without a partner fills its row on a phone.
+      # The widgets read the fake apps (tools/fakeapps). The plain tiles between them show how a
+      # tile without a partner fills its row on a phone.
       - name: Apps
         tiles:
           - name: Library
@@ -114,10 +113,9 @@ tabs:
               api_key: { env: E2E_SEERR_KEY }
               fields: [pending, completed, issues]
               audiences: [admin] # the figures for admins only; everyone else gets the plain tile
-      # A tile of one person each (audiences.spec.ts), and a personal widget's tile each
-      # (widgets.spec.ts): SparkyFitness, each with the key of a variable of its own, alice's on a
-      # day with food and bob's on a day with nothing logged. In a group of their own, away from
-      # the tiles whose places the widget tests measure.
+      # In a group of their own, away from the tiles whose places the widget tests measure: a tile
+      # of one person each (audiences.spec.ts) and a personal widget each (widgets.spec.ts), alice's
+      # on a day with food and bob's on a day with nothing logged.
       - name: Own apps
         tiles:
           - name: Ledger

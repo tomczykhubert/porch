@@ -7,23 +7,17 @@ import {
   writeConfigWithFakeApps,
 } from "../e2e/ports";
 
-// The new-tab speed measurement (docs/development/decisions/testing.md), run by `make perf`: Porch behind the
-// forward-auth stand-in at 200 ms per request. Apart from the e2e tests because it needs CDP
-// (Chromium only), runs one test at a time so the numbers are not disturbed, and uses its own ports
-// so it can run beside `make dev` and `make e2e`.
+// The new-tab speed measurement (docs/development/decisions/testing.md), run by `make perf`: Porch
+// behind the forward-auth stand-in at 200 ms per request. Chromium only: it needs CDP. Its own
+// ports, so it can run beside `make dev` and `make e2e`.
 
-// The measured page is the e2e one, with its widgets reading the measurement's own fake apps: Porch
-// gets the e2e config with their address in place of the e2e tests' (writeConfigWithFakeApps),
-// written to bin/ and rewritten on every run, with the e2e icons linked beside it, since Porch reads
-// its icons next to its config. PORCH_TEST_PORTS moves the ports (e2e/ports.ts).
+// The measured page is the e2e one, with its widgets reading the measurement's own fake apps.
 const CONFIG = `../../bin/perf-porch-${PERF.standIn}/porch.yaml`;
 
-// `make perf PERF_BASE=<commit>` builds that commit into bin/perf-base, sets PERF_BASE_NAME, and
-// measures it beside this checkout. Only its Porch, with its own e2e config and icons (an older
-// Porch may not read a newer config), comes from there: the stand-in, the fake apps and this
-// measurement are this checkout's, so both sides are measured by the same instrument and the base
-// needs nothing but `make build`. Relative, like the other paths here: a checkout's path may have
-// spaces.
+// `make perf PERF_BASE=<commit>` builds that commit into bin/perf-base and sets PERF_BASE_NAME.
+// Only Porch, its e2e config and icons come from there (an older Porch may not read a newer
+// config). The stand-in, the fake apps and this measurement are this checkout's, so both sides are
+// measured by the same instrument. Relative paths: a checkout's path may have spaces.
 const BASE_DIR = process.env.PERF_BASE_NAME ? "../../bin/perf-base" : undefined;
 const BASE_CONFIG = `../../bin/perf-base-porch-${PERF_BASE_SIDE.standIn}/porch.yaml`;
 
@@ -58,7 +52,7 @@ export default defineConfig({
   testMatch: "*.perf.ts",
   workers: 1,
   retries: 0,
-  // Side by side, 30 pairs of tabs instead of 10 tabs: about two seconds a tab on a CI runner.
+  // Side by side, the run opens several times as many tabs.
   timeout: BASE_DIR ? 600_000 : 120_000,
   reporter: "list",
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

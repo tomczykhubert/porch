@@ -4,9 +4,7 @@ import { expect, test } from "./test";
 import { hasCompleteCache, warm } from "./worker";
 
 // Audiences of single users (docs/configuration.md#audiences): in e2e/porch.yaml, "Ledger" is for
-// alice alone and "Sketchbook" for bob alone, each by the user name the stand-in sends. The server
-// leaves a person's tile out of everyone else's page and search, and once the other person's page
-// has replaced it, out of the worker's copy too.
+// alice alone and "Sketchbook" for bob alone.
 
 const CONTROL = `http://127.0.0.1:${E2E.loginPage}/_control`;
 
@@ -18,7 +16,6 @@ const PEOPLE = [
 test.beforeEach(async ({ request }) => as(request, "alice", ["admins"]));
 test.afterEach(async ({ request }) => as(request, "alice", ["admins"]));
 
-/** Logs the stand-in in as user, its every answer delayed by delayMs. */
 async function as(
   request: APIRequestContext,
   user: string,
@@ -64,9 +61,9 @@ for (const { user, groups, own, other } of PEOPLE) {
   });
 }
 
-// The first tab after the switch may show alice's cached page for one round trip before the check
-// replaces it (docs/development/decisions/session-and-instant-load.md): this test claims where the
-// page settles, and that the worker's copy is bob's from then on.
+// The first tab after the switch may show alice's cached page for one round trip
+// (docs/development/decisions/session-and-instant-load.md): this test claims only where the page
+// settles.
 test("after alice, bob in the same browser settles on his tiles, and the worker keeps his page", async ({
   context,
   request,
