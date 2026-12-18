@@ -13,7 +13,7 @@ const SchemaID = "https://raw.githubusercontent.com/tomczykhubert/porch/main/sch
 
 type jsonSchemaer interface{ jsonSchema() map[string]any }
 
-// Schema returns the JSON Schema (draft-07) of the config file, derived from the Go types.
+// Schema returns the JSON Schema (draft-07) of the config file.
 func Schema() map[string]any {
 	s := schemaFor(reflect.TypeOf(Config{}))
 	s["$schema"] = "http://json-schema.org/draft-07/schema#"
@@ -98,8 +98,8 @@ func schemaFor(t reflect.Type) map[string]any {
 	panic("config: no schema for " + t.String())
 }
 
-// exampleValue reads a field's example tag, a YAML value. A tag that is not YAML is a mistake in
-// the types, caught by the tests, so it panics like an unknown type does.
+// A tag that is not YAML is a mistake in the types, caught by the tests, so exampleValue panics as
+// an unknown type does.
 func exampleValue(f field) any {
 	var v any
 	if err := yaml.Unmarshal([]byte(f.example), &v); err != nil {
