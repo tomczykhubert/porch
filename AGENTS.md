@@ -40,6 +40,9 @@ matching file in [`docs/development/decisions/`](docs/development/decisions/READ
 - In CSS, size text and the space around it in `rem`, in steps of 0.125rem. Breakpoints are in
   `em`; borders, shadows and decoration in px.
 - Format only with `make fmt`.
+- In a workflow, a checkout sets `persist-credentials: false`, and a value from the event or an
+  earlier step reaches a `run:` script through `env:`, never as `${{ … }}` inside the script.
+  `uvx zizmor .github/workflows` checks both.
 - Comment only to explain a workaround or a hidden invariant, in a line or two. Every package
   starts with a comment saying what it is for.
 

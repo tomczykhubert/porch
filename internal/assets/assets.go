@@ -1,4 +1,6 @@
 // Package assets embeds the client build output (web/ is built into dist/ by `make client`).
+// dist/.gitkeep is committed, so Go builds and tests work without a client build; the page then
+// has no script.
 package assets
 
 import (

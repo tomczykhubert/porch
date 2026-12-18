@@ -1,5 +1,6 @@
 # Porch build, test and lint entry points. Run `make help` for the list.
 
+# Named one by one, not ./..., so Go commands never walk web/node_modules.
 GO_PKGS := ./cmd/... ./internal/... ./tools/...
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION)
