@@ -758,7 +758,7 @@ func TestWidgetFields(t *testing.T) {
 
 // publishedFields is every figure name a widget type has offered. A config that names one must keep
 // working: a name is never removed or renamed without an alias and a logged warning for at least one
-// release (docs/widgets.md, "Adding a widget"). This list only grows, and a name added to a menu is
+// release (docs/development/adding-a-widget.md). This list only grows, and a name added to a menu is
 // added here too.
 var publishedFields = map[string][]string{
 	"alertmanager":  {"active", "silenced", "inhibited"},
@@ -955,9 +955,18 @@ func TestWidgetAudiencesMustSeeTheirTile(t *testing.T) {
 }
 
 // Every widget type's url is only the app's address: credentials in it would show up in errors and
-// logs, and a query or fragment would end up before the widget's own path.
+// logs, and a query or fragment would end up before the widget's own path. The check reads the url
+// from Widget.Address, so a type it does not report would skip it.
 func TestEveryWidgetTypeTakesOnlyAnAddressAsItsURL(t *testing.T) {
 	for _, typ := range WidgetTypes {
+		c, err := Parse("test.yaml", []byte(widgetTileSrc(t, typ, "https://app.example", "")))
+		if err != nil {
+			t.Fatalf("%s: %v", typ, err)
+		}
+		if got := c.Tabs[0].Groups[0].Tiles[0].Widget.Address(); got != "https://app.example" {
+			t.Errorf("%s: Widget.Address is %q, want its url: add the type's case to Widget.Address", typ, got)
+			continue
+		}
 		for _, url := range []string{"https://porch:pa55@app.example", "https://porch@app.example", "https://app.example/?key=pa55", "https://app.example/#pa55"} {
 			got := parseErrors(t, widgetTileSrc(t, typ, url, ""))
 			if len(got) != 1 || got[0].Path != "tabs[0].groups[0].tiles[0].widget.url" || strings.Contains(got[0].Msg, "pa55") {

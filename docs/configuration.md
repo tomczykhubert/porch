@@ -162,7 +162,7 @@ among several names, where it changes nothing. `auth.anonymous_audiences` grants
 than testing them, so it is a plain list of names.
 
 A widget may have `audiences` too, for figures meant for fewer viewers than its tile
-([example](widgets.md#using-a-widget)). A viewer who sees the tile but passes none of the widget's
+([example](widgets/README.md#using-a-widget)). A viewer who sees the tile but passes none of the widget's
 entries gets a plain tile, without the widget or its figures; without the key, or with `[]`,
 everyone who sees the tile gets the figures. Each entry must be able to see the tile, so the
 widget's list alone says who gets the figures; one that cannot is an error that names the level
@@ -331,7 +331,7 @@ Apps shown as tiles.
 | `color` | string | — | Tint of the tile, '#rgb' or '#rrggbb' (quote it: a bare # starts a YAML comment). Example: `"#4250af"` |
 | `audiences` | [audiences](#audiences) | — | Only these audiences see the tile. Default: everyone. Example: `[admin]` |
 | `monitor` | `false` or [`tabs[].groups[].tiles[].monitor`](#tabsgroupstilesmonitor) | — | Status check. Default: probe 'url' (any answer below 500 is up). false turns it off; {url: ...} probes another address. |
-| `widget` | [widget](#widgets) | — | Live numbers from the app. 'type' selects the widget; ca and skip_tls_verify are the same on every type, audiences on every type but a personal one, whose tile is for one person (docs/widgets.md, Personal widgets); the other keys depend on the type. |
+| `widget` | [widget](#widgets) | — | Live numbers from the app. 'type' selects the widget; ca and skip_tls_verify are the same on every type, audiences on every type but a personal one, whose tile is for one person (docs/widgets/README.md, Personal widgets); the other keys depend on the type. |
 
 ### `tabs[].groups[].tiles[].monitor`
 
@@ -343,180 +343,7 @@ Status check. Default: probe 'url' (any answer below 500 is up). false turns it 
 
 ### Widgets
 
-A tile's `widget` is an object whose `type` selects one of the types below. `ca` and `skip_tls_verify` are the same on every type, and so is `audiences` on every type but a personal one, whose tile is for one person ([Personal widgets](widgets.md#personal-widgets)); the other keys depend on the type. What each widget shows and how to create its credentials: [widgets.md](widgets.md).
-
-#### Widget: immich
-
-| Key | Type | Default | Description |
-| --- | --- | --- | --- |
-| `type` | `immich` | **required** | Selects this widget. |
-| `url` | [URL](#addresses) | **required** | Immich's address as the Porch server reaches it. Example: `http://immich:2283` |
-| `api_key` | [secret](#secrets) | **required** | An API key of an admin account with the permissions server.statistics and server.storage. Example: `{ env: IMMICH_API_KEY }` |
-| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
-| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
-| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
-
-#### Widget: proxmox
-
-| Key | Type | Default | Description |
-| --- | --- | --- | --- |
-| `type` | `proxmox` | **required** | Selects this widget. |
-| `url` | [URL](#addresses) | **required** | Proxmox's address as the Porch server reaches it. Example: `https://pve.example.com:8006` |
-| `token_id` | [secret](#secrets) | **required** | An API token's ID (user@realm!name) with the PVEAuditor role on /. Example: `{ env: PROXMOX_TOKEN_ID }` |
-| `token_secret` | [secret](#secrets) | **required** | The API token's secret. Example: `{ file: /run/secrets/proxmox_token }` |
-| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's: for a self-signed Proxmox, its /etc/pve/pve-root-ca.pem. Example: `{ file: /run/secrets/pve-root-ca.pem }` |
-| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
-| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
-
-#### Widget: adguard
-
-| Key | Type | Default | Description |
-| --- | --- | --- | --- |
-| `type` | `adguard` | **required** | Selects this widget. |
-| `url` | [URL](#addresses) | **required** | AdGuard Home's address as the Porch server reaches it. Example: `http://adguard:3000` |
-| `username` | [secret](#secrets) | — | An AdGuard Home user, if its login is on. AdGuard has no read-only users. Set together with password. Example: `{ env: ADGUARD_USER }` |
-| `password` | [secret](#secrets) | — | That user's password. Set together with username. Example: `{ file: /run/secrets/adguard_password }` |
-| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
-| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
-| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
-
-#### Widget: alertmanager
-
-| Key | Type | Default | Description |
-| --- | --- | --- | --- |
-| `type` | `alertmanager` | **required** | Selects this widget. |
-| `url` | [URL](#addresses) | **required** | Alertmanager's address as the Porch server reaches it, with any --web.route-prefix path; or, through Grafana, http://grafana:3000/api/alertmanager/ followed by the Alertmanager data source's UID. Example: `http://alertmanager:9093` |
-| `token` | [secret](#secrets) | — | Through Grafana: a service account's token (role Viewer), sent as a bearer token. A Viewer token can also read every dashboard and query every data source. Not with username and password. Example: `{ env: GRAFANA_TOKEN }` |
-| `username` | [secret](#secrets) | — | A user of Alertmanager's own basic auth (--web.config.file). Set together with password; not with token. Example: `{ env: ALERTMANAGER_USER }` |
-| `password` | [secret](#secrets) | — | That user's password. Set together with username. Example: `{ file: /run/secrets/alertmanager_password }` |
-| `filter` | list of strings | — | Matchers in Alertmanager's syntax, one per item: a label name, one of = != =~ !~ and a value in double quotes, in which a backslash escapes only a backslash, a double quote or n (a line break); a regex's backslash is written twice. An alert counts when it matches them all. Default: every alert. Example: `['severity!="none"']` |
-| `fields` | list of any of `active`, `silenced`, `inhibited` | `[active, silenced]` | Up to three figures, shown in this order: active (alerts firing, neither silenced nor inhibited, new ones not yet processed included; a warning above 0), silenced (alerts a silence matches) and inhibited (alerts another firing alert inhibits). An alert both silenced and inhibited counts in both. |
-| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
-| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
-| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
-
-#### Widget: pbs
-
-| Key | Type | Default | Description |
-| --- | --- | --- | --- |
-| `type` | `pbs` | **required** | Selects this widget. |
-| `url` | [URL](#addresses) | **required** | Proxmox Backup Server's address as the Porch server reaches it, by a name its certificate holds. Example: `https://pbs.example.com:8007` |
-| `token_id` | [secret](#secrets) | **required** | An API token's ID (user@realm!name) with the Audit role on /. Example: `{ env: PBS_TOKEN_ID }` |
-| `token_secret` | [secret](#secrets) | **required** | The API token's secret. Example: `{ file: /run/secrets/pbs_token }` |
-| `datastore` | string | **required** | The datastore whose backups and usage the tile shows, by its name in PBS. Only its root namespace is read. Example: `local` |
-| `max_age_hours` | integer | `26` | A machine whose newest backup is older than this many hours is overdue; from 1 to 8760 (a year). 26 suits a daily backup, with time for the run and a sync after it. |
-| `fields` | list of any of `overdue`, `last_backup`, `usage`, `failed` | `[overdue, last_backup, failed]` | Up to three figures, shown in this order: overdue (machines whose newest backup is older than max_age_hours; a warning above 0), last_backup (how long ago the newest backup was; a warning past max_age_hours), usage (the share of the datastore's disk in use; a warning at 90% or more; not for a datastore on S3; PBS 4.1.6 or later) and failed (backup, verify, sync, prune and garbage collection tasks of the whole server that started in the last 24 hours and failed; a warning above 0). |
-| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's: for PBS's own self-signed certificate, its /etc/proxmox-backup/proxy.pem. Example: `{ file: /run/secrets/pbs-proxy.pem }` |
-| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
-| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
-
-#### Widget: backrest
-
-| Key | Type | Default | Description |
-| --- | --- | --- | --- |
-| `type` | `backrest` | **required** | Selects this widget. |
-| `url` | [URL](#addresses) | **required** | Backrest's address as the Porch server reaches it, directly rather than through the forward-auth proxy. Example: `http://backrest:9898` |
-| `username` | [secret](#secrets) | — | A Backrest user, if its login is on. Backrest's users have no roles: each can do anything in Backrest. Set together with password. Example: `{ env: BACKREST_USER }` |
-| `password` | [secret](#secrets) | — | That user's password. Set together with username. Example: `{ file: /run/secrets/backrest_password }` |
-| `fields` | list of any of `overdue`, `last_backup`, `failing`, `failed`, `added` | `[overdue, last_backup, failing]` | Up to three figures, shown in this order: overdue (plans Backrest marks overdue today, with no successful backup for 1.25 times their schedule's period; a warning above 0), last_backup (how long ago the newest successful backup of any plan was; a warning when Backrest marks that plan overdue), failing (plans whose last finished backup failed; a warning above 0), failed (backups that failed in the last 30 days, all plans together) and added (the data the backups added in the last 30 days, all plans together). overdue and last_backup need Backrest 1.14 or later. |
-| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
-| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
-| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
-
-#### Widget: jellyfin
-
-| Key | Type | Default | Description |
-| --- | --- | --- | --- |
-| `type` | `jellyfin` | **required** | Selects this widget. |
-| `url` | [URL](#addresses) | **required** | Jellyfin's address as the Porch server reaches it, with its base URL path if one is set (Dashboard → Networking). Example: `http://jellyfin:8096` |
-| `api_key` | [secret](#secrets) | **required** | A Jellyfin API key (Dashboard → API Keys). Every API key has an administrator's rights in Jellyfin. Example: `{ env: JELLYFIN_API_KEY }` |
-| `fields` | list of any of `playing`, `paused`, `movies`, `series`, `episodes`, `albums`, `songs`, `books`, `music_videos`, `collections` | `[playing, movies, episodes]` | Up to three figures, shown in this order: playing (streams playing now, paused ones left out; each device playing counts once, whoever watches), paused (streams paused now), and how many of each the server's libraries hold, every library whatever a user may see: movies, series, episodes (missing episodes not counted), albums, songs, books (audiobooks not counted), music_videos and collections. |
-| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
-| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
-| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
-
-#### Widget: seerr
-
-| Key | Type | Default | Description |
-| --- | --- | --- | --- |
-| `type` | `seerr` | **required** | Selects this widget. |
-| `url` | [URL](#addresses) | **required** | Seerr's address as the Porch server reaches it. Example: `http://seerr:5055` |
-| `api_key` | [secret](#secrets) | **required** | Seerr's API key (Settings → General → API Key). Example: `{ env: SEERR_API_KEY }` |
-| `fields` | list of any of `pending`, `processing`, `issues`, `approved`, `completed`, `total` | `[pending, processing, issues]` | Up to three figures, shown in this order: pending (requests waiting for approval; a warning above 0), processing (approved, not yet available), issues (open issues; a warning above 0), approved (approved, not yet completed), completed (Seerr 3.0 or later) and total (every request). |
-| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
-| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
-| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
-
-#### Widget: sonarr
-
-| Key | Type | Default | Description |
-| --- | --- | --- | --- |
-| `type` | `sonarr` | **required** | Selects this widget. |
-| `url` | [URL](#addresses) | **required** | Sonarr's address as the Porch server reaches it. Example: `http://sonarr:8989` |
-| `api_key` | [secret](#secrets) | **required** | Sonarr's API key (Settings → General → Security → API Key); it has full rights in Sonarr. Example: `{ env: SONARR_API_KEY }` |
-| `fields` | list of any of `queue`, `missing`, `health`, `unknown`, `cutoff` | `[queue, missing, health]` | Up to three figures, shown in this order: queue (downloads in the queue, unmatched ones included), missing (monitored episodes that have aired and have no file), health (entries in System → Status → Health, notices included; a warning above 0), unknown (queued downloads Sonarr cannot match to a series; a warning above 0) and cutoff (monitored episodes whose file is below the quality cutoff, waiting for an upgrade). |
-| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
-| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
-| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
-
-#### Widget: radarr
-
-| Key | Type | Default | Description |
-| --- | --- | --- | --- |
-| `type` | `radarr` | **required** | Selects this widget. |
-| `url` | [URL](#addresses) | **required** | Radarr's address as the Porch server reaches it. Example: `http://radarr:7878` |
-| `api_key` | [secret](#secrets) | **required** | Radarr's API key (Settings → General → Security → API Key); it has full rights in Radarr. Example: `{ env: RADARR_API_KEY }` |
-| `fields` | list of any of `queue`, `missing`, `health`, `unknown`, `cutoff` | `[queue, missing, health]` | Up to three figures, shown in this order: queue (downloads in the queue, unmatched ones included), missing (monitored movies without a file, released or not; Radarr 5.6 or later), health (entries in System → Status → Health, notices included; a warning above 0), unknown (queued downloads Radarr cannot match to a movie; a warning above 0) and cutoff (monitored movies whose file is below the quality cutoff, waiting for an upgrade; Radarr 5.6 or later). |
-| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
-| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
-| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
-
-#### Widget: bazarr
-
-| Key | Type | Default | Description |
-| --- | --- | --- | --- |
-| `type` | `bazarr` | **required** | Selects this widget. |
-| `url` | [URL](#addresses) | **required** | Bazarr's address as the Porch server reaches it. Example: `http://bazarr:6767` |
-| `api_key` | [secret](#secrets) | **required** | Bazarr's API key (Settings → Application → General → Security → API Key; Settings → General before 1.6.1); it has full rights in Bazarr. Example: `{ env: BAZARR_API_KEY }` |
-| `fields` | list of any of `episode_subtitles`, `movie_subtitles`, `health`, `providers`, `announcements`, `episodes`, `movies` | `[episode_subtitles, movie_subtitles, health]` | Up to three figures, shown in this order: episode_subtitles (subtitles missing from episodes, one for each language the profiles ask for and an episode lacks; Bazarr 1.3 or later), movie_subtitles (the same for movies; Bazarr 1.3 or later), health (entries in System → Status → Health; a warning above 0), providers (subtitle providers Bazarr has paused after errors or limits), announcements (announcements not dismissed), episodes (episodes missing at least one subtitle, each counted once) and movies (movies missing at least one subtitle, each counted once). |
-| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
-| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
-| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
-
-#### Widget: paperless
-
-| Key | Type | Default | Description |
-| --- | --- | --- | --- |
-| `type` | `paperless` | **required** | Selects this widget. |
-| `url` | [URL](#addresses) | **required** | Paperless-ngx's address as the Porch server reaches it, by a host name Paperless-ngx accepts (PAPERLESS_URL, PAPERLESS_ALLOWED_HOSTS). Example: `http://paperless:8000` |
-| `api_key` | [secret](#secrets) | **required** | The API auth token of the Paperless-ngx user Porch counts as (My Profile → API Auth Token); it has all of that user's rights, and the counts cover what that user may see. Example: `{ env: PAPERLESS_API_KEY }` |
-| `fields` | list of any of `documents`, `inbox`, `characters`, `tags`, `correspondents`, `document_types`, `storage_paths` | `[documents, correspondents, tags]` | Up to three figures, shown in this order: documents (documents the user may see), inbox (documents with an inbox tag; a warning above 0; needs an inbox tag the user can see, as Paperless-ngx creates none, and without one the widget has no data), characters (characters of text in the documents; Paperless-ngx 1.14 or later, where before 3.0 there is no data while the user sees no documents), tags, correspondents and document_types (how many the user may see; Paperless-ngx 2.0 or later) and storage_paths (the same; Paperless-ngx 2.0 or later). |
-| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
-| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
-| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
-
-#### Widget: cleanuparr
-
-| Key | Type | Default | Description |
-| --- | --- | --- | --- |
-| `type` | `cleanuparr` | **required** | Selects this widget. |
-| `url` | [URL](#addresses) | **required** | Cleanuparr's address as the Porch server reaches it, with its base path if it has one. Example: `http://cleanuparr:11011` |
-| `api_key` | [secret](#secrets) | **required** | Cleanuparr's API key, shown in its account settings; there is one, it is the admin's and it has full rights in Cleanuparr. Example: `{ env: CLEANUPARR_API_KEY }` |
-| `fields` | list of any of `removed`, `strikes`, `recovered`, `cleaned`, `searches`, `events` | `[removed, strikes, cleaned]` | Up to three figures, shown in this order, each over the last 7 days: removed (downloads removed from the queues of Sonarr, Radarr and the other *arr apps, malware included), strikes (strikes issued; a download can get several), recovered (downloads that recovered and had their strikes reset, one for each download and kind of strike), cleaned (downloads removed after reaching their seeding goal), searches (searches Cleanuparr started in the *arr apps: for missing items, upgrades and replacements) and events (everything Cleanuparr logged, a removal counting twice). Cleanuparr 2.9.16 or later. |
-| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
-| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
-| `audiences` | [audiences](#audiences) | — | Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile. Example: `[admin]` |
-
-#### Widget: sparkyfitness
-
-| Key | Type | Default | Description |
-| --- | --- | --- | --- |
-| `type` | `sparkyfitness` | **required** | Selects this widget. |
-| `url` | [URL](#addresses) | **required** | SparkyFitness's address as the Porch server reaches it: its server, or the front end that passes /api on to it. Example: `http://sparkyfitness-server:3010` |
-| `api_key` | [secret](#secrets) | **required** | An API key of the person the tile is for: the figures are that user's own. From SparkyFitness 1.8, make it read-only. Each person's tile needs a key of their own. Example: `{ env: SPARKYFITNESS_KEY_ALICE }` |
-| `fields` | list of any of `eaten`, `remaining`, `progress`, `steps`, `burned`, `net` | `[eaten, remaining, progress]` | Up to three figures, shown in this order, all of today in the person's SparkyFitness time zone and in kcal: eaten (food logged), remaining (what is left of the day's goal, as SparkyFitness's Diary shows it; below 0 past the goal), progress (eaten as a share of the day's budget, with a bar; above 100% past it), steps (the steps checked in today), burned (exercise and steps, and the BMR where SparkyFitness counts it) and net (eaten minus burned; below 0 when more was burned). |
-| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
-| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+A tile's `widget` is an object whose `type` selects a widget type. Each type has a page under [`widgets/`](widgets/README.md) with its keys, what it shows and how to create its credentials.
 
 ### `sites[]`
 

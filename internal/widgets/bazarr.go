@@ -13,7 +13,7 @@ const (
 // lists. The key is Bazarr's single API key, sent in X-API-KEY, which can do anything the API can,
 // including reading every setting; a wrong one answers 401 with a JSON message. Bazarr's own login
 // does not apply to the API. What each figure means, and the oldest versions that have it:
-// docs/widgets.md.
+// docs/widgets/bazarr.md.
 var bazarr = recipe{
 	name:      "bazarr",
 	keyHeader: "X-API-KEY",

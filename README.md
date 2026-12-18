@@ -59,7 +59,7 @@ proxy or none.
   (a disk 90 % full, a firing alert, a backup overdue). A personal widget (SparkyFitness) shows
   each person their own day, with their own key, on a tile for them alone. Credentials stay on the
   server.
-  [Widgets](docs/widgets.md)
+  [Widgets](docs/widgets/README.md)
 - **No third-party requests from the page.** Icons, fonts and the weather (Open-Meteo, fetched by
   the server) all come from Porch. Icons are your own files, one per theme if a logo needs it.
   [Icons](docs/configuration.md#icons)

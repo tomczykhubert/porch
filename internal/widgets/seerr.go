@@ -8,7 +8,7 @@ const (
 
 // seerr reads a Seerr's request and issue counts, which cover every user's requests. The key is
 // Seerr's single API key, sent in X-Api-Key; a wrong one answers 403. What each count means, and
-// the oldest versions that have it: docs/widgets.md.
+// the oldest versions that have it: docs/widgets/seerr.md.
 var seerr = recipe{
 	name:      "seerr",
 	keyHeader: "X-Api-Key",
