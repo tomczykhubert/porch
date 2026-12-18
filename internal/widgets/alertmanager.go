@@ -8,13 +8,9 @@ import (
 	"net/url"
 )
 
-// alertmanager shows counts of an Alertmanager's alerts: by default the active ones (a warning
-// above 0) and the silenced ones. One request, /api/v2/alerts, gives every alert that has not resolved,
-// with its state; the config's filter goes with it, each matcher as its own filter parameter,
-// written as the config has it. Every figure is counted from that one answer, so no flag of the
-// API (active, silenced, inhibited, unprocessed) is sent. /api/v2/status, which holds the whole
-// configuration, is never asked. The same request works through Grafana's proxy for an
-// Alertmanager data source, whose path is part of the url.
+// alertmanager counts an Alertmanager's alerts from one request, so no flag of the API is sent.
+// /api/v2/status is never asked: it holds the whole configuration. The same request works through
+// Grafana's proxy for an Alertmanager data source, whose path is part of the url.
 type alertmanager struct {
 	url    string
 	filter []string // matchers in Alertmanager's syntax, as the config has them
@@ -23,34 +19,30 @@ type alertmanager struct {
 
 const alertmanagerPath = "/api/v2/alerts"
 
-// alertmanagerMenu is what each name of the config's fields counts. The counts are independent: an
-// alert both silenced and inhibited counts in both, as the checkboxes of Alertmanager's own page do.
+// alertmanagerMenu is what each name of the config's fields counts. An alert both silenced and
+// inhibited counts in both, as on Alertmanager's own page.
 var alertmanagerMenu = map[string]alertmanagerFigure{
 	"active":    {label: "widget.alertmanager.active", warn: moreThan(0), counts: func(s alertStatus) bool { return s.active }},
 	"silenced":  {label: "widget.alertmanager.silenced", counts: func(s alertStatus) bool { return s.silenced }},
 	"inhibited": {label: "widget.alertmanager.inhibited", counts: func(s alertStatus) bool { return s.inhibited }},
 }
 
-// alertmanagerFigure is one figure on the menu: the alerts it counts, its label, its threshold.
 type alertmanagerFigure struct {
 	label  string // i18n key
 	warn   threshold
-	counts func(alertStatus) bool // whether an alert of this status counts
+	counts func(alertStatus) bool
 }
 
-// alertStatus is what the figures read of one alert.
 type alertStatus struct {
-	// active is true for the alerts Alertmanager notifies about: processed and neither silenced
-	// nor inhibited (state "active"), and new ones it has not processed yet ("unprocessed"). An
-	// alert muted by a time interval is still "active".
+	// active: Alertmanager notifies about it, so its state is "active" or "unprocessed". An alert
+	// muted by a time interval is still "active".
 	active    bool
-	silenced  bool // a silence matches it
-	inhibited bool // another firing alert inhibits it
+	silenced  bool
+	inhibited bool
 }
 
-// alertmanagerAlert is the part of an alert in the answer that the widget reads; pointers tell a
-// missing field from an empty one. mutedBy is not read: the alerts endpoint leaves it empty, and
-// Grafana drops it.
+// Pointers tell a missing field from an empty one. mutedBy is not read: the alerts endpoint leaves
+// it empty, and Grafana drops it.
 type alertmanagerAlert struct {
 	Status *struct {
 		State       *string   `json:"state"`
@@ -79,7 +71,6 @@ func (w alertmanager) Fetch(ctx context.Context, client *http.Client, secrets ma
 	return fields, nil
 }
 
-// Placeholder gives the shown figures' labels.
 func (w alertmanager) Placeholder() []Field {
 	fields := make([]Field, len(w.shown))
 	for i, name := range w.shown {
@@ -88,8 +79,8 @@ func (w alertmanager) Placeholder() []Field {
 	return fields
 }
 
-// statuses asks for the alerts the filter matches and returns their statuses, each checked to
-// have everything the figures read. An error names no value from the answer: it may hold anything.
+// statuses checks that each alert has everything the figures read. Its errors name no value from
+// the answer: it may hold anything.
 func (w alertmanager) statuses(ctx context.Context, client *http.Client, secrets map[string]string) ([]alertStatus, error) {
 	const where = "GET " + alertmanagerPath + ": "
 	var alerts *[]alertmanagerAlert
@@ -119,7 +110,7 @@ func (w alertmanager) statuses(ctx context.Context, client *http.Client, secrets
 }
 
 // alertmanagerHeader is a bearer token (Grafana's service account), basic auth (Alertmanager's own
-// --web.config.file), or no header at all: the config allows one at most.
+// --web.config.file) or no header: the config allows one at most.
 func alertmanagerHeader(secrets map[string]string) http.Header {
 	if secrets["token"] != "" {
 		return http.Header{"Authorization": {"Bearer " + secrets["token"]}}

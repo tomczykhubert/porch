@@ -15,8 +15,7 @@ import (
 // paperlessInvalidToken is Paperless-ngx's answer to a wrong token, as recorded.
 const paperlessInvalidToken = `{"detail":"Invalid token."}`
 
-// fakePaperless answers like Paperless-ngx with a file from testdata/paperless at its statistics
-// path, and 401 to a request without "Token " and the key in Authorization.
+// fakePaperless answers from a file in testdata/paperless, and 401 without "Token " and the key.
 func fakePaperless(t *testing.T, file string) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -90,8 +89,8 @@ func TestPaperlessFetch(t *testing.T) {
 	}
 }
 
-// Paperless-ngx gives no inbox count (null) without an inbox tag the token's user can see, and a
-// figure that is null fails the widget: so the inbox fails a tile only where it is chosen.
+// Paperless-ngx gives a null inbox count where the token's user sees no inbox tag, and null fails
+// the widget: the inbox fails a tile only where it is chosen.
 func TestPaperlessWithoutAnInboxTagHasNoDataOnlyWhereTheInboxIsChosen(t *testing.T) {
 	srv := fakePaperless(t, "statistics-no-inbox-tag.json")
 	secrets := map[string]string{"api_key": testKey}
