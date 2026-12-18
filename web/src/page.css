@@ -1,5 +1,5 @@
 /*
- * "Bento Glass" (docs/design.md §8): glass cards on a bento grid, dark and light themes.
+ * The look (docs/development/decisions/ui.md): glass cards on a grid, dark and light themes.
  * Colours are tokens; the theme follows the system unless <html data-theme> says dark or light.
  */
 
@@ -8,7 +8,7 @@
  * system font. font-display: optional: if the font is not ready at once, this view keeps the
  * system font instead of swapping and shifting the layout; the file is then cached for good.
  * A first visit, and some cached tabs in Chromium, keep the system font: accepted
- * (docs/design.md §8).
+ * (docs/development/decisions/ui.md).
  */
 @font-face {
   font-family: "Inter Variable";
@@ -43,10 +43,10 @@
 
 /*
  * Space Grotesk for the big figures (clock, temperature, widget values). font-display: block,
- * unlike Inter: their columns are sized for this face (docs/design.md §7), so the browser waits for
- * the file (up to about 3 s) rather than draw a fallback that may not fit. Only those figures use
- * it, so no tile waits; the cost is a few ms with the worker's copy, about one round trip on a
- * first visit (§8).
+ * unlike Inter: their columns are sized for this face (docs/development/decisions/ui.md), so the
+ * browser waits for the file (up to about 3 s) rather than draw a fallback that may not fit. Only
+ * those figures use it, so no tile waits; the cost is a few ms with the worker's copy, about one
+ * round trip on a first visit (docs/development/decisions/ui.md).
  */
 @font-face {
   font-family: "Space Grotesk Variable";
@@ -83,7 +83,7 @@
    * Widgets: a figure and its bar, and a figure past its threshold, with its bar and the tile's
    * warning glyph, in one colour; and the bars' track. TestThemeContrast checks that the warning is
    * 3:1 from the figure (lightness tells which figure, not only hue), from every tile tint, from
-   * the track and from its glyph's circle (docs/design.md §7).
+   * the track and from its glyph's circle (docs/development/decisions/ui.md).
    */
   --figure: #12141a;
   --warn: #9f4a00;
@@ -195,7 +195,7 @@ a {
 }
 
 /*
- * The search field (docs/design.md §6): it looks like a field but is a button that opens the
+ * The search field (docs/development/decisions/search.md): it looks like a field but is a button that opens the
  * palette, as typing anywhere does. Its placeholder says how to search: by typing, where there is
  * a keyboard; by tapping, on a touch screen (the primary pointer is coarse), whatever the width.
  */
@@ -349,7 +349,7 @@ a.icon-link {
     filter 160ms ease,
     box-shadow 160ms ease;
 }
-/* A logo, drawn as on a tile (docs/design.md §8); the link keeps the rounded hover ring. */
+/* A logo, drawn as on a tile (docs/development/decisions/ui.md); the link keeps the rounded hover ring. */
 a.icon-link img {
   display: block;
   box-sizing: border-box;
@@ -464,9 +464,9 @@ a.icon-link:hover {
 }
 
 /*
- * The bento grid (docs/design.md §8): two, three or four columns of rows at least 12.5rem (200 px)
- * tall, and two columns of rows at least 7.5rem (120 px) tall on a phone (below 40em). A card may
- * span more columns (grid-column).
+ * The bento grid (docs/development/decisions/ui.md): two, three or four columns of rows at least 12.5rem
+ * (200 px) tall, and two columns of rows at least 7.5rem (120 px) tall on a phone (below 40em). A
+ * card may span more columns (grid-column).
  *
  * Above the phone, a column is never narrower than the tile that holds a widget's three figures at
  * the large size: content of three --figure-min and two gaps of 0.75rem (below), padding
@@ -605,7 +605,7 @@ a.icon-link:hover {
   background: var(--tile-color);
 }
 /*
- * A logo (docs/design.md §8): on its own on the tinted tile, whole and with a little room. No
+ * A logo (docs/development/decisions/ui.md): on its own on the tinted tile, whole and with a little room. No
  * rounded corners: an image is clipped to them even inside its padding.
  */
 .tile-logo {
@@ -659,7 +659,7 @@ a.icon-link:hover {
 }
 
 /*
- * A tile with a widget (docs/design.md §7): the icon beside the name and description,
+ * A tile with a widget (docs/development/decisions/ui.md): the icon beside the name and description,
  * up to three big figures below, a thin bar under a share of a whole. A figure past its threshold
  * and its bar turn to the warning colour, far lighter or darker than the other figures, and the
  * tile's status glyph warns (below); the words are there for screen readers too, so colour is never
@@ -1000,8 +1000,9 @@ a.icon-link:hover {
 /*
  * A monitored tile's status, top right, in a circle of the state's colour: a check when up, dots
  * while checking (until the first check, at most a few seconds), a cross when down. The shape tells
- * the state without colour; the words are for screen readers and the tooltip (docs/design.md §4.8),
- * so the label is the same small circle on every tile and at every width.
+ * the state without colour; the words are for screen readers and the tooltip
+ * (docs/development/decisions/ui.md), so the label is the same small circle on every tile and at every
+ * width.
  */
 .tile-status {
   --status-color: var(--status-unknown);

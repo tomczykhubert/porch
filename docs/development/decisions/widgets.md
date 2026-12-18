@@ -1,0 +1,75 @@
+# Widgets
+
+## Problem
+
+Live figures make a start page worth opening, but every app's API is different, the figures need
+credentials, and some of them belong to one person. They must never slow the page, leak a secret
+or another audience's data, look current when they are old, or warn about nothing. How a widget
+tile looks is in [UI](ui.md), the choices made for each app in [widget apps](widget-apps.md), and
+each widget's figures in [`widgets.md`](../../widgets.md).
+
+## Decision
+
+- **A warning means "act".** A figure warns only past a fixed threshold that marks something a
+  viewer should act on. These never warn: work in progress, something the app fixes by itself,
+  what the app did on its own, or a state that is on most of the time.
+- **A menu of named figures**, with defaults that work on every installation. A figure some
+  installations can't answer goes on the menu but is not a default. A figure that older apps
+  answer with a false 0 is not offered.
+- **Two kinds**, a recipe or handwritten Go ([which](../../widgets.md#adding-a-widget)). Both return
+  raw fields that the server formats for the viewer's locale, so no widget needs client code.
+- **A recipe never does** arithmetic, expressions, filters, dates worked out at fetch time, paths
+  built from the config, text values, a default for a missing value, a method other than GET, or
+  picking the viewer's own row. The engine grows only within these limits, together with the
+  recipe that needs the new reading.
+- **A missing figure is an error, never 0.** A figure that is missing, `null` or not a number
+  fails the whole widget. The error names where it looked, never the value.
+- **Figures are never in the page**, and the answer of `/api/widgets` is never stored. The page
+  shows placeholders with the last known labels, so nothing moves when the figures arrive.
+- **Only fresh figures.** `/api/widgets` sends figures younger than the store's TTL. Otherwise it
+  starts a fetch, waits briefly, and answers "pending". Figures a page received long ago give way
+  to the placeholder as soon as a refresh starts.
+- **Personal widgets are a property of the type**, not a config key.
+- **A widget's key** is a digest of what it fetches and shows, with secret references but never
+  values. `audiences` stay out, so viewers share one fetch. A personal tile's person goes in.
+
+Accepted trade-offs:
+
+- A placeholder shows on every open, for one round trip.
+- Without JavaScript, a widget tile is a plain tile.
+
+Rejected:
+
+- Recipe files in YAML or JSON: a second language, checked at start rather than at compile time,
+  that becomes a public contract.
+- Templates for paths, headers or values: a templated address can carry a secret into an error.
+- JSONPath, dotted paths or an expression language (CEL, `expr`): a parser, megabytes, and the
+  features the limits forbid.
+- Showing the figures that arrived, with gaps: a field has no "missing" state.
+- Figures chosen by a path in the config: a name has a tested meaning, unit and threshold.
+- Thresholds in the config: keys to keep stable, for a choice few need.
+- Formatting in the browser: raw numbers in the page, and figures that change after appearing.
+- Figures in the cached page, or sent marked as old: possibly days old, and personal figures left
+  for the next user.
+- Fetches started by the page request: a cached page makes no request.
+- A `personal: true` config key: an author could leave it out.
+- One tile for all viewers, each with their own key: a key per viewer, and no data for anyone
+  without one.
+- Comparing resolved secrets at run time, or resolving links at load: `porch validate` can't see
+  the values, and the files may not exist where it runs.
+- Runtime plugins in place of compiled-in widgets: Go's `plugin` is fragile.
+
+## Traps
+
+Every widget asks its app through `internal/widgets/request.go`, which guards the first three.
+
+- **Go's `url.Error` prints the whole URL**, so credentials go only in headers
+  (`TestGetJSONErrorsNeverShowTheAddress`).
+- **Following a redirect sends headers, such as an API key, to the new host.** An address behind
+  forward auth redirects to its login (`TestGetJSONNeverFollowsARedirect`).
+- **An answer's body may echo the request**, or hold anything, so it never goes into an error.
+- **Only widget figures are kept out of the cached page** (`TestPageNeverCarriesFigures`). Tile
+  status labels and the weather keep their cached-page path.
+- **A reload can give a personal tile to someone else** while the first person's figures are still
+  fresh. The person in the widget's key keeps those figures from reaching them
+  (`TestPersonalTileGivenToAnotherPersonNeverShowsTheFirstPersonsFigures`).

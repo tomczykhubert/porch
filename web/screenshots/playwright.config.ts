@@ -1,10 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 import { OUTPUT_DIR, SHOTS, writeConfigWithFakeApps } from "../e2e/ports";
 
-// The README's screenshots (docs/screenshots, docs/design.md §4.11), taken by `make screenshots`:
-// the sample config as alice, behind the forward-auth stand-in, in Chromium. Not run in CI: it
-// writes the images, and comparing pixels across Chromium versions would be noise. It uses its own
-// ports, so it can run beside `make dev`, `make e2e` and `make perf`.
+// The README's screenshots (docs/screenshots, docs/development/decisions/examples.md), taken by
+// `make screenshots`: the sample config as alice, behind the forward-auth stand-in, in Chromium.
+// Not run in CI: it writes the images, and comparing pixels across Chromium versions would be
+// noise. It uses its own ports, so it can run beside `make dev`, `make e2e` and `make perf`.
 
 // Porch gets the sample config with its widgets and status checks reading these fake apps instead
 // of `make dev`'s on 8090 (writeConfigWithFakeApps), written to bin/ on every run with the sample's

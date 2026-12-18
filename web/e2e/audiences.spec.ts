@@ -65,8 +65,8 @@ for (const { user, groups, own, other } of PEOPLE) {
 }
 
 // The first tab after the switch may show alice's cached page for one round trip before the check
-// replaces it (docs/design.md §5.2, user switch): this test claims where the page settles, and that
-// the worker's copy is bob's from then on.
+// replaces it (docs/development/decisions/session-and-instant-load.md): this test claims where the
+// page settles, and that the worker's copy is bob's from then on.
 test("after alice, bob in the same browser settles on his tiles, and the worker keeps his page", async ({
   context,
   request,

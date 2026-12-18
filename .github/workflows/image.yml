@@ -8,7 +8,7 @@ name: Image
 #   as one) gets only its own version tag.
 
 on:
-  # What the Dockerfile copies, and the quick start the job starts (docs/design.md §4.13).
+  # What the Dockerfile copies, and the quick start the job starts.
   pull_request:
     paths:
       - Dockerfile
@@ -72,7 +72,7 @@ jobs:
       # :X.Y and :latest move only when neither the version (metadata-action gives vX.Y.Z-rc.N
       # only {{version}}; latest=auto never tags :edge or :sha) nor the release's flag says
       # pre-release. Not a failure when they disagree: that would leave the release without an
-      # image, and a re-run replays the same event (docs/design.md §4.10).
+      # image, and a re-run replays the same event.
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:

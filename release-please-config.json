@@ -6,7 +6,7 @@
   "bump-minor-pre-major": true,
   "bump-patch-for-minor-pre-major": true,
   "pull-request-title-pattern": "chore: release ${version}",
-  "pull-request-header": "Merging this pull request releases the version below. Before merging, go through the checklist in docs/releasing.md.",
+  "pull-request-header": "Merging this pull request releases the version below. Before merging, go through the checklist in docs/development/releasing.md.",
   "changelog-sections": [
     { "type": "feat", "section": "Features" },
     { "type": "fix", "section": "Bug fixes" },

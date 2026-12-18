@@ -4,13 +4,13 @@ import type { Widget, WidgetField } from "../src/generated/api";
 import { E2E } from "./ports";
 import { expect, test } from "./test";
 
-// Widgets (docs/design.md §7) against the fake apps (tools/fakeapps): "Library" reads a recorded
-// Immich, "Archive" (admins only) one whose disk is past the threshold, "Backup" one that fails;
-// "Requests" reads a Seerr with figures past their thresholds, chosen from its menu, for admins only
-// (everyone else sees the tile without them); "Fitness" is a personal SparkyFitness tile, alice's
-// on a day with food and bob's on a day with nothing logged. The server's store is shared by every test and both
-// browsers: a test may find its figures fresh or older than the 30 s after which the server fetches
-// them again.
+// Widgets (docs/development/decisions/widgets.md) against the fake apps (tools/fakeapps): "Library" reads a
+// recorded Immich, "Archive" (admins only) one whose disk is past the threshold, "Backup" one that
+// fails; "Requests" reads a Seerr with figures past their thresholds, chosen from its menu, for
+// admins only (everyone else sees the tile without them); "Fitness" is a personal SparkyFitness
+// tile, alice's on a day with food and bob's on a day with nothing logged. The server's store is
+// shared by every test and both browsers: a test may find its figures fresh or older than the 30 s
+// after which the server fetches them again.
 
 const CONTROL = `http://127.0.0.1:${E2E.loginPage}/_control`;
 // The widget tiles of porch.yaml alice (an admin) sees, her Fitness tile included; bob sees all but
@@ -52,12 +52,12 @@ const LOCALES: Record<string, Forms> = Object.fromEntries(
 );
 
 /**
- * The longest figures the server writes (docs/design.md §7), three per widget, in a locale's forms:
- * a count in full below 10 000, a compact one with at most three digits and its scale, a
- * percentage with at most three digits, milliseconds with up to four, a count with its total, an
- * age in minutes, hours or days, a size with at most three digits and its binary symbol, and kcal
- * below 0 in full or compact with two digits. A row for each widget of the page; the test draws
- * any more in passes.
+ * The longest figures the server writes (docs/development/decisions/ui.md), three per widget, in a
+ * locale's forms: a count in full below 10 000, a compact one with at most three digits and its
+ * scale, a percentage with at most three digits, milliseconds with up to four, a count with its
+ * total, an age in minutes, hours or days, a size with at most three digits and its binary symbol,
+ * and kcal below 0 in full or compact with two digits. A row for each widget of the page; the test
+ * draws any more in passes.
  */
 function longestFigures(forms: Forms): Figure[][] {
   const say = (key: string) => forms[key] ?? "";
@@ -258,8 +258,8 @@ test.describe("with the figures given by the test", () => {
   test.use({ serviceWorkers: "block" });
 
   // Regression test for #116: every figure in its column, at every width. The answer holds the
-  // longest figures the server writes (docs/design.md §7) in each locale's forms; the scales come
-  // from the locale files.
+  // longest figures the server writes (docs/development/decisions/ui.md) in each locale's forms; the
+  // scales come from the locale files.
   // Regression test for #192: every label in its column too, and above a phone a widget's figures
   // in one row. Each figure's label is the locale's widest, as any recipe's label can be in any
   // column.
@@ -398,7 +398,8 @@ test.describe("with the status words given by the test", () => {
 });
 
 // The words are only out of sight, not gone: a screen reader still hears them first, and the
-// label's tooltip shows them (docs/design.md §4.8), on a plain tile, a lone tile and a widget tile.
+// label's tooltip shows them (docs/development/decisions/ui.md), on a plain tile, a lone tile and a
+// widget tile.
 test("a status label's words stay in its link's accessible name and its tooltip", async ({
   page,
 }) => {
@@ -410,12 +411,13 @@ test("a status label's words stay in its link's accessible name and its tooltip"
   }
 });
 
-// The tile's status glyph shows the tile's state (docs/design.md §4.8): the cross while it is down,
-// whatever its figures; the warning while it is up and a figure is past its threshold; the check
-// while it is up otherwise. The statuses and figures are the test's, written by status.ts and
-// widgets.ts on the page's own clock; the Service Worker is kept out as above. (The dots of a tile
-// not checked yet are drawn by the server only before an address's first check, which the server
-// these tests share has long made by then; the Go tests cover them beside the warning glyph.)
+// The tile's status glyph shows the tile's state (docs/development/decisions/ui.md): the cross while
+// it is down, whatever its figures; the warning while it is up and a figure is past its threshold;
+// the check while it is up otherwise. The statuses and figures are the test's, written by status.ts
+// and widgets.ts on the page's own clock; the Service Worker is kept out as above. (The dots of a
+// tile not checked yet are drawn by the server only before an address's first check, which the
+// server these tests share has long made by then; the Go tests cover them beside the warning
+// glyph.)
 test.describe("with the statuses and figures given by the test", () => {
   test.use({ serviceWorkers: "block" });
 
@@ -937,8 +939,8 @@ async function tileBoxesAt(page: Page, widths: number[]): Promise<Map<number, Bo
 async function figureProblems(page: Page): Promise<string[]> {
   return page.locator(".widget").evaluateAll((widgets) => {
     const problems: string[] = [];
-    // The phone layout is a product concept (docs/design.md §7), and its 40em the one breakpoint
-    // this spec names; the others it finds on the page (layoutBands).
+    // The phone layout is a product concept (docs/development/decisions/ui.md), and its 40em the one
+    // breakpoint this spec names; the others it finds on the page (layoutBands).
     const phone = matchMedia("(max-width: 40em)").matches;
     for (const widget of widgets) {
       const tile = widget.closest(".tile") as HTMLElement;

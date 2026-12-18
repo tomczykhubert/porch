@@ -9,7 +9,7 @@ export type Metric = {
   median: number;
   /** CI fails when the median is above it. */
   budget?: number;
-  /** The goal from docs/design.md, printed only. */
+  /** The goal from docs/scope.md, printed only. */
   target?: number;
   /** When a base commit was measured beside this checkout (`make perf PERF_BASE=…`). */
   base?: Comparison;

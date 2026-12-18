@@ -5,7 +5,7 @@ videos, how full its disk is). The Porch server fetches them, with credentials t
 it, and the page asks for them as it opens and shows them a moment later, then refreshes them.
 Whether the app answers at all is the tile status's job, not the widget's.
 
-Why it works this way, and what was rejected, is in [`design.md` §7](design.md#7-widgets).
+Why it works this way, and what was rejected, is in [`decisions/widgets.md`](development/decisions/widgets.md).
 
 ## Using a widget
 
@@ -228,8 +228,8 @@ widget:
 ## Proxmox Backup Server
 
 Shows one datastore of a Proxmox Backup Server: by default, the machines whose backup is overdue,
-how long ago the newest backup was, and the failed tasks of the last 24 hours. `fields` picks up to
-three of:
+how long ago the newest backup was, and the failed tasks of the last 24 hours. For several
+datastores, add a tile for each. `fields` picks up to three of:
 
 | Name | Shows | Warning | Default | Oldest version |
 | --- | --- | --- | --- | --- |
@@ -413,7 +413,8 @@ source. `fields` picks up to three of:
 The counts come from one answer, `/api/v2/alerts`, which lists every alert that has not resolved:
 a resolved alert is not counted. An alert both silenced and inhibited counts in both, as the
 checkboxes of Alertmanager's own page show it. An alert muted by a time interval
-(`mute_time_intervals`) is still active for Alertmanager, so it counts as active. Only `active`
+(`mute_time_intervals`) is still active for Alertmanager, so it counts as active. There is no
+"muted" figure: the alerts endpoint leaves `mutedBy` empty, so it would always be 0. Only `active`
 shows as a warning: a firing alert is something to act on, and silencing it is the act; a silenced or
 inhibited alert has been dealt with already, or its cause shows on its own.
 
@@ -442,9 +443,10 @@ the time; leave it out with `severity!="none"`, or by name with `alertname!~"Wat
 (`http://alertmanager:9093`), not through the forward-auth proxy, which would answer with its login
 (a redirect is never followed). With `--web.route-prefix`, the prefix goes in `url`. Alertmanager
 asks for no credentials by default; with basic auth in its `--web.config.file`, set `username` and
-`password`. Its API has no read-only mode: whoever reaches it can also create and delete silences.
-Porch only reads `/api/v2/alerts`, and never asks `/api/v2/status`, which holds the whole
-configuration, receivers' webhook addresses and tokens included.
+`password` (not with `token`, which is a config error). Its API has no read-only mode: whoever
+reaches it can also create and delete silences. Porch only reads `/api/v2/alerts`, and never asks
+`/api/v2/status`, which holds the whole configuration, receivers' webhook addresses and tokens
+included.
 
 ```yaml
 widget:
@@ -816,7 +818,7 @@ widget out, with a log line.
 ## Adding a widget
 
 A widget is a config struct and one file, with tests against recorded answers. First choose its
-kind ([design §7](design.md#7-widgets)): if every figure is a number at a fixed place in the JSON
+kind: if every figure is a number at a fixed place in the JSON
 answer to a GET request, or the count of a list there that the app does not page, the widget is a
 **recipe**; anything else (a sum or a ratio, a list searched or filtered, a label from the data, a
 request that depends on another's answer) is **handwritten** Go.
@@ -853,8 +855,8 @@ request that depends on another's answer) is **handwritten** Go.
    list the app does not page, as every item counts. Add it to `recipes` in
    `recipe_test.go`, which checks it against its config and the locale files, and its case to
    `New` (`widgets.go`), returning a `recipeWidget`. What the engine can read, and what it never
-   will, is in [design §7](design.md#7-widgets); a recipe that needs a reading the engine does not
-   have yet adds it there, within those limits, with rows in `recipe_test.go`.
+   will, is in [`decisions/widgets.md`](development/decisions/widgets.md); a recipe that needs a reading the
+   engine does not have yet adds it there, within those limits, with rows in `recipe_test.go`.
 
 3. **Fetching, for a handwritten widget.** In `internal/widgets/<type>.go`, implement `Widget`:
    `Fetch` returns up to three `Field`s (label key, value, unit, whether it shows a bar, whether it
@@ -882,7 +884,7 @@ request that depends on another's answer) is **handwritten** Go.
    to the longest figures in `web/e2e/widgets.spec.ts`, whose test checks them at every width.
 4. **Recorded answers.** Record real responses of the app (read-only), and anonymise them before
    committing: no deployment's names, hosts, users or clients
-   ([design §4.11](design.md#411-neutral-examples)).
+   ([examples](development/decisions/examples.md)).
    Keep only what the widget reads if the rest names things, or write the answers by hand with
    made-up values in the full shape of a real one, as Jellyfin's are, where a recording is mostly
    names (users, devices, titles). Put them in
@@ -905,7 +907,7 @@ request that depends on another's answer) is **handwritten** Go.
    (`apps.go`), answering from the recorded responses, with cases in `apps_test.go`, and a tile
    with the widget to `examples/porch.yaml`, pointing at them. The tile's logo is copied unchanged
    from dashboard-icons, with a row in `examples/icons/NOTICE.md` that records the commit the file
-   came from; the other logos keep theirs ([design §4.11](design.md#411-neutral-examples)).
+   came from; the other logos keep theirs ([examples](development/decisions/examples.md)).
 
 The server formats the numbers for the viewer's locale and the client puts them in place; a new
 widget needs no client code. Counts are compact from 10 000, with at most three digits ("284K",

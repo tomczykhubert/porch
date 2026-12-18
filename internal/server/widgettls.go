@@ -11,9 +11,9 @@ import (
 	"github.com/tomczykhubert/porch/internal/widgets"
 )
 
-// clientFor returns the HTTP client a widget's fetch uses, by its TLS options (docs/design.md §7):
-// the shared client when it has none, else one of its own that also trusts its CA, or checks no
-// certificate. done releases a client of its own after the fetch.
+// clientFor returns the HTTP client a widget's fetch uses, by its TLS options
+// (docs/widgets.md#certificates): the shared client when it has none, else one of its own that also
+// trusts its CA, or checks no certificate. done releases a client of its own after the fetch.
 func (s *Widgets) clientFor(cw config.Widget) (client *http.Client, done func(), err error) {
 	opts := cw.TLS()
 	if opts.CA == nil && !opts.SkipVerify {

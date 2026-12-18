@@ -2,10 +2,10 @@ name: Browser
 
 # The end-to-end tests (a job per browser) and the speed measurement, both in real browsers, which
 # take most of a pull request's wait. On a pull request only when it changes something they can
-# see: not when it touches only docs, Markdown, examples or other workflows (docs/design.md
-# §4.13). Every push to main runs them, so a filter that skips too much shows there. They run in
-# Playwright's image for the locked version, so no system packages are installed per run
-# (docs/design.md §9).
+# see: not when it touches only docs, Markdown, examples or other workflows. The filter lists what
+# to skip, not what to run, so a new source directory is never skipped silently. Every push to main
+# runs them, so a filter that skips too much shows there. They run in Playwright's image for the locked version, so no system packages
+# are installed per run (docs/development/decisions/testing.md).
 
 on:
   pull_request:
@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   # The Playwright version in web/package-lock.json, which names the image the browser jobs run
-  # in: the image's browsers must be the ones that version expects (docs/design.md §9).
+  # in: the image's browsers must be the ones that version expects (docs/development/decisions/testing.md).
   playwright:
     name: playwright version
     runs-on: ubuntu-latest
@@ -50,7 +50,7 @@ jobs:
     # One job per browser, in parallel: the tests of a job run one at a time (the forward-auth
     # stand-in has one global state), so the browsers are what can run side by side, each with its
     # own stand-in. fail-fast off: one browser's failure must not cancel the other's run, whose
-    # result and traces are as useful (docs/design.md §9).
+    # result and traces are as useful.
     strategy:
       fail-fast: false
       matrix:

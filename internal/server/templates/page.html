@@ -181,7 +181,7 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
 </svg>
 {{- end}}
 {{- define "status-warn"}}<svg class="status-warn" aria-hidden="true"><use href="#status-warn"></use></svg>{{end}}
-{{- /* The search palette (docs/design.md §6). The client fills the groups as the viewer types. */}}
+{{- /* The search palette (docs/development/decisions/search.md). The client fills the groups as the viewer types. */}}
 {{- define "palette"}}
 <dialog class="palette" id="search" aria-label="{{.Label}}">
   <div class="palette-box">

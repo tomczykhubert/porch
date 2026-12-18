@@ -2,10 +2,10 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
 // The README's screenshots: three scenes, each in the light and the dark theme, written to
-// docs/screenshots/<scene>-<theme>.webp (docs/design.md §4.11). Every run draws the same page: the
-// clock and the weather are fixed below, the widgets read the fake apps' recorded answers, and
-// the browser's font cache is warm, so Inter (font-display: optional) is drawn as a regular visitor
-// sees it.
+// docs/screenshots/<scene>-<theme>.webp (docs/development/decisions/examples.md). Every run draws the same
+// page: the clock and the weather are fixed below, the widgets read the fake apps' recorded
+// answers, and the browser's font cache is warm, so Inter (font-display: optional) is drawn as a
+// regular visitor sees it.
 
 // A Tuesday morning in Berlin, the sample's weather place.
 const NOW = new Date("2026-12-15T09:41:00+01:00");

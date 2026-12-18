@@ -1,12 +1,12 @@
 # Version updates: one grouped pull request per ecosystem a month. Security updates are a
-# repository setting and arrive on their own, ungrouped, outside this schedule (design §4.13).
+# repository setting and arrive on their own, ungrouped, outside this schedule.
 #
 # The docker-compose ecosystem is not listed on purpose: the images in examples/ are pinned to
 # minor tags by design, and a test keeps the excerpts in docs/reverse-proxy.md equal to the files,
 # so a bump from here would fail CI. The image tag in the quick start moves with a release.
 #
 # The prefixes keep routine bumps out of the changelog (chore and ci are hidden types). A bump
-# that fixes something users run is retitled fix(deps): ... before merging (docs/releasing.md).
+# that fixes something users run is retitled fix(deps): ... before merging (docs/development/releasing.md).
 version: 2
 updates:
   - package-ecosystem: gomod

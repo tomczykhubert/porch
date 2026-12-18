@@ -1,7 +1,7 @@
 import type { Widget, WidgetField } from "./generated/api";
 
-// What a widget tile shows, decided from the answers of /api/widgets (docs/design.md §7). Pure
-// functions, no page: widgets.ts asks and draws. The page arrives with a placeholder in every
+// What a widget tile shows, decided from the answers of /api/widgets (docs/development/decisions/widgets.md).
+// Pure functions, no page: widgets.ts asks and draws. The page arrives with a placeholder in every
 // widget tile; the server answers only fresh figures, or "pending" while it fetches them.
 
 /** How long to wait before asking again while the server is fetching ("pending"). */

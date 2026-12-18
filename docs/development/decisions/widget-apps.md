@@ -1,0 +1,100 @@
+# Widget apps
+
+## Problem
+
+Each app's API has its own quirks: counts it leaves out, credentials with too much power, flags
+that miscount, endpoints that hold secrets. These choices were made one app at a time, and each one
+is easy to propose again. The general rules are in [widgets](widgets.md). What each widget shows,
+why, and how to set it up, is in [`widgets.md`](../../widgets.md).
+
+## Sonarr, Radarr and Bazarr
+
+Rejected:
+
+- Counting only warnings and errors in health: it needs a filter, which a recipe must not have. A
+  handwritten widget is the right home if notices should ever be left out.
+- No warning at all for Bazarr: it would hide a root folder Bazarr can't reach.
+
+## Paperless-ngx
+
+Rejected:
+
+- A `token` key in place of `api_key`: the engine would need a secret name per recipe, or the log
+  would name a key the config doesn't have.
+
+## Cleanuparr
+
+Rejected:
+
+- A window in the config: the config would shape the path, which needs a handwritten widget.
+- `events` as a default: it counts a removal twice.
+- The jobs' counts: a malware check that runs every few seconds dominates them.
+
+## Alertmanager
+
+- **Counted from one `GET /api/v2/alerts`, with no API flag.**
+- **The filter is Alertmanager's own matcher syntax, checked at load.** A mistake becomes a config
+  error with a position instead of a refused request, whose body the log never quotes.
+
+Rejected:
+
+- A request per figure with the API's flags: more requests, and wrong for new alerts, as 0.35
+  ignores `unprocessed`.
+- Importing Alertmanager's parser: a dependency tree for one check.
+- Reading the value with `strconv.Unquote`: it takes escapes that the classic parser reads
+  differently.
+- A free `headers` map: a secret in a place the config doesn't treat as one.
+
+## Proxmox Backup Server
+
+- **`max_age_hours` is the one threshold in the config.** PBS doesn't know when backups are due.
+  The default covers a daily backup plus its run and a sync.
+
+Rejected:
+
+- A fixed limit: 24 h warns every day while the next backup or sync runs, and 26 h is wrong for a
+  weekly schedule.
+- Reading PBS's job schedules: they cover prune, sync and verify, not when a client sends backups.
+- Walking every namespace, or a `namespace` key: requests that grow with the namespaces, for a
+  layout few use.
+- PBS's `total`: it is a paging hint, not a count.
+
+## Backrest
+
+- **`GetConfig` is never asked.** It holds paths, repository addresses and hooks
+  (`TestBackrestAsksOnceWithPOST`).
+
+Rejected:
+
+- The repositories' summaries: a repository is overdue only once its slowest plan is, and from
+  1.15 it counts snapshots made outside Backrest's log.
+- `nextBackupTimeMs`: a failed backup moves it forward, so a plan never looks late while every
+  backup fails, and a plan without a schedule has none.
+- Working without the overdue mark before 1.14: a tile that reassures while a plan is late.
+- A warning on any failure in 30 days: it stays on for a month after one bad night.
+- Calling `Login` and keeping the JWT: a second request and state, to save a password check every
+  30 seconds.
+
+## Jellyfin
+
+Rejected:
+
+- `activeWithinSeconds`: it filters by the client's last activity, not by playback.
+- Asking the version so the 12.0-only counts can be offered: a request on every refresh, for one
+  rule.
+- `X-Emby-Token`, `X-Emby-Authorization`, `X-MediaBrowser-Token` and the `Emby` scheme: Jellyfin
+  refuses them by default from 12.0.
+
+## AdGuard Home
+
+Rejected:
+
+- Counting the points of the stats series: 36 hours would read as "1 days".
+- Guessing a default period for the placeholder: the guess may be wrong.
+
+## SparkyFitness
+
+Rejected:
+
+- A date worked out by Porch (`?date=`): the server's day is not the person's, and a date the app
+  can't read answers 500.

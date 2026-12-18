@@ -1,5 +1,5 @@
 // The ports of everything the end-to-end tests, the speed measurement and the screenshots start,
-// derived from one base so several runs can go at once on one machine (docs/architecture.md §5).
+// derived from one base so several runs can go at once on one machine (docs/development/architecture.md §5).
 // Without PORCH_TEST_PORTS the base is 18000. Each run uses ports up to LARGEST_OFFSET above its
 // base, so two runs on one machine need bases at least 3000 apart.
 

@@ -24,15 +24,15 @@ import {
 } from "./report";
 
 // How fast a new tab becomes usable on a warm browser behind a forward-auth proxy that costs
-// 200 ms per request (docs/design.md §9): two warm-up visits, then new tabs, each probed with a
-// key press every 10 ms from its first moment. Prints the medians; fails above the budgets. When
-// the widgets' figures are on screen is printed too: they come after the page, by design.
+// 200 ms per request (docs/development/decisions/testing.md): two warm-up visits, then new tabs, each probed
+// with a key press every 10 ms from its first moment. Prints the medians; fails above the budgets.
+// When the widgets' figures are on screen is printed too: they come after the page, by design.
 // With a base commit (`make perf PERF_BASE=…`, playwright.config.ts) both are measured in one
 // browser, tab by tab, and it fails too when this checkout is slower than the base by more than
 // allowed.
 
 const TABS = 10;
-// Fewer pairs leave too much noise (docs/design.md §9).
+// Fewer pairs leave too much noise.
 const PAIRS = 30;
 const PROBE_EVERY_MS = 10;
 const PROBE_GIVE_UP_MS = 5000;
@@ -367,7 +367,8 @@ function toMetrics(pr: Measured, base: Measured | undefined): Metric[] {
       ...compareValues(pr.mainJsGzip, base?.mainJsGzip),
       budget: budget.mainJsGzipBytes,
     },
-    // Printed, not held to a budget: the figures come after the page by design (§7).
+    // Printed, not held to a budget: the figures come after the page by design
+    // (docs/development/decisions/widgets.md).
     { name: "figures on screen", unit: "ms", ...time((t) => t.figures) },
   ];
 }

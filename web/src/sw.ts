@@ -8,11 +8,11 @@ import {
   storablePage,
 } from "./worker-rules";
 
-// The Service Worker (docs/design.md §5.2). It keeps the page and every file it needs in its own
-// cache, so a new tab is shown at once instead of after a round trip through the auth proxy, and
-// refreshes the page in the background. The server writes PORCH_WORKER as the script's first line
-// (internal/server/worker.go). It sends no messages to the page: the page checks the session
-// itself.
+// The Service Worker (docs/development/decisions/session-and-instant-load.md). It keeps the page and every file
+// it needs in its own cache, so a new tab is shown at once instead of after a round trip through
+// the auth proxy, and refreshes the page in the background. The server writes PORCH_WORKER as the
+// script's first line (internal/server/worker.go). It sends no messages to the page: the page
+// checks the session itself.
 
 declare const self: ServiceWorkerGlobalScope;
 declare const PORCH_WORKER: { version: string; precache: string[]; enabled: boolean };

@@ -76,9 +76,9 @@ e2e: build authproxy fakeapps ## Run the end-to-end tests in Chromium and WebKit
 	cd web && npx playwright test $(E2E_ARGS)
 
 # `make perf PERF_BASE=<commit>` also measures that commit, tab by tab beside this checkout, and
-# fails when this checkout is slower by more than allowed (docs/design.md §9). PERF_BASE_NAME is
-# what the table calls it: the commit as given, unless set. PERF_STRICT_BUDGETS=1 (CI, on main)
-# holds the time budgets even when the base is over them too.
+# fails when this checkout is slower by more than allowed (docs/development/decisions/testing.md).
+# PERF_BASE_NAME is what the table calls it: the commit as given, unless set. PERF_STRICT_BUDGETS=1
+# (CI, on main) holds the time budgets even when the base is over them too.
 PERF_BASE_NAME ?= $(PERF_BASE)
 
 .PHONY: perf
@@ -142,9 +142,9 @@ check-examples: ## Fail if a compose file in examples/ does not parse (needs Doc
 		echo "$$dir"; docker compose --project-directory "$$dir" -f "$$dir/compose.yaml" config -q || exit 1; \
 	done
 
-# The quick start pins the X.Y image tag (docs/design.md §4.10), so a release must not ship with it
-# naming another minor release. CI runs this on the release PR, whose manifest holds the version
-# it releases, so a forgotten tag change blocks the merge.
+# The quick start pins the X.Y image tag, because a minor release may need config changes, so a
+# release must not ship with it naming another minor release. CI runs this on the release PR, whose manifest holds the
+# version it releases, so a forgotten tag change blocks the merge.
 .PHONY: check-release
 check-release: ## Fail if the quick start's image tag is not the X.Y of the version in .release-please-manifest.json
 	@version=$$(sed -nE 's/.*"\.": *"([^"]+)".*/\1/p' .release-please-manifest.json); \
@@ -152,7 +152,7 @@ check-release: ## Fail if the quick start's image tag is not the X.Y of the vers
 	have=$$(sed -nE 's/^ +image: *//p' examples/quickstart/compose.yaml); \
 	case "$$have" in \
 		*":$$want") echo "the quick start uses $$have: right for $$version" ;; \
-		*) echo "the quick start uses $$have; $$version needs :$$want (docs/releasing.md, A new minor release)" >&2; exit 1 ;; \
+		*) echo "the quick start uses $$have; $$version needs :$$want (docs/development/releasing.md, A new minor release)" >&2; exit 1 ;; \
 	esac
 
 # The validators come from the images the examples use (TestMakefileValidatorsUseTheExamplesImages

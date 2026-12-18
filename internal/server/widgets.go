@@ -28,8 +28,8 @@ const (
 	widgetWait = time.Second
 )
 
-// Widgets fetches and keeps the figures of the tiles' widgets (docs/design.md §7). Figures are
-// fetched only when someone looks, kept in a shared store, and reach the viewer formatted, by a
+// Widgets fetches and keeps the figures of the tiles' widgets (docs/development/decisions/widgets.md). Figures
+// are fetched only when someone looks, kept in a shared store, and reach the viewer formatted, by a
 // key that names a widget without revealing its address or credentials.
 type Widgets struct {
 	store    *live.Store[[]widgets.Field]

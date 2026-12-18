@@ -22,7 +22,7 @@ type workerConfig struct {
 
 // workerHandler serves GET /sw.js: the built worker (web/src/sw.ts) after its config line. It is at
 // the root because a worker controls only the pages under its own path, and it is behind the proxy
-// like everything else (docs/design.md §5.1).
+// like everything else (docs/development/decisions/session-and-instant-load.md).
 func workerHandler(store *config.Store, assets assetIndex, logger *slog.Logger) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		script, err := fs.ReadFile(assets.files, "sw.js")

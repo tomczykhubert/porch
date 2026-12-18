@@ -13,7 +13,7 @@ import (
 // assetIndex knows the client build output (web/ built into internal/assets/dist) and gives each
 // file an address carrying a version of its content, as icons have: a versioned address names one
 // exact file, so browsers and the Service Worker may keep it for good, and a new build changes the
-// addresses the page links (docs/design.md §5.2).
+// addresses the page links (docs/development/decisions/session-and-instant-load.md).
 type assetIndex struct {
 	files    fs.FS
 	versions map[string]string // path in the build → hex FNV-1a hash of its content

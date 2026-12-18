@@ -3,9 +3,9 @@ import { E2E } from "./ports";
 import { expect, test } from "./test";
 import { cachedIcons, expectWorking, hasCompleteCache, servedFiles, warm } from "./worker";
 
-// The session scenarios (docs/design.md §5.2 and §5.4): a page from the Service Worker's cache
-// never outlives the session, leaves through exactly one navigation (no loop), is never bare, and
-// never shows one account's page to another. Each starts with the worker installed.
+// The session scenarios (docs/development/decisions/session-and-instant-load.md): a page from the Service
+// Worker's cache never outlives the session, leaves through exactly one navigation (no loop), is
+// never bare, and never shows one account's page to another. Each starts with the worker installed.
 
 const CONTROL = `http://127.0.0.1:${E2E.loginPage}/_control`;
 const LOGIN = new RegExp(`:${E2E.loginPage}/login`);

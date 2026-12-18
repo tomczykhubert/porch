@@ -12,7 +12,7 @@ import (
 // requests, or the length of a list, needs no code of its own: its widget is a recipe, a value in
 // its own file (seerr.go, for example) that lists the figures it offers, and this file runs every
 // recipe the same way. A recipe has no arithmetic, expressions, filters, templated paths or methods
-// but GET: an app that needs one gets a handwritten widget (docs/design.md §7).
+// but GET: an app that needs one gets a handwritten widget (docs/development/decisions/widgets.md).
 
 // recipe is an app's menu of figures.
 type recipe struct {
