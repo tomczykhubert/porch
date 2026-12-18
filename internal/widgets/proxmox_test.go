@@ -17,8 +17,7 @@ const pveAuth = "PVEAPIToken=porch@pve!dash=s3cret"
 
 var pveSecrets = map[string]string{"token_id": "porch@pve!dash", "token_secret": "s3cret"}
 
-// fakeProxmox answers /api2/json/cluster/resources with body, after checking the token, or with
-// handler when it is set.
+// fakeProxmox answers with body after checking the token, or with handler when it is set.
 func fakeProxmox(t *testing.T, body string, handler http.HandlerFunc) *httptest.Server {
 	t.Helper()
 	if handler == nil {

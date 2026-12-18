@@ -18,8 +18,8 @@ const bazarrUnauthorized = `{"message":"The server could not verify that you are
 // bazarrQueries is the query each path is asked with; a path not listed has none.
 var bazarrQueries = map[string]string{"/api/episodes/wanted": "length=1", "/api/movies/wanted": "length=1"}
 
-// fakeBazarr answers like Bazarr from the files in testdata/bazarr, by path, with the query the widget fixes,
-// and 401 with a JSON body to a request without the key. A path without a file is 404.
+// fakeBazarr answers from the files in testdata/bazarr, by path, and 401 with a JSON body without
+// the key. A path without a file is 404.
 func fakeBazarr(t *testing.T, files map[string]string) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -29,7 +29,7 @@ func fakeBazarr(t *testing.T, files map[string]string) *httptest.Server {
 			_, _ = w.Write([]byte(bazarrUnauthorized))
 			return
 		}
-		// The wanted lists must be asked with a length of 1: without it Bazarr answers every item.
+		// Without a length of 1 Bazarr answers every item.
 		if want := bazarrQueries[r.URL.Path]; r.URL.RawQuery != want {
 			http.Error(w, "unexpected query "+r.URL.RawQuery, http.StatusBadRequest)
 			return

@@ -8,9 +8,9 @@ import (
 	"testing"
 )
 
-// personalSrc is a config in forward mode with audiences of users alice and bob, alsoalice (alice
-// again), parents (alice and bob), the audience of groups family, and one group of these tiles
-// under a tab; tab and group are the audiences of the tab and the group (left out when empty).
+// personalSrc has, in forward mode, audiences of users alice and bob, alsoalice (alice again),
+// parents (alice and bob) and the audience of groups family; tab and group are the audiences of
+// the tiles' tab and group (left out when empty).
 func personalSrc(tab, group string, tiles ...string) string {
 	if tab != "" {
 		tab = "    audiences: " + tab + "\n"
@@ -24,8 +24,7 @@ func personalSrc(tab, group string, tiles ...string) string {
 		"tabs:\n  - name: Home\n" + tab + "    groups:\n      - name: Health\n" + group + "        tiles:\n" + strings.Join(tiles, "")
 }
 
-// fitnessTile is a SparkyFitness tile whose audiences line is audiences (left out when empty), with
-// its key at key and extra widget keys.
+// fitnessTile is a SparkyFitness tile; its audiences line is left out when empty.
 func fitnessTile(audiences, key, extra string) string {
 	if audiences != "" {
 		audiences = "            audiences: " + audiences + "\n"
@@ -49,8 +48,6 @@ func personalFailures(t *testing.T, src string) [][2]string {
 	return got
 }
 
-// A personal tile is for one person: exactly one audience, of exactly one user. Its secrets are
-// that person's: the same reference in another person's personal tile is an error.
 func TestPersonalTiles(t *testing.T) {
 	const tile = "tabs[0].groups[0].tiles[0]"
 	const hint = "a sparkyfitness widget shows one person's own figures: its tile lists one audience with users: [<name>]"
@@ -109,8 +106,7 @@ func TestPersonalTiles(t *testing.T) {
 	}
 }
 
-// A mistake in the audience a personal tile names is reported once, where the audience is: the
-// tile adds no error of its own.
+// The tile adds no error of its own to a mistake in the audience it names.
 func TestPersonalTileReportsAnAudienceMistakeOnce(t *testing.T) {
 	for _, tc := range []struct {
 		name, src string
@@ -134,7 +130,6 @@ func TestPersonalTileReportsAnAudienceMistakeOnce(t *testing.T) {
 	}
 }
 
-// The person of a personal tile is the one user of its one audience; any other tile has none.
 func TestPersonOfATile(t *testing.T) {
 	c := mustParse(t, personalSrc("", "", fitnessTile("[alsoalice]", "{ env: K }", ""),
 		"          - { name: Mail, url: \"https://mail.example.com\", audiences: [bob] }\n"))

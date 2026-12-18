@@ -4,10 +4,8 @@ import { type Match, search, shownAddress, typedAddress, webSearchURL } from "./
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 /**
- * Wires the search field and the palette (docs/development/decisions/search.md): a click on the field, or
- * typing anywhere on the page, opens the palette; the results follow the input, with a typed
- * address first and the web search last; ↑ ↓ choose, Enter opens in this tab and ⌘/Ctrl+Enter in a
- * new one, Esc or a click outside closes.
+ * Wires the search field and the palette (docs/development/decisions/search.md): a click on the
+ * field, or typing anywhere on the page, opens the palette.
  */
 export function mountPalette(
   items: SearchItem[],
@@ -21,9 +19,9 @@ export function mountPalette(
   if (!dialog || !input || !results || !field) return;
   const list = new ResultList(results, input, web, labels["search.visit"] ?? "");
 
-  // The palette opens empty. It is cleared on opening, not on closing: Chromium sends "close"
-  // late when typing follows Esc at once, after the palette is open again, so clearing then would
-  // drop the new text. showModal focuses the input, the dialog's first focusable element.
+  // Cleared on opening, not on closing: Chromium sends "close" late when typing follows Esc at
+  // once, after the palette is open again, so clearing then would drop the new text. showModal
+  // focuses the input, the dialog's first focusable element.
   const open = () => {
     input.value = "";
     list.show([], "");
@@ -45,10 +43,9 @@ export function mountPalette(
 }
 
 /**
- * Whether a key press is the start of typing a search: a printable character that no shortcut
- * uses (Ctrl/⌘ combinations stay with the browser; AltGr, which reports Ctrl+Alt, still types),
- * not a space (it scrolls), and not inside a field other than the closed palette's own input
- * (WebKit leaves the focus there right after Esc).
+ * A printable character that no shortcut uses: Ctrl/⌘ combinations stay with the browser, but
+ * AltGr, which reports Ctrl+Alt, still types. Not a space (it scrolls), and not inside a field
+ * other than the closed palette's own input (WebKit leaves the focus there right after Esc).
  */
 function startsTyping(e: KeyboardEvent, paletteInput: HTMLInputElement): boolean {
   if (e.defaultPrevented || e.isComposing || e.metaKey || (e.ctrlKey && !e.altKey)) return false;
@@ -75,10 +72,8 @@ class ResultList {
   ) {}
 
   /**
-   * Shows the rows in the order the page gives the groups: the typed text as an address if it
-   * looks like one, the matches by kind, and the web search for the typed text. The best match is
-   * chosen even below the address, so a half-typed host never opens a wrong address; with no
-   * match, the first row is.
+   * The groups keep the page's order. The best match is chosen even below the typed address, so a
+   * half-typed host never opens a wrong address; with no match, the first row is.
    */
   show(matches: Match[], query: string): void {
     const address = typedAddress(query);
@@ -122,7 +117,6 @@ class ResultList {
     row.scrollIntoView({ block: "nearest" });
   }
 
-  /** The rows of one group: the typed address, the web search, or the matches of that kind. */
   private groupRows(
     kind: string | undefined,
     matches: Match[],
@@ -139,7 +133,6 @@ class ResultList {
     }
   }
 
-  /** A found item's row: its icon, its name, and its description or address. */
   private matchRow(m: Match): HTMLAnchorElement {
     this.firstMatch ??= this.rows.length;
     const name = text("palette-name", m.item.name, m.field === "name" ? m : undefined);
@@ -149,17 +142,15 @@ class ResultList {
     return this.row(m.item.url, ...content);
   }
 
-  /** The typed address's row: a link glyph, the address it opens, and "Visit URL". */
   private urlRow(address: string): HTMLAnchorElement {
     return this.typedRow(address, [urlIcon()], address, this.visitLabel);
   }
 
-  /** The web search row: the engine's icon, the typed text, and "Search with <engine>". */
   private webRow(query: string): HTMLAnchorElement {
     return this.typedRow(webSearchURL(this.web.url, query), icon(this.web), query, this.web.label);
   }
 
-  /** A row that shows the typed text beside a fixed label; the text gives way to the label. */
+  /** The typed text beside a fixed label; the text gives way to the label. */
   private typedRow(
     url: string,
     rowIcons: Element[],
@@ -176,7 +167,6 @@ class ResultList {
     return row;
   }
 
-  /** A row that opens url, chosen when the pointer moves over it. */
   private row(url: string, ...content: Node[]): HTMLAnchorElement {
     const index = this.rows.length;
     const a = element("a", "palette-row");
@@ -193,7 +183,6 @@ class ResultList {
   }
 }
 
-/** The link glyph of the typed address's row, from the palette's sprite. */
 function urlIcon(): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.classList.add("palette-icon", "palette-icon-url");
@@ -204,10 +193,7 @@ function urlIcon(): SVGSVGElement {
   return svg;
 }
 
-/**
- * The icon of a row, or the initial on its colour. An icon with a file per theme is two images,
- * of which page.css shows the one of the page's theme, as on the page.
- */
+/** An icon with a file per theme is two images; page.css shows the one of the page's theme. */
 function icon(
   item: Pick<SearchItem, "iconUrl" | "iconDarkUrl" | "initial" | "color">,
 ): HTMLElement[] {
@@ -232,7 +218,7 @@ function image(url: string, className = "palette-icon palette-logo"): HTMLImageE
   return img;
 }
 
-/** A span of text with the matched part, if given, in a <mark>. */
+/** The matched part, if given, goes in a <mark>. */
 function text(className: string, value: string, hit?: Match): HTMLElement {
   const span = element("span", className);
   if (!hit) {

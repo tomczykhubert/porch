@@ -13,15 +13,13 @@ import (
 	"github.com/tomczykhubert/porch/internal/config"
 )
 
-// sparkyRequest is what the fake SparkyFitness was asked: the path, the query and the headers.
 type sparkyRequest struct {
 	path, query string
 	header      http.Header
 }
 
-// fakeSparkyFitness answers like SparkyFitness with a file from testdata/sparkyfitness at its
-// dashboard path, 401 with the recorded body to a request without the key in X-Api-Key, and 500,
-// as SparkyFitness does for a date it cannot read, to any query. asked records every request.
+// fakeSparkyFitness answers from a file in testdata/sparkyfitness, 401 with the recorded body
+// without the key, and 500 to any query, as SparkyFitness does for a date it cannot read.
 func fakeSparkyFitness(t *testing.T, file string) (*httptest.Server, func() []sparkyRequest) {
 	t.Helper()
 	var mu sync.Mutex
@@ -106,10 +104,8 @@ func TestSparkyFitnessFetch(t *testing.T) {
 	}
 }
 
-// The key alone says whose figures they are: Porch sends it in X-Api-Key and nothing else that
-// could name another user (no cookie, no on-behalf-of header), and asks one fixed path with no
-// query, so never a date, which SparkyFitness takes as given and fails on (500) when it cannot
-// read it. One request serves every figure.
+// The key alone says whose figures they are, so nothing else that could name a user is sent. No
+// query either, so never a date, which SparkyFitness fails on (500) when it cannot read it.
 func TestSparkyFitnessAsksOnlyWithTheKeyAndNoQuery(t *testing.T) {
 	srv, asked := fakeSparkyFitness(t, "stats-food-day.json")
 	w := sparkyFitnessAt(t, srv, "eaten", "steps", "net")

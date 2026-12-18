@@ -12,21 +12,17 @@ import (
 	"strings"
 )
 
-// maxAnswer caps how much of an app's answer is read: a widget reads a few counts, and an app (or
-// whatever answers at its address) must not make the server hold an unbounded body.
+// maxAnswer caps how much of an answer is read, so no app can fill the server's memory.
 const maxAnswer = 1 << 20 // 1 MiB
 
-// getJSON asks the app at base for path and decodes its JSON answer into out (a pointer). path is
-// fixed in the widget's code, or holds a value the config checked to be one path segment, and
-// credentials go only in header, never in the URL: Go's errors print the URL.
+// getJSON decodes the JSON answer to GET path at base into out. path goes into errors, so it is
+// fixed in code or checked by the config. Credentials go only in header: Go's errors print the URL.
 func getJSON(ctx context.Context, client *http.Client, base, path string, header http.Header, out any) error {
 	return getJSONQuery(ctx, client, base, path, nil, header, out)
 }
 
-// getJSONQuery is getJSON with a query, from the config or worked out at fetch time, each value of
-// a key sent in its order. The errors still name the path alone: a query from the config is its
-// text, as long as the config makes it, and one worked out changes on every fetch, while the path
-// stays what the widget's code holds.
+// getJSONQuery is getJSON with a query. Its errors still name the path alone: a query may be the
+// config's text, or change on every fetch.
 func getJSONQuery(ctx context.Context, client *http.Client, base, path string, query url.Values, header http.Header, out any) error {
 	req, err := newRequest(ctx, http.MethodGet, base, path, query, nil, header)
 	if err != nil {
@@ -35,8 +31,7 @@ func getJSONQuery(ctx context.Context, client *http.Client, base, path string, q
 	return send(client, req, path, out)
 }
 
-// postJSON is getJSON for an API asked with POST and a JSON body, as Connect RPC is (Backrest): the
-// body is a constant in the widget's code, sent as application/json.
+// postJSON is getJSON for an API asked with POST and a JSON body, as Connect RPC is (Backrest).
 func postJSON(ctx context.Context, client *http.Client, base, path, body string, header http.Header, out any) error {
 	req, err := newRequest(ctx, http.MethodPost, base, path, nil, strings.NewReader(body), header)
 	if err != nil {
@@ -46,8 +41,7 @@ func postJSON(ctx context.Context, client *http.Client, base, path, body string,
 	return send(client, req, path, out)
 }
 
-// newRequest builds a widget's request to path at base, with the query and header given (the
-// header copied, so the request may add to it). Its error names the method and path only.
+// newRequest copies header, so the request may add to it. Its error names the method and path only.
 func newRequest(ctx context.Context, method, base, path string, query url.Values, body io.Reader, header http.Header) (*http.Request, error) {
 	address := strings.TrimSuffix(base, "/") + path
 	if q := query.Encode(); q != "" {
@@ -63,10 +57,8 @@ func newRequest(ctx context.Context, method, base, path string, query url.Values
 	return req, nil
 }
 
-// send does a widget's request and decodes the answer: no redirect followed, any status but 200
-// an error naming the status code and Go's text for it (never the body or the app's own reason
-// phrase), at most maxAnswer bytes read. Its errors name the method and path only, never the
-// address.
+// send follows no redirect, takes any status but 200 as an error and reads at most maxAnswer bytes.
+// Its errors name the method, path and status code, never the body or the address.
 func send(client *http.Client, req *http.Request, path string, out any) error {
 	where := req.Method + " " + path
 	res, err := withoutRedirects(client).Do(req)
@@ -90,18 +82,17 @@ func send(client *http.Client, req *http.Request, path string, out any) error {
 	return nil
 }
 
-// withoutRedirects returns a copy of client that never follows a redirect, sharing its transport
-// and connections: Go would carry custom headers such as Immich's x-api-key to a new host, and an
-// address behind the forward-auth proxy redirects to its login. A redirect then is an answer that
-// is not 200.
+// withoutRedirects copies client, sharing its transport, and follows no redirect: Go would carry a
+// custom header such as an API key to the new host, and an address behind a forward-auth proxy
+// redirects to its login.
 func withoutRedirects(client *http.Client) *http.Client {
 	c := *client
 	c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	return &c
 }
 
-// withoutURL drops the URL that a *url.Error prints, keeping the error inside it, which still names
-// the host:port of a network error or the names of a certificate.
+// withoutURL drops the URL that a *url.Error prints. The error inside still names the host and port
+// of a network error.
 func withoutURL(err error) error {
 	var urlErr *url.Error
 	if errors.As(err, &urlErr) {
@@ -110,16 +101,14 @@ func withoutURL(err error) error {
 	return err
 }
 
-// basicAuth is the header of HTTP basic authentication, for an app with a login of its own. It is
-// built by hand because the request helper, not the widget, makes the request.
+// basicAuth is built by hand because the request helper, not the widget, makes the request.
 func basicAuth(username, password string) http.Header {
 	credentials := base64.StdEncoding.EncodeToString([]byte(username + ":" + password))
 	return http.Header{"Authorization": {"Basic " + credentials}}
 }
 
-// optionalLogin is basic auth when the config has a username and password, and no header at all
-// without them: for an app whose own login may be off, as it often is behind an SSO proxy (AdGuard
-// Home, Alertmanager, Backrest). The config sets both or neither.
+// optionalLogin is basic auth when the config has a username, and no header without one: an app's
+// own login is often off behind an SSO proxy. The config sets username and password, or neither.
 func optionalLogin(secrets map[string]string) http.Header {
 	if secrets["username"] == "" {
 		return nil

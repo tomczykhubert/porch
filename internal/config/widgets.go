@@ -2,16 +2,14 @@ package config
 
 import "strconv"
 
-// The widgets a tile can carry, one struct per type: the keys each needs, decoded and validated like
-// the rest of the file, with positions. The fetching is in internal/widgets.
+// The widgets a tile can carry, one struct per type. The fetching is in internal/widgets.
 
-// widgetConfigs lists the widget types and the struct holding each one's keys: the one place the
-// schema and the configuration reference learn which types exist.
+// widgetConfigs is the one place the schema and the configuration reference learn which widget
+// types exist.
 var widgetConfigs = []struct {
 	name   string
 	config any
-	// personal marks a type that shows one person's own figures: its tile is for that person alone,
-	// and the type has no audiences key (validatePersonalTile).
+	// personal marks a type that shows one person's own figures (validatePersonalTile).
 	personal bool
 }{
 	{"immich", ImmichWidget{}, false},
@@ -30,7 +28,6 @@ var widgetConfigs = []struct {
 	{"sparkyfitness", SparkyFitnessWidget{}, true},
 }
 
-// WidgetTypes lists the known widget types.
 var WidgetTypes = func() []string {
 	names := make([]string, len(widgetConfigs))
 	for i, w := range widgetConfigs {
@@ -39,7 +36,6 @@ var WidgetTypes = func() []string {
 	return names
 }()
 
-// ImmichWidget shows a photo library's size: photos, videos, and how full its disk is.
 type ImmichWidget struct {
 	Type   string `yaml:"type" required:"true" enum:"immich" doc:"Selects this widget."`
 	URL    URL    `yaml:"url" required:"true" doc:"Immich's address as the Porch server reaches it." example:"http://immich:2283"`
@@ -51,12 +47,10 @@ type ImmichWidget struct {
 	Audiences AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
 }
 
-// Secrets lists the widget's secrets by name.
 func (w ImmichWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"api_key": w.APIKey}
 }
 
-// ProxmoxWidget shows a Proxmox VE server or cluster: guests running of all, CPU and memory use.
 type ProxmoxWidget struct {
 	Type          string       `yaml:"type" required:"true" enum:"proxmox" doc:"Selects this widget."`
 	URL           URL          `yaml:"url" required:"true" doc:"Proxmox's address as the Porch server reaches it." example:"https://pve.example.com:8006"`
@@ -67,14 +61,12 @@ type ProxmoxWidget struct {
 	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
 }
 
-// Secrets lists the widget's secrets by name.
 func (w ProxmoxWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"token_id": w.TokenID, "token_secret": w.TokenSecret}
 }
 
-// AdGuardWidget shows an AdGuard Home's DNS statistics: queries, the share blocked, the average
-// time to answer. AdGuard Home has no read-only users, and one behind an SSO proxy with its own login
-// off needs no credentials, so they are optional.
+// AdGuard Home behind an SSO proxy with its own login off needs no credentials, so they are
+// optional.
 type AdGuardWidget struct {
 	Type          string       `yaml:"type" required:"true" enum:"adguard" doc:"Selects this widget."`
 	URL           URL          `yaml:"url" required:"true" doc:"AdGuard Home's address as the Porch server reaches it." example:"http://adguard:3000"`
@@ -85,13 +77,11 @@ type AdGuardWidget struct {
 	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
 }
 
-// Secrets lists the credentials that are set: none, or both.
 func (w AdGuardWidget) Secrets() map[string]Secret {
 	return loginSecrets(w.Username, w.Password)
 }
 
-// loginSecrets is an optional login's secrets: the username and password when both are set (the
-// config checks that they go together), none otherwise.
+// loginSecrets is the username and password when both are set, none otherwise.
 func loginSecrets(username, password *Secret) map[string]Secret {
 	if username == nil || password == nil {
 		return map[string]Secret{}
@@ -99,9 +89,8 @@ func loginSecrets(username, password *Secret) map[string]Secret {
 	return map[string]Secret{"username": *username, "password": *password}
 }
 
-// AlertmanagerWidget shows how many of an Alertmanager's alerts are active, silenced and inhibited,
-// reached directly or through Grafana's proxy for an Alertmanager data source. Its credentials are
-// optional: none, a Grafana token, or a user of Alertmanager's own basic auth.
+// The credentials are optional: none, a Grafana token, or a user of Alertmanager's own basic
+// auth.
 type AlertmanagerWidget struct {
 	Type          string       `yaml:"type" required:"true" enum:"alertmanager" doc:"Selects this widget."`
 	URL           URL          `yaml:"url" required:"true" doc:"Alertmanager's address as the Porch server reaches it, with any --web.route-prefix path; or, through Grafana, http://grafana:3000/api/alertmanager/ followed by the Alertmanager data source's UID." example:"http://alertmanager:9093"`
@@ -115,7 +104,6 @@ type AlertmanagerWidget struct {
 	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
 }
 
-// Secrets lists the credentials that are set: none, the token, or the username and password.
 func (w AlertmanagerWidget) Secrets() map[string]Secret {
 	secrets := loginSecrets(w.Username, w.Password)
 	if w.Token != nil {
@@ -124,7 +112,6 @@ func (w AlertmanagerWidget) Secrets() map[string]Secret {
 	return secrets
 }
 
-// keyOptions gives each matcher of the filter as its own part, in order.
 func (w AlertmanagerWidget) keyOptions() []string {
 	options := make([]string, len(w.Filter))
 	for i, matcher := range w.Filter {
@@ -133,8 +120,6 @@ func (w AlertmanagerWidget) keyOptions() []string {
 	return options
 }
 
-// PBSWidget shows one datastore of a Proxmox Backup Server: the machines whose newest backup is
-// overdue, how old the newest backup is, how full the store is, and the server's failed tasks.
 type PBSWidget struct {
 	Type          string       `yaml:"type" required:"true" enum:"pbs" doc:"Selects this widget."`
 	URL           URL          `yaml:"url" required:"true" doc:"Proxmox Backup Server's address as the Porch server reaches it, by a name its certificate holds." example:"https://pbs.example.com:8007"`
@@ -148,20 +133,16 @@ type PBSWidget struct {
 	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
 }
 
-// Secrets lists the widget's secrets by name.
 func (w PBSWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"token_id": w.TokenID, "token_secret": w.TokenSecret}
 }
 
-// keyOptions gives the datastore, whose figures the widget fetches, and the limit, which decides
-// what is overdue.
+// The datastore decides whose figures the widget fetches; the limit, what is overdue.
 func (w PBSWidget) keyOptions() []string {
 	return []string{"datastore=" + w.Datastore, "max_age_hours=" + strconv.Itoa(w.MaxAgeHours)}
 }
 
-// BackrestWidget shows the backup plans of a Backrest: those Backrest marks overdue, how long ago
-// the newest backup was, and the plans whose last backup failed. Backrest behind an SSO proxy often
-// has its own login off, so the credentials are optional.
+// Backrest behind an SSO proxy often has its own login off, so the credentials are optional.
 type BackrestWidget struct {
 	Type          string       `yaml:"type" required:"true" enum:"backrest" doc:"Selects this widget."`
 	URL           URL          `yaml:"url" required:"true" doc:"Backrest's address as the Porch server reaches it, directly rather than through the forward-auth proxy." example:"http://backrest:9898"`
@@ -173,13 +154,10 @@ type BackrestWidget struct {
 	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
 }
 
-// Secrets lists the credentials that are set: none, or both.
 func (w BackrestWidget) Secrets() map[string]Secret {
 	return loginSecrets(w.Username, w.Password)
 }
 
-// JellyfinWidget shows a Jellyfin server: the streams playing and paused now, and how many movies,
-// episodes and other items its libraries hold.
 type JellyfinWidget struct {
 	Type          string       `yaml:"type" required:"true" enum:"jellyfin" doc:"Selects this widget."`
 	URL           URL          `yaml:"url" required:"true" doc:"Jellyfin's address as the Porch server reaches it, with its base URL path if one is set (Dashboard → Networking)." example:"http://jellyfin:8096"`
@@ -190,12 +168,10 @@ type JellyfinWidget struct {
 	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
 }
 
-// Secrets lists the widget's secrets by name.
 func (w JellyfinWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"api_key": w.APIKey}
 }
 
-// SeerrWidget shows a Seerr's requests and issues: up to three counts, chosen from a menu.
 type SeerrWidget struct {
 	Type          string       `yaml:"type" required:"true" enum:"seerr" doc:"Selects this widget."`
 	URL           URL          `yaml:"url" required:"true" doc:"Seerr's address as the Porch server reaches it." example:"http://seerr:5055"`
@@ -206,12 +182,10 @@ type SeerrWidget struct {
 	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
 }
 
-// Secrets lists the widget's secrets by name.
 func (w SeerrWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"api_key": w.APIKey}
 }
 
-// SonarrWidget shows Sonarr's queue, missing episodes and health: up to three counts, chosen from a menu.
 type SonarrWidget struct {
 	Type          string       `yaml:"type" required:"true" enum:"sonarr" doc:"Selects this widget."`
 	URL           URL          `yaml:"url" required:"true" doc:"Sonarr's address as the Porch server reaches it." example:"http://sonarr:8989"`
@@ -222,12 +196,10 @@ type SonarrWidget struct {
 	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
 }
 
-// Secrets lists the widget's secrets by name.
 func (w SonarrWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"api_key": w.APIKey}
 }
 
-// RadarrWidget shows Radarr's queue, missing movies and health: up to three counts, chosen from a menu.
 type RadarrWidget struct {
 	Type          string       `yaml:"type" required:"true" enum:"radarr" doc:"Selects this widget."`
 	URL           URL          `yaml:"url" required:"true" doc:"Radarr's address as the Porch server reaches it." example:"http://radarr:7878"`
@@ -238,12 +210,10 @@ type RadarrWidget struct {
 	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
 }
 
-// Secrets lists the widget's secrets by name.
 func (w RadarrWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"api_key": w.APIKey}
 }
 
-// BazarrWidget shows Bazarr's missing subtitles and health: up to three counts, chosen from a menu.
 type BazarrWidget struct {
 	Type          string       `yaml:"type" required:"true" enum:"bazarr" doc:"Selects this widget."`
 	URL           URL          `yaml:"url" required:"true" doc:"Bazarr's address as the Porch server reaches it." example:"http://bazarr:6767"`
@@ -254,7 +224,6 @@ type BazarrWidget struct {
 	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
 }
 
-// PaperlessWidget shows Paperless-ngx's document counts: up to three, chosen from a menu.
 type PaperlessWidget struct {
 	Type          string       `yaml:"type" required:"true" enum:"paperless" doc:"Selects this widget."`
 	URL           URL          `yaml:"url" required:"true" doc:"Paperless-ngx's address as the Porch server reaches it, by a host name Paperless-ngx accepts (PAPERLESS_URL, PAPERLESS_ALLOWED_HOSTS)." example:"http://paperless:8000"`
@@ -265,17 +234,14 @@ type PaperlessWidget struct {
 	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
 }
 
-// Secrets lists the widget's secrets by name.
 func (w BazarrWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"api_key": w.APIKey}
 }
 
-// Secrets lists the widget's secrets by name.
 func (w PaperlessWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"api_key": w.APIKey}
 }
 
-// CleanuparrWidget shows what Cleanuparr did in the last 7 days: up to three counts, chosen from a menu.
 type CleanuparrWidget struct {
 	Type          string       `yaml:"type" required:"true" enum:"cleanuparr" doc:"Selects this widget."`
 	URL           URL          `yaml:"url" required:"true" doc:"Cleanuparr's address as the Porch server reaches it, with its base path if it has one." example:"http://cleanuparr:11011"`
@@ -286,14 +252,12 @@ type CleanuparrWidget struct {
 	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
 }
 
-// Secrets lists the widget's secrets by name.
 func (w CleanuparrWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"api_key": w.APIKey}
 }
 
-// SparkyFitnessWidget shows one person's day in SparkyFitness: what they ate, what is left of their
-// goal, their progress, steps, calories burned and net. It is personal: it has no audiences key, as
-// its tile is for the key's owner alone.
+// SparkyFitnessWidget is personal: it has no audiences key, as its tile is for the key's owner
+// alone.
 type SparkyFitnessWidget struct {
 	Type          string       `yaml:"type" required:"true" enum:"sparkyfitness" doc:"Selects this widget."`
 	URL           URL          `yaml:"url" required:"true" doc:"SparkyFitness's address as the Porch server reaches it: its server, or the front end that passes /api on to it." example:"http://sparkyfitness-server:3010"`
@@ -303,20 +267,19 @@ type SparkyFitnessWidget struct {
 	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
 }
 
-// Secrets lists the widget's secrets by name.
 func (w SparkyFitnessWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"api_key": w.APIKey}
 }
 
-// WidgetTLS is how a widget checks the app's certificate: also trusting CA, or not checking at
-// all. Every widget type has the same two options.
+// WidgetTLS is how a widget checks the app's certificate. Every widget type has the same two
+// options.
 type WidgetTLS struct {
 	CA         *Secret
 	SkipVerify bool
 }
 
-// Secrets returns the secrets of whichever type the widget is, by name: the widget needs all of
-// them, and they tell two widgets with different credentials apart.
+// Secrets returns the widget's secrets by name: the widget needs all of them, and they tell two
+// widgets with different credentials apart.
 func (w Widget) Secrets() map[string]Secret {
 	switch {
 	case w.Immich != nil:
@@ -351,7 +314,6 @@ func (w Widget) Secrets() map[string]Secret {
 	return nil
 }
 
-// TLS returns the TLS options of whichever type the widget is.
 func (w Widget) TLS() WidgetTLS {
 	switch {
 	case w.Immich != nil:
@@ -386,8 +348,8 @@ func (w Widget) TLS() WidgetTLS {
 	return WidgetTLS{}
 }
 
-// Audiences returns who gets the figures of whichever type the widget is; empty for everyone who
-// sees the tile, and for a personal type, which has no audiences key.
+// Audiences returns who gets the figures: empty for everyone who sees the tile, and for a personal
+// type, which has no audiences key.
 func (w Widget) Audiences() AudienceList {
 	switch {
 	case w.Immich != nil:
@@ -420,7 +382,6 @@ func (w Widget) Audiences() AudienceList {
 	return nil
 }
 
-// Address returns the app's address of whichever type the widget is.
 func (w Widget) Address() string {
 	switch {
 	case w.Immich != nil:
@@ -455,8 +416,8 @@ func (w Widget) Address() string {
 	return ""
 }
 
-// Fields returns the figures the widget shows, by name and in order, the defaults filled in; nil
-// for a type whose figures are fixed.
+// Fields returns the figures the widget shows, defaults filled in; nil for a type whose figures
+// are fixed.
 func (w Widget) Fields() []string {
 	switch {
 	case w.Alertmanager != nil:
@@ -485,8 +446,8 @@ func (w Widget) Fields() []string {
 	return nil
 }
 
-// Personal reports whether the widget's type shows one person's own figures, so that its tile is
-// for that person alone (validatePersonalTile).
+// Personal reports whether the widget's type shows one person's own figures
+// (validatePersonalTile).
 func (w Widget) Personal() bool {
 	for _, c := range widgetConfigs {
 		if c.name == w.Type {
@@ -497,8 +458,7 @@ func (w Widget) Personal() bool {
 }
 
 // KeyOptions lists the keys besides fields that change what the widget fetches or shows, as
-// name=value parts with the values as written, for the widget's key; nil for a type that has none.
-// A list gives one part per item.
+// name=value parts for the widget's key; nil for a type that has none.
 func (w Widget) KeyOptions() []string {
 	switch {
 	case w.Alertmanager != nil:

@@ -9,9 +9,7 @@ import { mountThemeSwitch } from "./theme";
 import { mountWeather, showWeather } from "./weather";
 import { mountWidgets } from "./widgets";
 
-// The page itself is rendered on the server. The client marks the current tab, wires the theme
-// switch and the search palette, keeps the clock, the weather, the tile statuses and the widgets
-// current, registers the Service Worker and checks the session.
+// The page is rendered on the server; the client wires it and keeps it current.
 const boot = parseBootData(document.getElementById(BOOT_ELEMENT_ID)?.textContent);
 markCurrentTab();
 mountThemeSwitch();
