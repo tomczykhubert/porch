@@ -11,8 +11,7 @@ import (
 	"strings"
 )
 
-// Login is the identity provider's side: the login page, logout, and the control API tests use
-// to read and change the state.
+// Login is the identity provider's side: the login page, logout and the control API.
 func (s *Server) Login() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /login", s.loginPage)
@@ -48,7 +47,6 @@ func (s *Server) loginPage(w http.ResponseWriter, r *http.Request) {
 	_ = loginTemplate.Execute(w, map[string]any{"Users": s.opts.Users, "RD": r.URL.Query().Get("rd")})
 }
 
-// login logs in as the chosen user and returns to where the proxy sent the browser from.
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	i, err := strconv.Atoi(r.FormValue("user"))
 	if err != nil || i < 0 || i >= len(s.opts.Users) {
@@ -76,7 +74,7 @@ func (s *Server) getState(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, s.snapshot())
 }
 
-// setState applies a partial update: only the fields present in the body change.
+// setState changes only the fields present in the body.
 func (s *Server) setState(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	next := s.state
@@ -119,9 +117,8 @@ func (s *Server) resetRequests(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// safeReturn is where the login sends the browser: the rd the proxy gave it, but only on one of
-// the proxy's own hosts, so the login page is no open redirect. Anything else goes back to the
-// login page.
+// safeReturn follows rd only to one of the proxy's own hosts, so the login page is no open
+// redirect. Anything else goes back to the login page.
 func safeReturn(rd string, proxyHosts []string) string {
 	u, err := url.Parse(rd)
 	if err != nil || u.Scheme != "http" {

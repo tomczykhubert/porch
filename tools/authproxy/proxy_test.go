@@ -231,8 +231,8 @@ func TestRequestLog(t *testing.T) {
 	}
 }
 
-// The log also lists where each visit to the login page was sent from (its rd), so a test can
-// tell that a request never followed the proxy's redirect, whatever the browser reports.
+// The log lists the rd of each visit to the login page, so a test can tell that a request never
+// followed the proxy's redirect, whatever the browser reports.
 func TestRequestLogListsLoginVisits(t *testing.T) {
 	f := newFixture(t, State{Denial: "redirect"})
 	get(t, f.proxy.URL+"/api/widgets") // refused with a redirect, which this client does not follow

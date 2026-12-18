@@ -29,8 +29,7 @@ func fakeSparkyFitness(t *testing.T) *httptest.Server {
 	return srv
 }
 
-// personalConfig is a config with audiences of the users alice and bob, and the SparkyFitness tiles
-// given, at the fake's address in place of URL.
+// personalConfig has audiences of the users alice and bob, and the given SparkyFitness tiles.
 func personalConfig(t *testing.T, url string, tiles ...string) *config.Config {
 	t.Helper()
 	return mustConfig(t, `version: 1
@@ -55,8 +54,7 @@ func fitnessTile(who, key string) string {
 		"              widget: { type: sparkyfitness, url: \"URL\", api_key: " + key + " } }\n"
 }
 
-// personalServer serves the config in store with widgets whose secret files are files, read at
-// every fetch under mu.
+// personalServer's widgets read their secret files from files at every fetch, under mu.
 func personalServer(t *testing.T, store *config.Store, env map[string]string, mu *sync.Mutex, files map[string]string) *httptest.Server {
 	t.Helper()
 	secrets := config.SecretSource{
@@ -79,8 +77,7 @@ func personalServer(t *testing.T, store *config.Store, env map[string]string, mu
 	return srv
 }
 
-// Each person gets their own tile's figures and no other: neither the other's figures, nor the
-// other's widget key, in /api/widgets or in the page.
+// Neither the other's figures nor the other's widget key, in /api/widgets or in the page.
 func TestPersonalTilesReachTheirPersonAlone(t *testing.T) {
 	app := fakeSparkyFitness(t)
 	cfg := personalConfig(t, app.URL, fitnessTile("alice", "{ env: FIT_ALICE }"), fitnessTile("bob", "{ env: FIT_BOB }"))
@@ -106,9 +103,8 @@ func TestPersonalTilesReachTheirPersonAlone(t *testing.T) {
 	}
 }
 
-// A reload that gives a personal tile to another person, its secret file now holding their key,
-// never shows them the figures of the first person that the server still keeps: the person is part
-// of the widget's key.
+// The server still keeps the first person's figures, and the secret file now holds the other's
+// key: the person in the widget's key keeps them apart.
 func TestPersonalTileGivenToAnotherPersonNeverShowsTheFirstPersonsFigures(t *testing.T) {
 	app := fakeSparkyFitness(t)
 	var mu sync.Mutex

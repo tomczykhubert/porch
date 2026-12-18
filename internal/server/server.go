@@ -1,6 +1,5 @@
 // Package server serves Porch over HTTP: the page, the JSON API the page calls, the Service Worker
-// and the static files. Every route that shows config items gets only the viewer's part of the
-// config (scoped).
+// and the static files.
 package server
 
 import (
@@ -25,12 +24,11 @@ var templates embed.FS
 
 var page = template.Must(template.New("page.html").Funcs(template.FuncMap{"barWidth": barWidth}).ParseFS(templates, "templates/page.html"))
 
-// barWidth writes a widget bar's share (0–1) as a CSS percentage for its style attribute.
+// barWidth writes a widget bar's share (0–1) as a CSS percentage.
 func barWidth(share *float64) template.CSS {
 	return template.CSS(strconv.FormatFloat(*share*100, 'f', 2, 64) + "%")
 }
 
-// Options configures the handler.
 type Options struct {
 	Version string
 	Config  *config.Store // read on every request, so a reload applies at once
@@ -42,7 +40,6 @@ type Options struct {
 	Logger  *slog.Logger
 }
 
-// New returns the handler serving all of Porch's routes.
 func New(opts Options) http.Handler {
 	if opts.Logger == nil {
 		opts.Logger = slog.Default()
@@ -72,7 +69,7 @@ func New(opts Options) http.Handler {
 }
 
 // throughProxy refuses, in forward mode, requests that did not come from the proxy for a
-// logged-in user (see viewer.Audiences).
+// logged-in user.
 func throughProxy(store *config.Store, logger *slog.Logger, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if _, err := viewer.Audiences(r, store.Current()); err != nil {
@@ -89,12 +86,11 @@ func refuse(w http.ResponseWriter, r *http.Request, logger *slog.Logger, err err
 	http.Error(w, http.StatusText(http.StatusForbidden), http.StatusForbidden)
 }
 
-// scopedHandler serves one viewer and is given only the part of the config they may see.
+// scopedHandler is given only the part of the config its viewer may see.
 type scopedHandler func(w http.ResponseWriter, r *http.Request, visible *config.Config)
 
-// scoped is how every route that shows config items is registered: it reads the current config
-// once, works out the viewer's audiences and passes the handler only what they may see, so no
-// handler can reach the unfiltered config by mistake.
+// scoped registers every route that shows config items, so no handler can reach the unfiltered
+// config by mistake.
 func scoped(store *config.Store, logger *slog.Logger, h scopedHandler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		cfg := store.Current() // read once: a reload between the checks cannot mix two configs
@@ -139,7 +135,7 @@ func pageHandler(version string, assets assetIndex, iconDir icons.Dir, svc *weat
 	}
 }
 
-// healthz answers the container health check; it needs no config and no auth headers.
+// healthz needs no config and no auth headers.
 func healthz(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	_, _ = w.Write([]byte("ok\n"))

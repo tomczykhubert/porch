@@ -1,6 +1,5 @@
 // Package weather fetches the current weather from Open-Meteo for the clock card. The server
-// fetches it, so the browser never contacts a third party; readings are kept and refreshed as
-// internal/live describes.
+// fetches it, so the browser never contacts a third party.
 package weather
 
 import (
@@ -22,14 +21,12 @@ const DefaultURL = "https://api.open-meteo.com/v1/forecast"
 
 const (
 	ttl        = 15 * time.Minute // a reading older than this is refreshed
-	retryAfter = 2 * time.Minute  // after a failed attempt, wait this long before the next
+	retryAfter = 2 * time.Minute  // the wait after a failed attempt
 )
 
-// ErrNotYet means there is no reading for the place yet and none can be fetched right now (one
-// is already being fetched, or the last attempt failed less than retryAfter ago).
+// ErrNotYet means there is no reading for the place yet and none can be fetched right now.
 var ErrNotYet = live.ErrNotYet
 
-// Reading is the weather at one moment.
 type Reading struct {
 	Temperature float64
 	Code        int // WMO weather code
@@ -37,7 +34,7 @@ type Reading struct {
 	At          time.Time // when it was fetched
 }
 
-// Service fetches and keeps readings, one per place. Use New.
+// Service keeps one reading per place. Use New.
 type Service struct {
 	url    string
 	client *http.Client
@@ -52,8 +49,7 @@ type place struct {
 
 func (p place) key() string { return fmt.Sprintf("%v,%v,%s", p.lat, p.lon, p.units) }
 
-// New returns a service asking baseURL (DefaultURL in production); failed background refreshes
-// are logged to logger.
+// New returns a service asking baseURL (DefaultURL in production).
 func New(baseURL string, logger *slog.Logger) *Service {
 	return &Service{
 		url:    baseURL,
@@ -69,9 +65,8 @@ func (s *Service) Cached(w config.Weather) (Reading, bool) {
 	return e.Value, e.Has
 }
 
-// Get returns the reading for w. A reading that exists is returned at once, and if it is stale one
-// background fetch refreshes it. Without any reading yet, Get fetches and waits (or returns
-// ErrNotYet if a fetch is under way or recently failed).
+// Get returns an existing reading at once; a stale one is refreshed in the background. Without a
+// reading it fetches and waits, or returns ErrNotYet.
 func (s *Service) Get(ctx context.Context, w config.Weather) (Reading, bool, error) {
 	p := placeOf(w)
 	hadReading := s.store.Peek(p.key()).Has

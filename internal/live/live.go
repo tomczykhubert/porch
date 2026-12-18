@@ -1,7 +1,6 @@
-// Package live keeps values that the server fetches from elsewhere (an app's widget figures, the
-// weather, whether a tile's app answers) and serves the last one at once. A stale value is
-// refreshed by one background fetch per key, so a viewer never waits for an upstream once there is
-// a value, and many tabs opening together cause one request, not many. After a failure the last
+// Package live keeps values the server fetches from elsewhere and serves the last one at once. A
+// stale value is refreshed by one background fetch per key, so a viewer never waits for an upstream
+// once there is a value, and many tabs opening together cause one request. After a failure the last
 // good value stays and the next attempt waits.
 //
 // The store is generic because three kinds of value (widget fields, a weather reading, a tile
@@ -18,7 +17,6 @@ import (
 // Fetch gets a fresh value; an error keeps the last good one.
 type Fetch[T any] func(ctx context.Context) (T, error)
 
-// Entry is what the store knows about one key.
 type Entry[T any] struct {
 	Value  T
 	Has    bool      // a good value exists
@@ -48,13 +46,12 @@ type state[T any] struct {
 	tried    time.Time     // the last attempt, for retry
 }
 
-// New returns a store whose values are refreshed once older than ttl, and which waits retry after
-// a failed attempt before the next one.
+// New: values are refreshed once older than ttl, and a failed attempt waits retry before the next.
 func New[T any](ttl, retry time.Duration) *Store[T] {
 	return &Store[T]{Now: time.Now, ttl: ttl, retry: retry, keys: map[string]*state[T]{}}
 }
 
-// Peek returns what is known about key without fetching anything.
+// Peek fetches nothing.
 func (s *Store[T]) Peek(key string) Entry[T] {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -74,8 +71,7 @@ func (s *Store[T]) Get(key string, fetch Fetch[T]) Entry[T] {
 }
 
 // Wait is Get for a caller that needs a first value: with none yet and a fetch due, it fetches in
-// the caller and returns the result or the fetch's error. With none and no fetch due, it returns
-// ErrNotYet.
+// the caller. With none and no fetch due, it returns ErrNotYet.
 func (s *Store[T]) Wait(ctx context.Context, key string, fetch Fetch[T]) (Entry[T], error) {
 	e, due := s.claim(key)
 	switch {
@@ -92,9 +88,8 @@ func (s *Store[T]) Wait(ctx context.Context, key string, fetch Fetch[T]) (Entry[
 	}
 }
 
-// Await returns what is known about key once the fetch running for it has ended, or when ctx ends,
-// whichever comes first; with no fetch running it returns at once. It lets a caller that has just
-// started a fetch with Get give it a moment, without ever waiting longer than it chose to.
+// Await returns once the fetch running for key has ended or ctx ends, and at once with no fetch
+// running. A caller that has just started a fetch with Get can give it a moment.
 func (s *Store[T]) Await(ctx context.Context, key string) Entry[T] {
 	s.mu.Lock()
 	var done chan struct{}
@@ -134,7 +129,6 @@ func (s *Store[T]) claim(key string) (Entry[T], bool) {
 	return st.entry, due
 }
 
-// run fetches a value for key and records the outcome.
 func (s *Store[T]) run(ctx context.Context, key string, fetch Fetch[T]) error {
 	v, err := fetch(ctx)
 	s.mu.Lock()

@@ -5,9 +5,8 @@ import (
 	"github.com/tomczykhubert/porch/internal/config"
 )
 
-// newSearchItems lists what the viewer's search finds, in page order: each group's tiles and
-// shortcuts, the top bar's shortcuts, then the hidden sites. v and sites come from a config
-// already limited to the viewer's audiences, so the list never holds another audience's entries.
+// newSearchItems lists what search finds, in page order. v and sites come from a config already
+// limited to the viewer's audiences, so the list never holds another audience's entries.
 func newSearchItems(v pageView, sites []config.Site, icon iconURL) []api.SearchItem {
 	items := []api.SearchItem{} // [] in JSON, not null, when there is nothing to find
 	for _, tab := range v.Tabs {

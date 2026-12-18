@@ -13,21 +13,21 @@ import (
 	"github.com/tomczykhubert/porch/internal/status"
 )
 
-// pageView is what the page template renders: the config's tabs, groups, tiles and shortcuts,
-// ready to print. Building it is separate from rendering so it can be tested without HTML.
+// pageView is what the page template renders. It is built apart from rendering so it can be tested
+// without HTML.
 type pageView struct {
 	Boot            api.BootData
-	Theme           string           // system, dark or light: the default theme from the config
+	Theme           string           // system, dark or light
 	ThemeSwitch     *themeSwitchView // nil when the config hides the switch
-	HasWeather      bool             // the config has a place: the clock card shows the weather
+	HasWeather      bool             // the config has a place
 	HasStatusGlyphs bool             // some tile has a status label or a widget (its warning glyph)
 	HeaderLinks     []linkView
 	Tabs            []tabView
 	Search          searchView
-	CSSURL          string // the client files' versioned addresses (assetIndex.URL)
+	CSSURL          string // versioned (assetIndex.URL)
 	JSURL           string
-	FaviconURL      string // the tab icon as SVG, which follows the browser's colour scheme
-	FaviconPNGURL   string // the tab icon for browsers that show no SVG icon
+	FaviconURL      string // SVG: follows the browser's colour scheme
+	FaviconPNGURL   string // for browsers that show no SVG icon
 	AppIconURL      string // the icon on a phone's home screen
 }
 
@@ -57,15 +57,13 @@ type tileView struct {
 	Lone        bool        // no partner in its row where widget tiles take the row: spans it there
 }
 
-// widgetView is a tile's widget as the template renders it: placeholders only, as the page never
-// carries figures (the client asks for them).
+// widgetView holds placeholders only: the page never carries figures, the client asks for them.
 type widgetView struct {
 	Key    string
 	Fields []api.WidgetField
 }
 
-// themeSwitchView holds the switch's labels in the page's locale, one per theme, and the label of
-// the theme the page starts with.
+// themeSwitchView holds the switch's labels; Current is that of the theme the page starts with.
 type themeSwitchView struct {
 	System, Light, Dark, Current string
 }
@@ -88,7 +86,7 @@ type linkView struct {
 	Name     string
 	URL      string
 	Icon     iconView
-	IconOnly bool // show just the icon; false when the icon file is missing, so the name shows
+	IconOnly bool // false when the icon file is missing, so the name shows
 }
 
 // iconView is an icon's address, or one per theme: page.css shows the file of the page's theme.
@@ -97,7 +95,7 @@ type iconView struct {
 	DarkURL string // the dark theme's file; "" when one file serves both themes
 }
 
-// iconURL returns the address of an icon file, or "" if there is none (icons.Dir.URL).
+// iconURL returns "" if there is no such icon file (icons.Dir.URL).
 type iconURL func(name string) string
 
 func newPageView(cfg *config.Config, version string, icon iconURL, states map[string]status.State, widgets map[string][]api.WidgetField) pageView {
@@ -133,8 +131,6 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 	return v
 }
 
-// newGroupView builds a group of cfg's tab with its tiles' statuses and widgets, and marks the
-// tiles left without a partner in their row where widget tiles take the whole row.
 func newGroupView(cfg *config.Config, tab string, g config.Group, icon iconURL, states map[string]status.State, widgets map[string][]api.WidgetField) groupView {
 	group := groupView{Name: g.Name, Links: newLinkViews(g.Links, icon)}
 	colors := groupColors(g.Tiles)
@@ -166,10 +162,8 @@ func newGroupView(cfg *config.Config, tab string, g config.Group, icon iconURL, 
 	return group
 }
 
-// loneTiles marks the plain tiles that would stand alone in a two-column row where a tile with a
-// widget takes the whole row (a phone, and two columns too narrow for three figures): plain tiles
-// pair up only within a run between widget tiles there, and the last tile of an odd run has no
-// partner. Such a tile spans the row instead of leaving a hole, and the order stays the config's.
+// loneTiles marks the last plain tile of an odd run between widget tiles. Where a widget tile takes
+// the whole row, that tile has no partner: it spans the row instead of leaving a hole.
 func loneTiles(tiles []config.Tile, hasWidget func(config.Tile) bool) []bool {
 	lone := make([]bool, len(tiles))
 	run := 0
@@ -185,13 +179,12 @@ func loneTiles(tiles []config.Tile, hasWidget func(config.Tile) bool) []bool {
 	return lone
 }
 
-// searchView holds the search field's and the palette's words in the page's locale.
 type searchView struct {
-	Label        string // the field's and the palette's name for screen readers
-	KeyboardHint string // placeholder where there is a keyboard: typing anywhere searches
+	Label        string // for screen readers
+	KeyboardHint string // placeholder where there is a keyboard
 	TouchHint    string // placeholder on touch screens
 	Apps, Sites  string // headings of the result groups
-	Web          string // heading of the web search row
+	Web          string
 	Visit        string // names the group of the row that visits a typed address
 }
 
@@ -228,8 +221,8 @@ func newLinkViews(links []config.Link, icon iconURL) []linkView {
 	return out
 }
 
-// iconFor resolves an icon's files. When one file of a pair is missing, the other serves both
-// themes: a logo in one theme's colours beats the initial in both.
+// iconFor: when one file of a pair is missing, the other serves both themes. A logo in one theme's
+// colours beats the initial in both.
 func iconFor(ic config.Icon, icon iconURL) iconView {
 	file := func(name string) string {
 		if name == "" {

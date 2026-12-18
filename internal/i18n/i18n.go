@@ -11,7 +11,6 @@ import (
 	"strings"
 )
 
-// fallback is the locale used for keys a locale lacks.
 const fallback = "en"
 
 //go:embed locales/*.json
@@ -39,8 +38,8 @@ func mustLoad() map[string]map[string]string {
 	return out
 }
 
-// T returns the string for key in locale, else in English, else the key itself (so a missing
-// string shows up on the page instead of vanishing).
+// T falls back to English, then to the key itself, so a missing string shows up on the page
+// instead of vanishing.
 func T(locale, key string) string {
 	if s, ok := catalogs[locale][key]; ok {
 		return s

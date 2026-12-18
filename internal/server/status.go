@@ -9,8 +9,7 @@ import (
 	"github.com/tomczykhubert/porch/internal/status"
 )
 
-// monitorURL is the address checked for a tile's status: monitor.url, else the tile's own
-// address; "" when monitor is false.
+// monitorURL is the address checked for a tile's status; "" when monitor is false.
 func monitorURL(t config.Tile) string {
 	switch {
 	case t.Monitor != nil && t.Monitor.Disabled:
@@ -21,7 +20,6 @@ func monitorURL(t config.Tile) string {
 	return string(t.URL)
 }
 
-// monitoredURLs lists the addresses to check for the tiles in cfg.
 func monitoredURLs(cfg *config.Config) []string {
 	var urls []string
 	for _, tab := range cfg.Tabs {
@@ -36,8 +34,7 @@ func monitoredURLs(cfg *config.Config) []string {
 	return urls
 }
 
-// statesFor returns the known state of the tiles in cfg (starting checks where due); nil without
-// a status service.
+// statesFor starts checks where due; nil without a status service.
 func statesFor(svc *status.Service, cfg *config.Config) map[string]status.State {
 	if svc == nil {
 		return nil
@@ -45,8 +42,7 @@ func statesFor(svc *status.Service, cfg *config.Config) map[string]status.State 
 	return svc.States(monitoredURLs(cfg))
 }
 
-// statusHandler serves GET /api/status: the state of each tile the viewer can see, by status key.
-// Only keys go out, never the checked addresses.
+// statusHandler serves GET /api/status. Only keys go out, never the checked addresses.
 func statusHandler(svc *status.Service) scopedHandler {
 	return func(w http.ResponseWriter, r *http.Request, visible *config.Config) {
 		out := api.Statuses{}

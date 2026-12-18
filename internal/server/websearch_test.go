@@ -81,8 +81,7 @@ func TestWebSearchRowShowsAFilePerTheme(t *testing.T) {
 	}
 }
 
-// webSearchOf builds the page for a config with the given search section and locale and returns
-// the web search it gives the client. Every icon file exists.
+// webSearchOf returns the web search the page gives the client. Every icon file exists.
 func webSearchOf(t *testing.T, search, locale string) api.WebSearch {
 	t.Helper()
 	src := "version: 1\nlocale: " + locale + "\n"

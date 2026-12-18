@@ -25,7 +25,6 @@ func newTestServer(t *testing.T, cfg *config.Config) *httptest.Server {
 	return serveBuild(t, cfg, fakeBuild())
 }
 
-// serveBuild serves cfg with the given client build.
 func serveBuild(t *testing.T, cfg *config.Config, build fstest.MapFS) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(New(Options{Version: "v1.2.3-test", Config: config.NewStore(cfg), Assets: build}))

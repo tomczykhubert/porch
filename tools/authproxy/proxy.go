@@ -33,7 +33,6 @@ type State struct {
 	RefusedPaths []string `json:"refused_paths"`
 }
 
-// Request is one proxied or refused request, for the log.
 type Request struct {
 	Time   time.Time `json:"time"`
 	Method string    `json:"method"`
@@ -44,7 +43,6 @@ type Request struct {
 	Dest string `json:"dest"`
 }
 
-// Options configures the stand-in.
 type Options struct {
 	Upstream     *url.URL
 	LoginURL     *url.URL // public base URL of the login server, e.g. http://localhost:8001
@@ -71,7 +69,6 @@ type Server struct {
 
 const maxLog = 500
 
-// New returns a stand-in for a forward-auth proxy in front of opts.Upstream.
 func New(opts Options) *Server {
 	if opts.Logger == nil {
 		opts.Logger = slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -86,8 +83,8 @@ func New(opts Options) *Server {
 	}
 }
 
-// Proxy is the handler in front of the app: it waits, then refuses the request or forwards it
-// with the user's headers, as a forward-auth proxy does.
+// Proxy waits, then refuses the request or forwards it with the user's headers, as a forward-auth
+// proxy does.
 func (s *Server) Proxy() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		st := s.snapshot()

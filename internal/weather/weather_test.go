@@ -17,8 +17,7 @@ import (
 	"github.com/tomczykhubert/porch/internal/i18n"
 )
 
-// fakeOpenMeteo answers like Open-Meteo with a temperature it can change, counts requests, and can
-// be switched to failing.
+// fakeOpenMeteo can change its temperature, counts requests and can be switched to failing.
 type fakeOpenMeteo struct {
 	*httptest.Server
 	requests    atomic.Int32

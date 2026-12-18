@@ -9,8 +9,8 @@ import (
 	"github.com/tomczykhubert/porch/internal/config"
 )
 
-// The check that the committed docs are current: every widget type has its keys in exactly one
-// page under docs/widgets, and no generated part differs from what the types give.
+// Every widget type has its keys in exactly one page under docs/widgets, and no generated part
+// differs from what the types give.
 func TestTheDocsAreUpToDate(t *testing.T) {
 	pages, err := generate("../../docs")
 	if err != nil {
@@ -133,7 +133,6 @@ func TestUpdateRefusesDocsItCannotPlaceEveryTableIn(t *testing.T) {
 	}
 }
 
-// writeDocs writes pages, by path, into a new docs directory.
 func writeDocs(t *testing.T, pages map[string]string) string {
 	t.Helper()
 	docs := t.TempDir()
@@ -148,7 +147,6 @@ func writeDocs(t *testing.T, pages map[string]string) string {
 	return docs
 }
 
-// staleKeysOfEveryType is the body of a page with every widget type's markers around a stale table.
 func staleKeysOfEveryType() string {
 	var page strings.Builder
 	for _, widgetType := range config.WidgetTypes {
@@ -157,7 +155,7 @@ func staleKeysOfEveryType() string {
 	return page.String()
 }
 
-// withoutKeysOf is that body with one type's markers left out.
+// withoutKeysOf is staleKeysOfEveryType with one type's markers left out.
 func withoutKeysOf(widgetType string) string {
 	gone := config.WidgetKeysBegin(widgetType) + "\nstale\n" + config.WidgetKeysEnd(widgetType) + "\n"
 	return strings.Replace(staleKeysOfEveryType(), gone, "", 1)
