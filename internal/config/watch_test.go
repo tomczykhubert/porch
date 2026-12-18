@@ -66,7 +66,7 @@ func (f *watchFixture) write(content string) {
 
 func (f *watchFixture) logged() string { return f.log.take() }
 
-// waitFor polls cond until it holds or 3 s pass; file-system events arrive asynchronously.
+// waitFor polls cond: file-system events arrive asynchronously.
 func (f *watchFixture) waitFor(what string, cond func() bool) {
 	f.t.Helper()
 	deadline := time.Now().Add(3 * time.Second)

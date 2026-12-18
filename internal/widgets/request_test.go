@@ -24,7 +24,6 @@ func secretHeader() http.Header {
 	return http.Header{"Authorization": {"Bearer " + requestSecret}}
 }
 
-// checkErrorLeaksNothing fails when an error carries the secret, an error body or an address.
 func checkErrorLeaksNothing(t *testing.T, err error) {
 	t.Helper()
 	for _, leak := range []string{requestSecret, bodyMarker, "http://"} {
@@ -34,7 +33,7 @@ func checkErrorLeaksNothing(t *testing.T, err error) {
 	}
 }
 
-// recordingApp answers each path with its body, 404 to any other, and records what it was asked.
+// recordingApp answers each path with its body and 404 to any other.
 func recordingApp(t *testing.T, answers map[string]string) (*httptest.Server, func() []*http.Request) {
 	t.Helper()
 	var mu sync.Mutex
@@ -58,8 +57,8 @@ func recordingApp(t *testing.T, answers map[string]string) (*httptest.Server, fu
 	}
 }
 
-// answersAtOnceApp answers each path with its body only once a request for every path has
-// arrived, and 503 after 2 seconds without them: a widget that asks one path after another fails.
+// answersAtOnceApp answers only once a request for every path has arrived, and 503 if they do not:
+// a widget that asks one path after another fails.
 func answersAtOnceApp(t *testing.T, answers map[string]string) *httptest.Server {
 	t.Helper()
 	var arrived atomic.Int32
@@ -187,9 +186,9 @@ func TestGetJSONStopsAtTheDeadline(t *testing.T) {
 	checkErrorLeaksNothing(t, err)
 }
 
-// Config validation keeps credentials out of a widget's address and guarantees it parses; the
-// helper still drops the address from its errors. Not a guarantee for an address that does not
-// parse: url.Parse's own errors can quote a fragment of it, which config makes unreachable.
+// The config guarantees that a widget's address parses and holds no credentials; the helper still
+// drops the address from its errors. Not so for an address that does not parse: url.Parse's own
+// errors can quote a fragment of it.
 func TestGetJSONErrorsNeverShowTheAddress(t *testing.T) {
 	var got any
 	err := getJSON(context.Background(), &http.Client{}, "http://porch:"+requestSecret+"@[::1", "/api/x", nil, &got)
@@ -199,8 +198,7 @@ func TestGetJSONErrorsNeverShowTheAddress(t *testing.T) {
 	checkErrorLeaksNothing(t, err)
 }
 
-// A query from the config goes out with each value of a key in its order, encoded; the errors name
-// the path without it.
+// Each value of a key goes out in its order, encoded; the errors name the path without the query.
 func TestGetJSONQuery(t *testing.T) {
 	values := []string{`b="2"`, `a=~"x|` + bodyMarker + `"`, `a="&?#"`}
 	for _, tc := range []struct {
@@ -239,8 +237,7 @@ func TestGetJSONQuery(t *testing.T) {
 	}
 }
 
-// A POST carries its body as JSON and the widget's header; its errors name the method and path,
-// never the answer's body or the secret, and a redirect is not followed.
+// As getJSON: the errors name the method and path only, and a redirect is not followed.
 func TestPostJSON(t *testing.T) {
 	type asked struct{ method, contentType, auth, body string }
 	for _, tc := range []struct {
@@ -301,7 +298,6 @@ func TestPostJSONLeavesTheWidgetsHeaderAlone(t *testing.T) {
 	}
 }
 
-// Basic auth goes only with a username; without one, no header at all.
 func TestOptionalLogin(t *testing.T) {
 	if got := optionalLogin(nil); got != nil {
 		t.Errorf("no credentials: %v, want no header", got)

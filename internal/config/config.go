@@ -1,18 +1,15 @@
 // Package config reads, validates and describes Porch's YAML configuration.
 //
-// The Go types below are the single source of truth: the decoder, the validation, the
-// defaults and the published JSON Schema (`porch schema`) are all derived from them.
+// The Go types are the single source of truth: the decoder, the validation, the defaults, the JSON
+// Schema and the configuration reference are derived from them and their struct tags:
 //
-// Struct tags understood by this package:
-//
-//	yaml:"name"      the key in the file (snake_case)
-//	required:"true"  the key must be present (and, for strings and lists, not empty)
+//	yaml:"name"      the key in the file
+//	required:"true"  the key must be present and, for text and lists, not empty
 //	default:"value"  used when the key is absent
-//	enum:"a,b,c"     allowed values (an empty value is allowed unless required)
-//	doc:"..."        description, published in the JSON Schema and the configuration reference
-//	example:"..."    an example value (YAML), published in the JSON Schema as "examples" and in the
-//	                 reference; every key that holds free text, a number, an address or a secret
-//	                 has one or a default
+//	enum:"a,b,c"     allowed values
+//	doc:"..."        description, in the schema and the reference
+//	example:"..."    an example value (YAML), in the schema and the reference; a key of free text,
+//	                 a number, an address or a secret has one or a default
 package config
 
 import (
@@ -29,7 +26,6 @@ const Version = 1
 // Everyone is the built-in audience every viewer belongs to.
 const Everyone = "everyone"
 
-// Config is the whole configuration file.
 type Config struct {
 	Version       int                 `yaml:"version" required:"true" enum:"1" doc:"Config format version. Must be 1."`
 	Locale        string              `yaml:"locale" default:"en" enum:"en,pl" doc:"Language of the user interface."`
@@ -45,7 +41,6 @@ type Config struct {
 	Sites         []Site              `yaml:"sites" doc:"Entries never shown on the page, only found by search."`
 }
 
-// Auth configures how the viewer and their groups are read.
 type Auth struct {
 	Mode               string   `yaml:"mode" default:"none" enum:"none,forward" doc:"'forward': read the user and groups from headers set by a forward-auth proxy. 'none': no login; every viewer is anonymous."`
 	Preset             string   `yaml:"preset" enum:"authentik,authelia,oauth2-proxy" doc:"Fills the header names and the groups separator for a known proxy. Explicit 'headers' and 'groups_separator' take precedence."`
@@ -55,22 +50,19 @@ type Auth struct {
 	AnonymousAudiences []string `yaml:"anonymous_audiences" doc:"Audiences granted to anonymous viewers (mode 'none'), besides 'everyone'. Not an audience of users: an anonymous viewer has no user name." example:"[family]"`
 }
 
-// Headers names the forward-auth headers.
 type Headers struct {
 	User   string `yaml:"user" doc:"Header with the user name." example:"Remote-User"`
 	Groups string `yaml:"groups" doc:"Header with the user's groups." example:"Remote-Groups"`
 }
 
-// Audience is a named group of viewers: those in some of the proxy's groups, or some users by
-// name. It has exactly one of the two (validateAudience), so it reads one way.
+// Audience has exactly one of groups and users (validateAudience).
 type Audience struct {
 	Groups []string `yaml:"groups" doc:"Viewers in any of these proxy groups belong to this audience." example:"[admins]"`
 	Users  []string `yaml:"users" doc:"Viewers with one of these user names belong to this audience. A name matches the user header's value exactly, case included, after the spaces and tabs around the value are dropped. Needs auth.mode forward." example:"[alice]"`
 }
 
-// jsonSchema states the shape validateAudience checks: exactly one of groups and users, a list of
-// at least one name. Each branch is built by hand, so its key's doc and example are added here, as
-// schemaFor does.
+// jsonSchema states what validateAudience checks. The branches are built by hand, so each key's
+// doc and example are added here, as schemaFor does.
 func (Audience) jsonSchema() map[string]any {
 	var branches []any
 	for _, f := range fieldsOf(reflect.TypeOf(Audience{})) {
@@ -91,7 +83,6 @@ func (Audience) jsonSchema() map[string]any {
 	return map[string]any{"oneOf": branches}
 }
 
-// Search configures the web search engine.
 type Search struct {
 	Engine string `yaml:"engine" default:"duckduckgo" enum:"google,duckduckgo,bing,brave,startpage,kagi,ecosia,searxng,custom" doc:"The web search engine."`
 	URL    string `yaml:"url" doc:"For 'custom': the search URL with {query} where the text goes. For 'searxng': the instance's base URL." example:"https://search.example.com/?q={query}"`
@@ -99,7 +90,6 @@ type Search struct {
 	Icon   Icon   `yaml:"icon" doc:"Icon file of the search row, from the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme. Default: the name's initial." example:"search.svg"`
 }
 
-// Weather configures the weather on the clock card.
 type Weather struct {
 	Latitude  float64 `yaml:"latitude" required:"true" doc:"Latitude of the place, -90 to 90." example:"52.52"`
 	Longitude float64 `yaml:"longitude" required:"true" doc:"Longitude of the place, -180 to 180." example:"13.40"`
@@ -107,19 +97,16 @@ type Weather struct {
 	Label     string  `yaml:"label" doc:"Name of the place shown with the weather." example:"Berlin"`
 }
 
-// Header is the top bar.
 type Header struct {
 	Links []Link `yaml:"links" doc:"Small icon links at the right of the top bar."`
 }
 
-// Tab is a tab of the page.
 type Tab struct {
 	Name      string       `yaml:"name" required:"true" doc:"Name of the tab. It is also the tab's address on the page (#tab-name), so two tabs need names that differ in more than case and punctuation." example:"Home"`
 	Audiences AudienceList `yaml:"audiences" doc:"Only these audiences see the tab. Default: everyone." example:"[admin]"`
 	Groups    []Group      `yaml:"groups" doc:"Groups of tiles in the tab."`
 }
 
-// Group is a group of tiles and links within a tab.
 type Group struct {
 	Name      string       `yaml:"name" doc:"Name of the group." example:"Media"`
 	Audiences AudienceList `yaml:"audiences" doc:"Only these audiences see the group. Default: everyone." example:"[admin]"`
@@ -139,7 +126,7 @@ type Tile struct {
 	Widget      *Widget      `yaml:"widget" doc:"Live numbers from the app. 'type' selects the widget; ca and skip_tls_verify are the same on every type, audiences on every type but a personal one, whose tile is for one person (docs/widgets/README.md, Personal widgets); the other keys depend on the type."`
 }
 
-// Link is a small shortcut (top bar or group).
+// Link is a small shortcut, in the top bar or a group.
 type Link struct {
 	Name      string       `yaml:"name" required:"true" doc:"Name of the link, also matched by search." example:"Docs"`
 	URL       URL          `yaml:"url" required:"true" doc:"Address the link opens." example:"https://docs.example.com"`
@@ -162,21 +149,19 @@ type Preset struct {
 	User, Groups, Separator string
 }
 
-// Presets are the known forward-auth proxies.
 var Presets = map[string]Preset{
 	"authentik":    {User: "X-authentik-username", Groups: "X-authentik-groups", Separator: "|"},
 	"authelia":     {User: "Remote-User", Groups: "Remote-Groups", Separator: ","},
 	"oauth2-proxy": {User: "X-Auth-Request-User", Groups: "X-Auth-Request-Groups", Separator: ","},
 }
 
-// TrimHeaderSpace drops the spaces and tabs around a value read from the proxy's headers, the only
-// whitespace HTTP allows there (RFC 9110 §5.6.3), and nothing else. A user name or group then
-// matches byte for byte: a no-break space or any other Unicode space is part of it, so "alice"
-// followed by one is not alice.
+// TrimHeaderSpace drops only spaces and tabs, the only whitespace HTTP allows around a header
+// value (RFC 9110 §5.6.3). Any other Unicode space is part of a name: "alice" followed by one is
+// not alice.
 func TrimHeaderSpace(s string) string { return strings.Trim(s, " \t") }
 
-// Slug turns a name into a form usable in ids and URLs: lower-case letters and digits, with
-// every other run of characters as one "-" ("Home Lab" -> "home-lab", "Zdjęcia" -> "zdjęcia").
+// Slug turns a name into a form usable in ids and URLs: "Home Lab" -> "home-lab", "Zdjęcia" ->
+// "zdjęcia".
 func Slug(name string) string {
 	var b strings.Builder
 	dash := false
@@ -194,8 +179,7 @@ func Slug(name string) string {
 	return b.String()
 }
 
-// applyPresets fills the forward-auth header names and separator from the chosen preset, where
-// the file does not set them.
+// applyPresets fills the header names and separator the file does not set.
 func applyPresets(a *Auth) {
 	if p, ok := Presets[a.Preset]; ok {
 		a.Headers.User = cmp.Or(a.Headers.User, p.User)
@@ -205,8 +189,7 @@ func applyPresets(a *Auth) {
 	a.GroupsSeparator = cmp.Or(a.GroupsSeparator, ",")
 }
 
-// Default returns the configuration used when no file exists: an empty page, no login. It is
-// what the smallest valid file gives, so defaults have one source.
+// Default is what the smallest valid file gives, so defaults have one source.
 func Default() *Config {
 	c, err := Parse("default", fmt.Appendf(nil, "version: %d\n", Version))
 	if err != nil {

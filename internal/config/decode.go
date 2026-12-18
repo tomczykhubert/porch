@@ -10,9 +10,8 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// decoder fills the config types from a YAML node tree. Unlike yaml.Unmarshal it does not stop
-// at the first problem: it collects every error with its line and column, and remembers where
-// each value came from so that validate can point at it too.
+// decoder fills the config types from a YAML node tree. Unlike yaml.Unmarshal it collects every
+// error with its position, and remembers each value's node so validate can point at it too.
 type decoder struct {
 	errs  []Error
 	nodes map[string]*yaml.Node // path ("tabs[0].name") -> the value's node
@@ -28,7 +27,7 @@ type nodeUnmarshaler interface {
 	unmarshalNode(d *decoder, n *yaml.Node, path string)
 }
 
-// decode fills v from n. path names the value in error messages.
+// path names the value in error messages.
 func (d *decoder) decode(v reflect.Value, n *yaml.Node, path string) {
 	n = resolveAlias(n)
 	if n == nil || isNull(n) {
@@ -57,8 +56,6 @@ func (d *decoder) decode(v reflect.Value, n *yaml.Node, path string) {
 	}
 }
 
-// decodeStruct decodes a mapping into a struct: unknown or repeated keys, enum values and
-// missing required keys are errors.
 func (d *decoder) decodeStruct(v reflect.Value, n *yaml.Node, path string) {
 	if n.Kind != yaml.MappingNode {
 		d.errorf(n, path, "expected a mapping (key: value), got %s", describe(n))
@@ -97,8 +94,7 @@ func (d *decoder) decodeStruct(v reflect.Value, n *yaml.Node, path string) {
 	}
 }
 
-// checkDuplicateKeys reports each key given a second time in mapping n: YAML would quietly keep the
-// last value, which is rarely what the writer meant (a copied block with one line left unedited).
+// YAML would quietly keep the last value of a repeated key, which is rarely what the writer meant.
 func (d *decoder) checkDuplicateKeys(n *yaml.Node, path string) {
 	first := map[string]*yaml.Node{}
 	for i := 0; i+1 < len(n.Content); i += 2 {
@@ -111,8 +107,7 @@ func (d *decoder) checkDuplicateKeys(n *yaml.Node, path string) {
 	}
 }
 
-// checkEnum checks a value against its key's enum tag; for a list of text, each item, at its own
-// position.
+// checkEnum checks each item of a list of text at its own position.
 func (d *decoder) checkEnum(f field, v reflect.Value, n *yaml.Node, path string) {
 	if len(f.enum) == 0 {
 		return
@@ -200,8 +195,8 @@ func (d *decoder) decodeScalar(v reflect.Value, n *yaml.Node, path string) {
 	}
 }
 
-// boolValue reads n as a boolean if YAML resolves it to one. The YAML library decides which
-// spellings count (true, True, TRUE and the false forms); yes, no, on and off stay text.
+// The YAML library decides which spellings are booleans (true, True, TRUE and the false forms);
+// yes, no, on and off stay text.
 func boolValue(n *yaml.Node) (value, ok bool) {
 	if n.Kind != yaml.ScalarNode || n.Tag != "!!bool" || n.Decode(&value) != nil {
 		return false, false
@@ -234,7 +229,7 @@ func isEmpty(v reflect.Value) bool {
 	return false
 }
 
-// describe names a node for an error message: what was found instead of what was expected.
+// describe names what was found, for an error message.
 func describe(n *yaml.Node) string {
 	switch n.Kind {
 	case yaml.MappingNode:

@@ -15,8 +15,7 @@ import (
 // seerrForbidden is Seerr's answer to a wrong or missing key, as recorded.
 const seerrForbidden = `{"status":403,"error":"You do not have permission to access this endpoint"}`
 
-// fakeSeerr answers like Seerr from the files in testdata/seerr: requests for the request count,
-// issues for the issue count, and 403 to a request without the key.
+// fakeSeerr answers from the files in testdata/seerr, and 403 without the key.
 func fakeSeerr(t *testing.T, requests, issues string) *httptest.Server {
 	t.Helper()
 	files := map[string]string{"/api/v1/request/count": requests, "/api/v1/issue/count": issues}

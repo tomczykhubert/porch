@@ -12,10 +12,8 @@ import (
 	"github.com/tomczykhubert/porch/internal/config"
 )
 
-// fakeCleanuparr answers like Cleanuparr from a file in testdata/cleanuparr: 401 with no body and no
-// Content-Type, as recorded, unless the right key is in X-Api-Key (a request with an Authorization
-// header and no key is refused too, and one with both is answered: the key wins), and 400 unless
-// the window is the 168 hours the widget fixes.
+// fakeCleanuparr answers from a file in testdata/cleanuparr. As recorded, it answers 401 with no
+// body unless the right key is in X-Api-Key, whatever Authorization holds.
 func fakeCleanuparr(t *testing.T, file string) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -81,8 +79,7 @@ func TestCleanuparrFetch(t *testing.T) {
 	}
 }
 
-// The key goes in X-Api-Key and nowhere else: a key in the query would be printed by logs, and
-// Cleanuparr needs no Authorization header, so Porch sends none.
+// A key in the query would be printed by logs, and Cleanuparr needs no Authorization header.
 func TestCleanuparrSendsTheKeyOnlyInItsHeader(t *testing.T) {
 	var header http.Header
 	var rawQuery string
@@ -118,7 +115,7 @@ func TestCleanuparrWithAWrongKeyIsAnErrorWithoutTheKey(t *testing.T) {
 	}
 }
 
-// A figure missing from the answer fails the widget: a zero shown for it would look true.
+// A zero shown for a missing figure would look true.
 func TestCleanuparrFigureMissingFailsTheWidget(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"removals":{"total":1},"strikes":{"total":2}}`))

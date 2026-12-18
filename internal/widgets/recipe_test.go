@@ -18,8 +18,7 @@ import (
 	"github.com/tomczykhubert/porch/internal/i18n"
 )
 
-// testRecipe runs the engine's tests: six figures from four paths, one of them nested, one with
-// a threshold, two that count the items of a list, one of them nested, and a share with a bar.
+// testRecipe has one of everything the engine reads: nested keys, a threshold, a count, a bar.
 var testRecipe = recipe{
 	name:      "test",
 	keyHeader: "X-Test-Key",
@@ -36,8 +35,7 @@ var testRecipe = recipe{
 // testAnswers are the test app's good answers, by path.
 var testAnswers = map[string]string{"/api/a": `{"one":1,"nested":{"two":2}}`, "/api/b": `{"three":3}`, "/api/c": `[{"x":1},{"x":2}]`, "/api/d": `{"nested":{"list":[1,2,3]}}`}
 
-// testApp answers like the test recipe's app: answers by path, testAnswers for the others, and 401
-// without the key in its header.
+// testApp answers by path from answers, else from testAnswers, and 401 without the key.
 func testApp(t *testing.T, answers map[string]http.HandlerFunc) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -66,9 +64,9 @@ func fetchRecipe(t *testing.T, ctx context.Context, url string, shown ...string)
 	return w.Fetch(ctx, &http.Client{}, map[string]string{"api_key": requestSecret})
 }
 
-// Every way an answer can fail, tested once for every recipe: the widget fails, and its error names
-// the request and the key path, never the key, an answer's body or the app's address. The HTTP rows
-// overlap request_test.go on purpose: they show the engine adds no leak of its own.
+// Tested once for every recipe: the error names the request and the key path, never the key, an
+// answer's body or the app's address. The HTTP rows overlap request_test.go on purpose: they show
+// the engine adds no leak of its own.
 func TestRecipeErrors(t *testing.T) {
 	answer := func(status int, body string) http.HandlerFunc {
 		return func(w http.ResponseWriter, _ *http.Request) {
@@ -167,8 +165,7 @@ func TestRecipeDrawsABarWhereAFigureHasOne(t *testing.T) {
 	}
 }
 
-// A counted figure is how many items the list holds, whatever the items are: their content is
-// never read.
+// The items' content is never read.
 func TestRecipeCountsTheItemsOfAList(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -191,8 +188,7 @@ func TestRecipeCountsTheItemsOfAList(t *testing.T) {
 	}
 }
 
-// moreThan(0) marks 1 and not 0; the words for screen readers come with every figure that has a
-// threshold.
+// The words for screen readers come with every figure that has a threshold, marked or not.
 func TestRecipeThresholdMarksOnlyValuesPastIt(t *testing.T) {
 	for _, tc := range []struct {
 		body string
@@ -211,7 +207,6 @@ func TestRecipeThresholdMarksOnlyValuesPastIt(t *testing.T) {
 	}
 }
 
-// Only the paths of the chosen figures are asked, each once however many figures it gives.
 func TestRecipeAsksEachChosenPathOnce(t *testing.T) {
 	for _, tc := range []struct {
 		shown []string
@@ -240,8 +235,8 @@ func TestRecipeAsksEachChosenPathOnce(t *testing.T) {
 	}
 }
 
-// Two paths are asked at once: each answer waits until both requests have arrived, so an engine
-// that asked one after the other would time out here.
+// Each answer waits until both requests have arrived, so an engine that asked one after the other
+// would time out here.
 func TestRecipeAsksItsPathsAtOnce(t *testing.T) {
 	srv := answersAtOnceApp(t, map[string]string{"/api/a": testAnswers["/api/a"], "/api/b": testAnswers["/api/b"]})
 	if _, err := fetchRecipe(t, context.Background(), srv.URL, "one", "three"); err != nil {
@@ -249,8 +244,7 @@ func TestRecipeAsksItsPathsAtOnce(t *testing.T) {
 	}
 }
 
-// The key goes in the recipe's header, never in the address; the paths join a base with a
-// sub-path.
+// The base here has a sub-path, which the paths must join.
 func TestRecipeSendsTheKeyOnlyInItsHeader(t *testing.T) {
 	var urls []string
 	var mu sync.Mutex
@@ -276,8 +270,7 @@ func TestRecipeSendsTheKeyOnlyInItsHeader(t *testing.T) {
 	}
 }
 
-// The header carries the key after the recipe's fixed prefix, as is: an app may want a word before
-// the key, and a recipe without one sends the key alone.
+// An app may want a word before the key; a recipe without a prefix sends the key alone.
 func TestRecipePutsTheKeyAfterItsPrefix(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
@@ -316,7 +309,7 @@ func TestRecipePlaceholderHasTheChosenLabelsWithoutValues(t *testing.T) {
 	}
 }
 
-// recipes lists every recipe by its widget type, for the checks below: a new recipe is added here.
+// recipes lists every recipe by its widget type: a new recipe is added here.
 var recipes = map[string]recipe{
 	"seerr":         seerr,
 	"sonarr":        sonarr,
@@ -327,15 +320,13 @@ var recipes = map[string]recipe{
 	"sparkyfitness": sparkyfitness,
 }
 
-// menu is a widget type's menu of figures, for the checks below: the names on it, and the widget
-// showing a choice of them.
+// menu is a widget type's menu of figures, for the checks below.
 type menu struct {
 	names  []string // sorted
 	widget func(shown []string) Widget
 }
 
-// handwrittenMenus lists, by widget type, each handwritten widget that offers a menu. Such a widget
-// is added here; recipes join the checks through recipes.
+// handwrittenMenus lists each handwritten widget that offers a menu: such a widget is added here.
 var handwrittenMenus = map[string]menu{
 	"alertmanager": {slices.Sorted(maps.Keys(alertmanagerMenu)), func(shown []string) Widget { return alertmanager{shown: shown} }},
 	"pbs":          {slices.Sorted(maps.Keys(pbsMenu)), func(shown []string) Widget { return pbs{shown: shown} }},
@@ -343,7 +334,6 @@ var handwrittenMenus = map[string]menu{
 	"jellyfin":     {slices.Sorted(maps.Keys(jellyfinMenu)), func(shown []string) Widget { return jellyfin{shown: shown} }},
 }
 
-// menus lists every widget type's menu: the recipes' and the handwritten ones.
 func menus() map[string]menu {
 	out := maps.Clone(handwrittenMenus)
 	for typ, r := range recipes {
@@ -352,9 +342,9 @@ func menus() map[string]menu {
 	return out
 }
 
-// Every menu agrees with its config and the locale files: its names are the ones its fields key
-// accepts, its defaults are among them, and every label has words. Every widget type whose fields
-// key has a menu is a recipe or in handwrittenMenus, so no menu skips these checks.
+// Every menu's names are the ones its fields key accepts, its defaults are among them, and every
+// label has words. A widget type whose fields key has a menu is a recipe or in handwrittenMenus, so
+// no menu skips these checks.
 func TestEveryMenuMatchesItsConfig(t *testing.T) {
 	inSchema, inCode := schemaMenus(t), menus()
 	for typ := range inSchema {
@@ -403,8 +393,7 @@ func TestEveryRecipeIsPlain(t *testing.T) {
 
 type schemaMenu struct{ names, defaults []string }
 
-// schemaMenus reads, by widget type, the names and defaults of the fields key from the published
-// config schema.
+// schemaMenus reads the names and defaults of each fields key from the published config schema.
 func schemaMenus(t *testing.T) map[string]schemaMenu {
 	t.Helper()
 	at := func(v any, keys ...string) any {

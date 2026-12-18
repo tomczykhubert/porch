@@ -39,8 +39,7 @@ sites:
   - { name: Router, url: "https://192.168.1.1", audiences: [admin] }
 `
 
-// names lists what a config shows, level by level, for compact comparisons; a tile's widget
-// follows it.
+// names lists what a config shows, level by level; a tile's widget follows it.
 func names(c *Config) []string {
 	var out []string
 	for _, l := range c.Header.Links {
@@ -87,7 +86,6 @@ func TestForAudiences(t *testing.T) {
 	}
 }
 
-// withEntriesOfSeveralNames has an entry of several names at every level that takes audiences.
 const withEntriesOfSeveralNames = `version: 1
 audiences:
   admin: { groups: [admins] }
@@ -145,7 +143,6 @@ func TestForAudiencesWithEntriesOfSeveralNames(t *testing.T) {
 	}
 }
 
-// withWidgetAudiences has tiles whose figures are for fewer viewers than the tile.
 const withWidgetAudiences = `version: 1
 audiences:
   admin: { groups: [admins] }
@@ -168,7 +165,6 @@ tabs:
             widget: { type: seerr, url: "http://seerr", api_key: { env: K } }
 `
 
-// A viewer who sees a tile but is outside its widget's audiences gets the tile without the widget.
 func TestForAudiencesLeavesAPlainTileWhereTheFiguresAreForOthers(t *testing.T) {
 	c := mustParse(t, withWidgetAudiences)
 	everything := names(c)
@@ -194,8 +190,6 @@ func TestForAudiencesLeavesAPlainTileWhereTheFiguresAreForOthers(t *testing.T) {
 	}
 }
 
-// An entry of an audiences list is the names a viewer must all be in; the list lets a viewer
-// through when one of its entries does.
 func TestAudienceListAdmits(t *testing.T) {
 	cases := []struct {
 		name   string
