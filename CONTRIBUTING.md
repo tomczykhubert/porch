@@ -1,20 +1,13 @@
 # Contributing to Porch
 
-This page covers setup, tests, adding a widget or a locale, and how a change gets merged. The rules
-for code and PRs are in [`AGENTS.md`](AGENTS.md), and they apply to people too.
-
-## Before you start
-
-- For a large change, open an issue first, or comment on an existing one, so we can agree on the
-  approach. Small fixes can go straight to a PR.
-- Before proposing a feature, read the
-  [scope](docs/scope.md).
-- [`docs/development/architecture.md`](docs/development/architecture.md) maps the code.
+This page covers setup, tests and adding a locale. The rules for code, PRs and the workflow are in
+[`AGENTS.md`](AGENTS.md), and they apply to people too. Before proposing a feature, read the
+[scope](docs/scope.md).
 
 ## AI tools
 
 AI tools and coding agents are welcome; Porch is built with them. You answer for what you submit:
-read the diff, run it, and be ready to explain it. Keep the PR text short and in plain words.
+read the diff, run it, and be ready to explain it.
 
 ## Setup
 
@@ -50,23 +43,13 @@ curl -s localhost:8001/_control/requests                                  # requ
 
 | Target | What it does |
 |---|---|
-| `make dev` | The app with `examples/porch.yaml` behind the stand-in |
 | `make test` | Go tests (with `-race`) and the client tests (Vitest) |
 | `make e2e` | End-to-end tests in Chromium and WebKit; `E2E_ARGS=--project=chromium` runs one browser |
-| `make perf` | New-tab speed behind the stand-in; `PERF_BASE=<commit>` measures that commit beside it |
-| `make screenshots` | The README's screenshots, into `docs/screenshots/` |
+| `make perf` | New-tab speed behind the stand-in; `PERF_BASE=origin/main` measures that commit beside your checkout, as CI does |
 | `make lint` | gofmt, go vet, staticcheck, Biome and the TypeScript type check |
-| `make vulncheck` | Known vulnerabilities reachable from Porch's code (needs network) |
-| `make fmt` | Format Go and client code |
-| `make generate` | Regenerate the TypeScript types, the config schema and the key tables in `docs/configuration.md` and `docs/widgets/` |
-| `make check-generated` | Fail if a generated file is out of date |
-| `make build` | `bin/porch` with the client embedded |
-| `make image` | The container image for this machine, as `porch:dev` |
-| `make check-examples` | Parse every compose file in `examples/` |
-| `make check-proxy-configs` | Validate the proxy examples' configs (pulls the images) |
-| `make check-release` | Fail if the quick start's image tag doesn't match the release version |
+| `make generate` | Regenerate the files that come from the Go types: the TypeScript types, the config schema and the key tables in the docs. Commit the result |
 
-`make help` lists them all.
+`make help` lists the rest.
 
 ## Tests
 
@@ -79,23 +62,17 @@ cd web && npx playwright install chromium webkit
 `make screenshots` needs the full Chromium, not only its headless shell (`--only-shell`), which
 draws the glass effects without blur.
 
-Each kind of run uses its own ports, so tests run beside `make dev`. To run two of the same kind at
-once, for example in two worktrees, give each its own base: `PORCH_TEST_PORTS=41000 make e2e`. The
-default base is 18000; `make perf` adds 1000 to it and `make screenshots` 2000, so two bases must
-be at least 3000 apart. The ports are in [`web/e2e/ports.ts`](web/e2e/ports.ts).
+Each kind of run uses its own ports, so tests run beside `make dev`; to run two of the same kind at
+once, see [`web/e2e/ports.ts`](web/e2e/ports.ts).
 
 - The end-to-end tests use [`web/e2e/porch.yaml`](web/e2e/porch.yaml), which reaches nothing
   outside the machine.
 - The speed budgets are in [`web/perf/budget.ts`](web/perf/budget.ts). A change that makes the page
   faster lowers them in the same PR.
-- `make perf PERF_BASE=origin/main` measures that commit beside your checkout, as CI does.
-- Generated files come from the Go types: run `make generate` and commit the result.
 
 CI runs "lint, test, build" and "conventional title" on every PR, and both must pass to merge. The
 other checks run only when a PR can affect them and aren't required: "end to end" and "speed"
 (skipped for docs-only changes), "build image", "govulncheck" and "validate proxy configs".
-
-To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
 
 ### Reading the speed check
 
@@ -114,22 +91,20 @@ table:
 - When it fails, find which metric moved before rerunning: the allowance is already above runner
   noise. If the cost is intended, say so with the numbers in the PR.
 
-## Workflow
+## Pull requests
 
 - Without write access, work in a fork.
-- Fill in the PR template.
-- The PR title becomes the changelog line, so it must be a Conventional Commit
-  (`type(scope): what changed`). The "conventional title" check fails otherwise.
+- The "conventional title" check fails a PR whose title is not a Conventional Commit
+  (`type(scope): what changed`).
 - A change to how the page looks may need new README screenshots: run `make screenshots`, check
   them in both themes, and commit them.
 
-The maintainer makes releases by merging the release PR that release-please keeps open. The steps
-are in [`docs/development/releasing.md`](docs/development/releasing.md).
+To report a vulnerability, see [`SECURITY.md`](SECURITY.md). Releases are described in
+[`docs/development/releasing.md`](docs/development/releasing.md).
 
 ## Adding a widget
 
-A widget is a config struct and one Go file, tested against recorded answers from the app. The
-steps are in [`docs/development/adding-a-widget.md`](docs/development/adding-a-widget.md).
+Follow [`docs/development/adding-a-widget.md`](docs/development/adding-a-widget.md).
 
 ## Adding a locale
 

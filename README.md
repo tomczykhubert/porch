@@ -31,46 +31,33 @@ proxy or none.
 </picture>
 </p>
 
-> Early development. See [`docs/scope.md`](docs/scope.md) for what Porch is and is not.
+> Early development. Each release's changes are in the [changelog](CHANGELOG.md).
 
 ## Features
 
-- **Type the moment a tab opens.** A key pressed anywhere opens one search over your apps, their
-  links and other sites, by name, description or address, with or without diacritics. It also
-  opens a typed address, and its last row searches the web (DuckDuckGo, Google, Kagi, SearXNG and
-  others, or any URL with `{query}`). [Search](docs/development/decisions/search.md)
+- **Type the moment a tab opens.** One search over your apps, their links and other sites, with or
+  without diacritics; it also opens a typed address and searches the web.
 - **Opens at once, and logs out correctly.** From the second visit the page comes from the
-  browser's own cache (a Service Worker; browsers allow it only over HTTPS or on `localhost`), so
-  a new tab does not wait for the proxy. The targets: typing works within about 50 ms of opening a
-  new tab and the tiles are on screen within about 100 ms, behind a proxy that adds 200 ms to
-  every request ([how it is measured](docs/development/decisions/testing.md)). A cached page
-  never outlives the session: after a logout the next tab goes to the login, with no reload loop.
-  [How](docs/development/decisions/session-and-instant-load.md)
-- **Behind any forward-auth proxy, or none.** Presets for authentik, Authelia and oauth2-proxy,
-  or any header names; working setups for Caddy and Traefik. [Reverse proxy](docs/reverse-proxy.md)
-- **Each person sees only their own items.** Tabs, tiles and sites can be limited to audiences
-  made from the proxy's groups, or to viewers in several at once, and a tile's figures to fewer
-  audiences than the tile. The server builds each page, search list and widget answer for the
-  viewer, so other audiences' items never reach the browser. [Audiences](docs/configuration.md#audiences)
-- **Live status and figures.** Each tile can show whether its app is up, and widgets show up to
-  three figures from Immich, Proxmox VE, AdGuard Home, Jellyfin, Alertmanager, Proxmox Backup
-  Server, Backrest, Seerr, Sonarr, Radarr, Bazarr, Cleanuparr, Paperless-ngx and SparkyFitness, the
-  last eleven chosen from a menu; a figure shows as a warning when it needs attention
-  (a disk 90 % full, a firing alert, a backup overdue). A personal widget (SparkyFitness) shows
-  each person their own day, with their own key, on a tile for them alone. Credentials stay on the
-  server.
-  [Widgets](docs/widgets/README.md)
-- **No third-party requests from the page.** Icons, fonts and the weather (Open-Meteo, fetched by
-  the server) all come from Porch. Icons are your own files, one per theme if a logo needs it.
+  browser's own cache, and it never outlives the session: after a logout the next tab goes to the
+  login.
+- **Behind any forward-auth proxy, or none.** Presets for authentik, Authelia and oauth2-proxy, or
+  any header names. [Reverse proxy](docs/reverse-proxy.md)
+- **Each person sees only their own items.** Tabs, tiles and sites can be limited to audiences made
+  from the proxy's groups and user names, and the server filters them.
+  [Audiences](docs/configuration.md#audiences)
+- **Live status and figures.** A tile can show whether its app is up, and widgets show figures from
+  Immich, Proxmox VE, AdGuard Home, Jellyfin, Alertmanager, Proxmox Backup Server, Backrest, Seerr,
+  Sonarr, Radarr, Bazarr, Cleanuparr, Paperless-ngx and SparkyFitness, with a warning when one
+  needs attention. [Widgets](docs/widgets/README.md)
+- **No third-party requests from the page.** Icons, fonts and the weather all come from Porch.
   [Icons](docs/configuration.md#icons)
-- **One YAML file.** A JSON Schema for completion in editors; `porch validate` reports each
-  problem with its line and column; edits apply without a restart, and a broken edit keeps the
-  last valid config. Secrets come from environment variables or files.
-  [Configuration](docs/configuration.md)
-- **Light and dark, desktop and phone.** The system theme or a switch; on a phone the search sits
-  at the bottom. In English and Polish ([adding a language](CONTRIBUTING.md#adding-a-locale)).
+- **One YAML file.** A JSON Schema for editors, `porch validate` for errors with line and column,
+  and edits that apply without a restart. [Configuration](docs/configuration.md)
+- **Light and dark, desktop and phone**, in English and Polish.
 - **Small to run.** One image for amd64 and arm64 (distroless, non-root) that runs read-only with
   no capabilities.
+
+What Porch promises, and what it leaves out, is in [`docs/scope.md`](docs/scope.md).
 
 ## Quick start
 
@@ -180,13 +167,7 @@ without a login, with the headers each sends and how to give the proxy a fixed a
 
 ## Development
 
-Requirements: Go 1.27+, Node.js 26 (`.node-version`), make.
-
-```sh
-make dev     # the app with examples/porch.yaml behind a forward-auth stand-in: http://localhost:8000
-```
-
-Setup, tests, adding a widget or a locale, and the workflow: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+To build, run and test Porch, see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Licence
 

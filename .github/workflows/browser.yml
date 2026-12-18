@@ -4,8 +4,9 @@ name: Browser
 # take most of a pull request's wait. On a pull request only when it changes something they can
 # see: not when it touches only docs, Markdown, examples or other workflows. The filter lists what
 # to skip, not what to run, so a new source directory is never skipped silently. Every push to main
-# runs them, so a filter that skips too much shows there. They run in Playwright's image for the locked version, so no system packages
-# are installed per run (docs/development/decisions/testing.md).
+# runs them, so a filter that skips too much shows there. They run in Playwright's image for the
+# locked version, so no system packages are installed per run
+# (docs/development/decisions/testing.md).
 
 on:
   pull_request:
@@ -112,10 +113,8 @@ jobs:
   speed:
     name: speed
     needs: playwright
-    # The same Ubuntu as the image, as for the other job.
     runs-on: ubuntu-26.04
     timeout-minutes: 15
-    # The image and its options are the end-to-end job's, for the same reasons.
     container:
       image: mcr.microsoft.com/playwright:v${{ needs.playwright.outputs.version }}-resolute
       options: --user 1001 --ipc=host

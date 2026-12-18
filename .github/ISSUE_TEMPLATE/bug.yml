@@ -23,17 +23,9 @@ body:
     attributes:
       label: Porch version
       description: The image tag, or `version=` from the line Porch logs when it starts.
-      placeholder: "0.1.0"
+      placeholder: "X.Y.Z"
     validations:
       required: true
-  - type: dropdown
-    id: runs
-    attributes:
-      label: How Porch runs
-      options:
-        - Docker image
-        - Binary
-        - Other (say in the description)
   - type: input
     id: proxy
     attributes:
@@ -58,17 +50,10 @@ body:
       label: Logs
       description: For example from `docker compose logs porch`.
       render: text
-  - type: textarea
-    id: screenshots
-    attributes:
-      label: Screenshots
-      description: Optional. Drag images here.
   - type: checkboxes
     id: checks
     attributes:
       label: Checks
       options:
-        - label: I searched the existing issues.
-          required: true
         - label: I removed secrets and my own hosts from what I pasted.
           required: true

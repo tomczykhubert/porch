@@ -19,7 +19,7 @@ to reproduce.
 - Trust in the `Remote-User` and `Remote-Groups` headers and in `trusted_proxies`.
 - Audience separation: one audience's items or data in another audience's response, including
   items of an audience of users (`users:`) reaching another viewer, and a personal widget's figures
-  (SparkyFitness) reaching anyone but the tile's person.
+  reaching anyone but the tile's person.
 - Secrets or widget credentials reaching the browser, logs or errors.
 - The Service Worker serving one user's cached page to another user.
 
