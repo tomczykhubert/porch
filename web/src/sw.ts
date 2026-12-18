@@ -8,11 +8,10 @@ import {
   storablePage,
 } from "./worker-rules";
 
-// The Service Worker (docs/development/decisions/session-and-instant-load.md). It keeps the page and every file
-// it needs in its own cache, so a new tab is shown at once instead of after a round trip through
-// the auth proxy, and refreshes the page in the background. The server writes PORCH_WORKER as the
-// script's first line (internal/server/worker.go). It sends no messages to the page: the page
-// checks the session itself.
+// The Service Worker (docs/development/decisions/session-and-instant-load.md). It keeps the page
+// and its files in its own cache, so a new tab is shown without a round trip through the auth
+// proxy, and refreshes the page in the background. The server writes PORCH_WORKER as the script's
+// first line (internal/server/worker.go). It sends no messages to the page.
 
 declare const self: ServiceWorkerGlobalScope;
 declare const PORCH_WORKER: { version: string; precache: string[]; enabled: boolean };
@@ -40,10 +39,9 @@ self.addEventListener("fetch", (event) => {
     const refresh = refreshPage(event.request);
     const hit = cachedPage(pageKey(event.request.url));
     event.respondWith(hit.then((page) => page ?? refresh));
-    // Offline or logged out, the cached page stays. A navigation the cache could not answer is the
-    // one after a purge (logged in again, or the other account): its page brings the files back.
-    // A refresh behind a cache hit never does: landing late, after a purge, it would undo it. It
-    // only adds the icons the refreshed page newly links, to a cache that is still complete.
+    // A navigation the cache could not answer is the one after a purge: its page brings the files
+    // back. A refresh behind a cache hit must not: landing late, after a purge, it would undo it.
+    // It only adds the icons the refreshed page newly links, to a cache that is still complete.
     const url = event.request.url;
     event.waitUntil(
       Promise.all([hit, refresh]).then(
@@ -58,10 +56,8 @@ self.addEventListener("fetch", (event) => {
 });
 
 /**
- * Stores everything the page needs to run, then the page itself and the icons it links, so the
- * very next tab is instant (also the first one after an upgrade). Fails the install (the browser
- * tries again later) rather than keep a login page in place of a file; a page that cannot be
- * stored now is stored by the next visit's background refresh.
+ * Fails the install (the browser tries again later) rather than keep a login page in place of a
+ * file. A page that cannot be stored now is stored by the next visit's background refresh.
  */
 async function precache(): Promise<void> {
   // One handle for everything: a purge in between orphans the files, the page and the marker
@@ -73,11 +69,9 @@ async function precache(): Promise<void> {
 }
 
 /**
- * After the page purged the caches (the session ended) the worker stays, and it installs only once.
- * So when a navigation missed the cache and its page is of this version (logged in again, or
- * another account), the worker stores the files and the page's icons again and marks the cache
- * complete; the page is already stored (refreshPage). A cache that has the marker but missed the
- * page is one whose install could not store it: only the page's icons are missing there.
+ * The worker installs only once, so after a purge the files and the page's icons are stored again
+ * here; the page is already stored (refreshPage). A cache that has the marker but missed the page
+ * is one whose install could not store it: only the page's icons are missing there.
  */
 async function restoreAfterPurge(page: Response, url: string): Promise<void> {
   if (!storablePage(page, PORCH_WORKER.version)) return;
@@ -89,9 +83,8 @@ async function restoreAfterPurge(page: Response, url: string): Promise<void> {
 }
 
 /**
- * Behind a cache hit: stores the icons the refreshed page links that the cache lacks (one the
- * deployer added or replaced), so a complete cache keeps everything its page links. Only into a
- * complete cache: one without the marker is what a late refresh re-created after a purge.
+ * Stores the icons the deployer added or replaced since the cache was filled. Only into a complete
+ * cache: one without the marker is what a late refresh re-created after a purge.
  */
 async function storeNewIcons(url: string): Promise<void> {
   const cache = await caches.open(CACHE);
@@ -114,7 +107,6 @@ async function storeFiles(cache: Cache): Promise<void> {
   );
 }
 
-/** Stores the page and its icons, if it is a plain success of this version (storablePage). */
 async function storePage(cache: Cache): Promise<void> {
   const request = new Request("/");
   const response = await fetch(request);
@@ -124,10 +116,8 @@ async function storePage(cache: Cache): Promise<void> {
 }
 
 /**
- * Stores the icons a page links that the cache lacks. The list comes from the page they are stored
- * with, so icons follow the page they came from. One that cannot be stored (its fetch or put
- * fails) is skipped, and the page and the marker are still stored: the page runs without it (it is
- * fetched on use), which it does not without a script or a style.
+ * An icon that cannot be stored is skipped, and the page and the marker are still stored: the page
+ * runs without an icon, which it does not without a script or a style.
  */
 async function storeIcons(cache: Cache, html: string): Promise<void> {
   await Promise.all(iconURLs(html).map((url) => storeIcon(cache, url).catch(ignore)));
@@ -140,7 +130,6 @@ async function storeIcon(cache: Cache, url: string): Promise<void> {
   if (storable(response)) await cache.put(url, response);
 }
 
-/** Drops the caches of other versions and controls the open pages. */
 async function takeOver(): Promise<void> {
   await deleteCaches(staleCaches(await caches.keys(), CACHE));
   await self.clients.claim();
@@ -161,14 +150,13 @@ async function cached(key: RequestInfo): Promise<Response | undefined> {
   return (await caches.open(CACHE)).match(key);
 }
 
-/** The cached page, only from a cache that still has every file the page needs. */
+/** Only from a cache that still has every file the page needs. */
 async function cachedPage(key: string): Promise<Response | undefined> {
   const cache = await caches.open(CACHE);
   const [page, complete] = await Promise.all([cache.match(key), cache.match(COMPLETE)]);
   return complete ? page : undefined;
 }
 
-/** Fetches the page, and keeps it only if it is a plain success of this version (storablePage). */
 async function refreshPage(request: Request): Promise<Response> {
   const response = await fetch(request);
   if (storablePage(response, PORCH_WORKER.version)) {
@@ -177,7 +165,6 @@ async function refreshPage(request: Request): Promise<Response> {
   return response;
 }
 
-/** Fetches a file, and keeps it only if it is a plain success (see storable). */
 async function fetchAndKeep(request: Request): Promise<Response> {
   const response = await fetch(request);
   if (storable(response)) await (await caches.open(CACHE)).put(request, response.clone());

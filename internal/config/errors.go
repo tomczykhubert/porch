@@ -26,8 +26,7 @@ func (e Error) String() string {
 	return fmt.Sprintf("%-6s %s: %s", pos, e.Path, e.Msg)
 }
 
-// Errors is every problem found in a config file, in the order they appear in it. Parse returns
-// it as its error.
+// Errors is every problem found in a config file, in file order. Parse returns it as its error.
 type Errors struct {
 	File string
 	List []Error

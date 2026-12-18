@@ -1,17 +1,16 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
-// The README's screenshots: three scenes, each in the light and the dark theme, written to
-// docs/screenshots/<scene>-<theme>.webp (docs/development/decisions/examples.md). Every run draws the same
-// page: the clock and the weather are fixed below, the widgets read the fake apps' recorded
-// answers, and the browser's font cache is warm, so Inter (font-display: optional) is drawn as a
-// regular visitor sees it.
+// The README's screenshots: each scene in the light and the dark theme, written to
+// docs/screenshots/<scene>-<theme>.webp (docs/development/decisions/examples.md). Every run draws
+// the same page: the clock and the weather are fixed, the widgets read the fake apps' recorded
+// answers, and the browser's font cache is warm, so Inter (font-display: optional) is drawn.
 
 // A Tuesday morning in Berlin, the sample's weather place.
 const NOW = new Date("2026-12-15T09:41:00+01:00");
 const TIME_ZONE = "Europe/Berlin";
-// The weather the clock card shows. The server cannot reach Open-Meteo (see playwright.config.ts),
-// so the page's request for it is answered here.
+// The server cannot reach Open-Meteo (playwright.config.ts), so the page's request is answered
+// here.
 const WEATHER = {
   temperature: 4.5,
   icon: "partly-cloudy-day",
@@ -20,7 +19,7 @@ const WEATHER = {
 };
 
 const OUT_DIR = new URL("../../docs/screenshots/", import.meta.url);
-// WebP quality: about a tenth of the PNG's size, text and the glass gradients still clean at 2x.
+// Far smaller than the PNG, with text and the glass gradients still clean at 2x.
 const WEBP_QUALITY = 0.9;
 
 type Scene = {
@@ -53,7 +52,6 @@ for (const scene of SCENES) {
   }
 }
 
-/** Opens the page in a scene's window and theme once everything on it has settled. */
 async function capture(browser: Browser, scene: Scene, theme: "light" | "dark"): Promise<Buffer> {
   const context = await browser.newContext({
     viewport: scene.viewport,
@@ -92,8 +90,8 @@ async function capture(browser: Browser, scene: Scene, theme: "light" | "dark"):
 }
 
 /**
- * Answers the page's weather request with WEATHER. A script in the page rather than page.route,
- * which would turn off the HTTP cache the fonts are read from.
+ * A script in the page rather than page.route, which would turn off the HTTP cache the fonts are
+ * read from.
  */
 async function answerWeather(page: Page): Promise<void> {
   await page.addInitScript((weather) => {
@@ -105,7 +103,6 @@ async function answerWeather(page: Page): Promise<void> {
   }, WEATHER);
 }
 
-/** Waits for the weather, the widgets' figures, the Home tab's statuses and the fonts. */
 async function settled(page: Page): Promise<void> {
   await expect(page.locator(".weather")).toBeVisible();
   await expect(page.locator("[aria-busy='true']")).toHaveCount(0);
@@ -113,7 +110,7 @@ async function settled(page: Page): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
 }
 
-/** Re-encodes a PNG as WebP with Chromium's own encoder (libwebp), so no other tool is needed. */
+/** Chromium's own encoder (libwebp), so no other tool is needed. */
 async function toWebP(browser: Browser, png: Buffer): Promise<Buffer> {
   const page = await browser.newPage();
   const dataURL = await page.evaluate(

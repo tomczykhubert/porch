@@ -8,9 +8,8 @@ import (
 	"strings"
 )
 
-// The configuration reference: the keys of the file as Markdown tables, written from the same
-// types and tags as the schema. The general keys go into docs/configuration.md and each widget
-// type's keys into its page under docs/widgets, each between two markers.
+// The configuration reference is the keys of the file as Markdown tables, written from the same
+// types and tags as the schema into docs/configuration.md and the pages under docs/widgets.
 
 // The markers around the generated part of docs/configuration.md; exported for the tool's tests.
 const (
@@ -33,14 +32,13 @@ func SpliceReference(doc, generated string) (string, error) {
 	return splice(doc, ReferenceBegin, ReferenceEnd, generated)
 }
 
-// widgetKeysMarker finds what a begin or end marker names as its widget type: any word, so that a
-// misspelled one is found and refused. The backtick keeps the markers of docs/configuration.md,
-// which name no type, from being read as one.
+// widgetKeysMarker matches any word as the widget type, so a misspelled one is found and refused.
+// Excluding the backtick keeps the markers of docs/configuration.md, which name no type, out.
 var widgetKeysMarker = regexp.MustCompile("<!-- (?:begin|end) generated keys:[ \\t]*([^;\\s`]+)")
 
-// SpliceWidgetKeys returns a page of docs/widgets with the keys of every widget type it has
-// markers for rewritten, and those types. A marker naming no widget type is refused, so a typo
-// does not leave a table that is never written.
+// SpliceWidgetKeys rewrites the keys of every widget type the page has markers for, and returns
+// those types. A marker naming no widget type is refused, so a typo does not leave a table that is
+// never written.
 func SpliceWidgetKeys(page string) (string, []string, error) {
 	var types []string
 	for _, m := range widgetKeysMarker.FindAllStringSubmatch(page, -1) {
@@ -62,8 +60,7 @@ func SpliceWidgetKeys(page string) (string, []string, error) {
 	return page, types, nil
 }
 
-// splice returns doc with the part between the two markers replaced by generated. The markers
-// must each appear once, begin first: a file with a stray or missing one is refused rather than
+// The markers must each appear once, begin first: a stray or missing one is refused rather than
 // guessed at.
 func splice(doc, beginMarker, endMarker, generated string) (string, error) {
 	if strings.Count(doc, beginMarker) != 1 || strings.Count(doc, endMarker) != 1 {
@@ -77,10 +74,9 @@ func splice(doc, beginMarker, endMarker, generated string) (string, error) {
 	return doc[:begin] + "\n" + generated + doc[end:], nil
 }
 
-// Reference returns the configuration keys as Markdown: one table per object of the file, in the
-// order of the file, each key with its type, default and description; a widget type's keys are in
-// WidgetKeys. An unknown type panics, as the schema does, so a new type without a label fails the
-// tests rather than the docs.
+// Reference returns the configuration keys as Markdown, one table per object in the order of the
+// file. An unknown type panics, as in the schema, so a new type without a label fails the tests
+// rather than the docs.
 func Reference() string {
 	r := &reference{sections: map[reflect.Type]string{}, paths: map[reflect.Type][]string{}}
 	r.collectPaths("", reflect.TypeOf(Config{}))
@@ -102,18 +98,17 @@ func WidgetKeys(widgetType string) (string, bool) {
 
 type reference struct {
 	out strings.Builder
-	// configPage is the way to docs/configuration.md from the page the tables are for: empty on
-	// that page itself. Links to its hand-written sections start with it.
+	// configPage is the way to docs/configuration.md from the page the tables are for; empty on
+	// that page itself.
 	configPage string
 	// paths lists every path each object type is used at, in the order of the file.
 	paths map[reflect.Type][]string
 	// sections maps each struct type to the path of its table. A type used at two paths (Link)
-	// has one table, at the first; the second path's row links to it.
+	// has one table, at the first.
 	sections map[reflect.Type]string
 }
 
-// collectPaths fills r.paths for the objects below the object t at path. Widgets are left out:
-// their types share one place in the file.
+// collectPaths leaves widgets out: their types share one place in the file.
 func (r *reference) collectPaths(path string, t reflect.Type) {
 	for _, f := range fieldsOf(t) {
 		ft := t.Field(f.index).Type
@@ -159,7 +154,6 @@ func (r *reference) section(path, doc string, t reflect.Type) {
 	}
 }
 
-// table writes the rows of one struct's keys.
 func (r *reference) table(path string, t reflect.Type) {
 	r.line("| Key | Type | Default | Description |")
 	r.line("| --- | --- | --- | --- |")
@@ -174,8 +168,7 @@ func (r *reference) table(path string, t reflect.Type) {
 	r.line("")
 }
 
-// widgets writes where the widget types' keys are. The types are told apart by the `type` key,
-// so they share the place in the file and have no path of their own.
+// The widget types are told apart by the `type` key, so they have no path of their own.
 func (r *reference) widgets() {
 	r.line("### Widgets\n")
 	r.line("A tile's `widget` is an object whose `type` selects a widget type. Each type has a page " +
@@ -183,7 +176,6 @@ func (r *reference) widgets() {
 		"credentials.\n")
 }
 
-// presets writes the values `auth.preset` fills in.
 func (r *reference) presets() {
 	r.line("The values `preset` fills in, where `headers` and `groups_separator` do not set them:\n")
 	r.line("| Preset | User header | Groups header | Groups separator |")
@@ -195,8 +187,7 @@ func (r *reference) presets() {
 	r.line("")
 }
 
-// presetNames lists the presets in the order of the `preset` key's values, so the two tables of
-// the page agree.
+// presetNames follows the order of the `preset` key's values, so the page's two tables agree.
 func presetNames() []string {
 	for _, f := range fieldsOf(reflect.TypeOf(Auth{})) {
 		if f.name == "preset" {
@@ -272,9 +263,8 @@ func scalarLabel(base reflect.Type, list bool) string {
 	return name
 }
 
-// defaultCell shows what a key is when the file does not set it. A default worked out at run time
-// (from the preset, the engine) is not a tag: the description says it. A list's default is written
-// as YAML writes a list.
+// A default worked out at run time (from the preset, the engine) is not a tag: the description
+// says it.
 func defaultCell(f field, t reflect.Type) string {
 	switch {
 	case f.required:

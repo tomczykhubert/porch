@@ -5,8 +5,7 @@ import { expect, test } from "./test";
 //
 // Chromium only. Playwright's Chromium starts without its back-forward cache and its headless
 // shell never restores a page; the full Chromium (`channel: "chromium"`) with that flag removed
-// does. Playwright's WebKit never restores a page from its page cache (a plain page loses its
-// state on Back), so there is no restore to test there.
+// does. Playwright's WebKit never restores a page from its page cache.
 test.use({
   launchOptions: { channel: "chromium", ignoreDefaultArgs: ["--disable-back-forward-cache"] },
 });
@@ -26,8 +25,7 @@ async function serveStatuses(page: Page, keys: string[]): Promise<(state: string
   };
 }
 
-// Regression test for #156: a status shows its new state when the page is restored from the
-// back-forward cache.
+// Regression test for #156: statuses after a restore from the back-forward cache.
 test("a status shows its new state when the page is restored from the back-forward cache", async ({
   page,
   request,

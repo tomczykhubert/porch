@@ -1,11 +1,10 @@
-// Registers the Service Worker (sw.ts) that serves the page from the browser's own cache, unless
-// the config switched it off. It is registered after the page has loaded, so installing it never
-// competes with the first visit.
+// Registers the Service Worker (sw.ts), unless the config switched it off.
 export function mountServiceWorker(enabled: boolean): void {
   if (!enabled || !("serviceWorker" in navigator)) return;
   // Rejected in an insecure context (plain HTTP away from localhost) or when blocked: the page
-  // works without it, only not instantly.
+  // works without it.
   const register = () => navigator.serviceWorker.register("/sw.js").catch(() => undefined);
-  // main.js is a module script, so it always runs before the load event.
+  // After the load event, so installing never competes with the first visit. main.js is a module
+  // script, so it always runs before that event.
   window.addEventListener("load", register, { once: true });
 }

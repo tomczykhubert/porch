@@ -2,8 +2,7 @@ import type { Page } from "@playwright/test";
 import { E2E } from "./ports";
 import { expect, test } from "./test";
 
-// The search field, the palette, what it finds, a typed address and the web search, as a viewer
-// uses them.
+// The search palette as a viewer uses it: what it finds, a typed address and the web search.
 
 test.beforeEach(async ({ context, page }) => {
   // The apps in e2e/porch.yaml do not exist; answer for them so opening one stays offline.
@@ -134,9 +133,8 @@ test("long typed text gives way to the engine's label on a phone", async ({ page
   expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 
-// The palette is never taller than the window allows: the input stays in view and the results
-// scroll under it, also after ↓ reaches the last row. Safari 26 once showed only the palette's
-// border, and Chromium cut the rows off at the bottom (issue #170).
+// Also after ↓ reaches the last row. A palette taller than the window showed only its border in
+// Safari and lost its bottom rows in Chromium (#170).
 for (const { device, viewport } of [
   { device: "desktop", viewport: { width: 1280, height: 400 } },
   { device: "phone", viewport: { width: 320, height: 400 } },

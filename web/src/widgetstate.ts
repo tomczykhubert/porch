@@ -1,8 +1,7 @@
 import type { Widget, WidgetField } from "./generated/api";
 
-// What a widget tile shows, decided from the answers of /api/widgets (docs/development/decisions/widgets.md).
-// Pure functions, no page: widgets.ts asks and draws. The page arrives with a placeholder in every
-// widget tile; the server answers only fresh figures, or "pending" while it fetches them.
+// What a widget tile shows, decided from the answers of /api/widgets
+// (docs/development/decisions/widgets.md). Pure functions; widgets.ts asks and draws.
 
 /** How long to wait before asking again while the server is fetching ("pending"). */
 export const RETRY_MS = 2_000;
@@ -12,8 +11,8 @@ export const ROUND_TIMEOUT_MS = 10_000;
 export const KEEP_MS = 120_000;
 
 /**
- * What one widget tile shows. Without fresh figures, `fields` are placeholders built from the last
- * figures, so the tile keeps their labels and shape; without them, the page's own placeholder stays.
+ * Without fresh figures, `fields` are placeholders built from the last figures; without those, the
+ * page's own placeholder stays.
  */
 export type WidgetView =
   | { state: "ok"; fields: WidgetField[]; at: number }
@@ -26,7 +25,6 @@ export type Answer =
   | { kind: "timeout" } // aborted at the end of the round
   | { kind: "refused" }; // a redirect, a status other than 200, or a body that is not the JSON
 
-/** What the widget with this key shows after the answer, given what it shows now. */
 export function nextView(shown: WidgetView, answer: Answer, key: string, now: number): WidgetView {
   switch (answer.kind) {
     case "network-error":
@@ -47,15 +45,13 @@ export function nextView(shown: WidgetView, answer: Answer, key: string, now: nu
 }
 
 /**
- * What the widget shows as a round starts, before any answer: figures KEEP_MS or more old give way
- * to placeholders. A tab shown again after hours, or back from the back-forward cache, would
- * otherwise keep its old figures until the server answers, which can take the whole round.
+ * Before any answer, figures KEEP_MS or more old give way to placeholders: a tab shown again after
+ * hours would otherwise keep them until the server answers, which can take the whole round.
  */
 export function atRoundStart(shown: WidgetView, now: number): WidgetView {
   return shown.state === "ok" ? keepRecent(shown, now, "pending") : shown;
 }
 
-/** Figures received less than KEEP_MS ago stay; anything else gives way to the state. */
 function keepRecent(shown: WidgetView, now: number, state: "pending" | "unavailable" | "offline") {
   // A clock set backwards makes the age negative: the figures count as just received.
   if (shown.state === "ok" && now - shown.at < KEEP_MS) return shown;
@@ -68,15 +64,12 @@ function without(shown: WidgetView, state: "pending" | "unavailable" | "offline"
   return fields ? { state, fields } : { state };
 }
 
-/**
- * Whether the tile shows a figure past its threshold, for its status glyph to warn. Only shown
- * figures count: placeholders, "No data" and "Offline" warn of nothing.
- */
+/** Only shown figures count: placeholders, "No data" and "Offline" warn of nothing. */
 export function pastThreshold(view: WidgetView): boolean {
   return view.state === "ok" && view.fields.some((f) => f.warn);
 }
 
-/** Whether the round is over, asks again in RETRY_MS, or gives up because no retry would fit. */
+/** Gives up when no retry would fit in the round. */
 export function roundStep(
   answer: Answer,
   roundStart: number,
@@ -88,7 +81,6 @@ export function roundStep(
   return now + RETRY_MS < roundStart + ROUND_TIMEOUT_MS ? "retry" : "give-up";
 }
 
-/** The fields as placeholders: labels and units kept, a dash for the value, an empty bar. */
 export function placeholderOf(fields: WidgetField[]): WidgetField[] {
   return fields.map((f) => ({
     label: f.label,

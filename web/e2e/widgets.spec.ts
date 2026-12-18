@@ -4,17 +4,14 @@ import type { Widget, WidgetField } from "../src/generated/api";
 import { E2E } from "./ports";
 import { expect, test } from "./test";
 
-// Widgets (docs/development/decisions/widgets.md) against the fake apps (tools/fakeapps): "Library" reads a
-// recorded Immich, "Archive" (admins only) one whose disk is past the threshold, "Backup" one that
-// fails; "Requests" reads a Seerr with figures past their thresholds, chosen from its menu, for
-// admins only (everyone else sees the tile without them); "Fitness" is a personal SparkyFitness
-// tile, alice's on a day with food and bob's on a day with nothing logged. The server's store is
-// shared by every test and both browsers: a test may find its figures fresh or older than the 30 s
-// after which the server fetches them again.
+// Widgets (docs/development/decisions/widgets.md) against the fake apps (tools/fakeapps). "Archive"
+// reads an Immich whose disk is past the threshold, "Backup" one that fails. The server's store is
+// shared by every test and both browsers: a test may find its figures fresh or old enough for the
+// server to fetch them again.
 
 const CONTROL = `http://127.0.0.1:${E2E.loginPage}/_control`;
-// The widget tiles of porch.yaml alice (an admin) sees, her Fitness tile included; bob sees all but
-// Archive, Requests as a plain tile, and his own Fitness tile instead of hers.
+// The widget tiles of porch.yaml alice (an admin) sees; bob sees all but Archive, Requests as a
+// plain tile, and his own Fitness tile instead of hers.
 const WIDGETS = 7;
 
 test.beforeEach(async ({ request }) => as(request, "alice", ["admins"]));
@@ -26,8 +23,8 @@ async function as(request: APIRequestContext, user: string, groups: string[]): P
   });
 }
 
-// The windows the sweeps cover, from a small phone to a wide screen, and the step at which they
-// look for a change of layout (layoutBands).
+// The windows the sweeps cover, and the step at which they look for a change of layout
+// (layoutBands).
 const NARROWEST = 320;
 const WIDEST = 1920;
 const STEP = 8;
@@ -53,11 +50,7 @@ const LOCALES: Record<string, Forms> = Object.fromEntries(
 
 /**
  * The longest figures the server writes (docs/development/decisions/ui.md), three per widget, in a
- * locale's forms: a count in full below 10 000, a compact one with at most three digits and its
- * scale, a percentage with at most three digits, milliseconds with up to four, a count with its
- * total, an age in minutes, hours or days, a size with at most three digits and its binary symbol,
- * and kcal below 0 in full or compact with two digits. A row for each widget of the page; the test
- * draws any more in passes.
+ * locale's forms. A row for each widget of the page; the test draws any more in passes.
  */
 function longestFigures(forms: Forms): Figure[][] {
   const say = (key: string) => forms[key] ?? "";
@@ -131,7 +124,7 @@ test("offline, the widgets say so at once", async ({ context }) => {
   try {
     const tab = await context.newPage();
     await tab.goto("/");
-    // Far sooner than the 10 s after which an unanswered request means "no data".
+    // Far sooner than an unanswered request would mean "no data".
     await expect(tab.locator(".widget-message")).toHaveText(Array(WIDGETS).fill("Offline"), {
       timeout: 1000,
     });
@@ -208,8 +201,7 @@ test.describe("with the answer held back", () => {
     const what = outcome === "figures" ? "the figures arrive" : "the widgets say offline";
     test(`nothing moves when ${what}, at any width`, async ({ page, request }) => {
       await warmStore(request); // so AdGuard's label in the page already names its period
-      // The page's clock stands still, so the sweep can outlast the 10 s after which the
-      // placeholder would give way to "No data".
+      // The page's clock stands still, so the sweep can outlast the placeholder's timeout.
       await page.clock.install();
       const release = await holdWidgets(page);
       await page.goto("/");
@@ -257,14 +249,13 @@ test.describe("with the answer held back", () => {
 test.describe("with the figures given by the test", () => {
   test.use({ serviceWorkers: "block" });
 
-  // Regression test for #116: every figure in its column, at every width. The answer holds the
-  // longest figures the server writes (docs/development/decisions/ui.md) in each locale's forms; the
-  // scales come from the locale files.
+  // Regression test for #116: every figure in its column, at every width, with the longest figures
+  // the server writes (docs/development/decisions/ui.md) in each locale's forms.
   // Regression test for #192: every label in its column too, and above a phone a widget's figures
   // in one row. Each figure's label is the locale's widest, as any recipe's label can be in any
   // column.
   // Regression test for #200: figures crossing their thresholds leave every tile, and every name,
-  // value and label in it, where it was, the tile's warning glyph showing too.
+  // value and label in it, where it was.
   for (const [name, forms] of Object.entries(LOCALES)) {
     test(`no figure or label runs into another or out of its tile, at any width, in ${name}`, async ({
       page,
@@ -320,9 +311,9 @@ test.describe("with the figures given by the test", () => {
   }
 
   // Regression test for #230: a label that fits its column on one line is drawn on one line, so
-  // its tile's figures sit level with its neighbours'. Nothing is kept after the label for a mark
-  // (a hidden "▲" wrapped a label that just fit, and on Linux, drawn from a fallback font, made
-  // every label taller). Each widget label of the locale is drawn in turn, at every band edge.
+  // its tile's figures sit level with its neighbours'. Nothing may follow the label's text for a
+  // mark: a hidden "▲" wrapped a label that just fit and, drawn from a fallback font on Linux, made
+  // every label taller.
   for (const [name, forms] of Object.entries(LOCALES)) {
     test(`a label that fits its column stays on one line, at any width, in ${name}`, async ({
       page,
@@ -350,9 +341,7 @@ test.describe("with the figures given by the test", () => {
   }
 });
 
-// Every word a status label holds, in every locale: "Checking" until the first check, then "Up" or
-// "Down", and "Up, needs attention" while a widget tile has a figure past its threshold. Read from
-// the locale files, so a new locale's words are checked too.
+// Every word a status label holds, in every locale.
 const STATUS_WORDS = Object.entries(LOCALES).flatMap(([locale, forms]) =>
   [
     { state: "unknown", key: "status.unknown", warn: false },
@@ -363,10 +352,8 @@ const STATUS_WORDS = Object.entries(LOCALES).flatMap(([locale, forms]) =>
 );
 
 // Regression test for #133 and #137: every status label is only its glyph, clear of its tile's
-// name, at every band edge, with each word the label holds in each locale, on every kind of
-// monitored tile: a plain one, one alone in its row on a phone, a widget tile. The words are
-// written as status.ts writes them. A widget tile without a status, whose warning glyph stands in
-// the same place, is checked too.
+// name, on every kind of monitored tile. The words are written as status.ts writes them. A widget
+// tile without a status, whose warning glyph stands in the same place, is checked too.
 test.describe("with the status words given by the test", () => {
   test.use({ serviceWorkers: "block" });
 
@@ -397,9 +384,8 @@ test.describe("with the status words given by the test", () => {
   });
 });
 
-// The words are only out of sight, not gone: a screen reader still hears them first, and the
-// label's tooltip shows them (docs/development/decisions/ui.md), on a plain tile, a lone tile and a
-// widget tile.
+// The words are only out of sight: a screen reader still hears them first, and the label's tooltip
+// shows them. Checked on a plain tile, a lone tile and a widget tile.
 test("a status label's words stay in its link's accessible name and its tooltip", async ({
   page,
 }) => {
@@ -411,13 +397,10 @@ test("a status label's words stay in its link's accessible name and its tooltip"
   }
 });
 
-// The tile's status glyph shows the tile's state (docs/development/decisions/ui.md): the cross while
-// it is down, whatever its figures; the warning while it is up and a figure is past its threshold;
-// the check while it is up otherwise. The statuses and figures are the test's, written by status.ts
-// and widgets.ts on the page's own clock; the Service Worker is kept out as above. (The dots of a
-// tile not checked yet are drawn by the server only before an address's first check, which the
-// server these tests share has long made by then; the Go tests cover them beside the warning
-// glyph.)
+// The tile's status glyph (docs/development/decisions/ui.md). The statuses and figures are the
+// test's, written by status.ts and widgets.ts on the page's own clock. The dots of a tile not
+// checked yet are left to the Go tests: the server these tests share has long checked every
+// address.
 test.describe("with the statuses and figures given by the test", () => {
   test.use({ serviceWorkers: "block" });
 
@@ -518,9 +501,8 @@ test("a value past its threshold is marked, with words for screen readers", asyn
   await expect(disk).toHaveClass(/widget-warn/, { timeout: 5000 });
   await expect(disk.locator(".widget-value")).toHaveText("96%");
   await expect(disk.locator(".visually-hidden")).toHaveText("almost full");
-  // In both themes the figure, its bar and the tile's warning glyph are in the warning colour, and
-  // the other figures and bars in the figure colour: the two tokens TestThemeContrast (Go) keeps
-  // 3:1 apart, and from every tile tint, at rest and on hover.
+  // TestThemeContrast (Go) keeps the two tokens 3:1 apart; this checks that the page uses them, in
+  // both themes.
   const other = tile(page, "Archive").locator(".widget-figure").nth(1);
   const normalBar = tile(page, "Library").locator(".widget-bar i");
   for (const colorScheme of ["light", "dark"] as const) {
@@ -654,7 +636,7 @@ test("a viewer outside a widget's audiences gets its tile without the widget", a
 
 // Where two columns are too narrow for a widget's three figures (a phone, and up to the span
 // breakpoint in page.css), widget tiles take the whole row, and so does Notes, left alone between
-// two of them; Tasks and Mail pair up. Wider, every tile is one column again.
+// two of them; Tasks and Mail pair up.
 const ACROSS = { Library: 1, Notes: 1, Archive: 1, Backup: 1, Tasks: 0.5, Mail: 0.5 };
 const PAIRED = { Library: 0.5, Notes: 0.5, Archive: 0.5, Backup: 0.5, Tasks: 0.5, Mail: 0.5 };
 for (const { width, where, shares } of [
@@ -703,7 +685,7 @@ async function holdWidgets(page: Page): Promise<(how: "continue" | "abort") => v
   });
   await page.route("**/api/widgets", async (route) => {
     const how = await released;
-    // The page may have given up on the request meanwhile (its 10 s timeout).
+    // The page may have given up on the request meanwhile.
     await (how === "continue" ? route.continue() : route.abort("internetdisconnected")).catch(
       () => {},
     );
@@ -711,7 +693,6 @@ async function holdWidgets(page: Page): Promise<(how: "continue" | "abort") => v
   return release;
 }
 
-/** Answers /api/status with the state given, now, for every tile status on the page. */
 async function serveStatuses(page: Page, state: () => string): Promise<void> {
   await page.route("**/api/status", async (route) => {
     const keys = await page
@@ -725,8 +706,8 @@ async function serveStatuses(page: Page, state: () => string): Promise<void> {
 }
 
 /**
- * Answers /api/widgets with the widget given, now, for each widget on the page (by its place on the
- * page), or fails as a lost connection would if any is "offline"; once held is settled, if given.
+ * Answers /api/widgets for each widget on the page, by its place on the page, or fails as a lost
+ * connection would if any answer is "offline". Waits for held first, if given.
  */
 async function serveFigures(
   page: Page,
@@ -747,7 +728,6 @@ async function serveFigures(
   });
 }
 
-/** A widget's figures: one, past its threshold or not. */
 function answerWith(warn: boolean): Widget {
   const figure: WidgetField = { value: "8", unit: "", label: "guests" };
   return {
@@ -756,11 +736,7 @@ function answerWith(warn: boolean): Widget {
   };
 }
 
-/**
- * Checks what a tile's status shows: the glyph (the cross, the check, or the warning in their
- * place), its colour (a token of page.css) and its words, in the tooltip and first in the link's
- * accessible name.
- */
+/** want.color is a token of page.css. The words are in the tooltip and lead the link's name. */
 async function expectTileState(
   page: Page,
   name: string,
@@ -815,10 +791,10 @@ async function warmStore(request: APIRequestContext): Promise<void> {
 }
 
 /**
- * Whether the figures are drawn in the display face, the first of their font stack, which the
- * columns are sized for (a fallback differs per system: DejaVu Sans on Linux is far wider): a value
- * is not as wide as a copy of it drawn in the rest of the stack, which is what a fallback would
- * draw. document.fonts.check would not tell: it is true while a fallback is drawn.
+ * Whether the figures are drawn in the display face, which the columns are sized for: a fallback
+ * differs per system (DejaVu Sans on Linux is far wider). A value must not be as wide as a copy of
+ * it drawn in the rest of its font stack. document.fonts.check would not tell: it is true while a
+ * fallback is drawn.
  */
 function drawnInDisplayFace(): boolean {
   const value = document.querySelector(".widget-value") as HTMLElement;
@@ -836,10 +812,9 @@ function drawnInDisplayFace(): boolean {
 }
 
 /**
- * Of the labels, the one with the widest unbreakable piece as drawn on the page: a label wraps only
- * where a line can break (at a space, or after a hyphen or a slash, which stays on the line), so
- * its widest piece is the least room it needs. Measured once the face has every letter (Polish
- * ones come in a file of their own).
+ * Of the labels, the one with the widest unbreakable piece as drawn: a label wraps only at a space,
+ * or after a hyphen or a slash, so its widest piece is the least room it needs. Measured once the
+ * face has every letter (Polish ones come in a file of their own).
  */
 async function widestLabel(labels: string[]): Promise<string> {
   const label = document.querySelector(".widget-label") as HTMLElement;
@@ -865,12 +840,11 @@ async function widestLabel(labels: string[]): Promise<string> {
 
 /**
  * The widths at which to check the page: the first and the last of each band with one layout of
- * the widget tiles (tiles to a row, whether a widget tile takes the whole row, its rows of figures,
- * their size), and the narrowest and widest windows. The bands are found on the page, not listed
- * here, since the layout's breakpoints come from its padding and gaps and would drift when the CSS
- * changes: the layout is read every STEP px and, where it changed, at halved distances down to the
- * exact width. Within a band a tile only widens with the window, so its figures change rows only
- * one way and no band hides between two reads, and a band's first width is the tightest for them.
+ * the widget tiles, and the narrowest and widest windows. The bands are found on the page, not
+ * listed here: the breakpoints come from the CSS's padding and gaps and would drift. The layout is
+ * read every STEP px and, where it changed, at halved distances down to the exact width. Within a
+ * band a tile only widens with the window, so no band hides between two reads, and a band's first
+ * width is the tightest for its figures.
  */
 async function layoutBands(page: Page): Promise<number[]> {
   const widths = new Set([NARROWEST, WIDEST]);
@@ -920,7 +894,6 @@ async function layoutAt(page: Page, width: number): Promise<string> {
   );
 }
 
-/** Where every tile is at each of the widths, the page resized to each in turn. */
 async function tileBoxesAt(page: Page, widths: number[]): Promise<Map<number, Box[]>> {
   const boxes = new Map<number, Box[]>();
   for (const width of widths) {
@@ -931,10 +904,9 @@ async function tileBoxesAt(page: Page, widths: number[]): Promise<Map<number, Bo
 }
 
 /**
- * What is wrong with the figures as drawn: a value whose text runs past its column (into the next
- * figure or out of the tile) or is cut short, a label whose drawn text runs past its column,
- * figures whose columns overlap, a column outside the tile's content box, and above a phone a
- * widget whose figures do not share one row. Half a pixel is allowed for rounding.
+ * What is wrong with the figures as drawn: a value or a label past its column, columns that
+ * overlap or leave the tile's content box, and above a phone a widget whose figures do not share
+ * one row. Half a pixel is allowed for rounding.
  */
 async function figureProblems(page: Page): Promise<string[]> {
   return page.locator(".widget").evaluateAll((widgets) => {
@@ -994,9 +966,9 @@ async function figureProblems(page: Page): Promise<string[]> {
 }
 
 /**
- * The labels drawn taller than their text needs: each label whose text fits its column on one line
- * is compared with its text alone, drawn on one line in the label's font (a plain span, so nothing
- * the label's own style adds after the text counts).
+ * The labels drawn taller than their text needs. Each label that fits its column on one line is
+ * compared with its text alone in a plain span, so nothing the label's own style adds after the
+ * text counts.
  */
 async function wrapProblems(page: Page): Promise<string[]> {
   return page.locator(".widget-label").evaluateAll((labels) => {
@@ -1021,11 +993,7 @@ async function wrapProblems(page: Page): Promise<string[]> {
   });
 }
 
-/**
- * Whether a tile, or a name, value, bar or label in it, moves or changes size when every figure
- * crosses its threshold, marked as widgets.ts marks it (widget-warn on the figure, tile-warn on its
- * tile), and back.
- */
+/** Whether anything moves or changes size when every figure crosses its threshold, and back. */
 async function thresholdMovesAnything(page: Page): Promise<boolean> {
   const parts = ".bento > li, .tile-name, .widget-value, .widget-bar, .widget-label";
   const before = await boxesOf(page, parts);
@@ -1035,7 +1003,7 @@ async function thresholdMovesAnything(page: Page): Promise<boolean> {
   return JSON.stringify(after) !== JSON.stringify(before);
 }
 
-/** Marks every figure of every widget tile, and the tile, past its threshold or not, as widgets.ts does. */
+/** The classes widgets.ts sets: widget-warn on the figure, tile-warn on its tile. */
 async function markPastThreshold(page: Page, warn: boolean): Promise<void> {
   await page.locator(".tile-widget").evaluateAll((tiles, warn) => {
     for (const tile of tiles) {
@@ -1047,10 +1015,7 @@ async function markPastThreshold(page: Page, warn: boolean): Promise<void> {
   }, warn);
 }
 
-/**
- * Writes a state and its word on every status label, as status.ts does, and marks the widget tiles'
- * figures past their thresholds, or not.
- */
+/** Writes a state and its word on every status label, as status.ts does. */
 async function showStatus(page: Page, state: string, word: string, warn: boolean): Promise<void> {
   await markPastThreshold(page, warn);
   await page.locator("[data-status-key]").evaluateAll(
@@ -1078,9 +1043,9 @@ async function monitoredKinds(page: Page): Promise<string[]> {
 }
 
 /**
- * What is wrong around the status labels of monitored tiles: a label wider than its glyph (its
- * words on show), a label over its tile's name (the name's drawn text, cut at its box), a name left
- * under 2.5rem wide (only "..."), a label out of its tile.
+ * What is wrong around the status labels: a label wider than its glyph (its words on show), a
+ * label over its tile's name (the name's drawn text, cut at its box), a name left too narrow to
+ * read (only "..."), a label out of its tile.
  */
 async function labelProblems(page: Page): Promise<string[]> {
   return page.locator(".tile .tile-status").evaluateAll((labels) => {

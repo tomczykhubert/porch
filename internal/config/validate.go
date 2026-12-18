@@ -16,8 +16,7 @@ var (
 	audienceName = regexp.MustCompile(`^[a-z][a-z0-9_-]*$`)
 	colorValue   = regexp.MustCompile(`^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$`)
 	iconFile     = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*\.(svg|png|webp|jpg|jpeg|ico)$`)
-	// pbsDatastore is PBS's own rule for a datastore name (DATASTORE_SCHEMA in pbs-api-types): a
-	// safe ID of 3 to 32 characters.
+	// PBS's own rule for a datastore name (DATASTORE_SCHEMA in pbs-api-types).
 	pbsDatastore = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]{2,31}$`)
 )
 
@@ -52,8 +51,8 @@ func (d *decoder) validateAuth(c *Config, audiences []string) {
 	}
 }
 
-// checkAudiencesOfUsers keeps audiences of users to logged-in viewers, the only ones with a user
-// name: they need forward mode, and anonymous viewers cannot be granted one.
+// Only logged-in viewers have a user name: audiences of users need forward mode, and anonymous
+// viewers cannot be granted one.
 func (d *decoder) checkAudiencesOfUsers(c *Config) {
 	for name, aud := range c.Audiences {
 		if len(aud.Users) > 0 && c.Auth.Mode != "forward" {
@@ -67,7 +66,6 @@ func (d *decoder) checkAudiencesOfUsers(c *Config) {
 	}
 }
 
-// anyOfGroups reports whether some audience has groups, which the groups header is read for.
 func anyOfGroups(audiences map[string]Audience) bool {
 	for _, a := range audiences {
 		if len(a.Groups) > 0 {
@@ -95,8 +93,7 @@ func (d *decoder) validateAudiences(audiences map[string]Audience) []string {
 	return known
 }
 
-// validateAudience checks that an audience has exactly one of groups and users, so it reads one
-// way, and that each of them lists someone.
+// An audience has exactly one of groups and users, so it reads one way.
 func (d *decoder) validateAudience(path string, a Audience) {
 	if n := d.nodes[path]; n != nil && n.Kind != yaml.MappingNode {
 		return // not a mapping: the decoder said so
@@ -115,16 +112,14 @@ func (d *decoder) validateAudience(path string, a Audience) {
 	}
 }
 
-// checkListed reports a list given in the file with nothing in it. A value that is not a list at
-// all was reported by the decoder.
+// checkListed reports a list written with nothing in it. A value that is not a list was reported
+// by the decoder.
 func (d *decoder) checkListed(path string, list []string) {
 	if n := d.nodes[path]; len(list) == 0 && n != nil && n.Kind == yaml.SequenceNode {
 		d.at(path, "must not be empty")
 	}
 }
 
-// checkUsers checks the user names of an audience of users. A name must be able to match: the
-// proxy's user header is read without the spaces around it.
 func (d *decoder) checkUsers(path string, users []string) {
 	d.checkListed(path, users)
 	seen := map[string]bool{}
@@ -174,16 +169,14 @@ func (d *decoder) validateWeather(w *Weather) {
 	}
 }
 
-// audienceLevel is the audiences of a tab, group or tile, where they were written, and whether
-// they are sound (checkAudiences).
+// audienceLevel is the audiences of a tab, group or tile, and whether they are sound
+// (checkAudiences).
 type audienceLevel struct {
 	path      string
 	audiences AudienceList
 	sound     bool
 }
 
-// validateItems checks every tab, group, tile, link and site: icons, colours, and that the
-// audiences they name exist.
 func (d *decoder) validateItems(c *Config, audiences []string) {
 	d.validateLinks("header.links", c.Header.Links, audiences)
 	tabs := map[string]string{} // slug -> path of the tab that has it
@@ -225,8 +218,8 @@ func (d *decoder) checkTabName(path, name string, seen map[string]string) {
 	}
 }
 
-// validateTile checks a tile and its widget; above is the audiences of its tab and group, and
-// personal what the personal tiles before it read.
+// above is the audiences of the tile's tab and group; personal, what the personal tiles before it
+// read.
 func (d *decoder) validateTile(path string, t Tile, audiences []string, above []audienceLevel, personal *personalTiles) {
 	d.checkIcon(path, t.Icon)
 	if t.Color != "" && !colorValue.MatchString(t.Color) {
@@ -250,10 +243,9 @@ func (d *decoder) validateTile(path string, t Tile, audiences []string, above []
 	}
 }
 
-// validateWidgetURL keeps a widget's url to the app's address alone. Credentials go in the widget's
-// secret keys, sent as headers, since an address shows up in errors and logs; and the widget joins
-// its own path to the address, so a query or fragment would end up before it. The value is never
-// echoed: it may hold a password. An address the URL type already rejected is empty here.
+// validateWidgetURL keeps a widget's url to the app's address alone. An address shows up in errors
+// and logs, so credentials go in the secret keys; the widget joins its own path to it, so a query
+// or fragment would end up before the path. The value is never echoed: it may hold a password.
 func (d *decoder) validateWidgetURL(path, address string) {
 	u, err := url.Parse(address)
 	switch {
@@ -266,18 +258,16 @@ func (d *decoder) validateWidgetURL(path, address string) {
 	}
 }
 
-// validateWidgetTLS rejects both TLS options at once: trusting a CA means checking the
-// certificate, which skip_tls_verify turns off.
+// Trusting a CA means checking the certificate, which skip_tls_verify turns off.
 func (d *decoder) validateWidgetTLS(path string, tls WidgetTLS) {
 	if tls.CA != nil && tls.SkipVerify {
 		d.at(path+".skip_tls_verify", "ca and skip_tls_verify exclude each other")
 	}
 }
 
-// checkWidgetAudiences makes each entry of a widget's audiences one that can see the tile: a viewer
-// in exactly that entry's audiences passes every level. An entry that cannot would read as giving
-// the figures to viewers who never see them, and the widget's list would no longer say on its own
-// who gets them. The list and every level are sound (checkAudiences).
+// checkWidgetAudiences makes each entry of a widget's audiences one that can see the tile. An entry
+// that cannot would read as giving the figures to viewers who never see them. The list and every
+// level are sound (checkAudiences).
 func (d *decoder) checkWidgetAudiences(path string, list AudienceList, levels []audienceLevel) {
 	for i, entry := range list {
 		viewer := append(slices.Clone(entry), Everyone)
@@ -295,8 +285,7 @@ func describeEntry(entry []string) string {
 	return "[" + strings.Join(entry, ", ") + "]"
 }
 
-// validateWidgetKeys checks what a widget type's own keys need of each other, for the types that
-// have such a rule.
+// validateWidgetKeys checks what a widget type's own keys need of each other.
 func (d *decoder) validateWidgetKeys(path string, w Widget) {
 	switch {
 	case w.AdGuard != nil:
@@ -310,16 +299,15 @@ func (d *decoder) validateWidgetKeys(path string, w Widget) {
 	}
 }
 
-// checkLogin checks that a widget's optional basic auth comes whole: a name without its password
-// would only ever be refused.
+// A name without its password would only ever be refused.
 func (d *decoder) checkLogin(path string, username, password *Secret) {
 	if (username == nil) != (password == nil) {
 		d.at(path, "username and password go together")
 	}
 }
 
-// validateAlertmanager allows one way of logging in: Grafana takes a token, Alertmanager's own
-// basic auth a username and password, and sending both would leave which one counts to the app.
+// One way of logging in: Grafana takes a token, Alertmanager's own basic auth a username and
+// password, and sending both would leave which one counts to the app.
 func (d *decoder) validateAlertmanager(path string, a AlertmanagerWidget) {
 	d.checkLogin(path, a.Username, a.Password)
 	if a.Token != nil && (a.Username != nil || a.Password != nil) {
@@ -327,10 +315,9 @@ func (d *decoder) validateAlertmanager(path string, a AlertmanagerWidget) {
 	}
 }
 
-// validatePBS checks the datastore's name as PBS does, so a mistake is found with its position
-// rather than as a tile with no data; the name goes into the path of the widget's requests, which
-// it also keeps to one segment. A limit below an hour would make every machine overdue, and one far
-// above a year would overflow as a duration and do the same; no backup schedule needs more.
+// validatePBS checks the datastore's name as PBS does: it goes into the path of the widget's
+// requests and must stay one segment. A limit below an hour would make every machine overdue; one
+// far above a year would overflow as a duration and do the same.
 func (d *decoder) validatePBS(path string, p PBSWidget) {
 	if p.Datastore != "" && !pbsDatastore.MatchString(p.Datastore) { // empty: reported as missing
 		d.at(path+".datastore", "%q is not a datastore name: PBS names are 3 to 32 letters, digits, \"_\", \".\" and \"-\", starting with a letter, digit or \"_\"", p.Datastore)
@@ -351,8 +338,8 @@ func (d *decoder) validateLinks(path string, links []Link, audiences []string) {
 	}
 }
 
-// checkAudiences checks that every name in an item's audiences is an audience, each at its own
-// position, and reports whether the list is sound: every entry and name read, and every name known.
+// checkAudiences reports whether the list is sound: every entry and name read, and every name
+// known.
 func (d *decoder) checkAudiences(path string, list AudienceList, known []string) bool {
 	sound := true
 	for i, entry := range list {
@@ -368,8 +355,8 @@ func (d *decoder) checkAudiences(path string, list AudienceList, known []string)
 	return sound
 }
 
-// namePath is where the j-th name of the i-th entry of an audiences list was written: the entry
-// itself when it is a plain name, so `[admn]` is reported at path[0] as it always was.
+// namePath is where the j-th name of the i-th entry was written: the entry itself when it is a
+// plain name, so `[admn]` is reported at path[0].
 func (d *decoder) namePath(path string, i, j int) string {
 	p := fmt.Sprintf("%s[%d]", path, i)
 	if n := d.nodes[p]; n != nil && n.Kind == yaml.SequenceNode {
@@ -378,8 +365,6 @@ func (d *decoder) namePath(path string, i, j int) string {
 	return p
 }
 
-// checkAudienceNames checks a plain list of audience names, such as the ones granted to anonymous
-// viewers.
 func (d *decoder) checkAudienceNames(path string, names, known []string) {
 	for i, name := range names {
 		d.checkAudienceName(fmt.Sprintf("%s[%d]", path, i), name, known)
@@ -394,8 +379,6 @@ func (d *decoder) checkAudienceName(path, name string, known []string) bool {
 	return true
 }
 
-// checkIcon checks the file names of the icon of the item at path: the one name, or each of a
-// pair at its own key.
 func (d *decoder) checkIcon(path string, ic Icon) {
 	if ic.Dark == "" {
 		d.checkIconFile(path+".icon", ic.Light)

@@ -74,8 +74,7 @@ func TestJellyfinFetch(t *testing.T) {
 	}
 }
 
-// Every way an answer can fail fails the widget, with an error that says why and never holds the
-// key, an answer's body or the address: a missing count is never a 0 shown as if it were true.
+// The error says why and never holds the key, an answer's body or the address.
 func TestJellyfinFetchErrors(t *testing.T) {
 	const sessionsError = "jellyfin: GET /Sessions: "
 	const countsError = "jellyfin: GET /Items/Counts: "
@@ -120,8 +119,7 @@ func TestJellyfinFetchErrors(t *testing.T) {
 	}
 }
 
-// One failed request of two fails the whole widget, and when both fail, the error is always the
-// sessions'.
+// When both requests fail, the error is always the sessions'.
 func TestJellyfinFailsWhenOneOfItsRequestsFails(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
@@ -151,8 +149,7 @@ func TestJellyfinFailsWhenOneOfItsRequestsFails(t *testing.T) {
 	}
 }
 
-// Each refresh asks only for the answers the shown figures read, with no query: the sessions for
-// playing and paused, the counts for the libraries. The server's version is never asked.
+// The requests carry no query, and the server's version is never asked.
 func TestJellyfinAsksOnlyWhatTheChosenFiguresNeed(t *testing.T) {
 	for _, tc := range []struct {
 		fields []string
@@ -184,8 +181,8 @@ func TestJellyfinAsksOnlyWhatTheChosenFiguresNeed(t *testing.T) {
 	}
 }
 
-// The two requests are made at once: each answer waits until both have arrived, so a widget that
-// asked one after the other would time out here.
+// Each answer waits until both requests have arrived, so a widget that asked one after the other
+// would time out here.
 func TestJellyfinAsksItsAnswersAtOnce(t *testing.T) {
 	srv := answersAtOnceApp(t, map[string]string{jellyfinSessionsPath: `[]`, jellyfinCountsPath: `{"MovieCount":1}`})
 	if _, err := jellyfinAt(t, srv.URL, "playing", "movies").Fetch(context.Background(), testClient(), nil); err != nil {
@@ -193,8 +190,7 @@ func TestJellyfinAsksItsAnswersAtOnce(t *testing.T) {
 	}
 }
 
-// The key goes in Authorization with Jellyfin's MediaBrowser scheme, never in the address or in a
-// legacy header, which Jellyfin refuses by default from 12.0.
+// Never in the address or in a legacy header, which Jellyfin refuses by default from 12.0.
 func TestJellyfinSendsTheKeyOnlyInItsHeader(t *testing.T) {
 	srv, asked := recordingApp(t, map[string]string{jellyfinSessionsPath: `[]`, jellyfinCountsPath: `{"MovieCount":1}`})
 	if _, err := jellyfinAt(t, srv.URL, "playing", "movies").Fetch(context.Background(), testClient(), map[string]string{"api_key": requestSecret}); err != nil {

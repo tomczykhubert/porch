@@ -24,12 +24,10 @@ import {
 } from "./report";
 
 // How fast a new tab becomes usable on a warm browser behind a forward-auth proxy that costs
-// 200 ms per request (docs/development/decisions/testing.md): two warm-up visits, then new tabs, each probed
-// with a key press every 10 ms from its first moment. Prints the medians; fails above the budgets.
-// When the widgets' figures are on screen is printed too: they come after the page, by design.
-// With a base commit (`make perf PERF_BASE=…`, playwright.config.ts) both are measured in one
-// browser, tab by tab, and it fails too when this checkout is slower than the base by more than
-// allowed.
+// 200 ms per request (docs/development/decisions/testing.md): two warm-up visits, then new tabs,
+// each probed with key presses from its first moment. Prints the medians; fails above the budgets.
+// With a base commit (`make perf PERF_BASE=…`) both builds are measured in one browser, tab by tab,
+// and it fails too when this checkout is slower than the base by more than allowed.
 
 const TABS = 10;
 // Fewer pairs leave too much noise.
@@ -37,14 +35,14 @@ const PAIRS = 30;
 const PROBE_EVERY_MS = 10;
 const PROBE_GIVE_UP_MS = 5000;
 const FIGURES_GIVE_UP_MS = ROUND_TIMEOUT_MS + 2_000;
-// Longer than the stand-in's 200 ms delay: no answer can still be on its way after this much quiet.
+// Longer than the stand-in's delay: no answer can still be on its way after this much quiet.
 const QUIET_MS = 400;
 // What the table calls the base commit; set by the Makefile only when there is one.
 const BASE_NAME = process.env.PERF_BASE_NAME || undefined;
 // On main, the time budgets hold even when the base is over them too (report.ts, verdict).
 const STRICT_BUDGETS = process.env.PERF_STRICT_BUDGETS === "1";
 
-/** What one new tab measured; times count from the start of its navigation. */
+/** Times count from the start of the tab's navigation. */
 type Tab = { typing: number; tiles: number; load: number; requests: number; figures: number };
 
 /** A build being measured, in its own browser context: no cache or worker shared with another. */
@@ -59,7 +57,7 @@ type Side = {
   tabs: Tab[];
 };
 
-/** What one side measured: its tabs, in the order they were opened, and the size of its main.js. */
+/** The tabs are in the order they were opened. */
 type Measured = { tabs: Tab[]; mainJsGzip: number };
 
 test("a new tab behind a 200 ms proxy: typing, tiles, load, requests, figures", async ({
@@ -70,9 +68,8 @@ test("a new tab behind a 200 ms proxy: typing, tiles, load, requests, figures", 
   const base = BASE_NAME ? await openSide(browser, BASE_NAME, PERF_BASE_SIDE) : undefined;
   const sides = base ? [base, pr] : [pr];
   for (const side of sides) await warmUp(side, request);
-  // Tab by tab, not a round of each: the machine's speed drifts within a run, and two tabs opened
-  // a few seconds apart see the same drift. Which side goes first alternates, so being the second
-  // tab of a pair weighs on both alike.
+  // Tab by tab, not a round of each: the machine's speed drifts within a run. Which side goes
+  // first alternates, so being the second tab of a pair weighs on both alike.
   for (let n = 1; n <= (base ? PAIRS : TABS); n++) {
     const order = n % 2 === 1 ? sides : [...sides].reverse();
     for (const side of order) side.tabs.push(await measureTabSayingWhich(side, request, n));
@@ -87,7 +84,7 @@ test("a new tab behind a 200 ms proxy: typing, tiles, load, requests, figures", 
   expect(result.failures, "over budget or slower than allowed").toEqual([]);
 });
 
-/** Measures one tab; when it fails, the job summary says which side and tab before the run ends. */
+/** When a tab fails, the job summary says which side and tab before the run ends. */
 async function measureTabSayingWhich(
   side: Side,
   request: APIRequestContext,
@@ -104,10 +101,7 @@ async function measureTabSayingWhich(
   }
 }
 
-/**
- * One side, in a fresh browser context with the config project's device, watching when the
- * palette opens and the figures show on its pages.
- */
+/** One side, in a fresh browser context with the config project's device. */
 async function openSide(
   browser: Browser,
   name: string,
@@ -128,8 +122,8 @@ async function openSide(
 }
 
 /**
- * Records, per page, when the search palette first opened, as the page's own clock saw it. The
- * observer is installed before any of the page's scripts run, so it never misses the opening.
+ * When each page's palette first opened, by the page's own clock. The observer is installed before
+ * any of the page's scripts run, so it never misses the opening.
  */
 async function watchPaletteOpening(context: BrowserContext): Promise<Map<Page, number>> {
   const openedAt = new Map<Page, number>();
@@ -148,10 +142,7 @@ async function watchPaletteOpening(context: BrowserContext): Promise<Map<Page, n
   return openedAt;
 }
 
-/**
- * Records, per page, when every widget first showed figures or said why it has none: no widget
- * waiting for them any more, as the page's own clock saw it.
- */
+/** When each page's widgets had all shown figures or said why they have none. */
 async function watchFigures(context: BrowserContext): Promise<Map<Page, number>> {
   const shownAt = new Map<Page, number>();
   await context.exposeBinding("porchPerfFiguresShown", ({ page }, t: number) => {
@@ -174,10 +165,7 @@ async function watchFigures(context: BrowserContext): Promise<Map<Page, number>>
   return shownAt;
 }
 
-/**
- * Two visits, so the browser is warm: what it caches between tabs is cached. The log is reset
- * after them, as after a tab (measureTab).
- */
+/** Two visits, so what the browser caches between tabs is cached. */
 async function warmUp(side: Side, request: APIRequestContext): Promise<void> {
   for (let i = 0; i < 2; i++) {
     const page = await side.context.newPage();
@@ -189,12 +177,10 @@ async function warmUp(side: Side, request: APIRequestContext): Promise<void> {
 }
 
 /**
- * Opens one new tab and measures it. Requests are counted once the page is quiet, before waiting
- * for the figures: a retry while an app is slow is in the figures' time, not in the request budget,
- * so the log is reset once the tab is closed. What comes after that is counted with the side's next
- * tab: a request that comes late, such as the browser's check for a new worker about a second after
- * a tab's own requests, lands there whether the next tab follows at once (one side) or after the
- * other side's tab (side by side), and nothing is dropped unseen in between.
+ * Requests are counted once the page is quiet, before waiting for the figures: a retry while an
+ * app is slow is in the figures' time, not in the request budget. A request that comes later, such
+ * as the browser's check for a new worker, is counted with the side's next tab, so none is dropped
+ * unseen.
  */
 async function measureTab(side: Side, request: APIRequestContext, n: number): Promise<Tab> {
   const tab = `${side.name}, tab ${n}`;
@@ -234,10 +220,9 @@ async function measureTab(side: Side, request: APIRequestContext, n: number): Pr
 }
 
 /**
- * The stand-in's request count once it has stopped changing. Playwright's "networkidle" sees only
- * the page's own requests, not those the Service Worker makes (the page refreshed in the
- * background), and the stand-in logs a request only once it has answered (after its 200 ms delay),
- * so the count must hold still for longer than that.
+ * The stand-in's request count once it has stopped changing. Playwright's "networkidle" does not
+ * see the Service Worker's requests, and the stand-in logs a request only once it has answered,
+ * after its delay, so the count must hold still for longer than that.
  */
 async function quietRequestTotal(request: APIRequestContext, control: string): Promise<number> {
   const read = async () =>
@@ -253,9 +238,9 @@ async function quietRequestTotal(request: APIRequestContext, control: string): P
 }
 
 /**
- * Presses a key every 10 ms until the palette opens, as someone typing at once would, and returns
- * when it opened. Keys pressed before the page can take them are lost, as they would be for a
- * person. Key i is due at start + i × 10 ms, so the time a press takes does not stretch the interval.
+ * Presses a key at a fixed interval until the palette opens, and returns when it opened. Keys
+ * pressed before the page can take them are lost, as they would be for a person. Each key has its
+ * own due time, so the time a press takes does not stretch the interval.
  */
 async function probeTyping(
   cdp: CDPSession,
@@ -295,10 +280,7 @@ async function pressKey(cdp: CDPSession, key: string): Promise<void> {
   });
 }
 
-/**
- * The first contentful paint (the tiles are in the server-rendered HTML, so they paint with the
- * page) and the load event, from the page's own clock.
- */
+/** The tiles are in the server-rendered HTML, so they paint with the first contentful paint. */
 async function readTimings(page: Page): Promise<{ tiles: number | undefined; load: number }> {
   return page.evaluate(() => {
     const nav = performance.getEntriesByType("navigation")[0] as
@@ -311,7 +293,7 @@ async function readTimings(page: Page): Promise<{ tiles: number | undefined; loa
   });
 }
 
-/** How many tile icons the page has drawn: an image that failed to load has no width. */
+/** An image that failed to load has no width. */
 async function drawnIcons(page: Page): Promise<number> {
   return page
     .locator("img.tile-icon")
@@ -320,13 +302,12 @@ async function drawnIcons(page: Page): Promise<number> {
     );
 }
 
-/** The side's tabs, with the gzip size of the main.js it serves. */
 async function measured(side: Side, request: APIRequestContext): Promise<Measured> {
   const mainJs = await (await request.get(`${side.url}assets/main.js`)).body();
   return { tabs: side.tabs, mainJsGzip: await gzipSize(mainJs) };
 }
 
-/** The size of the given bytes gzipped, as a compressing proxy in front of Porch would send them. */
+/** Gzipped as a compressing proxy in front of Porch would send them. */
 async function gzipSize(bytes: Uint8Array): Promise<number> {
   // Copied: a Blob takes only a view of a plain ArrayBuffer, and Playwright's body may be shared.
   const compressed = new Blob([new Uint8Array(bytes)])
@@ -373,7 +354,6 @@ function toMetrics(pr: Measured, base: Measured | undefined): Metric[] {
   ];
 }
 
-/** A time's median and, beside a base, the base's median and the paired difference. */
 function compareTimes(
   values: number[],
   baseValues: number[] | undefined,
@@ -384,10 +364,7 @@ function compareTimes(
   return { median: median(values), base: { median: median(baseValues), difference, allowed } };
 }
 
-/**
- * A count or a size and, beside a base, the base's and the plain difference: they do not vary from
- * tab to tab, so there is nothing to pair.
- */
+/** A count or a size does not vary from tab to tab, so there is nothing to pair. */
 function compareValues(
   value: number,
   baseValue: number | undefined,
@@ -396,7 +373,7 @@ function compareValues(
   return { median: value, base: { median: baseValue, difference: value - baseValue } };
 }
 
-/** In CI, adds the text to the job's summary, so it shows on the run's page without the log. */
+/** In CI, the text shows on the run's page without the log. */
 function writeJobSummary(text: string): void {
   const summary = process.env.GITHUB_STEP_SUMMARY;
   if (summary) appendFileSync(summary, `## New-tab speed\n\n${text}\n`);

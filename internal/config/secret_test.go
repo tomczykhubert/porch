@@ -77,7 +77,6 @@ func TestResolveFromRealFile(t *testing.T) {
 	}
 }
 
-// The value must not leak through any way a value is commonly printed.
 func TestRedactedNeverPrintsTheValue(t *testing.T) {
 	r, err := Secret{Env: "K"}.Resolve(fakeSource(map[string]string{"K": secretValue}, nil))
 	if err != nil {
@@ -115,7 +114,6 @@ func TestRedactedNeverPrintsTheValue(t *testing.T) {
 	}
 }
 
-// A literal secret in the config is rejected without echoing it.
 func TestLiteralSecretIsNotEchoed(t *testing.T) {
 	var s struct {
 		Key Secret `yaml:"key"`

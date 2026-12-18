@@ -45,9 +45,9 @@ func referenceKeys(t *testing.T) map[string][]string {
 	return keys
 }
 
-// The reference is written from the Go types and the schema from the same types: each object
-// the schema describes must have a table listing exactly its keys, so a walk that skips a type, or
-// a key, shows up here. An object used at two paths (Link) has one table, at the first path.
+// Each object the schema describes must have a table listing exactly its keys, so a walk that
+// skips a type or a key shows up here. An object used at two paths (Link) has one table, at the
+// first.
 func TestReferenceHasATablePerSchemaObject(t *testing.T) {
 	want := map[string][]string{} // path -> keys the schema lists there
 	var walk func(path string, node map[string]any)
@@ -126,9 +126,8 @@ var (
 	pageHeading = regexp.MustCompile("^#{2,4} (.+)$")
 )
 
-// Every link in the generated tables to a section of docs/configuration.md must reach a heading
-// there, of a generated table or of the hand-written parts: within the page from the reference,
-// and by the way to it from a widget's page under docs/widgets.
+// A link reaches docs/configuration.md within the page from the reference, and by the way to it
+// from a widget's page under docs/widgets.
 func TestGeneratedLinksReachAHeadingOfTheReferencePage(t *testing.T) {
 	doc, err := os.ReadFile(referenceFile)
 	if err != nil {
@@ -165,7 +164,7 @@ func TestGeneratedLinksReachAHeadingOfTheReferencePage(t *testing.T) {
 	}
 }
 
-// isSecret reports whether a schema node is a secret's: its keys, env and file, have no section.
+// A secret's keys, env and file, have no section.
 func isSecret(node map[string]any) bool {
 	branches, _ := node["oneOf"].([]any)
 	if len(branches) != 2 {
@@ -182,8 +181,8 @@ func isSecret(node map[string]any) bool {
 	return true
 }
 
-// isIcon reports whether a schema node is an icon's: its pair's keys, light and dark, have no
-// section (the hand-written Icons part of the page describes them).
+// An icon's keys, light and dark, have no section: the hand-written Icons part of the page
+// describes them.
 func isIcon(node map[string]any) bool {
 	return reflect.DeepEqual(node["oneOf"], Icon{}.jsonSchema()["oneOf"])
 }

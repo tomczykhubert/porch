@@ -5,16 +5,14 @@ export type Theme = (typeof THEMES)[number];
 /** Where the viewer's choice is kept; the inline script in the page's head reads the same key. */
 const STORAGE_KEY = "porch-theme";
 
-/** The theme after t: system → light → dark → system. */
 export function nextTheme(t: string): Theme {
   const i = THEMES.indexOf(t as Theme);
   return THEMES[(i + 1) % THEMES.length] ?? "system";
 }
 
 /**
- * Wires the theme switch, if the page has one: each press moves to the next theme, sets it on
- * <html data-theme> (page.css reads it), remembers it in this browser, and updates the button's
- * label, which the server rendered in the page's language for each theme.
+ * Each press sets the next theme on <html data-theme>, which page.css reads. The server rendered
+ * the button's label for each theme.
  */
 export function mountThemeSwitch(): void {
   const button = document.querySelector<HTMLButtonElement>(".theme-switch");

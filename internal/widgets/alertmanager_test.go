@@ -12,21 +12,18 @@ import (
 	"github.com/tomczykhubert/porch/internal/config"
 )
 
-// Grafana's answers to a request it refuses, as recorded: without a token (with basic auth too,
-// which Grafana behind SSO does not take), and with a wrong token.
+// Grafana's answers to a request it refuses, as recorded: without a token, and with a wrong one.
 const (
 	grafanaUnauthorized = `{"extra":null,"message":"Unauthorized","messageId":"auth.unauthorized","statusCode":401,"traceID":""}`
 	grafanaInvalidKey   = `{"extra":null,"message":"Invalid API key","messageId":"api-key.invalid","statusCode":401,"traceID":""}`
 )
 
-// alertmanagerRequest is what the fake app was asked.
 type alertmanagerRequest struct {
 	path   string
 	query  map[string][]string
 	header http.Header
 }
 
-// fakeAlertmanager answers every request with status and body, and records what it was asked.
 func fakeAlertmanager(t *testing.T, status int, body string) (*httptest.Server, func() []alertmanagerRequest) {
 	t.Helper()
 	var mu sync.Mutex
@@ -46,8 +43,7 @@ func fakeAlertmanager(t *testing.T, status int, body string) (*httptest.Server, 
 	}
 }
 
-// onlyRequest returns the one request the fake app was asked, and fails the test if there were more
-// or none.
+// onlyRequest fails the test unless the fake app was asked exactly once.
 func onlyRequest(t *testing.T, asked []alertmanagerRequest) alertmanagerRequest {
 	t.Helper()
 	if len(asked) != 1 {
@@ -106,8 +102,7 @@ func TestAlertmanagerFetch(t *testing.T) {
 	}
 }
 
-// Each matcher of the filter goes out as its own filter parameter, as written and in order, and
-// nothing else does: every figure is counted from one answer, so the API's flags are never sent.
+// Each matcher is its own filter parameter, and no flag of the API is sent.
 func TestAlertmanagerSendsTheFilterUnchanged(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
@@ -131,8 +126,7 @@ func TestAlertmanagerSendsTheFilterUnchanged(t *testing.T) {
 	}
 }
 
-// Only the alerts are asked for, at the url's path: never /api/v2/status, which holds the whole
-// configuration, receivers' webhook addresses and tokens included.
+// Never /api/v2/status, which holds the whole configuration, webhook addresses and tokens included.
 func TestAlertmanagerAsksOnlyForTheAlerts(t *testing.T) {
 	for _, tc := range []struct{ name, base, want string }{
 		{"Alertmanager", "", "/api/v2/alerts"},
@@ -150,7 +144,6 @@ func TestAlertmanagerAsksOnlyForTheAlerts(t *testing.T) {
 	}
 }
 
-// The credentials the config has go in the Authorization header, and nothing goes without them.
 func TestAlertmanagerCredentials(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
@@ -174,8 +167,7 @@ func TestAlertmanagerCredentials(t *testing.T) {
 	}
 }
 
-// Every way the answer can fail fails the widget, with an error that names the request and never
-// the token, the answer's body or the address.
+// The error names the request, never the token, the answer's body or the address.
 func TestAlertmanagerFetchErrors(t *testing.T) {
 	marker := `"` + bodyMarker + `"`
 	for _, tc := range []struct {

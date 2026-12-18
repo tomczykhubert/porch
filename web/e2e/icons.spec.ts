@@ -2,10 +2,9 @@ import type { APIRequestContext, Browser, Locator, Page } from "@playwright/test
 import { E2E } from "./ports";
 import { expect, test } from "./test";
 
-// How an app's icon is drawn (docs/development/decisions/ui.md): a logo whole and on its own on the tinted
-// tile, the initial on a square of the tile's colour. "Photos" (a plain tile) and "Library" (a
-// widget tile) have a logo, icons/logo.svg, which fills its canvas so a clipped corner would show;
-// "Films" has none.
+// How an app's icon is drawn (docs/development/decisions/ui.md): a logo whole on the tinted tile,
+// the initial on a square of the tile's colour. "Photos" (a plain tile) and "Library" (a widget
+// tile) have a logo that fills its canvas, so a clipped corner would show; "Films" has none.
 
 const TRANSPARENT = "rgba(0, 0, 0, 0)";
 
@@ -15,7 +14,6 @@ const tileIcon = (page: Page, name: string) =>
     .filter({ has: page.locator(".tile-name", { hasText: name }) })
     .locator(".tile-icon");
 
-/** What the test checks of an icon, as the browser draws it. */
 async function look(icon: Locator) {
   return icon.evaluate((el) => {
     const style = getComputedStyle(el);
@@ -99,10 +97,9 @@ test("in the palette, a logo has no rounded clip and an initial keeps its colour
   expect((await look(row("Films"))).background).not.toBe(TRANSPARENT);
 });
 
-// Icons with a file per theme (docs/configuration.md#icons): the page shows the file of its theme,
-// from the first paint and after every switch, with no request beyond the first visit. In
-// e2e/porch.yaml the tile Music, the group link Wiki and the icon-only header link Repo have a pair;
-// the header link Code has a plain icon.
+// Icons with a file per theme (docs/configuration.md#icons). In e2e/porch.yaml the tile Music, the
+// group link Wiki and the icon-only header link Repo have a pair; the header link Code has a plain
+// icon.
 
 // The stand-in's control API, on its login server.
 const CONTROL = `http://127.0.0.1:${E2E.loginPage}/_control`;
@@ -119,7 +116,6 @@ const wiki = (page: Page) => page.locator(".links a", { hasText: "Wiki" });
 const repo = (page: Page) => page.locator('.header-links a[aria-label="Repo"]');
 const musicRow = (page: Page) => page.locator("dialog.palette .palette-row", { hasText: "Music" });
 
-/** In each place with a pair, the image of theme shows and the other is hidden. */
 async function expectFileOf(theme: Theme, places: Locator[]): Promise<void> {
   const other: Theme = theme === "light" ? "dark" : "light";
   for (const place of places) {
@@ -128,8 +124,8 @@ async function expectFileOf(theme: Theme, places: Locator[]): Promise<void> {
   }
 }
 
-// The page's own CSS decides, before any script of Porch's runs: main.js never loads here, so
-// what shows is what the first paint shows. The head script restores a saved choice.
+// main.js never loads here, so what shows is what the first paint shows: the page's CSS decides,
+// and the head script restores a saved choice.
 const firstPaint: { name: string; saved?: string; system: Theme; shows: Theme }[] = [
   { name: "system, device light", system: "light", shows: "light" },
   { name: "system, device dark", system: "dark", shows: "dark" },
@@ -208,12 +204,12 @@ test("both files load on the first visit; later tabs and theme changes fetch non
   for (const file of ["for-light.svg", "for-dark.svg"]) {
     // The page asks for each file once, the hidden one too: neither is lazy.
     expect(fetched(file, "image"), `${file} from the page`).toBe(1);
-    // The worker's install asks for it again to store it with the page, at most once: none when
-    // its fetch is answered from the browser's HTTP cache (Chromium), one when not (WebKit; #136).
+    // The worker's install asks for it again, at most once: none when the browser's HTTP cache
+    // answers its fetch (Chromium), one when not (WebKit; #136).
     expect(fetched(file, "empty"), `${file} from the worker`).toBeLessThanOrEqual(1);
   }
-  // Browsers evict their HTTP cache (docs/development/decisions/session-and-instant-load.md): Chromium's would
-  // answer what the worker lacks.
+  // Browsers evict their HTTP cache (docs/development/decisions/session-and-instant-load.md):
+  // Chromium's would answer what the worker lacks.
   if (browserName === "chromium") {
     await (await context.newCDPSession(page)).send("Network.clearBrowserCache");
   }
@@ -235,7 +231,6 @@ test("both files load on the first visit; later tabs and theme changes fetch non
   expect(iconPaths(await requests(request))).toEqual([]);
 });
 
-/** A tab in its own context whose main.js never loads and whose saved theme, if any, is set. */
 async function pageWithoutScript(browser: Browser, system: Theme, saved?: string): Promise<Page> {
   // Without a worker, so that every request passes the route below.
   const context = await browser.newContext({ serviceWorkers: "block", colorScheme: system });
