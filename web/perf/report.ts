@@ -1,7 +1,6 @@
 // The arithmetic and the printout of the new-tab speed measurement (newtab.perf.ts), kept apart
 // from the browser code so they can be tested on their own.
 
-/** One measured quantity: the median over the new tabs, and what it is held to. */
 export type Metric = {
   name: string;
   unit: "ms" | "requests" | "bytes";
@@ -15,19 +14,19 @@ export type Metric = {
   base?: Comparison;
 };
 
-/** The same quantity measured on the base commit, and how far this checkout is from it. */
+/** The same quantity measured on the base commit. */
 export type Comparison = {
   median: number;
   /**
    * This checkout minus the base: for times, the median of the differences between paired tabs
-   * (pairedDifference); for the rest, the difference of the two values. NaN when not measured.
+   * (pairedDifference). NaN when not measured.
    */
   difference: number;
   /** CI fails when the difference is above it. */
   allowed?: number;
 };
 
-/** The median of the values: the middle one, or the mean of the middle two; NaN for none. */
+/** NaN for no values. */
 export function median(values: number[]): number {
   if (values.length === 0) return Number.NaN;
   const sorted = [...values].sort((a, b) => a - b);
@@ -37,9 +36,8 @@ export function median(values: number[]): number {
 }
 
 /**
- * The middle value, or the higher of the middle two; NaN for none. For counts held to an exact
- * budget: tabs that alternate below and above it (3, 5, 3, 5 against 4) cannot average into it,
- * as they would with the median, while one odd tab does not fail a run on its own.
+ * The higher of the middle two, for counts held to an exact budget: tabs that alternate below and
+ * above it (3, 5, 3, 5 against 4) cannot average into it, and one odd tab does not fail a run.
  */
 export function upperMedian(values: number[]): number {
   if (values.length === 0) return Number.NaN;
@@ -48,19 +46,15 @@ export function upperMedian(values: number[]): number {
 }
 
 /**
- * The median of the differences between paired values, `values[i] − baseValues[i]`: tab i of this
- * checkout against tab i of the base, opened next to it, so the two saw the same machine. NaN when
- * the two do not pair up.
+ * The median of `values[i] − baseValues[i]`: tab i of this checkout against tab i of the base,
+ * opened next to it, so the two saw the same machine. NaN when the two do not pair up.
  */
 export function pairedDifference(values: number[], baseValues: number[]): number {
   if (values.length !== baseValues.length) return Number.NaN;
   return median(values.map((value, i) => value - (baseValues[i] as number)));
 }
 
-/**
- * The metrics whose median is above their budget. A metric with no sample fails its budget: a
- * measurement that did not happen must not pass as fast.
- */
+/** A metric with no sample is over its budget: a measurement that did not happen must not pass. */
 export function overBudget(metrics: Metric[]): Metric[] {
   return metrics.filter(
     (m) =>
@@ -68,7 +62,7 @@ export function overBudget(metrics: Metric[]): Metric[] {
   );
 }
 
-/** The metrics further above the base than they are allowed to be; no difference fails too. */
+/** A metric with no difference fails too. */
 export function slowerThanAllowed(metrics: Metric[]): Metric[] {
   return metrics.filter(
     (m) =>
@@ -76,14 +70,13 @@ export function slowerThanAllowed(metrics: Metric[]): Metric[] {
   );
 }
 
-/** What a run comes to: the lines that fail it, and the lines only printed. */
+/** The lines that fail a run, and the lines only printed. */
 export type Verdict = { failures: string[]; notes: string[] };
 
 /**
- * One line per metric over its budget or slower than the base by more than allowed. A time over
- * its budget while the base, measured beside it, is over the same budget is put down to a slow
- * runner: a note, not a failure. Unless `strictBudgets` (on main): there the budgets hold whatever
- * the base measured, which is what catches the slow creep each change's allowance lets through.
+ * A time over its budget while the base, measured beside it, is over the same budget is put down
+ * to a slow runner: a note, not a failure. With `strictBudgets` (on main) the budgets hold whatever
+ * the base measured, which catches the slow creep each change's allowance lets through.
  */
 export function verdict(metrics: Metric[], baseName: string, strictBudgets: boolean): Verdict {
   const over = overBudget(metrics);
@@ -102,16 +95,13 @@ export function verdict(metrics: Metric[], baseName: string, strictBudgets: bool
   };
 }
 
-/** The verdict, to print under the table: a Markdown list of notes, then failures; or nothing. */
+/** Printed under the table: notes, then failures. */
 export function formatVerdict({ failures, notes }: Verdict): string {
   const lines = [...notes.map((n) => `- Note: ${n}`), ...failures.map((f) => `- Failed: ${f}`)];
   return lines.length === 0 ? "" : `\n\n${lines.join("\n")}`;
 }
 
-/**
- * Whether the base is over the same budget. Only for times, which depend on the runner; counts and
- * sizes do not, so they are never put down to it.
- */
+/** Only times depend on the runner; counts and sizes are never put down to it. */
 function baseOverBudgetToo(m: Metric): boolean {
   if (m.unit !== "ms" || m.base === undefined || m.budget === undefined) return false;
   return asPrinted(m.base.median, m.unit) > m.budget;
@@ -132,14 +122,14 @@ function slowerLine(m: Metric, baseName: string): string {
 }
 
 /**
- * A value as the table prints it, for the checks, so that a check and its printout never disagree:
- * times in whole milliseconds (40.4 ms is printed, and passes, as 40 ms against 40 ms).
+ * A value as the table prints it, so that a check and its printout never disagree: 40.4 ms is
+ * printed, and passes, as 40 ms against 40 ms.
  */
 function asPrinted(value: number, unit: Metric["unit"]): number {
   return unit === "ms" ? Math.round(value) : value;
 }
 
-/** The metrics as a Markdown table, readable both in a terminal and in a PR. */
+/** Markdown reads well both in a terminal and in a PR. */
 export function formatTable(metrics: Metric[]): string {
   const rows = metrics.map((m) => [
     m.name,
@@ -150,7 +140,6 @@ export function formatTable(metrics: Metric[]): string {
   return markdownTable(["metric", "median", "budget", "target"], rows);
 }
 
-/** The metrics beside the base's, as a Markdown table with a line saying what the difference is. */
 export function formatComparison(metrics: Metric[], baseName: string): string {
   const rows = metrics.map((m) => [
     m.name,
@@ -187,7 +176,7 @@ function formatValue(value: number | undefined, unit: Metric["unit"]): string {
   }
 }
 
-/** A difference with its sign: "+47 ms", "−1 ms", and no sign when it rounds to zero. */
+/** "+47 ms", "−1 ms", and no sign when it rounds to zero. */
 function formatDifference(value: number | undefined, unit: Metric["unit"]): string {
   if (value === undefined || Number.isNaN(value)) return "—";
   const size = formatValue(Math.abs(value), unit);

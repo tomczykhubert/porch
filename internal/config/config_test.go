@@ -104,8 +104,8 @@ func TestDefaults(t *testing.T) {
 	}
 }
 
-// Every boolean key reads true, True and TRUE as on and false, False and FALSE as off, the
-// spellings YAML gives the boolean tag. yes, no, on and off stay text, so they are errors.
+// YAML gives the boolean tag to true, True, TRUE and the false forms; yes, no, on and off stay
+// text, so they are errors.
 func TestBooleanKeysAcceptEveryYAMLSpelling(t *testing.T) {
 	const tile = "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - { name: A, url: \"https://a.example\", %s }\n"
 	keys := []struct {
@@ -385,8 +385,6 @@ func TestErrors(t *testing.T) {
 	}
 }
 
-// An icon is one file for both themes, or one per theme; both forms are taken wherever an icon
-// can be set.
 func TestIcon(t *testing.T) {
 	places := []struct {
 		name string
@@ -427,8 +425,7 @@ func TestIcon(t *testing.T) {
 	}
 }
 
-// An entry of an audiences list is a name, or a list of names a viewer must all be in; a plain name
-// is an entry of that one name. Every item's audiences key reads them the same way.
+// Every item's audiences key reads entries the same way.
 func TestAudienceEntries(t *testing.T) {
 	const known = "version: 1\naudiences:\n  admin: { groups: [a] }\n  family: { groups: [f] }\n  coworkers: { groups: [c] }\n"
 	places := []struct {
@@ -478,20 +475,19 @@ func TestAudienceEntries(t *testing.T) {
 	}
 }
 
-// userAudienceSrc is a config in forward mode with one audience, alice, whose value is audience,
-// on line 7 from column 10.
+// userAudienceSrc puts the audience alice's value on line 7 from column 10, in forward mode.
 func userAudienceSrc(audience string) string {
 	return "version: 1\nauth:\n  mode: forward\n  preset: authelia\n  trusted_proxies: [10.0.0.1]\naudiences:\n  alice: " + audience + "\n"
 }
 
-// siteAudiencesSrc is a config with audiences admin and family, and a site whose audiences key holds
-// audiences, on line 8 from column 16.
+// siteAudiencesSrc has audiences admin and family, and a site's audiences on line 8 from column
+// 16.
 func siteAudiencesSrc(audiences string) string {
 	return "version: 1\naudiences:\n  admin: { groups: [a] }\n  family: { groups: [f] }\nsites:\n  - name: A\n    url: https://a.example\n    audiences: " + audiences + "\n"
 }
 
-// An audience of users is a name like any other: in an entry of several names, and in a widget's
-// audiences. With no audience of groups, the groups header is not needed.
+// An audience of users is a name like any other. With no audience of groups, the groups header is
+// not needed.
 func TestAudienceOfUsers(t *testing.T) {
 	alone := mustParse(t, "version: 1\nauth:\n  mode: forward\n  headers: { user: Remote-User }\n  trusted_proxies: [10.0.0.1]\n"+
 		"audiences:\n  alice: { users: [alice] }\n  bob: { users: [bob, carol, \"dave\u00a0\"] }\n")
@@ -617,8 +613,7 @@ func TestExamplesAreValid(t *testing.T) {
 	}
 }
 
-// The sample config's icons are third-party logos (docs/development/decisions/examples.md): each one it names
-// is in examples/icons/, each file there is used, and icons/NOTICE.md credits each file.
+// The sample config's icons are third-party logos (docs/development/decisions/examples.md).
 func TestExampleIconsExistAreUsedAndAreCredited(t *testing.T) {
 	c, err := Load("../../examples/porch.yaml")
 	if err != nil {
@@ -682,8 +677,8 @@ func iconNames(c *Config) []string {
 	return slices.DeleteFunc(names, func(n string) bool { return n == "" })
 }
 
-// widgetRequiredKeys is each widget type's required keys besides type and url, for the tests that
-// cover every type: a new type must be added here.
+// widgetRequiredKeys is each widget type's required keys besides type and url. A new type must be
+// added here.
 var widgetRequiredKeys = map[string]string{
 	"immich":        "api_key: { env: K }",
 	"proxmox":       "token_id: { env: I }, token_secret: { env: S }",
@@ -701,7 +696,7 @@ var widgetRequiredKeys = map[string]string{
 	"sparkyfitness": "api_key: { env: K }",
 }
 
-// pbsSrc is a config with one Proxmox Backup Server widget with its credentials and keys, on line 8.
+// pbsSrc puts a Proxmox Backup Server widget's keys on line 8.
 func pbsSrc(keys string) string {
 	widget := `type: pbs, url: "https://pbs:8007", token_id: { env: I }, token_secret: { env: S }`
 	if keys != "" {
@@ -711,19 +706,18 @@ func pbsSrc(keys string) string {
 		"            widget: { " + widget + " }\n"
 }
 
-// pbsNameError is the error for a datastore name PBS would refuse, quoted as it is written.
 func pbsNameError(quoted string) string {
 	return quoted + ` is not a datastore name: PBS names are 3 to 32 letters, digits, "_", "." and "-", starting with a letter, digit or "_"`
 }
 
-// seerrFieldsSrc is a config with one Seerr widget whose fields key holds fields, on line 8.
+// seerrFieldsSrc puts a Seerr widget's fields key on line 8.
 func seerrFieldsSrc(fields string) string {
 	return "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n" +
 		`            widget: { type: seerr, url: "http://seerr", api_key: { env: K }, fields: ` + fields + " }\n"
 }
 
-// Without fields, or with fields: ~ as any key may be left empty, a widget shows its defaults; the
-// list written out is taken as written, in its order.
+// Without fields, or with fields: ~, a widget shows its defaults; a written list is taken in its
+// order.
 func TestWidgetFields(t *testing.T) {
 	for _, tc := range []struct {
 		name, src string
@@ -756,10 +750,9 @@ func TestWidgetFields(t *testing.T) {
 	}
 }
 
-// publishedFields is every figure name a widget type has offered. A config that names one must keep
-// working: a name is never removed or renamed without an alias and a logged warning for at least one
-// release (docs/widgets.md, "Adding a widget"). This list only grows, and a name added to a menu is
-// added here too.
+// publishedFields is every figure name a widget type has offered. A name is never removed or
+// renamed without an alias and a logged warning for at least one release
+// (docs/development/adding-a-widget.md), so this list only grows.
 var publishedFields = map[string][]string{
 	"alertmanager":  {"active", "silenced", "inhibited"},
 	"pbs":           {"overdue", "last_backup", "usage", "failed"},
@@ -800,8 +793,8 @@ func TestPublishedFieldNamesStayInTheirMenus(t *testing.T) {
 	}
 }
 
-// widgetTileSrc is a config with one tile whose widget is of type typ at url, with the type's
-// required keys and extra. A personal type's tile is alice's, so it is valid.
+// widgetTileSrc has one tile whose widget is of type typ at url, with the type's required keys and
+// extra. A personal type's tile is alice's, so it is valid.
 func widgetTileSrc(t *testing.T, typ, url, extra string) string {
 	t.Helper()
 	required, ok := widgetRequiredKeys[typ]
@@ -823,8 +816,7 @@ func widgetTileSrc(t *testing.T, typ, url, extra string) string {
 		audiences + "            widget: { " + strings.Join(parts, ", ") + " }\n"
 }
 
-// Every widget type takes the TLS options, and Widget.TLS reports them: a type whose options were
-// decoded but not reported would ignore them silently.
+// A type whose TLS options were decoded but not reported by Widget.TLS would ignore them silently.
 func TestEveryWidgetTypeTakesTLSOptions(t *testing.T) {
 	for _, typ := range WidgetTypes {
 		for _, option := range []string{"skip_tls_verify: true", "ca: { file: ca.pem }"} {
@@ -840,9 +832,8 @@ func TestEveryWidgetTypeTakesTLSOptions(t *testing.T) {
 	}
 }
 
-// Every widget type but a personal one takes audiences, described the same way, and
-// Widget.Audiences reports them: a type whose audiences were decoded but not reported would give its
-// figures to everyone. A personal type has no such key: its tile is for one person.
+// A type whose audiences were decoded but not reported by Widget.Audiences would give its figures
+// to everyone. A personal type has no such key: its tile is for one person.
 func TestEveryWidgetTypeTakesAudiences(t *testing.T) {
 	type tags struct{ doc, example string }
 	described := map[tags][]string{} // the audiences key's doc and example -> the types with them
@@ -891,8 +882,6 @@ func widgetAudiencesSrc(tab, group, tile, widget string) string {
 		"            widget:\n              type: seerr\n              url: http://seerr\n              api_key: { env: K }\n" + line("              ", widget)
 }
 
-// Each entry of a widget's audiences must be able to see the tile, so the widget's list says on its
-// own who gets the figures.
 func TestWidgetAudiencesMustSeeTheirTile(t *testing.T) {
 	const widget = "tabs[0].groups[0].tiles[0].widget.audiences"
 	type failure struct{ path, msg string }
@@ -954,10 +943,17 @@ func TestWidgetAudiencesMustSeeTheirTile(t *testing.T) {
 	}
 }
 
-// Every widget type's url is only the app's address: credentials in it would show up in errors and
-// logs, and a query or fragment would end up before the widget's own path.
+// The check reads the url from Widget.Address, so a type it does not report would skip it.
 func TestEveryWidgetTypeTakesOnlyAnAddressAsItsURL(t *testing.T) {
 	for _, typ := range WidgetTypes {
+		c, err := Parse("test.yaml", []byte(widgetTileSrc(t, typ, "https://app.example", "")))
+		if err != nil {
+			t.Fatalf("%s: %v", typ, err)
+		}
+		if got := c.Tabs[0].Groups[0].Tiles[0].Widget.Address(); got != "https://app.example" {
+			t.Errorf("%s: Widget.Address is %q, want its url: add the type's case to Widget.Address", typ, got)
+			continue
+		}
 		for _, url := range []string{"https://porch:pa55@app.example", "https://porch@app.example", "https://app.example/?key=pa55", "https://app.example/#pa55"} {
 			got := parseErrors(t, widgetTileSrc(t, typ, url, ""))
 			if len(got) != 1 || got[0].Path != "tabs[0].groups[0].tiles[0].widget.url" || strings.Contains(got[0].Msg, "pa55") {
@@ -967,8 +963,7 @@ func TestEveryWidgetTypeTakesOnlyAnAddressAsItsURL(t *testing.T) {
 	}
 }
 
-// A password in an address never reaches an error, whatever is wrong with the address: errors are
-// printed and logged.
+// Errors are printed and logged, so a password in an address never reaches one.
 func TestAddressErrorsNeverShowAPassword(t *testing.T) {
 	for name, src := range map[string]string{
 		"a wrong scheme":                 "version: 1\nsites:\n  - name: A\n    url: htps://porch:pa55@a.example\n",
@@ -1014,7 +1009,7 @@ func TestAdGuardCredentialsAreOptional(t *testing.T) {
 	}
 }
 
-// An Alertmanager's credentials are optional, and only those set reach the widget and its key.
+// Only the credentials that are set reach the widget and its key.
 func TestAlertmanagerCredentialsAreOptional(t *testing.T) {
 	for _, tc := range []struct {
 		name, extra string
@@ -1033,7 +1028,6 @@ func TestAlertmanagerCredentialsAreOptional(t *testing.T) {
 	}
 }
 
-// A Backrest's login is optional, as its own login may be off: none, or a username and password.
 func TestBackrestCredentialsAreOptional(t *testing.T) {
 	for _, tc := range []struct {
 		name, extra string
@@ -1051,8 +1045,7 @@ func TestBackrestCredentialsAreOptional(t *testing.T) {
 	}
 }
 
-// Every datastore name PBS accepts loads, at both ends of its length; the limit is 26 hours unless
-// written, and both reach the widget's key.
+// The datastore and the limit both reach the widget's key.
 func TestPBSDatastoreAndLimit(t *testing.T) {
 	for _, tc := range []struct {
 		keys          string

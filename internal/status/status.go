@@ -27,14 +27,13 @@ const (
 	Unknown State = "unknown"
 )
 
-// Service checks addresses and keeps their latest state. Use New.
 type Service struct {
 	client *http.Client
 	store  *live.Store[State]
 }
 
-// New returns a service. Checks do not follow redirects: forward auth answers an app it protects
-// with a redirect to the login page, and that still means the app is reachable.
+// Checks do not follow redirects: forward auth answers an app it protects with a redirect to the
+// login page, and that still means the app is reachable.
 func New() *Service {
 	return &Service{
 		client: &http.Client{

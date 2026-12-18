@@ -707,7 +707,7 @@
                         "type": "string"
                       },
                       "widget": {
-                        "description": "Live numbers from the app. 'type' selects the widget; ca and skip_tls_verify are the same on every type, audiences on every type but a personal one, whose tile is for one person (docs/widgets.md, Personal widgets); the other keys depend on the type.",
+                        "description": "Live numbers from the app. 'type' selects the widget; ca and skip_tls_verify are the same on every type, audiences on every type but a personal one, whose tile is for one person (docs/widgets/README.md, Personal widgets); the other keys depend on the type.",
                         "oneOf": [
                           {
                             "additionalProperties": false,
@@ -2978,7 +2978,7 @@
                                   "remaining",
                                   "progress"
                                 ],
-                                "description": "Up to three figures, shown in this order, all of today in the person's SparkyFitness time zone and in kcal: eaten (food logged), remaining (what is left of the day's goal, as SparkyFitness's Diary shows it; below 0 past the goal), progress (eaten as a share of the day's budget, with a bar; above 100% past it), steps (the steps checked in today), burned (exercise and steps, and the BMR where SparkyFitness counts it) and net (eaten minus burned; below 0 when more was burned).",
+                                "description": "Up to three figures, shown in this order, all of today in the person's SparkyFitness time zone, every energy figure in kcal: eaten (food logged), remaining (what is left of the day's goal, as SparkyFitness's Diary shows it; below 0 past the goal), progress (eaten as a share of the day's budget, with a bar; above 100% past it), steps (the steps checked in today), burned (exercise and steps, and the BMR where SparkyFitness counts it) and net (eaten minus burned; below 0 when more was burned).",
                                 "items": {
                                   "enum": [
                                     "eaten",

@@ -1,10 +1,9 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect } from "./test";
 
-// What the Service Worker, session and font specs share: a visit that installs the worker, and
-// what a test reads back from the worker's caches and the page it serves.
+// What the Service Worker, session and font specs share.
 
-/** One visit: it installs the worker, which stores the page and its files before it is ready. */
+/** The worker stores the page and its files before it is ready. */
 export async function warm(context: BrowserContext): Promise<Page> {
   const page = await context.newPage();
   await page.goto("/");
@@ -12,7 +11,7 @@ export async function warm(context: BrowserContext): Promise<Page> {
   return page;
 }
 
-/** Whether a worker cache holds the marker its precache writes last (all files stored). */
+/** The worker's precache writes this marker last, once every file is stored. */
 export async function hasCompleteCache(page: Page): Promise<boolean> {
   return page.evaluate(async () => {
     for (const name of await caches.keys()) {
@@ -22,7 +21,6 @@ export async function hasCompleteCache(page: Page): Promise<boolean> {
   });
 }
 
-/** The icon paths the worker's caches hold, sorted. */
 export async function cachedIcons(page: Page): Promise<string[]> {
   return page.evaluate(async () => {
     const paths: string[] = [];
@@ -36,7 +34,7 @@ export async function cachedIcons(page: Page): Promise<string[]> {
   });
 }
 
-/** Records, as the page loads, whether page.css and main.js came from the worker. */
+/** Whether page.css and main.js came from the worker; filled as the page loads. */
 export function servedFiles(page: Page): Record<string, boolean> {
   const files: Record<string, boolean> = {};
   page.on("response", (response) => {

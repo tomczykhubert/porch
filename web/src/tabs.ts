@@ -1,9 +1,7 @@
 /**
- * Which tab link is current: the one whose fragment is in the URL, else the first. The tabs
- * themselves switch in CSS (page.css); this only marks the link, which CSS cannot know. CSS
- * compares the decoded id, so fragments are compared decoded too: a URL may spell the same name
- * with other percent-encoding case or a written-out letter. A fragment that does not decode
- * compares as written.
+ * The index of the current tab link: the one whose fragment is in the URL, else the first. CSS
+ * switches the tabs and compares the decoded id, so fragments are compared decoded too: a URL may
+ * spell the same name with other percent-encoding. One that does not decode compares as written.
  */
 export function currentTab(linkHashes: string[], urlHash: string): number {
   const wanted = decodeFragment(urlHash);
@@ -22,9 +20,8 @@ function decodeFragment(hash: string): string {
 }
 
 /**
- * Where to scroll a bar so a tab is fully visible: the bar's new scrollLeft. The bar's visible
- * edges and the tab's are in the same coordinates (the window's). A tab wider than the bar is
- * shown from its start.
+ * The bar's new scrollLeft. The bar's and the tab's edges are in the window's coordinates. A tab
+ * wider than the bar is shown from its start.
  */
 export function scrollToShow(
   scrollLeft: number,
@@ -39,19 +36,14 @@ export function scrollToShow(
 }
 
 /**
- * How far a wheel turn scrolls the bar sideways: a mainly vertical turn (a mouse wheel) scrolls
- * it by its distance; a sideways one (a trackpad swipe) is left to the browser, which does that
- * itself.
+ * A mainly vertical turn (a mouse wheel) scrolls the bar sideways; a sideways one (a trackpad
+ * swipe) is left to the browser.
  */
 export function sidewaysWheelDistance(deltaX: number, deltaY: number): number {
   return Math.abs(deltaY) > Math.abs(deltaX) ? deltaY : 0;
 }
 
-/**
- * Marks the current tab link with aria-current, now and whenever the URL fragment changes, and
- * keeps the tab bar (not the page) scrolled so the current tab is visible in it. The bar also
- * follows keyboard focus and turns a mouse wheel into sideways scrolling.
- */
+/** Marks the current tab link and keeps the tab bar (not the page) scrolled to it. */
 export function markCurrentTab(): void {
   const links = () => [...document.querySelectorAll<HTMLAnchorElement>(".tab-links a")];
   const currentLink = () => {
@@ -76,9 +68,8 @@ export function markCurrentTab(): void {
 
   const bar = document.querySelector<HTMLElement>(".tab-links");
   if (!bar) return;
-  // The tabs' sizes are final only after layout and fonts: a tab measured when this runs may
-  // move afterwards. The observer's first callback and every later size change put the current
-  // tab in view again.
+  // The tabs' sizes are final only after layout and fonts. The observer's first callback and every
+  // later size change put the current tab in view again.
   const sizes = new ResizeObserver(() => showInBar(currentLink()));
   for (const a of links()) sizes.observe(a);
   bar.addEventListener("focusin", (e) => {
@@ -96,7 +87,6 @@ export function markCurrentTab(): void {
   );
 }
 
-/** Scrolls the bar holding the tab link, if it is not fully visible in it. */
 function showInBar(link: HTMLAnchorElement | undefined): void {
   const bar = link?.parentElement;
   if (!link || !bar) return;

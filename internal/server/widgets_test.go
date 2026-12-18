@@ -23,8 +23,8 @@ import (
 
 const immichKey = "s3cret-immich-key"
 
-// fakeImmich answers like a small Immich library; with refuse it answers 401 with a body that
-// echoes the key it was sent. hits counts the requests that reached it.
+// fakeImmich answers like a small Immich library; with refuse, 401 with a body that echoes the key
+// it was sent. hits counts the requests that reached it.
 func fakeImmich(t *testing.T, refuse bool) (*httptest.Server, *atomic.Int32) {
 	t.Helper()
 	var hits atomic.Int32
@@ -33,7 +33,6 @@ func fakeImmich(t *testing.T, refuse bool) (*httptest.Server, *atomic.Int32) {
 	return srv, &hits
 }
 
-// immichHandler answers like a small Immich library, counting requests in hits.
 func immichHandler(hits *atomic.Int32, refuse bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
@@ -51,8 +50,7 @@ func immichHandler(hits *atomic.Int32, refuse bool) http.HandlerFunc {
 	}
 }
 
-// widgetConfig is a config with one Immich widget on a tile; admin only restricts the tile to
-// the admin audience.
+// widgetConfig has one Immich widget on a tile; adminOnly restricts the tile to the admin audience.
 func widgetConfig(immichURL string, adminOnly bool) string {
 	audiences := ""
 	if adminOnly {
@@ -82,8 +80,7 @@ tabs:
 `
 }
 
-// widgetServer serves cfgSrc with widgets whose secrets come from env and files; the log goes to
-// logs.
+// widgetServer's widgets read their secrets from env and files; the log goes to logs.
 func widgetServer(t *testing.T, cfgSrc string, env map[string]string, files map[string][]byte, logs *bytes.Buffer) (*httptest.Server, *Widgets) {
 	t.Helper()
 	logger := slog.New(slog.NewTextHandler(logs, nil))
@@ -170,13 +167,12 @@ func TestPageShowsTheLastKnownLabels(t *testing.T) {
 	}
 }
 
-// askWidgets answers /api/widgets for alice, an admin, as the client reads it.
+// askWidgets asks as alice, an admin.
 func askWidgets(t *testing.T, srv *httptest.Server) map[string]api.Widget {
 	t.Helper()
 	return askWidgetsAs(t, srv, "alice", "admins")
 }
 
-// askWidgetsAs answers /api/widgets for user in groups, as the client reads it.
 func askWidgetsAs(t *testing.T, srv *httptest.Server, user, groups string) map[string]api.Widget {
 	t.Helper()
 	var out map[string]api.Widget
@@ -186,7 +182,6 @@ func askWidgetsAs(t *testing.T, srv *httptest.Server, user, groups string) map[s
 	return out
 }
 
-// onlyWidget is the one widget of an answer.
 func onlyWidget(t *testing.T, answer map[string]api.Widget) api.Widget {
 	t.Helper()
 	if len(answer) != 1 {
@@ -226,8 +221,7 @@ func TestWidgetsAnswerFiguresOnlyWhileFresh(t *testing.T) {
 	}
 }
 
-// The server gives the fetch it starts a moment, so an app that answers quickly has its figures in
-// the same answer: the first one, and every refresh.
+// An app that answers quickly has its figures in the same answer: the first one, and every refresh.
 func TestWidgetsAnswerAQuickAppsFiguresInOneRequest(t *testing.T) {
 	immich, hits := fakeImmich(t, false)
 	srv, w := widgetServer(t, widgetConfig(immich.URL, false), map[string]string{"IMMICH_KEY": immichKey}, nil, &bytes.Buffer{})
@@ -272,9 +266,8 @@ func TestWidgetsWaitForASlowAppNoLongerThanTheBound(t *testing.T) {
 	}
 }
 
-// A widget judged after another widget's wait is judged as of the request, when its fetch was
-// decided: figures that turn older than the TTL during that wait must not answer "pending" with no
-// fetch running, which the client would ask about again and again to no end.
+// Figures that turn older than the TTL during another widget's wait must not answer "pending" with
+// no fetch running: the client would ask again and again to no end.
 func TestWidgetsJudgeEveryWidgetAsOfTheRequest(t *testing.T) {
 	var clock atomic.Int64
 	at := func(d time.Duration) { clock.Store(time.Unix(1_000_000, 0).Add(d).UnixNano()) }
@@ -595,8 +588,7 @@ func TestWidgetFetchGivesUpWithinOneTimeoutInAll(t *testing.T) {
 	}
 }
 
-// noPersons is the config the key tests' tiles belong to: one with no personal tile, so widgetKey
-// adds no person to their keys.
+// noPersons has no personal tile, so widgetKey adds no person to the keys of the key tests' tiles.
 var noPersons = &config.Config{}
 
 func TestWidgetKeyDependsOnSecretReferences(t *testing.T) {
@@ -610,9 +602,8 @@ func TestWidgetKeyDependsOnSecretReferences(t *testing.T) {
 	}
 }
 
-// The key covers the chosen figures and their order, which change what the tile shows, so the
-// figures or labels of another choice are never shown after a reload; leaving fields out and
-// writing the defaults show the same, and share a key.
+// Otherwise the figures or labels of another choice could show after a reload. Leaving fields out
+// and writing the defaults show the same, and share a key.
 func TestWidgetKeyDependsOnTheChosenFields(t *testing.T) {
 	key := func(fields string) string {
 		t.Helper()
@@ -630,8 +621,7 @@ func TestWidgetKeyDependsOnTheChosenFields(t *testing.T) {
 	}
 }
 
-// The key covers Alertmanager's filter, which changes what is counted: each filter has its own key,
-// and the same filter the same one.
+// Alertmanager's filter changes what is counted, so each filter has its own key.
 func TestWidgetKeyDependsOnTheFilter(t *testing.T) {
 	key := func(filter string) string {
 		t.Helper()

@@ -40,6 +40,9 @@ matching file in [`docs/development/decisions/`](docs/development/decisions/READ
 - In CSS, size text and the space around it in `rem`, in steps of 0.125rem. Breakpoints are in
   `em`; borders, shadows and decoration in px.
 - Format only with `make fmt`.
+- In a workflow, a checkout sets `persist-credentials: false`, and a value from the event or an
+  earlier step reaches a `run:` script through `env:`, never as `${{ … }}` inside the script.
+  `uvx zizmor .github/workflows` checks both.
 - Comment only to explain a workaround or a hidden invariant, in a line or two. Every package
   starts with a comment saying what it is for.
 
@@ -57,14 +60,14 @@ matching file in [`docs/development/decisions/`](docs/development/decisions/READ
 - **Add a config key**: add the field, with `doc` and `example` tags, to its type in
   `internal/config/config.go`. A check that depends on other values goes in `validate.go`. Add
   error cases with positions to `config_test.go`, then run `make generate` and commit the schema
-  and `docs/configuration.md`.
+  and the docs it rewrites.
 - **Add a type that decodes itself**: implement `unmarshalNode` and `jsonSchema` in
   `internal/config/types.go`, as `URL` does.
 - **Send new data to the client**: add it to a type in `internal/api`, run `make generate`, and use
   the generated type in `web/src`.
 - **Add a command**: write a function that returns an error, call it from `runCommand` in
   `cmd/porch/main.go`, and add it to `usage`.
-- **Add a widget**: follow [`docs/widgets.md`](docs/widgets.md#adding-a-widget). To change one,
+- **Add a widget**: follow [`docs/development/adding-a-widget.md`](docs/development/adding-a-widget.md). To change one,
   read the app's section of [`docs/development/decisions/widget-apps.md`](docs/development/decisions/widget-apps.md) first.
 - **Add a locale**: follow [`CONTRIBUTING.md`](CONTRIBUTING.md#adding-a-locale).
 - **Add an end-to-end test**: add a `*.spec.ts` to `web/e2e` and import `test` and `expect` from

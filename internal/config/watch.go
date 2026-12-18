@@ -18,7 +18,6 @@ import (
 // Store holds the current configuration; readers always get a complete, valid one.
 type Store struct{ p atomic.Pointer[Config] }
 
-// NewStore returns a store holding c.
 func NewStore(c *Config) *Store {
 	s := &Store{}
 	s.p.Store(c)
@@ -28,19 +27,16 @@ func NewStore(c *Config) *Store {
 // Current returns the configuration in effect. Callers must not modify it.
 func (s *Store) Current() *Config { return s.p.Load() }
 
-// Set replaces the configuration.
 func (s *Store) Set(c *Config) { s.p.Store(c) }
 
-// DefaultSettle is how long Watcher waits after the last file-system event before reading the
-// file, so one save that arrives as several events (write, chmod, rename) is read once, whole.
+// DefaultSettle is how long Watcher waits after the last file-system event, so one save that
+// arrives as several events (write, chmod, rename) is read once, whole.
 const DefaultSettle = 150 * time.Millisecond
 
-// Watcher keeps a Store in step with the config file. It is woken by file-system events and
-// does nothing in between. It watches the file's directory, not the file, so replacing the file
-// (editors and Ansible write a new file and rename it), deleting and recreating it, and
-// Kubernetes' symlink swaps are all seen. A changed file that is invalid is logged and the
-// current configuration kept. Where events do not arrive (some network file systems), a
-// restart applies changes.
+// Watcher keeps a Store in step with the config file. It watches the file's directory, not the
+// file, so a replaced file (editors and Ansible rename a new one in), a recreated one and
+// Kubernetes' symlink swaps are all seen. Where events do not arrive (some network file systems),
+// a restart applies changes.
 type Watcher struct {
 	Path   string
 	Store  *Store
@@ -53,9 +49,9 @@ type Watcher struct {
 	readErr string
 }
 
-// Load reads the file once at start. A missing file gives the default configuration (an
-// empty page) so a first run shows something; an invalid file is an error, so the server
-// refuses to start rather than run with a config the deployer did not write.
+// Load reads the file once at start. A missing file gives the default configuration, so a first
+// run shows something; an invalid one is an error, so the server never runs with a config the
+// deployer did not write.
 func (w *Watcher) Load() error {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -78,8 +74,8 @@ func (w *Watcher) Load() error {
 	return nil
 }
 
-// Run watches the file's directory until ctx ends. If watching is impossible (the directory
-// does not exist, or the system refuses), it logs that changes need a restart and returns.
+// Run watches until ctx ends. If watching is impossible, it logs that changes need a restart and
+// returns.
 func (w *Watcher) Run(ctx context.Context) {
 	settle := w.Settle
 	if settle <= 0 {
@@ -131,8 +127,8 @@ func (w *Watcher) Run(ctx context.Context) {
 	}
 }
 
-// Check reloads the file if its content changed. An invalid file is logged and the current
-// configuration kept; so is a file that disappeared. The same problem is logged once.
+// Check reloads the file if its content changed. An invalid or missing file is logged once and the
+// current configuration kept.
 func (w *Watcher) Check() {
 	w.mu.Lock()
 	defer w.mu.Unlock()

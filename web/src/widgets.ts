@@ -11,18 +11,17 @@ import {
   type WidgetView,
 } from "./widgetstate";
 
-// The tiles' widget figures (docs/development/decisions/widgets.md). The page, also the Service Worker's copy,
-// carries only placeholders; the figures come from /api/widgets, formatted on the server.
-// widgetstate.ts decides what each answer means.
+// The tiles' widget figures (docs/development/decisions/widgets.md). The page, also the Service
+// Worker's copy, carries only placeholders; the figures come from /api/widgets, formatted on the
+// server. widgetstate.ts decides what each answer means.
 
 const REFRESH_MS = 60_000;
 
-/** The width of a bar as the server writes it into the page: a share of 0–1 as a percentage. */
+/** The width of a bar as the server writes it into the page. */
 export function barWidth(share: number): string {
   return `${(share * 100).toFixed(2)}%`;
 }
 
-/** Keeps the widgets current. Does nothing on a page without them. */
 export function mountWidgets(labels: Record<string, string>): void {
   if (!document.querySelector("[data-widget-key]")) return;
   startWidgetRefresh((views) => {
@@ -34,10 +33,8 @@ export function mountWidgets(labels: Record<string, string>): void {
 }
 
 /**
- * Runs the rounds of asking /api/widgets and hands every widget's view to onViews after each
- * answer: at once, every minute while the tab is visible, when it is shown again, and when it comes
- * back from the back-forward cache (Safari may send neither focus nor visibilitychange then). One
- * round at a time: a round asked for during another is dropped, as that one is fresh.
+ * One round at a time: a round asked for during another is dropped, as that one is fresh. pageshow
+ * is for the back-forward cache: Safari may send neither focus nor visibilitychange then.
  */
 function startWidgetRefresh(onViews: (views: ReadonlyMap<string, WidgetView>) => void) {
   const views = new Map<string, WidgetView>();
@@ -76,9 +73,9 @@ function startWidgetRefresh(onViews: (views: ReadonlyMap<string, WidgetView>) =>
 }
 
 /**
- * One round: asks, and asks again every RETRY_MS while the server is fetching, until the figures
- * are there or ROUND_TIMEOUT_MS is up. The request still open then is aborted: a connection left
- * half-open by a sleeping laptop can hang for minutes. ask is askWidgets, or a stand-in in tests.
+ * One round: asks again every RETRY_MS while the server is fetching, until ROUND_TIMEOUT_MS. The
+ * request still open then is aborted: a connection left half-open by a sleeping laptop can hang
+ * for minutes.
  */
 export async function round(
   ask: (signal: AbortSignal) => Promise<Answer>,
@@ -105,8 +102,8 @@ export async function round(
 }
 
 /**
- * Asks /api/widgets without following redirects: a redirect is the proxy's login, which this
- * request must never reach. Leaving for the login is the session check's decision alone.
+ * Does not follow redirects: a redirect is the proxy's login, and leaving for it is the session
+ * check's decision alone.
  */
 async function askWidgets(signal: AbortSignal): Promise<Answer> {
   let response: Response;
@@ -126,10 +123,8 @@ async function askWidgets(signal: AbortSignal): Promise<Answer> {
 }
 
 /**
- * Shows a view on a widget element: its figures, its placeholders, or the words for no data or
- * offline over the placeholders (which keep the tile's height), and on its tile whether a figure is
- * past its threshold. While pending, the dashes are hidden from screen readers, which would
- * otherwise read them in the tile link's name.
+ * "No data" and "Offline" go over the placeholders, which keep the tile's height. While pending,
+ * the dashes are hidden from screen readers, which would read them in the tile link's name.
  */
 function renderWidget(el: HTMLElement, view: WidgetView, labels: Record<string, string>) {
   const figures = el.querySelector<HTMLElement>(".widget-figures");
@@ -150,10 +145,7 @@ function renderWidget(el: HTMLElement, view: WidgetView, labels: Record<string, 
   showTileWarning(el, pastThreshold(view), labels);
 }
 
-/**
- * Marks the widget's tile while a figure is past its threshold, which turns its status glyph into
- * the warning (page.css), and rewrites the status's words to match.
- */
+/** tile-warn turns the tile's status glyph into the warning (page.css). */
 function showTileWarning(el: HTMLElement, warn: boolean, labels: Record<string, string>) {
   const tile = el.closest(".tile");
   if (!tile || tile.classList.contains("tile-warn") === warn) return;

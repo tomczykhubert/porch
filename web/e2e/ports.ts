@@ -1,7 +1,6 @@
 // The ports of everything the end-to-end tests, the speed measurement and the screenshots start,
-// derived from one base so several runs can go at once on one machine (docs/development/architecture.md §5).
-// Without PORCH_TEST_PORTS the base is 18000. Each run uses ports up to LARGEST_OFFSET above its
-// base, so two runs on one machine need bases at least 3000 apart.
+// derived from one base (PORCH_TEST_PORTS) so several runs can go at once on one machine. Two runs
+// need bases more than LARGEST_OFFSET apart.
 
 const DEFAULT_BASE = 18000;
 const LARGEST_OFFSET = 2190; // the highest port a run uses (the screenshots' fake apps), above the base
@@ -19,9 +18,8 @@ function readBase(value: string | undefined): number {
 
 export const BASE = readBase(process.env.PORCH_TEST_PORTS);
 
-// Named by what listens there: the forward-auth stand-in (the address the tests open), its login
-// page, Porch behind it, a second Porch with many tabs and no proxy (e2e/tabs.spec.ts), and the
-// apps the widgets read (tools/fakeapps).
+// manyTabs is a second Porch with many tabs and no proxy (e2e/tabs.spec.ts); fakeApps are the apps
+// the widgets read (tools/fakeapps).
 export const E2E = {
   standIn: BASE,
   loginPage: BASE + 1,
@@ -30,7 +28,7 @@ export const E2E = {
   fakeApps: BASE + 90,
 };
 
-// The speed measurement's own set, a thousand above, so it can run beside the e2e tests.
+// The speed measurement's own set, so it can run beside the e2e tests.
 export const PERF = {
   standIn: BASE + 1000,
   loginPage: BASE + 1001,
@@ -38,16 +36,15 @@ export const PERF = {
   fakeApps: BASE + 1190,
 };
 
-// The commit `make perf PERF_BASE=…` compares with, measured beside this checkout: its own stand-in,
-// login page and Porch, half a thousand above the speed measurement's. It reads the same fake apps.
+// The commit `make perf PERF_BASE=…` compares with, measured beside this checkout. It reads the
+// same fake apps.
 export const PERF_BASE_SIDE = {
   standIn: BASE + 1500,
   loginPage: BASE + 1501,
   porch: BASE + 1580,
 };
 
-// The README screenshots' own set (`make screenshots`), two thousand above, so they can be taken
-// beside the e2e tests and the speed measurement.
+// The README screenshots' own set (`make screenshots`).
 export const SHOTS = {
   standIn: BASE + 2000,
   loginPage: BASE + 2001,
@@ -58,10 +55,10 @@ export const SHOTS = {
 // The port web/e2e/porch.yaml names for the fake apps; any other run gets a rewritten copy.
 export const CONFIG_FAKEAPPS_PORT = 18090;
 
-// A shell command that writes `dest` (a path under bin/) as `source`, a config naming the fake apps
-// at port `sourceFakeApps`, with that address changed to `fakeApps`, and stops with a message if the
-// source no longer names that address: replacing nothing would leave widgets that read no fake apps.
-// The icons next to the source are linked beside the copy, where Porch looks for them.
+// A shell command that writes `dest` as a copy of `source` with the fake apps' port changed from
+// `sourceFakeApps` to `fakeApps`. It stops if the source does not name that port: replacing nothing
+// would leave widgets that read no fake apps. The icons next to the source are linked beside the
+// copy, where Porch looks for them.
 export function writeConfigWithFakeApps(
   source: string,
   sourceFakeApps: number,
@@ -78,6 +75,6 @@ export function writeConfigWithFakeApps(
   );
 }
 
-// Where Playwright keeps a run's traces and screenshots: runs from one checkout must not share it,
-// since each one clears it at the start and writes into it.
+// Runs from one checkout must not share Playwright's output directory: each clears it at the
+// start.
 export const OUTPUT_DIR = BASE === DEFAULT_BASE ? "test-results" : `test-results-${BASE}`;

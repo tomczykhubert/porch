@@ -35,9 +35,8 @@ func configStructs() []reflect.Type {
 	return out
 }
 
-// needsExample reports whether a key holds a value a reader has to invent: free text, a number,
-// an address, a secret or a list of those. Enums list their own values, booleans have two, and
-// objects have tables of their own.
+// needsExample reports whether a reader has to invent a key's value. Enums list their own values,
+// booleans have two, and objects have tables of their own.
 func needsExample(t reflect.Type, f field) bool {
 	if len(f.enum) > 0 {
 		return false
@@ -64,8 +63,8 @@ func TestEveryValueKeyHasAnExampleOrDefault(t *testing.T) {
 	}
 }
 
-// An example that does not fit the key's schema would mislead every reader and editor that shows
-// it. This checks the type, enum and shape the schema states, not the rules validate.go adds.
+// An example that does not fit its key's schema would mislead every reader. This checks what the
+// schema states, not the rules validate.go adds.
 func TestExamplesMatchTheirKeys(t *testing.T) {
 	for _, st := range configStructs() {
 		for _, f := range fieldsOf(st) {

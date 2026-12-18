@@ -1,8 +1,8 @@
 # Behind a reverse proxy
 
-Porch is meant to sit behind a reverse proxy: the proxy terminates HTTPS (the Service Worker that
-makes the page open instantly needs it), and, if you want each person to see their own tabs and
-tiles, asks a login service whether the visitor is logged in and tells Porch who they are.
+Porch is meant to sit behind a reverse proxy. The proxy terminates HTTPS, which the page needs to
+open instantly, and, if each person is to see their own tabs and tiles, asks a login service who
+the visitor is and tells Porch.
 
 ```text
 browser -> reverse proxy -> Porch
@@ -10,9 +10,9 @@ browser -> reverse proxy -> Porch
               +-> login service (identity provider): who is this, and in which groups?
 ```
 
-The proxy passes the user and the groups to Porch in two headers; `auth.mode: forward` makes Porch
-read them. Four working setups are in [`examples/proxies/`](../examples/proxies/); each folder has a
-`compose.yaml` and a `config/porch.yaml` you can copy:
+The proxy passes the user and the groups to Porch in two headers, and `auth.mode: forward` makes
+Porch read them. Working setups are in [`examples/proxies/`](../examples/proxies/), each folder
+with a `compose.yaml` and a `config/porch.yaml` you can copy:
 
 | Folder | Proxy | Login service | Needs besides the folder |
 |---|---|---|---|
@@ -22,68 +22,44 @@ read them. Four working setups are in [`examples/proxies/`](../examples/proxies/
 | [`caddy-none`](#caddy-without-a-login) | Caddy | none | nothing |
 
 Replace `example.com` in every file with your own domain. The text below quotes parts of these
-files; the files are what is tested.
+files.
 
 ## Rules for every setup
 
-These hold for any proxy, with or without an example:
-
 1. **Trust the proxy's own address, nothing wider.** Porch believes the user and groups headers
-   only from the addresses in `trusted_proxies`, judged by the address the connection came from
-   (never by `X-Forwarded-For`). Any other request gets a 403 and a log line. A whole Docker
-   network, or `127.0.0.1`, would also trust every other container or local process there, and any
-   of them could send `Remote-User` and `Remote-Groups` and claim a group. With audiences of users
-   ([`configuration.md`](configuration.md#audiences)), claiming a user name also gets that person's
-   own items.
-2. **Give the proxy a fixed address, on a network only the proxy and Porch share.** In Compose that
-   is `ipv4_address` on a network with a set `subnet`. The examples do both: the network keeps
-   other containers away from Porch, and `trusted_proxies` names the proxy's one address. Naming
-   the network's subnet instead would trust the host too: the host reaches containers from the
-   network's gateway address, which the subnet includes. Give Porch a fixed address on that network
-   too: Docker gives a container without one a free address, and if Porch starts first that can be
-   the proxy's, so the proxy cannot start and the trusted address belongs to Porch. Choose a subnet
-   that overlaps neither your LAN nor another Docker network (Compose fails with "Pool overlaps" if
-   it does). Turn IPv6 off on that network (`enable_ipv6: false`), or a proxy reaching Porch over
-   IPv6 arrives from an address you did not list.
-3. **Never publish Porch's port.** No `ports:` on Porch; the proxy reaches it over the shared
-   network. A published port is a way around the proxy. In `forward` mode Porch refuses such
-   requests anyway (no trusted address, no user), but there is no reason to offer the way.
-4. **The proxy must copy both the user and the groups header** from the login service's answer.
-   A proxy replaces a visitor's own copy of a header only for the headers it copies, so a header
-   that is not on its list can be forged by the visitor: a forged user header makes the visitor
-   any person they name, with that person's own items. The proxy must replace the visitor's copy,
-   not add its own line next to it: Porch reads every line of the groups header, so a visitor's
-   line kept beside the proxy's adds the visitor's groups. Where you write the header rules
-   yourself, use the directive that sets a request header, not one that adds a line to it.
+   only from the addresses in `trusted_proxies`, judged by the address the connection came from,
+   never by `X-Forwarded-For`. A whole Docker network, or `127.0.0.1`, would let every other
+   container or local process there claim any user and any group.
+2. **Give the proxy and Porch fixed addresses, on a network only the two share, with IPv6 off.** In
+   Compose that is `ipv4_address` on a network with a set `subnet` and `enable_ipv6: false`, as in
+   the examples. Naming the subnet in `trusted_proxies` would also trust the host, which reaches
+   containers from the network's gateway address. Without a fixed address, a Porch that starts
+   first can take the proxy's. Over IPv6 the proxy would arrive from an address you did not list.
+3. **Never publish Porch's port.** No `ports:` on Porch: a published port is a way around the
+   proxy.
+4. **The proxy must copy both the user and the groups header** from the login service's answer,
+   replacing the visitor's own copy. A header the proxy does not copy can be forged by the
+   visitor. Porch reads every line of the groups header, so a visitor's line kept beside the
+   proxy's adds the visitor's groups: where you write the header rules yourself, use the directive
+   that sets a request header, not one that adds a line to it.
 5. **Put every path of Porch behind the login, with the same rule.** No exceptions for the icons,
-   `/assets/`, `/sw.js` or `/api/`. What an exception does depends on where it is made:
-   - **Never exempt a path at the proxy**: a Caddy matcher that skips `forward_auth`, a Traefik
-     router for a path without the middleware, an nginx `location` without `auth_request`. The
-     proxy then does not ask the login service about that path, so it does not replace the
-     visitor's own user and groups headers either, and passes them on from its trusted address.
-     Porch believes them: on that path anyone can claim any user and any group, and get the items
-     of that group's audiences, and of that user's own.
-   - **An exception at the login service breaks Porch on that path**: Authelia `policy: bypass`
-     rules, authentik "Unauthenticated Paths", oauth2-proxy `--skip-auth-route` and
-     `--skip-auth-regex`. The proxy still asks and still replaces the visitor's headers with the
-     answer's, so nothing can be forged, but a visitor who is not logged in is let through without
-     a user: Porch refuses them with a 403 where the login page should appear. If the login
-     service sends no user on such a path even for a visitor who is logged in, Porch refuses
-     everyone there.
+   `/assets/`, `/sw.js` or `/api/`:
+   - **An exception at the proxy lets anyone claim any user and group on that path**: a Caddy
+     matcher that skips `forward_auth`, a Traefik router without the middleware, an nginx
+     `location` without `auth_request`. The proxy does not ask the login service there, so it
+     passes the visitor's own headers on from its trusted address.
+   - **An exception at the login service breaks Porch on that path**: Authelia `policy: bypass`,
+     authentik "Unauthenticated Paths", oauth2-proxy `--skip-auth-route` and `--skip-auth-regex`.
+     A visitor who is not logged in arrives without a user and gets a 403 where the login page
+     should appear.
+   - **A different rule for `/api/session` stops the page opening instantly.** Porch asks it in
+     the background whether you are still logged in, and takes a 403, a 401 or a redirect to the
+     login as "logged out": it drops the page it kept and loads again through the proxy.
 
-   Porch keeps the page in the browser so a new tab opens at once, and checks in the background
-   whether you are still logged in by asking `/api/session`. A 403, a redirect to the login or a
-   401 all mean "logged out": the page drops what it kept and loads again through the proxy. So
-   `/api/session` must be answered exactly as the page is: if it gets a 403 where the page does
-   not, the page is not kept for the next visit and never opens instantly. A stricter rule for
-   some paths than for the page does the same. Exempting the files the page loads does not make
-   it faster either: after the first visit they come from the browser's own cache.
-6. **`/healthz` needs no exception.** It is the one address Porch answers without a user. The
-   container's health check calls it from inside the container, where no proxy is in between; it
-   answers `ok` and shows nothing.
-
-In `auth.mode: none` there is no login and nothing to exempt: everyone who can reach the proxy
-sees the items meant for everyone.
+   An exception makes nothing faster: after the first visit the page's files come from the
+   browser's own cache.
+6. **`/healthz` needs no exception.** It is the one address Porch answers without a user, and the
+   container's health check calls it from inside the container, past the proxy.
 
 ## Headers by login service
 
@@ -96,11 +72,9 @@ login service answers.
 | Authelia | `authelia` | `Remote-User` | `Remote-Groups` | `,` | With the file of users, no: its admin writes the names. With LDAP, check your directory |
 | oauth2-proxy (with `--set-xauthrequest`) | `oauth2-proxy` | `X-Auth-Request-User` | `X-Auth-Request-Groups` | `,` | It passes on what the identity provider behind it says: check your provider |
 
-The last column matters for audiences of users ([`configuration.md`](configuration.md#audiences)),
-which match the user header's value exactly. A name the config lists that no account holds any more,
-because its person's account was renamed or deleted, goes with its items to whoever takes the name
-next: a new account, or a user who can rename themselves. Keep renaming off, and when an account
-goes, remove its audience as [`configuration.md`](configuration.md#audiences) says.
+The last column matters for audiences of users, which match the user header's value exactly: a
+name that another account can take gets that person's items
+([`configuration.md`](configuration.md#audiences)).
 
 For anything else, name the headers and the separator yourself with `auth.headers` and
 `auth.groups_separator` ([`configuration.md`](configuration.md#auth)). Porch reads every line of
@@ -120,9 +94,9 @@ so to a patch version); take later patch releases of the same minor.
 
 ## Caddy and authentik
 
-[authentik](https://docs.goauthentik.io/) is installed from its own compose file (server, worker
-and PostgreSQL), which changes with each release, so the example does not copy it. It joins the
-network authentik runs on, as an external network:
+[authentik](https://docs.goauthentik.io/) is installed from its own compose file, which changes
+with each release, so the example does not copy it. It joins the network authentik runs on, as an
+external network:
 
 ```yaml
 networks:
@@ -229,8 +203,7 @@ auth:
 ```
 
 Authelia's rules allow `porch.example.com` after a login (`one_factor`) and deny everything else.
-Before starting, create three secrets and the users file. No password or secret is committed, so
-the file is a template:
+Before starting, create three secrets and the users file from its template:
 
 ```sh
 mkdir secrets
@@ -370,8 +343,7 @@ proxy sees every item meant for everyone (and `anonymous_audiences` can add more
 
 Porch has no logout of its own: you log out at the login service, and Porch goes to the login the
 next time it checks (when a tab opens or comes back into view). A proxy's own sign-out address
-ends only the proxy's session; while the login service's session lasts, the next visit signs you
-straight back in without asking. To log out fully:
+ends only the proxy's session, and the next visit signs you straight back in. To log out fully:
 
 - **Authelia**: `https://auth.example.com/logout`.
 - **authentik**: sign out of authentik itself, in its user interface. The outpost's
@@ -381,16 +353,16 @@ straight back in without asking. To log out fully:
 
 ## Other setups
 
-For a proxy without an example, the rules above are the whole recipe. With nginx and
-`auth_request`, copy both headers from the login service's answer with `auth_request_set` and
-`proxy_set_header`; `proxy_set_header` also replaces a visitor's own copy. Kubernetes has no fixed
-container address, so a `NetworkPolicy` that lets only the ingress controller's pods reach Porch
-takes the place of the fixed address, and `trusted_proxies` names the controller pods' addresses
-(or their range, if the policy admits nothing else). That range must cover only the controller's
-pods and no node's address: a controller on the host network arrives from its node's address,
-which every process on that node shares, and traffic from a node itself is not filtered by a
-`NetworkPolicy`. In both, name the headers with `auth.headers` and `auth.groups_separator`, and
-keep every path behind the login.
+For a proxy without an example, follow the [rules above](#rules-for-every-setup) and name the
+headers with `auth.headers` and `auth.groups_separator`.
+
+- **nginx with `auth_request`**: copy both headers from the login service's answer with
+  `auth_request_set` and `proxy_set_header`, which also replaces a visitor's own copy.
+- **Kubernetes** has no fixed container address. A `NetworkPolicy` that lets only the ingress
+  controller's pods reach Porch takes its place, and `trusted_proxies` names those pods' addresses,
+  or their range if the policy admits nothing else and the range holds no node's address. A
+  controller on the host network arrives from its node's address, which every process on the node
+  shares and no `NetworkPolicy` filters.
 
 ## When it does not work
 

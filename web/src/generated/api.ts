@@ -16,12 +16,12 @@ export interface BootData {
    */
   version: string;
   /**
-   * Locale is the BCP 47 tag of the UI language, e.g. "en".
+   * Locale is a BCP 47 tag, e.g. "en".
    */
   locale: string;
   /**
-   * Weather is the last known weather, if the config has a place and a reading exists yet; the
-   * client shows it at once and refreshes it from /api/weather.
+   * Weather is the last known reading, if any; the client shows it at once and refreshes it from
+   * /api/weather.
    */
   weather?: Weather;
   /**
@@ -29,21 +29,20 @@ export interface BootData {
    */
   labels: { [key: string]: string};
   /**
-   * Search lists what the search palette can find, already limited to what the viewer may see.
+   * Search is already limited to what the viewer may see.
    */
   search: SearchItem[];
   /**
-   * WebSearch is the palette's last row, which sends the typed text to the configured engine.
+   * WebSearch is the palette's last row.
    */
   webSearch: WebSearch;
   /**
    * User is the viewer's opaque id, as /api/session answers it; the page leaves when the session
-   * answers another one (a different account in the same browser).
+   * answers another one.
    */
   user: string;
   /**
-   * ServiceWorker tells the client to register /sw.js, which serves the page and its files from
-   * the browser's own cache (config key service_worker).
+   * ServiceWorker tells the client to register /sw.js (config key service_worker).
    */
   serviceWorker: boolean;
 }
@@ -59,17 +58,14 @@ export interface SearchItem {
   description?: string;
   url: string;
   /**
-   * IconURL is the icon's address; without one, the row shows Initial on Color. With an icon
-   * file per theme it is the light theme's, and IconDarkURL the dark theme's.
+   * Without IconURL the row shows Initial on Color. With an icon file per theme it is the light
+   * theme's, and IconDarkURL the dark theme's.
    */
   iconUrl?: string;
   iconDarkUrl?: string;
   initial: string;
   color: string;
 }
-/**
- * WebSearch is the search palette's web search row.
- */
 export interface WebSearch {
   /**
    * URL is the engine's search address with {query} where the typed text goes, encoded.
@@ -80,8 +76,7 @@ export interface WebSearch {
    */
   label: string;
   /**
-   * IconURL is the configured icon's address; without one, the row shows Initial on Color. With
-   * an icon file per theme it is the light theme's, and IconDarkURL the dark theme's.
+   * IconURL and IconDarkURL are as in SearchItem.
    */
   iconUrl?: string;
   iconDarkUrl?: string;
@@ -89,18 +84,17 @@ export interface WebSearch {
   color: string;
 }
 /**
- * Widget is one tile's widget as the viewer sees it: its figures, ready to show. /api/widgets
- * answers a map of these by widget key.
+ * Widget is one tile's widget as the viewer sees it. /api/widgets answers a map of these by widget
+ * key.
  */
 export interface Widget {
   /**
-   * State is "ok" (fresh figures), "pending" (none fresh: the server is fetching them, ask again
-   * shortly) or "unavailable" (the app failed and the last figures are older than staleAfter in
-   * internal/server, or there never were any).
+   * State is "ok" (fresh figures), "pending" (the server is fetching them: ask again shortly) or
+   * "unavailable" (the app failed and no figures are recent enough).
    */
   state: string;
   /**
-   * Fields are the figures, only when State is "ok"; the page has its own placeholders.
+   * Fields are set only when State is "ok"; the page has its own placeholders.
    */
   fields?: WidgetField[];
 }
@@ -123,7 +117,7 @@ export interface WidgetField {
 }
 /**
  * Session is the answer of /api/session: who the proxy says is looking, as an opaque id (never
- * the user name). The page compares it with the one it was rendered for.
+ * the user name).
  */
 export interface Session {
   user: string;

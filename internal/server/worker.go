@@ -11,8 +11,7 @@ import (
 	"github.com/tomczykhubert/porch/internal/config"
 )
 
-// workerConfig is what the Service Worker needs to know about this build and config. The server
-// writes it as the first line of /sw.js, so a new build or a change of the switch changes the
+// workerConfig is the first line of /sw.js, so a new build or a change of the switch changes the
 // script's bytes, which is how browsers notice a new worker.
 type workerConfig struct {
 	Version  string   `json:"version"`  // names the worker's cache: porch-<version>
@@ -21,8 +20,7 @@ type workerConfig struct {
 }
 
 // workerHandler serves GET /sw.js: the built worker (web/src/sw.ts) after its config line. It is at
-// the root because a worker controls only the pages under its own path, and it is behind the proxy
-// like everything else (docs/development/decisions/session-and-instant-load.md).
+// the root because a worker controls only the pages under its own path.
 func workerHandler(store *config.Store, assets assetIndex, logger *slog.Logger) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		script, err := fs.ReadFile(assets.files, "sw.js")
@@ -53,10 +51,9 @@ func workerConfigLine(assets assetIndex, enabled bool) ([]byte, error) {
 	return fmt.Appendf(nil, "const PORCH_WORKER = %s;\n", data), nil
 }
 
-// workerVersion changes whenever the worker's config or its own code does, so a fixed worker
-// starts with a clean cache instead of entries stored under its predecessor's rules. The page
-// carries it too (header Porch-Version), so a worker keeps only a page of its own version: a newer
-// build's page links files that worker's cache does not have.
+// workerVersion changes whenever the worker's config or code does, so a new worker starts with a
+// clean cache. The page carries it too (header Porch-Version): a worker keeps only a page of its
+// own version, as a newer build's page links files its cache does not have.
 func workerVersion(assets assetIndex, enabled bool) string {
 	h := fnv.New64a()
 	fmt.Fprintf(h, "%v %q %s", enabled, assets.precache(), assets.versions["sw.js"])

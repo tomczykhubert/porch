@@ -3,8 +3,8 @@ import { E2E } from "./ports";
 import { expect, test } from "./test";
 import { cachedIcons, expectWorking, hasCompleteCache, servedFiles, warm } from "./worker";
 
-// The session scenarios (docs/development/decisions/session-and-instant-load.md): a page from the Service
-// Worker's cache never outlives the session, leaves through exactly one navigation (no loop), is
+// The session scenarios (docs/development/decisions/session-and-instant-load.md): a page from the
+// Service Worker's cache never outlives the session, leaves through exactly one navigation, is
 // never bare, and never shows one account's page to another. Each starts with the worker installed.
 
 const CONTROL = `http://127.0.0.1:${E2E.loginPage}/_control`;
@@ -27,7 +27,7 @@ test("logged out, a new tab ends on the login after one navigation, also from a 
   tab.on("console", (message) => logged.push(message.text()));
   await tab.goto("/#tab-home", { waitUntil: "commit" });
   await expectSettledOn(tab, LOGIN, commits, 2);
-  // The page says why it left, for whoever sets up the proxy (and for traces of failed tests).
+  // The page says why it left, for whoever sets up the proxy.
   expect(logged).toContain("porch: the session check answered a redirect; leaving");
 });
 
@@ -190,9 +190,8 @@ test("after logging in again the page works in the same tab, and the next tab is
   await expect(tab).toHaveURL(HOME);
   await expectWorking(tab);
 
-  // The worker restores its files in the background; once its cache is complete the next tab is
-  // its copy, not the server's: with a proxy this slow, a tab that waited for the server could not
-  // be working in time.
+  // The worker restores its files in the background. Once its cache is complete the next tab is
+  // its copy: with a proxy this slow, a tab that waited for the server could not work in time.
   await expect.poll(() => hasCompleteCache(tab)).toBe(true);
   await setState(request, { delay_ms: 3000 });
   const next = await context.newPage();

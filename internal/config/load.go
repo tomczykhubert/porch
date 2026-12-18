@@ -10,8 +10,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// Load reads and validates the config file at path. A missing file is reported as an error
-// wrapping fs.ErrNotExist; an invalid one as *Errors.
+// Load reports a missing file as an error wrapping fs.ErrNotExist, an invalid one as *Errors.
 func Load(path string) (*Config, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {

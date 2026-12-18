@@ -11,27 +11,13 @@ import (
 
 const referenceFile = "../../docs/configuration.md"
 
-func TestReferenceIsUpToDate(t *testing.T) {
-	doc, err := os.ReadFile(referenceFile)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want, err := SpliceReference(string(doc), Reference())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(doc) != want {
-		t.Error("docs/configuration.md is out of date: run 'make generate' and commit")
-	}
-}
-
 var (
-	sectionHeading = regexp.MustCompile("^#{3,4} (?:`(.+)`|Widget: (.+)|Top level)$")
+	sectionHeading = regexp.MustCompile("^### (?:`(.+)`|Top level)$")
 	keyRow         = regexp.MustCompile("^\\| `([^`]+)` \\|")
 )
 
-// referenceKeys reads the generated reference back: for each section's path, the keys it lists.
-// A widget's section is "widget:<type>".
+// referenceKeys reads the generated tables back: for each section's path, the keys it lists.
+// A widget type's table is "widget:<type>".
 func referenceKeys(t *testing.T) map[string][]string {
 	t.Helper()
 	keys := map[string][]string{}
@@ -42,25 +28,26 @@ func referenceKeys(t *testing.T) map[string][]string {
 			inKeys = strings.HasPrefix(line, "| Key |")
 		}
 		if m := sectionHeading.FindStringSubmatch(line); m != nil {
-			switch {
-			case m[1] != "":
-				path = m[1]
-			case m[2] != "":
-				path = "widget:" + m[2]
-			default:
-				path = ""
-			}
+			path = m[1]
 			keys[path] = nil
 		} else if m := keyRow.FindStringSubmatch(line); m != nil && inKeys {
 			keys[path] = append(keys[path], m[1])
 		}
 	}
+	for _, widgetType := range WidgetTypes {
+		table, _ := WidgetKeys(widgetType)
+		for _, line := range strings.Split(table, "\n") {
+			if m := keyRow.FindStringSubmatch(line); m != nil {
+				keys["widget:"+widgetType] = append(keys["widget:"+widgetType], m[1])
+			}
+		}
+	}
 	return keys
 }
 
-// The reference is written from the Go types and the schema from the same types: each object
-// the schema describes must have a table listing exactly its keys, so a walk that skips a type, or
-// a key, shows up here. An object used at two paths (Link) has one table, at the first path.
+// Each object the schema describes must have a table listing exactly its keys, so a walk that
+// skips a type or a key shows up here. An object used at two paths (Link) has one table, at the
+// first.
 func TestReferenceHasATablePerSchemaObject(t *testing.T) {
 	want := map[string][]string{} // path -> keys the schema lists there
 	var walk func(path string, node map[string]any)
@@ -135,13 +122,13 @@ func sameKeys(a, b []string) bool {
 }
 
 var (
-	inPageLink  = regexp.MustCompile(`\]\(#([^)]*)\)`)
+	sectionLink = regexp.MustCompile(`\]\(([^)#]*)#([^)]*)\)`)
 	pageHeading = regexp.MustCompile("^#{2,4} (.+)$")
 )
 
-// Every link in the reference to a place on the page must reach a heading: of a generated table
-// or of the hand-written parts of the page.
-func TestReferenceLinksReachAHeading(t *testing.T) {
+// A link reaches docs/configuration.md within the page from the reference, and by the way to it
+// from a widget's page under docs/widgets.
+func TestGeneratedLinksReachAHeadingOfTheReferencePage(t *testing.T) {
 	doc, err := os.ReadFile(referenceFile)
 	if err != nil {
 		t.Fatal(err)
@@ -156,18 +143,28 @@ func TestReferenceLinksReachAHeading(t *testing.T) {
 			headings[anchor(m[1])] = true
 		}
 	}
-	links := inPageLink.FindAllStringSubmatch(Reference(), -1)
-	if len(links) == 0 {
-		t.Fatal("the reference has no in-page links: the pattern is wrong")
+	tables := map[string]string{"": Reference()} // the way to the reference page -> the tables that link by it
+	for _, widgetType := range WidgetTypes {
+		keys, _ := WidgetKeys(widgetType)
+		tables["../configuration.md"] += keys
 	}
-	for _, m := range links {
-		if !headings[m[1]] {
-			t.Errorf("the reference links to #%s, which is no heading of the page", m[1])
+	for wantPage, generated := range tables {
+		links := sectionLink.FindAllStringSubmatch(generated, -1)
+		if len(links) == 0 {
+			t.Fatalf("the tables linking by %q have no links to a section: the pattern is wrong", wantPage)
+		}
+		for _, m := range links {
+			if m[1] != wantPage {
+				t.Errorf("a table links to %s#%s, want the page %q", m[1], m[2], wantPage)
+			}
+			if !headings[m[2]] {
+				t.Errorf("a table links to #%s, which is no heading of docs/configuration.md", m[2])
+			}
 		}
 	}
 }
 
-// isSecret reports whether a schema node is a secret's: its keys, env and file, have no section.
+// A secret's keys, env and file, have no section.
 func isSecret(node map[string]any) bool {
 	branches, _ := node["oneOf"].([]any)
 	if len(branches) != 2 {
@@ -184,8 +181,8 @@ func isSecret(node map[string]any) bool {
 	return true
 }
 
-// isIcon reports whether a schema node is an icon's: its pair's keys, light and dark, have no
-// section (the hand-written Icons part of the page describes them).
+// An icon's keys, light and dark, have no section: the hand-written Icons part of the page
+// describes them.
 func isIcon(node map[string]any) bool {
 	return reflect.DeepEqual(node["oneOf"], Icon{}.jsonSchema()["oneOf"])
 }
@@ -208,16 +205,41 @@ func TestReferenceShowsWhatEachKeyNeeds(t *testing.T) {
 		"| `version` | `1` | **required** |",
 		"| `theme` | one of `system`, `dark`, `light` | `system` |",
 		"| `trusted_proxies` | list of IP addresses or CIDRs | — |",
-		"| `api_key` | [secret](#secrets) | **required** |",
+		"| `widget` | [widget](#widgets) | — |",
 		"| `groups_separator` | string | — | Separator between groups in the groups header. Default: from the preset, else ','. Example: `\"\\|\"` |",
 		"| `authentik` | `X-authentik-username` | `X-authentik-groups` | `\\|` |",
 		"| `audiences` | [audiences](#audiences) | — |",
-		"#### Widget: proxmox",
-		"| `fields` | list of any of `pending`, `processing`, `issues`, `approved`, `completed`, `total` | `[pending, processing, issues]` |",
 	} {
 		if !strings.Contains(ref, want) {
 			t.Errorf("the reference lacks %q", want)
 		}
+	}
+}
+
+func TestReferenceLeavesTheWidgetTypesKeysToTheirPages(t *testing.T) {
+	if ref := Reference(); strings.Contains(ref, "| `type` |") || !strings.Contains(ref, "(widgets/README.md)") {
+		t.Error("the reference should link to docs/widgets and hold no widget type's table")
+	}
+}
+
+func TestWidgetKeysShowWhatEachKeyNeeds(t *testing.T) {
+	for _, tc := range []struct{ widgetType, want string }{
+		{"proxmox", "| `type` | `proxmox` | **required** |"},
+		{"immich", "| `api_key` | [secret](../configuration.md#secrets) | **required** |"},
+		{"immich", "| `url` | [URL](../configuration.md#addresses) | **required** |"},
+		{"immich", "| `audiences` | [audiences](../configuration.md#audiences) | — |"},
+		{"seerr", "| `fields` | list of any of `pending`, `processing`, `issues`, `approved`, `completed`, `total` | `[pending, processing, issues]` |"},
+	} {
+		keys, ok := WidgetKeys(tc.widgetType)
+		if !ok {
+			t.Fatalf("no keys for %q", tc.widgetType)
+		}
+		if !strings.Contains(keys, tc.want) {
+			t.Errorf("the keys of %s lack %q", tc.widgetType, tc.want)
+		}
+	}
+	if _, ok := WidgetKeys("nonesuch"); ok {
+		t.Error("keys for a type that does not exist")
 	}
 }
 
@@ -270,6 +292,54 @@ func TestSpliceRefusesAFileWithoutExactlyOneMarkerPair(t *testing.T) {
 	} {
 		if _, err := SpliceReference(doc, "x\n"); err == nil {
 			t.Errorf("%s: no error", name)
+		}
+	}
+}
+
+func TestSpliceWidgetKeysRewritesEachTypesTableAndNothingElse(t *testing.T) {
+	sonarr, _ := WidgetKeys("sonarr")
+	radarr, _ := WidgetKeys("radarr")
+	page := "# Sonarr and Radarr\n\n" + WidgetKeysBegin("sonarr") + "\nold\n" + WidgetKeysEnd("sonarr") +
+		"\n\nbetween\n\n" + WidgetKeysBegin("radarr") + "\n" + WidgetKeysEnd("radarr") + "\n\nafter\n"
+	got, types, err := SpliceWidgetKeys(page)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "# Sonarr and Radarr\n\n" + WidgetKeysBegin("sonarr") + "\n" + sonarr + WidgetKeysEnd("sonarr") +
+		"\n\nbetween\n\n" + WidgetKeysBegin("radarr") + "\n" + radarr + WidgetKeysEnd("radarr") + "\n\nafter\n"
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+	if !slices.Equal(types, []string{"sonarr", "radarr"}) {
+		t.Errorf("got the types %v, want sonarr and radarr", types)
+	}
+}
+
+func TestSpliceWidgetKeysLeavesAPageWithoutMarkersAlone(t *testing.T) {
+	page := "# Widgets\n\n" + ReferenceBegin + "\n" + ReferenceEnd + "\n"
+	got, types, err := SpliceWidgetKeys(page)
+	if err != nil || got != page || len(types) != 0 {
+		t.Errorf("got %q, types %v, error %v; want the page as it was", got, types, err)
+	}
+}
+
+func TestSpliceWidgetKeysRefusesMarkersItCannotFill(t *testing.T) {
+	begin, end := WidgetKeysBegin("immich"), WidgetKeysEnd("immich")
+	for _, tc := range []struct{ name, page, wantErr string }{
+		{"an unknown type", WidgetKeysBegin("imich") + "\n" + WidgetKeysEnd("imich") + "\n", `a marker names "imich", which is no widget type`},
+		{"a type in capitals", WidgetKeysBegin("Immich") + "\n" + WidgetKeysEnd("Immich") + "\n", `a marker names "Immich", which is no widget type`},
+		{"a type with a hyphen, beside the type's own markers", begin + "\n" + end + "\n" + WidgetKeysBegin("im-mich") + "\n" + WidgetKeysEnd("im-mich") + "\n", `a marker names "im-mich", which is no widget type`},
+		{"no space before the type", "<!-- begin generated keys:immich; -->\n<!-- end generated keys:immich -->\n", "each of these markers exactly once"},
+		{"an end closed without a space", begin + "\n<!-- end generated keys: immich-->\n", "each of these markers exactly once"},
+		{"only the begin", begin + "\n", "each of these markers exactly once"},
+		{"only the end", end + "\n", "each of these markers exactly once"},
+		{"a begin with other words", "<!-- begin generated keys: immich -->\n" + end + "\n", "each of these markers exactly once"},
+		{"end first", end + "\n" + begin + "\n", "comes before"},
+		{"twice", begin + "\n" + end + "\n" + begin + "\n" + end + "\n", "each of these markers exactly once"},
+	} {
+		_, _, err := SpliceWidgetKeys(tc.page)
+		if err == nil || !strings.Contains(err.Error(), tc.wantErr) {
+			t.Errorf("%s: got error %v, want one with %q", tc.name, err, tc.wantErr)
 		}
 	}
 }

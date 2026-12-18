@@ -10,12 +10,10 @@ import (
 	"time"
 )
 
-// backrest shows the backup plans of a Backrest, all from one answer: its dashboard's summaries,
-// which Connect RPC gives only to a POST. Every figure is read from the plans' summaries, never the
-// repositories': a repository is overdue only once its slowest plan is, and every backup belongs to
-// one plan and one repository, so reading both would count it twice. When a plan is overdue is
-// Backrest's own judgement, from the plan's schedule, so the config holds no limit. No other RPC
-// is asked: GetConfig would give the whole configuration, paths and repository addresses included.
+// backrest shows a Backrest's backup plans from one answer, its dashboard's summaries, which
+// Connect RPC gives only to a POST. The plans are read, never the repositories: every backup
+// belongs to one of each, so reading both would count it twice. When a plan is overdue is
+// Backrest's own judgement. GetConfig is never asked: it holds the whole configuration.
 type backrest struct {
 	url   string
 	shown []string // names from backrestMenu
@@ -32,7 +30,6 @@ var backrestMenu = map[string]backrestFigure{
 	"added":       {label: "widget.backrest.added", unit: Bytes},
 }
 
-// backrestFigure is one figure on the menu.
 type backrestFigure struct {
 	label string // i18n key
 	unit  Unit
@@ -44,9 +41,8 @@ var backrestStatuses = []string{
 	"STATUS_ERROR", "STATUS_SYSTEM_CANCELLED", "STATUS_USER_CANCELLED",
 }
 
-// backrestSummary is the part of a plan's summary that the widget reads. Protobuf's JSON writes a
-// 64-bit number as a string and leaves out every zero: a missing count is 0, and a plan with no
-// backups has no recent ones.
+// backrestSummary is the part of a plan's summary the widget reads. Protobuf's JSON writes a 64-bit
+// number as a string and leaves out every zero, so a missing count is 0.
 type backrestSummary struct {
 	BackupsFailed30days  string `json:"backupsFailed30days"`
 	BytesAddedLast30days string `json:"bytesAddedLast30days"`
@@ -60,7 +56,6 @@ type backrestSummary struct {
 	} `json:"historyLast30days"`
 }
 
-// backrestTotals is what the figures show, over every plan.
 type backrestTotals struct {
 	overdue       int       // plans Backrest marks overdue today
 	newest        time.Time // the newest successful backup of any plan; zero if none
@@ -70,13 +65,12 @@ type backrestTotals struct {
 	added         int64     // bytes the backups added in the last 30 days
 }
 
-// backrestPlan is what the figures read of one plan.
 type backrestPlan struct {
 	overdue  bool      // Backrest marks today overdue for it
 	newestOK time.Time // its newest successful backup among the recent ones; zero if none
 	failing  bool      // its last finished backup failed
-	failed   int64     // backups failed in the last 30 days
-	added    int64     // bytes its backups added in the last 30 days
+	failed   int64
+	added    int64
 }
 
 func (w backrest) Fetch(ctx context.Context, client *http.Client, secrets map[string]string) ([]Field, error) {
@@ -87,9 +81,8 @@ func (w backrest) Fetch(ctx context.Context, client *http.Client, secrets map[st
 	fields := w.Placeholder()
 	for i, name := range w.shown {
 		f := &fields[i]
-		// last_backup warns when even the newest backup is late by Backrest's measure. failed
-		// has none: a failure already followed by good backups needs nothing, and failing is the
-		// figure to act on.
+		// last_backup warns when even the newest backup is late by Backrest's measure. failed never
+		// warns: good backups may already follow a failure, and failing is the figure to act on.
 		switch name {
 		case "overdue":
 			f.Value, f.Warn, f.WarnWords = float64(t.overdue), t.overdue > 0, needsAttention
@@ -106,7 +99,6 @@ func (w backrest) Fetch(ctx context.Context, client *http.Client, secrets map[st
 	return fields, nil
 }
 
-// Placeholder gives the shown figures' labels and units.
 func (w backrest) Placeholder() []Field {
 	fields := make([]Field, len(w.shown))
 	for i, name := range w.shown {
@@ -116,9 +108,9 @@ func (w backrest) Placeholder() []Field {
 	return fields
 }
 
-// totals asks for the dashboard's summaries and adds up the plans'. A Backrest with no plans, a
-// plan without the day history that overdue and last_backup read, and no successful backup for
-// last_backup are errors, never a reassuring 0. An error names no value from the answer.
+// totals adds up the plans' summaries. No plans, a plan without the day history a shown figure
+// reads, and no successful backup for last_backup are errors, never a reassuring 0. Its errors name
+// no value from the answer.
 func (w backrest) totals(ctx context.Context, client *http.Client, secrets map[string]string) (backrestTotals, error) {
 	const where = "POST " + backrestPath + ": "
 	var answer struct {
@@ -148,7 +140,6 @@ func (w backrest) totals(ctx context.Context, client *http.Client, secrets map[s
 	return t, nil
 }
 
-// add counts one plan in the totals.
 func (t *backrestTotals) add(p backrestPlan) {
 	if p.overdue {
 		t.overdue++
@@ -163,9 +154,9 @@ func (t *backrestTotals) add(p backrestPlan) {
 	t.added += p.added
 }
 
-// plan reads a summary. Its recent backups are compared by the time each began, never by their
-// place in the list. A warning is a success, as Backrest counts it; a backup still running, and a
-// cancelled one, neither fail a plan nor clear its failure.
+// plan compares the recent backups by the time each began, never by their place in the list. A
+// warning is a success, as Backrest counts it; a running or cancelled backup neither fails a plan
+// nor clears its failure.
 func (s backrestSummary) plan() (backrestPlan, error) {
 	var p backrestPlan
 	var err error
@@ -203,7 +194,7 @@ func (s backrestSummary) plan() (backrestPlan, error) {
 	return p, nil
 }
 
-// protobufInt reads a 64-bit count as protobuf's JSON writes it, a string, missing when 0.
+// protobufInt reads a 64-bit count as protobuf's JSON writes it: a string, missing when 0.
 func protobufInt(s, name string) (int64, error) {
 	if s == "" {
 		return 0, nil

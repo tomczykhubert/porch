@@ -1,5 +1,6 @@
 # Porch build, test and lint entry points. Run `make help` for the list.
 
+# Named one by one, not ./..., so Go commands never walk web/node_modules.
 GO_PKGS := ./cmd/... ./internal/... ./tools/...
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION)
@@ -57,11 +58,11 @@ dev: client ## Run the app with examples/porch.yaml behind the forward-auth stan
 generate: ## Regenerate TypeScript types (internal/api), the config schema and the config reference
 	go tool tygo generate
 	go run ./cmd/porch schema > schema/porch.schema.json
-	go run ./tools/configref docs/configuration.md
+	go run ./tools/configref docs
 
 .PHONY: check-generated
 check-generated: generate ## Fail if generated files are out of date
-	@git diff --exit-code -- web/src/generated schema docs/configuration.md || (echo "generated files are stale: run 'make generate' and commit"; exit 1)
+	@git diff --exit-code -- web/src/generated schema docs/configuration.md docs/widgets || (echo "generated files are stale: run 'make generate' and commit"; exit 1)
 
 .PHONY: test
 test: web/node_modules ## Run Go and client tests

@@ -28,9 +28,8 @@ const (
 	widgetWait = time.Second
 )
 
-// Widgets fetches and keeps the figures of the tiles' widgets (docs/development/decisions/widgets.md). Figures
-// are fetched only when someone looks, kept in a shared store, and reach the viewer formatted, by a
-// key that names a widget without revealing its address or credentials.
+// Widgets fetches the widgets' figures only when someone looks, and keeps them in a store all
+// viewers share (docs/development/decisions/widgets.md).
 type Widgets struct {
 	store    *live.Store[[]widgets.Field]
 	client   *http.Client
@@ -41,8 +40,8 @@ type Widgets struct {
 	insecure sync.Map      // keys of widgets already logged as not checking certificates
 }
 
-// NewWidgets returns the widgets service; secrets are read from src at every fetch, so a replaced
-// secret file applies without a restart.
+// NewWidgets: secrets are read from src at every fetch, so a replaced secret file applies without
+// a restart.
 func NewWidgets(src config.SecretSource, logger *slog.Logger) *Widgets {
 	return &Widgets{
 		store:   live.New[[]widgets.Field](widgetTTL, widgetRetry),
@@ -53,7 +52,6 @@ func NewWidgets(src config.SecretSource, logger *slog.Logger) *Widgets {
 	}
 }
 
-// widgetsHandler serves GET /api/widgets: the viewer's widgets by key, for the client's refresh.
 func widgetsHandler(s *Widgets) scopedHandler {
 	return func(w http.ResponseWriter, r *http.Request, visible *config.Config) {
 		w.Header().Set("Content-Type", "application/json")
@@ -63,18 +61,16 @@ func widgetsHandler(s *Widgets) scopedHandler {
 	}
 }
 
-// forConfig returns the widgets of cfg (the part of the config the viewer may see) by key, as
-// /api/widgets answers them. It starts the fetches that are due and gives them up to s.wait, all
-// together, so an app that answers quickly has its figures in this answer, not in the client's
-// next ask (RETRY_MS, web/src/widgetstate.ts).
+// forConfig starts the fetches that are due and gives them up to s.wait, all together, so an app
+// that answers quickly has its figures in this answer, not in the client's next ask (RETRY_MS,
+// web/src/widgetstate.ts).
 func (s *Widgets) forConfig(ctx context.Context, cfg *config.Config) map[string]api.Widget {
 	out := map[string]api.Widget{}
 	if s == nil {
 		return out
 	}
-	// Every widget is judged as of now, taken before the fetches are decided. Judged later, after
-	// another widget's wait, figures that turned older than the TTL meanwhile would answer
-	// "pending" with no fetch started for them.
+	// Every widget is judged as of one instant, taken before the fetches start. Judged after
+	// another widget's wait, figures that passed the TTL meanwhile would be "pending" with no fetch.
 	now := s.store.Now()
 	shown := s.usableWidgets(cfg)
 	entries := make([]live.Entry[[]widgets.Field], len(shown))
@@ -92,9 +88,8 @@ func (s *Widgets) forConfig(ctx context.Context, cfg *config.Config) map[string]
 	return out
 }
 
-// placeholders returns, by key, what the page renders in each widget of cfg: placeholders with
-// the last known labels (AdGuard's period), never figures, since the page is kept in the Service
-// Worker's cache. It starts no fetch: only /api/widgets does.
+// placeholders gives the last known labels (AdGuard's period), never figures: the page is kept in
+// the Service Worker's cache. It starts no fetch: only /api/widgets does.
 func (s *Widgets) placeholders(cfg *config.Config) map[string][]api.WidgetField {
 	out := map[string][]api.WidgetField{}
 	for _, tw := range s.usableWidgets(cfg) {
@@ -109,15 +104,13 @@ func (s *Widgets) placeholders(cfg *config.Config) map[string][]api.WidgetField 
 	return out
 }
 
-// tileWidget is a widget of a tile, ready to fetch.
 type tileWidget struct {
 	key, tile string
 	widget    widgets.Widget
 	config    config.Widget
 }
 
-// usableWidgets lists the widgets of cfg. A widget whose secrets cannot be read is left out: its
-// tile shows as a plain tile.
+// usableWidgets leaves out a widget whose secrets cannot be read: its tile shows as a plain tile.
 func (s *Widgets) usableWidgets(cfg *config.Config) []tileWidget {
 	if s == nil {
 		return nil
@@ -139,12 +132,10 @@ func (s *Widgets) usableWidgets(cfg *config.Config) []tileWidget {
 	return out
 }
 
-// start returns what is known about one widget, and starts its fetch when due.
 func (s *Widgets) start(tw tileWidget) live.Entry[[]widgets.Field] {
 	return s.store.Get(tw.key, func(ctx context.Context) ([]widgets.Field, error) {
 		fields, err := s.fetch(ctx, tw.widget, tw.config)
-		// Once per streak of failures: the operator learns why (a missing permission, a wrong
-		// address) without a line every minute.
+		// Once per streak of failures: the operator learns why without a line every minute.
 		if err != nil && !s.store.Peek(tw.key).Failed {
 			s.logger.Warn("widget not refreshed", "tile", tw.tile, "type", tw.config.Type, "err", err)
 		}
@@ -152,7 +143,7 @@ func (s *Widgets) start(tw tileWidget) live.Entry[[]widgets.Field] {
 	})
 }
 
-// fetch runs one widget's fetch within widgets.Timeout in all, however many requests it makes.
+// fetch gives the widget widgets.Timeout in all, however many requests it makes.
 func (s *Widgets) fetch(ctx context.Context, w widgets.Widget, cw config.Widget) ([]widgets.Field, error) {
 	ctx, cancel := context.WithTimeout(ctx, widgets.Timeout)
 	defer cancel()
@@ -168,10 +159,9 @@ func (s *Widgets) fetch(ctx context.Context, w widgets.Widget, cw config.Widget)
 	return w.Fetch(ctx, client, secrets)
 }
 
-// usable reports whether the widget's secrets and CA can be read; the first time they cannot, it
-// logs which one and why (never a value). It also says, once, when the widget checks no
-// certificate. Each is said once per widget while the server runs: the widgets service is not told
-// of a config reload.
+// usable logs which secret or CA cannot be read and why (never a value), and that the widget
+// checks no certificate. Each is said once per widget while the server runs: the widgets service
+// is not told of a config reload.
 func (s *Widgets) usable(key, tile string, cw config.Widget) bool {
 	_, err := s.resolve(cw)
 	if ca := cw.TLS().CA; err == nil && ca != nil {
@@ -189,7 +179,6 @@ func (s *Widgets) usable(key, tile string, cw config.Widget) bool {
 	return true
 }
 
-// resolve reads every secret of the widget by name.
 func (s *Widgets) resolve(cw config.Widget) (map[string]string, error) {
 	out := map[string]string{}
 	for name, secret := range cw.Secrets() {
@@ -202,13 +191,10 @@ func (s *Widgets) resolve(cw config.Widget) (map[string]string, error) {
 	return out, nil
 }
 
-// widgetKey names a widget in pages and responses without revealing its address or credentials.
-// It covers where the secrets come from (never their values), so two tiles that differ only in
-// credentials (a different token for each audience) never share figures; the chosen figures in
-// their order, so the figures or last known labels of another choice are never shown; the other
-// keys that change what is fetched (config.Widget.KeyOptions); and the person of a personal tile
-// in cfg (config.Config.Person), so a tile given to another person by a reload, whose secret file
-// may then hold their key, never shows them the first person's figures.
+// widgetKey names a widget in pages and responses without revealing its address or credentials. It
+// covers all that changes the figures, so no two widgets share them by mistake: where the secrets
+// come from (never their values), the chosen figures in order, config.Widget.KeyOptions, and the
+// person of a personal tile, whose secret file a reload may give to someone else.
 func widgetKey(cfg *config.Config, tab, group string, t config.Tile) string {
 	parts := []string{tab, group, t.Name, t.Widget.Type, t.Widget.Address()}
 	if person := cfg.Person(t); person != "" {

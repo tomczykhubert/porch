@@ -9,9 +9,7 @@ import (
 	"github.com/tomczykhubert/porch/internal/widgets"
 )
 
-// A count is in full below 10 000 and compact from there: one decimal below 10 of its scale and
-// none from 10 up, as percentages, of which a whole one has no decimal at all. The scale comes
-// apart from the number, to be shown as its unit.
+// The scale comes apart from the number, to be shown as its unit.
 func TestFormatNumber(t *testing.T) {
 	const tys, mln, mld = "\u00a0tys.", "\u00a0mln", "\u00a0mld" // a no-break space, as in CLDR
 	for _, tc := range []struct {
@@ -75,8 +73,7 @@ func TestCompactCountHasAtMostThreeDigits(t *testing.T) {
 	}
 }
 
-// A count below 0 is written as its size is, with an ASCII minus in front: in full above -10 000,
-// compact below it ("-12K"). Kcal is a count with its symbol after it, in every form.
+// A count below 0 takes an ASCII minus. Kcal is a count with its symbol after it, in every form.
 func TestNegativeCountsAndKcal(t *testing.T) {
 	const tys = "\u00a0tys."
 	for _, tc := range []struct {
@@ -107,9 +104,8 @@ func TestNegativeCountsAndKcal(t *testing.T) {
 	}
 }
 
-// A size is in the smallest binary step in which it shows below 1000 after rounding, with three
-// digits as a compact count and the locale's decimal separator; bytes themselves are whole, and
-// past TiB the number grows. The symbols are the same in every locale.
+// Bytes themselves are whole, and past TiB the number grows. The symbols are the same in every
+// locale.
 func TestFormatBytes(t *testing.T) {
 	const kib, mib, gib, tib = 1 << 10, 1 << 20, 1 << 30, 1 << 40
 	for _, tc := range []struct {
@@ -148,8 +144,8 @@ func TestFormatBytes(t *testing.T) {
 	}
 }
 
-// The page budgets a size's width for three digits, as a compact count's: no size from a KiB up
-// to 999 TiB shows more, on either side of each boundary where its form changes.
+// As a compact count: no size from a KiB up to 999 TiB shows more than three digits, on either
+// side of each boundary where its form changes.
 func TestSizeHasAtMostThreeDigits(t *testing.T) {
 	const limit = 999 * (1 << 40)
 	for v := 1000.0; v < limit; v *= 2 {
@@ -194,8 +190,6 @@ func TestFormatFieldTranslatesAndMarks(t *testing.T) {
 	}
 }
 
-// An age is whole minutes below an hour, whole hours below two days and whole days after,
-// always rounded down, and 0 for an instant after now.
 func TestFormatAge(t *testing.T) {
 	now := time.Unix(1_800_000_000, 0)
 	for _, tc := range []struct {

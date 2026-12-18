@@ -9,7 +9,6 @@ import (
 	"time"
 )
 
-// server answers every request with code and counts the requests.
 func server(t *testing.T, code int) (*httptest.Server, *atomic.Int32) {
 	t.Helper()
 	var n atomic.Int32

@@ -137,8 +137,8 @@ func TestAudiences(t *testing.T) {
 	}
 }
 
-// An audience of users is one more name among a viewer's audiences, so an entry of several names
-// can ask for one person in a group: [[alice, admin]] is alice, and only while she is an admin (#202).
+// An audience of users is one more name among a viewer's audiences, so [[alice, admin]] is alice,
+// and only while she is an admin (#202).
 func TestAudienceOfUsersInAnEntryOfSeveralNames(t *testing.T) {
 	cfg := mustConfig(t, usersConfig)
 	entry := config.AudienceList{{"alice", "admin"}}

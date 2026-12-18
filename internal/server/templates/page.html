@@ -8,13 +8,13 @@
 <link rel="icon" type="image/svg+xml" href="{{.FaviconURL}}">
 <link rel="apple-touch-icon" href="{{.AppIconURL}}">
 {{- if .ThemeSwitch}}
-{{- /* The viewer's theme, chosen with the switch, set before the first paint so the page does not flash. */}}
+{{- /* The viewer's theme, set before the first paint so the page does not flash. */}}
 <script>
 try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
 </script>
 {{- end}}
 <link rel="stylesheet" href="{{.CSSURL}}">
-{{- /* Widget figures need the script: without it a widget tile is a plain tile, not a placeholder forever. */}}
+{{- /* Without the script a widget tile is a plain tile, not a placeholder forever. */}}
 <noscript><style>.widget { display: none; }</style></noscript>
 <script type="application/json" id="porch-boot">{{.Boot}}</script>
 <script type="module" src="{{.JSURL}}"></script>
@@ -68,9 +68,8 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
       {{- range .Tiles}}
         <li{{if or .Widget .Lone}} class="row-wide"{{end}}>
           <a class="tile card{{if .Widget}} tile-widget{{else if .Lone}} tile-lone{{end}}" href="{{.URL}}" style="--tile-color: {{.Color}}">
-            {{- /* A widget tile's status also holds the warning glyph, and a widget tile without a
-                   status has it alone, with a tooltip (aria-hidden: the figure's words say it);
-                   page.css shows it. */}}
+            {{- /* A widget tile without a status has the warning glyph alone (aria-hidden: the
+                   figure's words say it). */}}
             {{- if .StatusKey}}
             <span class="tile-status" data-status-key="{{.StatusKey}}" data-status="{{.Status}}" title="{{.StatusLabel}}">{{if eq .Status "unknown"}}<svg class="status-checking" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.25"/><circle cx="12" cy="12" r="2.25"/><circle cx="19" cy="12" r="2.25"/></svg>{{else}}<svg aria-hidden="true"><use href="#status-{{.Status}}"></use></svg>{{end}}{{if .Widget}}{{template "status-warn"}}{{end}}<span class="tile-status-text visually-hidden">{{.StatusLabel}}</span></span>
             {{- else if .Widget}}
@@ -91,8 +90,7 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
               {{- end}}
             </span>
             {{- with .Widget}}
-            {{- /* Placeholders only: the page is kept in the Service Worker's cache, so its
-                   figures would be old; widgets.ts asks for fresh ones. */}}
+            {{- /* Placeholders only: the Service Worker keeps the page, so figures in it would be old. */}}
             <span class="widget" data-widget-key="{{.Key}}" data-widget-state="pending" aria-busy="true">
               <span class="widget-figures" aria-hidden="true">
               {{- range .Fields}}
@@ -132,7 +130,7 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
 {{.Name}}</a>
 {{- end}}
 {{- end}}
-{{- /* The clock card, above the tabs. The client fills in the time and the weather. */}}
+{{- /* The client fills in the time and the weather. */}}
 {{- define "clock"}}
     <div class="bento clock-row">
       <div class="card clock"{{if .HasWeather}} data-weather{{end}}>
@@ -150,7 +148,7 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
       </div>
     </div>
 {{- end}}
-{{- /* Weather icons, one symbol per api.Weather icon name; 24 × 24 strokes in currentColor. */}}
+{{- /* One symbol per api.Weather icon name. */}}
 {{- define "weather-icons"}}
 <svg class="sprite" aria-hidden="true">
   <defs>
@@ -169,10 +167,9 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
   <symbol id="weather-storm" viewBox="0 0 24 24"><use href="#weather-cloud" y="-4"/><path d="M13 14l-2.5 4h3L11 22"/></symbol>
 </svg>
 {{- end}}
-{{- /* The glyphs of a checked status, so it is told by shape and words as well as colour, and the
-       warning of a widget tile with a figure past its threshold. (The dots of "checking" are drawn
-       in the tile, so each can be animated.) The warning is drawn larger on its grid than the
-       check and the cross, so the three weigh the same in one box. */}}
+{{- /* Glyphs tell a status by shape as well as colour. The dots of "checking" are drawn in the
+       tile, so each can be animated. The warning is drawn larger on its grid than the check and
+       the cross, so the three weigh the same in one box. */}}
 {{- define "status-icons"}}
 <svg class="sprite" aria-hidden="true">
   <symbol id="status-up" viewBox="0 0 24 24"><path d="M6 12.5l4 4L18 8"/></symbol>
@@ -181,7 +178,7 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
 </svg>
 {{- end}}
 {{- define "status-warn"}}<svg class="status-warn" aria-hidden="true"><use href="#status-warn"></use></svg>{{end}}
-{{- /* The search palette (docs/development/decisions/search.md). The client fills the groups as the viewer types. */}}
+{{- /* The client fills the groups as the viewer types (docs/development/decisions/search.md). */}}
 {{- define "palette"}}
 <dialog class="palette" id="search" aria-label="{{.Label}}">
   <div class="palette-box">

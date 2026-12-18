@@ -31,10 +31,9 @@ func (u *URL) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 	*u = URL(s)
 }
 
-// withoutUserinfo hides an address's user name and password before it is shown in an error, which
-// is printed and logged: everything between the scheme (or the start) and the last "@" becomes
-// "***". The cut ends at the last "@" rather than at the first "/", because a password may hold
-// "/", "?", "#" or "@", and a shorter cut would show the rest of it.
+// withoutUserinfo hides an address's user name and password before an error shows it. The cut ends
+// at the last "@", not at the first "/": a password may hold "/", "?", "#" or "@", and a shorter
+// cut would show the rest of it.
 func withoutUserinfo(s string) string {
 	at := strings.LastIndex(s, "@")
 	if at < 0 {
@@ -47,8 +46,7 @@ func withoutUserinfo(s string) string {
 	return s[:start] + "***" + s[at:]
 }
 
-// isScheme reports whether s is a URL scheme (letters, digits, "+", "-" and ".", starting with a
-// letter). A "://" after the user info, as in a password's "?next=https://", is not the end of one.
+// A "://" after the user info, as in a password's "?next=https://", is not the end of a scheme.
 func isScheme(s string) bool {
 	for i, r := range s {
 		letter := r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z'
@@ -86,8 +84,7 @@ func (CIDR) jsonSchema() map[string]any {
 	return map[string]any{"type": "string", "description": "An IP address or CIDR, e.g. 172.18.0.0/16."}
 }
 
-// Secret is a reference to a secret value: an environment variable or a file. The value itself
-// never appears in the config file.
+// Secret is a reference to a secret: the value itself never appears in the config file.
 type Secret struct {
 	Env  string `yaml:"env" doc:"Name of the environment variable holding the secret."`
 	File string `yaml:"file" doc:"Path of the file holding the secret (e.g. a Docker secret)."`
@@ -121,10 +118,8 @@ func (Secret) jsonSchema() map[string]any {
 	}
 }
 
-// Icon is an icon file from the icons directory: a plain name for one file in both themes, or
-// { light: FILE, dark: FILE } for one per theme. The keys name Porch's theme, not the logo's
-// colour. Dark is "" when one file serves both themes; a pair needs both keys
-// (docs/configuration.md#icons).
+// Icon is one file for both themes (Dark is "") or one per theme. The keys name Porch's theme, not
+// the logo's colour (docs/configuration.md#icons).
 type Icon struct {
 	Light string `yaml:"light" required:"true" doc:"File shown in Porch's light theme." example:"github-black.svg"`
 	Dark  string `yaml:"dark" required:"true" doc:"File shown in Porch's dark theme." example:"github-white.svg"`
@@ -169,8 +164,7 @@ func (Icon) jsonSchema() map[string]any {
 type Monitor struct {
 	// Disabled is set by `monitor: false`.
 	Disabled bool
-	// URL to probe instead of the tile's address.
-	URL URL `yaml:"url" doc:"Address to probe instead of the tile's, such as an internal health endpoint." example:"http://immich:2283/api/server/ping"`
+	URL      URL `yaml:"url" doc:"Address to probe instead of the tile's, such as an internal health endpoint." example:"http://immich:2283/api/server/ping"`
 }
 
 func (m *Monitor) unmarshalNode(d *decoder, n *yaml.Node, path string) {
@@ -201,12 +195,11 @@ func (Monitor) jsonSchema() map[string]any {
 	}
 }
 
-// AudienceList is who an item is for: each entry is a name, or names a viewer must all be in, and
-// a viewer passes when they match one entry.
+// AudienceList is who an item is for. An entry is a name, or names a viewer must all be in; a
+// viewer passes when they match one entry.
 type AudienceList [][]string
 
-// unmarshalNode reads each entry at its own position: a name is an entry of that one name. An entry
-// or name that is wrong is reported and left empty in its place, so the checks that follow still
+// A wrong entry or name is reported and left empty in its place, so the checks that follow still
 // point at the right item.
 func (a *AudienceList) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 	if n.Kind != yaml.SequenceNode {
@@ -228,8 +221,8 @@ func (a *AudienceList) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 	}
 }
 
-// audienceEntry reads the names a viewer must all be in. `everyone` among them is an error rather
-// than ignored: every viewer is in it, so it reads as if it widened the entry while it does nothing.
+// `everyone` among the names is an error, not ignored: every viewer is in it, so it reads as if it
+// widened the entry while it does nothing.
 func (d *decoder) audienceEntry(n *yaml.Node, path string) []string {
 	if len(n.Content) == 0 {
 		d.errorf(n, path, "lists no audience; write a name, or the names a viewer must all be in")
@@ -251,8 +244,7 @@ func (d *decoder) audienceEntry(n *yaml.Node, path string) []string {
 	return entry
 }
 
-// audienceName reads one name of an audiences list; whether the audience exists is checked by
-// validate, which knows them all.
+// Whether the audience exists is checked by validate, which knows them all.
 func (d *decoder) audienceName(n *yaml.Node, path string) string {
 	if isNull(n) || n.Value == "" {
 		d.errorf(n, path, "expected an audience's name, got %s", describe(n))
@@ -269,17 +261,16 @@ func (AudienceList) jsonSchema() map[string]any {
 	}
 }
 
-// WidgetFields is a widget's choice of figures, by name, in the order its tile shows them. The
-// names a widget type offers, and its defaults, are the enum and default tags of its fields key.
+// WidgetFields is a widget's choice of figures, in the order its tile shows them. A widget type's
+// menu and defaults are the enum and default tags of its fields key.
 type WidgetFields []string
 
 // maxWidgetFields is how many figures fit a tile (docs/development/decisions/ui.md, "Figures never
 // overlap").
 const maxWidgetFields = 3
 
-// unmarshalNode reads a list of names, as any list of text, then holds it to a tile: not empty
-// (leaving the key out gives the defaults), none twice, at most maxWidgetFields. Whether each name
-// is on the menu is checked by its enum tag.
+// An empty list is an error: leaving the key out gives the defaults. Whether each name is on the
+// menu is checked by its enum tag.
 func (f *WidgetFields) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 	before := len(d.errs)
 	d.decodeList(reflect.ValueOf(f).Elem(), n, path)
@@ -315,8 +306,7 @@ func (WidgetFields) jsonSchema() map[string]any {
 	}
 }
 
-// Widget is a tile's widget: its type, and the type's own keys decoded into that type's struct
-// (exactly one is set).
+// Widget is a tile's widget: its type, and that type's keys in its own struct. Exactly one is set.
 type Widget struct {
 	Type          string
 	Immich        *ImmichWidget
@@ -386,7 +376,6 @@ func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 	}
 }
 
-// widgetTypeNode returns the value of the mapping's "type" key, or nil.
 func widgetTypeNode(n *yaml.Node) *yaml.Node {
 	for i := 0; i+1 < len(n.Content); i += 2 {
 		if n.Content[i].Value == "type" {

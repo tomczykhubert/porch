@@ -15,13 +15,11 @@ import (
 	"github.com/tomczykhubert/porch/internal/config"
 )
 
-// backrestRequest is what the fake Backrest was asked.
 type backrestRequest struct {
 	method, path, body string
 	header             http.Header
 }
 
-// fakeBackrest answers every request with status and body, and records what it was asked.
 func fakeBackrest(t *testing.T, status int, body string) (*httptest.Server, func() []backrestRequest) {
 	t.Helper()
 	var mu sync.Mutex
@@ -52,14 +50,13 @@ func backrestAt(t *testing.T, url string, fields ...string) Widget {
 	return w
 }
 
-// backrestRun is one of a plan's recent backups: when it began, and how it ended.
+// backrestRun is one of a plan's recent backups.
 type backrestRun struct {
 	at     time.Time
 	status string
 }
 
-// backrestDay is a plan's summary as Backrest 1.14 and later write it, with today marked overdue
-// or not, and its recent backups in the order given.
+// backrestDay is a plan's summary as Backrest 1.14 and later write it, today overdue or not.
 func backrestDay(overdue bool, runs ...backrestRun) string {
 	today := `{"timestampMs":"1797116400000"}`
 	if overdue {
@@ -162,9 +159,8 @@ func TestBackrestFetch(t *testing.T) {
 	}
 }
 
-// Every way an answer can fail fails the widget, with an error that says why and never holds the
-// password, an answer's body or the address: a missing count of plans or of a day's mark is never
-// a reassuring 0.
+// The error says why and never holds the password, an answer's body or the address. A missing count
+// of plans or of a day's mark is never a reassuring 0.
 func TestBackrestFetchErrors(t *testing.T) {
 	const where = "backrest: POST /v1.Backrest/GetSummaryDashboard: "
 	t0 := time.UnixMilli(1797042600001)
@@ -211,9 +207,8 @@ func TestBackrestFetchErrors(t *testing.T) {
 	}
 }
 
-// Every figure comes from one POST of an empty JSON body, as Connect RPC takes it, so Backrest's
-// other RPCs, GetConfig above all, are never asked. With Backrest's login on, a user's name and
-// password go as basic auth; with it off, no Authorization header at all.
+// One POST of an empty JSON body, as Connect RPC takes it, so GetConfig is never asked. Basic auth
+// goes only with Backrest's login on; with it off, no Authorization header at all.
 func TestBackrestAsksOnceWithPOST(t *testing.T) {
 	for _, tc := range []struct {
 		name     string

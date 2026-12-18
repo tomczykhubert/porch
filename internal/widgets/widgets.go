@@ -1,6 +1,5 @@
 // Package widgets fetches the figures a tile's widget shows, one file per kind of app. A widget
-// returns raw fields; the server keeps them (internal/live), translates the labels and formats the
-// numbers for the viewer, so a widget knows nothing about the page. See docs/widgets.md.
+// returns raw fields; the server translates and formats them. See docs/widgets/README.md.
 package widgets
 
 import (
@@ -11,8 +10,7 @@ import (
 	"github.com/tomczykhubert/porch/internal/config"
 )
 
-// Timeout bounds one fetch: an app that does not answer shows as unavailable, never as a page
-// that waits.
+// Timeout bounds one fetch, so a silent app shows as unavailable instead of holding the page.
 const Timeout = 5 * time.Second
 
 // Unit says how a figure is formatted.
@@ -22,18 +20,14 @@ const (
 	Count   Unit = "count"
 	Percent Unit = "percent"
 	Ms      Unit = "ms"
-	// Age is how long ago Field.At was, worked out when the answer is formatted, so a kept answer
-	// still ages; Value is not used.
+	// Age is the time since Field.At, worked out at formatting so a kept answer still ages.
 	Age Unit = "age"
-	// Bytes is a size, shown in binary steps (KiB, MiB, ...).
+	// Bytes is shown in binary steps (KiB, MiB, ...).
 	Bytes Unit = "bytes"
-	// Kcal is energy in kilocalories, shown as a count is, with its symbol after it.
-	Kcal Unit = "kcal"
+	Kcal  Unit = "kcal"
 )
 
-// needsAttention is the i18n key of the words read to screen readers for a figure past its
-// threshold, a recipe's or a handwritten widget's: one phrase for all, as a figure's label already
-// says what it is.
+// needsAttention is the i18n key of the screen-reader words for any figure past its threshold.
 const needsAttention = "widget.needs_attention"
 
 // Field is one figure, before the server translates and formats it.

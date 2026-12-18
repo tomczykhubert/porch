@@ -5,7 +5,7 @@
 Each app's API has its own quirks: counts it leaves out, credentials with too much power, flags
 that miscount, endpoints that hold secrets. These choices were made one app at a time, and each one
 is easy to propose again. The general rules are in [widgets](widgets.md). What each widget shows,
-why, and how to set it up, is in [`widgets.md`](../../widgets.md).
+why, and how to set it up, is in [`docs/widgets/`](../../widgets/README.md).
 
 ## Sonarr, Radarr and Bazarr
 
@@ -29,6 +29,9 @@ Rejected:
 - A window in the config: the config would shape the path, which needs a handwritten widget.
 - `events` as a default: it counts a removal twice.
 - The jobs' counts: a malware check that runs every few seconds dominates them.
+- Figures for malware blocked and for the health of its connections: the first is a sum of two
+  counts and the second a filter, which a recipe must not have. `removed` already includes the
+  malware removals.
 
 ## Alertmanager
 
@@ -44,6 +47,13 @@ Rejected:
 - Reading the value with `strconv.Unquote`: it takes escapes that the classic parser reads
   differently.
 - A free `headers` map: a secret in a place the config doesn't treat as one.
+
+## Proxmox VE
+
+Rejected:
+
+- Per-node figures: the three figures describe the cluster as a whole, and a node that is down
+  already shows as its guests not running.
 
 ## Proxmox Backup Server
 

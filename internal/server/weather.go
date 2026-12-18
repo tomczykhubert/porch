@@ -12,8 +12,8 @@ import (
 	"github.com/tomczykhubert/porch/internal/weather"
 )
 
-// weatherHandler serves GET /api/weather: the current weather for the configured place, 204 when
-// none is configured, 503 when Open-Meteo has not answered yet.
+// weatherHandler serves GET /api/weather: 204 when no place is configured, 503 when Open-Meteo has
+// not answered yet.
 func weatherHandler(svc *weather.Service, logger *slog.Logger) scopedHandler {
 	return func(w http.ResponseWriter, r *http.Request, visible *config.Config) {
 		if visible.Weather == nil || svc == nil {

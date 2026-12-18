@@ -12,14 +12,13 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// AlertFilter is an Alertmanager widget's matchers, one per item, in Alertmanager's own syntax
-// (severity!="none"): an alert counts when it matches them all. Each is checked as the file is
-// read, so a mistake shows with its position instead of as a refused request later, whose answer
-// the log never quotes; the text is sent as written (docs/development/decisions/widget-apps.md).
+// AlertFilter is an Alertmanager widget's matchers, in Alertmanager's own syntax. Each is checked
+// as the file is read: a refused request's answer is never logged
+// (docs/development/decisions/widget-apps.md).
 type AlertFilter []string
 
-// unmarshalNode reads a list of text, then checks each item as a matcher. An empty list is an
-// error: leaving the key out counts every alert, and an empty list reads as if it counted none.
+// An empty list is an error: it reads as if it counted no alert, while leaving the key out
+// counts every one.
 func (f *AlertFilter) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 	before := len(d.errs)
 	d.decodeList(reflect.ValueOf(f).Elem(), n, path)
@@ -42,20 +41,16 @@ func (f *AlertFilter) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 	}
 }
 
-// matcherOperators are the operators a matcher may use, longest first, so "=~" is not read as "="
-// followed by a value starting with "~".
+// Longest first, so "=~" is not read as "=" and a value starting with "~".
 var matcherOperators = []string{"=~", "!~", "!=", "="}
 
-// errOperator and errSpaces are the mistakes around a matcher's operator.
 var (
 	errOperator = errors.New("after the label name, want one of = != =~ !~ (no spaces)")
 	errSpaces   = errors.New("no spaces around the operator or after the value")
 )
 
-// checkMatcher checks one matcher: a label name, an operator with no spaces around it, and a value
-// in double quotes with only the escapes every Alertmanager parser reads alike; for =~ and !~ the
-// value must compile as a regex, anchored at both ends as Alertmanager anchors it. Quoted label
-// names (Alertmanager's UTF-8 names) are not accepted.
+// checkMatcher accepts only the escapes every Alertmanager parser reads alike, and anchors a regex
+// at both ends as Alertmanager does. Quoted label names (Alertmanager's UTF-8 names) are refused.
 func checkMatcher(s string) error {
 	if strings.HasPrefix(s, "{") {
 		return errors.New("one matcher per item, without braces")
@@ -92,7 +87,7 @@ func checkMatcher(s string) error {
 	return nil
 }
 
-// labelName returns the label name s starts with: a letter or _, then letters, digits and _.
+// labelName returns the label name s starts with.
 func labelName(s string) string {
 	for i, r := range s {
 		letter := r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r == '_'
@@ -103,8 +98,7 @@ func labelName(s string) string {
 	return s
 }
 
-// matcherValue reads a matcher's quoted value, the rest of the matcher after its operator, and
-// returns it unquoted. A value not in double quotes gets the matcher as it should be written.
+// matcherValue unquotes the value that follows a matcher's operator.
 func matcherValue(name, op, quoted string) (string, error) {
 	switch {
 	case startsWithSpace(quoted):
@@ -125,10 +119,9 @@ func matcherValue(name, op, quoted string) (string, error) {
 	return unquoteValue(quoted[1 : len(quoted)-1])
 }
 
-// unquoteValue reads the text between a value's quotes. It accepts only the escapes \\, \" and \n:
-// Alertmanager's classic parser, which its default mode prefers when its two parsers disagree,
-// knows only these and keeps the backslash of any other, so \x41 would match the text \x41 there
-// and "A" in Go: a count of other alerts, with no error anywhere.
+// unquoteValue accepts only the escapes \\, \" and \n. Alertmanager's classic parser, which its
+// default mode prefers, keeps the backslash of any other: \x41 would match the text \x41 there and
+// "A" in Go, with no error anywhere.
 func unquoteValue(s string) (string, error) {
 	var b strings.Builder
 	for i := 0; i < len(s); i++ {
@@ -152,18 +145,15 @@ func unquoteValue(s string) (string, error) {
 	return b.String(), nil
 }
 
-// startsWithSpace reports whether s starts with a space, a tab or a line break.
 func startsWithSpace(s string) bool {
 	return startsWithAny(s, " \t\r\n")
 }
 
-// startsWithAny reports whether s starts with one of the bytes in chars.
 func startsWithAny(s, chars string) bool {
 	return s != "" && strings.IndexByte(chars, s[0]) >= 0
 }
 
-// closingQuote returns where the quoted text that s starts with ends, skipping escaped characters,
-// or -1 when it does not end.
+// closingQuote returns where the quoted text s starts with ends, or -1.
 func closingQuote(s string) int {
 	for i := 1; i < len(s); i++ {
 		switch s[i] {
