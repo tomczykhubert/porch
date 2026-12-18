@@ -38,14 +38,12 @@ func (d Dir) URL(name string) string {
 	return fmt.Sprintf("/icons/%s?v=%s", name, version(info))
 }
 
-// version names the file's current content: it changes when the file is replaced.
 func version(info fs.FileInfo) string {
 	h := fnv.New64a()
 	fmt.Fprintf(h, "%d/%d", info.ModTime().UnixNano(), info.Size())
 	return fmt.Sprintf("%x", h.Sum64())
 }
 
-// Handler serves GET /icons/{name}.
 func (d Dir) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		name := r.PathValue("name")
