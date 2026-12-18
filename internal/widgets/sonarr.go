@@ -11,7 +11,7 @@ const (
 
 // sonarr reads Sonarr's queue, wanted lists and health. The key is Sonarr's single API key, sent in
 // X-Api-Key, which can do anything the web interface can; a wrong one answers 401 with no body.
-// What each figure means, and the oldest versions that have it: docs/widgets.md.
+// What each figure means, and the oldest versions that have it: docs/widgets/sonarr-radarr.md.
 var sonarr = recipe{
 	name:      "sonarr",
 	keyHeader: "X-Api-Key",

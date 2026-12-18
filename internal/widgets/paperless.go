@@ -9,7 +9,7 @@ const paperlessStatistics = "/api/statistics/"
 // from 3.0, a user allowed to see global statistics). The token goes after "Token " in
 // Authorization, and a wrong one answers 401. The inbox count is null where the token's user sees
 // no inbox tag, which fails a tile that shows it: it is on the menu but not among the defaults.
-// What each count means, and the oldest versions that have it: docs/widgets.md.
+// What each count means, and the oldest versions that have it: docs/widgets/paperless.md.
 var paperless = recipe{
 	name:      "paperless",
 	keyHeader: "Authorization",

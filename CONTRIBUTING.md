@@ -58,7 +58,7 @@ curl -s localhost:8001/_control/requests                                  # requ
 | `make lint` | gofmt, go vet, staticcheck, Biome and the TypeScript type check |
 | `make vulncheck` | Known vulnerabilities reachable from Porch's code (needs network) |
 | `make fmt` | Format Go and client code |
-| `make generate` | Regenerate the TypeScript types, the config schema and `docs/configuration.md` |
+| `make generate` | Regenerate the TypeScript types, the config schema and the key tables in `docs/configuration.md` and `docs/widgets/` |
 | `make check-generated` | Fail if a generated file is out of date |
 | `make build` | `bin/porch` with the client embedded |
 | `make image` | The container image for this machine, as `porch:dev` |
@@ -129,9 +129,7 @@ are in [`docs/development/releasing.md`](docs/development/releasing.md).
 ## Adding a widget
 
 A widget is a config struct and one Go file, tested against recorded answers from the app. The
-steps are in [`docs/widgets.md`](docs/widgets.md#adding-a-widget). Remove anything private from
-the recorded answers before committing them. To see the widget in `make dev`, add a fake-app route
-and a tile to `examples/porch.yaml`.
+steps are in [`docs/development/adding-a-widget.md`](docs/development/adding-a-widget.md).
 
 ## Adding a locale
 

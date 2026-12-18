@@ -12,8 +12,7 @@ import (
 // jellyfin shows a Jellyfin server's playback and libraries, read with an API key. Jellyfin gives
 // every API key an administrator's rights, and only an administrator sees every user's sessions;
 // with it, the library counts cover every library, whatever a user may see. It asks, with no
-// query, the sessions and the libraries' counts, each only when a shown figure reads it
-// (docs/widgets.md#jellyfin).
+// query, the sessions and the libraries' counts, each only when a shown figure reads it.
 type jellyfin struct {
 	url   string
 	shown []string // names from jellyfinMenu
@@ -24,8 +23,9 @@ const (
 	jellyfinCountsPath   = "/Items/Counts"
 )
 
-// jellyfinMenu is what each name of the config's fields shows. Counts that Jellyfin before 12.0
-// leaves at 0 are not on it (docs/widgets.md#jellyfin).
+// jellyfinMenu is what each name of the config's fields shows. Artists, trailers and programs are
+// not on it: Jellyfin before 12.0 leaves those counts at 0, which would show as a true figure
+// (docs/development/decisions/widget-apps.md, Jellyfin).
 var jellyfinMenu = map[string]jellyfinFigure{
 	"playing":      {label: "widget.jellyfin.playing"},
 	"paused":       {label: "widget.jellyfin.paused"},
@@ -133,7 +133,7 @@ type jellyfinSession struct {
 
 // streams asks for every session and counts those with an item on, playing or paused apart: a
 // client left on pause keeps reporting, so Jellyfin keeps its stream until the client goes away,
-// and a screen left paused would count as playing all night (docs/widgets.md#jellyfin).
+// and a screen left paused would count as playing all night (docs/widgets/jellyfin.md).
 func (w jellyfin) streams(ctx context.Context, client *http.Client, header http.Header) (jellyfinStreams, error) {
 	const where = "GET " + jellyfinSessionsPath + ": "
 	var sessions []jellyfinSession // null leaves it nil, [] makes it empty

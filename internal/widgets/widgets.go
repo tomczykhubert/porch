@@ -1,6 +1,6 @@
 // Package widgets fetches the figures a tile's widget shows, one file per kind of app. A widget
 // returns raw fields; the server keeps them (internal/live), translates the labels and formats the
-// numbers for the viewer, so a widget knows nothing about the page. See docs/widgets.md.
+// numbers for the viewer, so a widget knows nothing about the page. See docs/widgets/README.md.
 package widgets
 
 import (

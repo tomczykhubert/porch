@@ -6,7 +6,7 @@ Live figures make a start page worth opening, but every app's API is different, 
 credentials, and some of them belong to one person. They must never slow the page, leak a secret
 or another audience's data, look current when they are old, or warn about nothing. How a widget
 tile looks is in [UI](ui.md), the choices made for each app in [widget apps](widget-apps.md), and
-each widget's figures in [`widgets.md`](../../widgets.md).
+each widget's figures in [`docs/widgets/`](../../widgets/README.md).
 
 ## Decision
 
@@ -16,7 +16,7 @@ each widget's figures in [`widgets.md`](../../widgets.md).
 - **A menu of named figures**, with defaults that work on every installation. A figure some
   installations can't answer goes on the menu but is not a default. A figure that older apps
   answer with a false 0 is not offered.
-- **Two kinds**, a recipe or handwritten Go ([which](../../widgets.md#adding-a-widget)). Both return
+- **Two kinds**, a recipe or handwritten Go ([which](../adding-a-widget.md)). Both return
   raw fields that the server formats for the viewer's locale, so no widget needs client code.
 - **A recipe never does** arithmetic, expressions, filters, dates worked out at fetch time, paths
   built from the config, text values, a default for a missing value, a method other than GET, or

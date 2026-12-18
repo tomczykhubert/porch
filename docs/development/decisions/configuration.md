@@ -10,8 +10,8 @@ What the file holds and how it reloads is in [`configuration.md`](../../configur
 ## Decision
 
 - **One YAML file, nested like the page**, in a mounted directory with `icons/` beside it.
-- **Go structs are the source of truth.** The JSON Schema and the reference in
-  `docs/configuration.md` are generated from them.
+- **Go structs are the source of truth.** The JSON Schema and the key tables in
+  `docs/configuration.md` and `docs/widgets/` are generated from them.
 
 Rejected:
 

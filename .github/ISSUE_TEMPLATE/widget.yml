@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         A widget shows a few live figures from an app on its tile. Credentials stay on the server.
-        See docs/widgets.md for the widgets Porch already has.
+        See docs/widgets/README.md for the widgets Porch already has.
   - type: input
     id: app
     attributes:

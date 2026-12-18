@@ -8,10 +8,10 @@ const sparkyFitnessStats = "/api/dashboard/stats"
 // name another (no cookie, no on-behalf-of header), so the widget is personal and its tile is for
 // that user alone. Today is the day in the user's SparkyFitness time zone (UTC without one): no
 // date is sent, as SparkyFitness takes one as given and fails (500) on one it cannot read. Every
-// figure is in kcal, whatever unit the user shows energy in, and below 0 where the day is past its
+// energy figure is in kcal, whatever unit the user shows energy in, and below 0 where the day is past its
 // goal (remaining) or more was burned than eaten (net); none warns, as whether past the goal is
 // good depends on a goal the answer does not say. A wrong key answers 401. What each figure means,
-// and the oldest version: docs/widgets.md.
+// and the oldest version: docs/widgets/sparkyfitness.md.
 var sparkyfitness = recipe{
 	name:      "sparkyfitness",
 	keyHeader: "X-Api-Key",

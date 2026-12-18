@@ -60,7 +60,7 @@ tabs:
             monitor: { url: "http://127.0.0.1:8090/" } # the fake apps answer (below 500): "Up"
             icon: immich.svg
             color: "#4250af"
-            # Live figures (docs/widgets.md). Point the widget at your own Immich (as the Porch
+            # Live figures (docs/widgets/README.md). Point the widget at your own Immich (as the Porch
             # server reaches it) to see real figures.
             widget:
               type: immich
@@ -131,7 +131,7 @@ tabs:
             url: https://comics.example.com
             monitor: false
             audiences: [bob]
-      # A personal widget (docs/widgets.md): each person's tile reads SparkyFitness with their own
+      # A personal widget (docs/widgets/README.md): each person's tile reads SparkyFitness with their own
       # key, and shows them their own day; alice's is past her goal.
       - name: Health
         tiles:
@@ -164,7 +164,7 @@ tabs:
             url: https://pve.example.com:8006
             monitor: false
             color: "#1f6f4a"
-            widget: # a self-signed Proxmox also needs ca: { file: ... } (docs/widgets.md)
+            widget: # a self-signed Proxmox also needs ca: { file: ... } (docs/widgets/proxmox.md)
               type: proxmox
               url: http://127.0.0.1:8090/pve
               token_id: { env: PROXMOX_TOKEN_ID }
@@ -182,7 +182,7 @@ tabs:
             url: https://alerts.example.com
             monitor: false
             icon: alertmanager.svg
-            widget: # active alerts show as a warning; through Grafana, url and token differ (docs/widgets.md)
+            widget: # active alerts show as a warning; through Grafana, url and token differ (docs/widgets/alertmanager.md)
               type: alertmanager
               url: http://127.0.0.1:8090/alertmanager
               filter:
@@ -191,7 +191,7 @@ tabs:
             description: Backups of the VMs
             url: https://backup.example.com
             monitor: { url: "http://127.0.0.1:8090/" }
-            widget: # one machine overdue and failed tasks; a self-signed PBS also needs ca (docs/widgets.md)
+            widget: # one machine overdue and failed tasks; a self-signed PBS also needs ca (docs/widgets/pbs.md)
               type: pbs
               url: http://127.0.0.1:8090/pbs-busy
               token_id: { env: PBS_TOKEN_ID }

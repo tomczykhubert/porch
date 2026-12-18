@@ -13,7 +13,7 @@ const cleanuparrStats = "/api/v2/stats?hours=168"
 // that skips authentication for local addresses does not matter here, as the key is always sent.
 // Only totals are read: the breakdowns leave out every key whose count is 0. Nothing warns, as each
 // figure counts what Cleanuparr did by itself.
-// What each figure counts, and the oldest version that has them: docs/widgets.md.
+// What each figure counts, and the oldest version that has them: docs/widgets/cleanuparr.md.
 var cleanuparr = recipe{
 	name:      "cleanuparr",
 	keyHeader: "X-Api-Key",
