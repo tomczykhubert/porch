@@ -51,7 +51,7 @@ func Audiences(r *http.Request, cfg *config.Config) ([]string, error) {
 	result := []string{config.Everyone}
 	for _, name := range slices.Sorted(maps.Keys(cfg.Audiences)) {
 		// A user name matches as written, case included, like a group: an identity provider may
-		// hold "Alice" and "alice" as two accounts (docs/design.md §4.4).
+		// hold "Alice" and "alice" as two accounts (docs/development/decisions/auth-and-audiences.md).
 		aud := cfg.Audiences[name]
 		if config.Overlaps(aud.Groups, groups) || slices.Contains(aud.Users, user) {
 			result = append(result, name)

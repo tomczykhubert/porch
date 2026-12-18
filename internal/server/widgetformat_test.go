@@ -57,8 +57,8 @@ func TestFormatNumber(t *testing.T) {
 	}
 }
 
-// The page budgets a figure's width for three digits (docs/design.md §7): no compact count up to
-// 999 billion shows more, on either side of each boundary where its form changes.
+// The page budgets a figure's width for three digits (docs/development/decisions/ui.md): no compact
+// count up to 999 billion shows more, on either side of each boundary where its form changes.
 func TestCompactCountHasAtMostThreeDigits(t *testing.T) {
 	for v := 10_000.0; v < 999e9; v *= 10 {
 		for _, near := range []float64{v, v * 0.99949, v * 0.9995, v * 1.0005, v * 9.9949, v * 9.995} {

@@ -10,7 +10,7 @@ import (
 	"github.com/tomczykhubert/porch/internal/i18n"
 )
 
-// newWebSearch builds the palette's web search row from the config (docs/design.md §6): the
+// newWebSearch builds the palette's web search row from the config (docs/development/decisions/search.md): the
 // engine's search address, and the row's label and icon, which follow the engine unless the
 // config names them.
 func newWebSearch(s config.Search, locale string, icon iconURL) api.WebSearch {

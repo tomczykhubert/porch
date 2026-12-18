@@ -2,8 +2,9 @@
 
 Porch is a fast, typing-first start page and new-tab page for self-hosted apps. The server is Go
 (`cmd/`, `internal/`), the client TypeScript (`web/`), the test stand-ins are in `tools/`.
-[`docs/architecture.md`](docs/architecture.md) maps the code. Before changing behaviour, read the
-part of [`docs/design.md`](docs/design.md) that covers it.
+[`docs/scope.md`](docs/scope.md) says what Porch is and is not, and
+[`docs/development/architecture.md`](docs/development/architecture.md) maps the code. Before changing behaviour, read the
+matching file in [`docs/development/decisions/`](docs/development/decisions/README.md).
 
 ## Product rules
 
@@ -63,7 +64,8 @@ part of [`docs/design.md`](docs/design.md) that covers it.
   the generated type in `web/src`.
 - **Add a command**: write a function that returns an error, call it from `runCommand` in
   `cmd/porch/main.go`, and add it to `usage`.
-- **Add a widget**: follow [`docs/widgets.md`](docs/widgets.md#adding-a-widget).
+- **Add a widget**: follow [`docs/widgets.md`](docs/widgets.md#adding-a-widget). To change one,
+  read the app's section of [`docs/development/decisions/widget-apps.md`](docs/development/decisions/widget-apps.md) first.
 - **Add a locale**: follow [`CONTRIBUTING.md`](CONTRIBUTING.md#adding-a-locale).
 - **Add an end-to-end test**: add a `*.spec.ts` to `web/e2e` and import `test` and `expect` from
   `./test`, which waits for each page's Service Worker so one test can't add requests to the next.
@@ -84,8 +86,8 @@ part of [`docs/design.md`](docs/design.md) that covers it.
 4. Before opening a PR, reread the diff as a reviewer would and run a simplification pass
    (`/simplify`).
 5. Open a PR that closes its issue, if it has one. Never push to `main` or merge your own PR.
-6. Update the docs in the same PR: a change of structure in `docs/architecture.md`, a decision in
-   `docs/design.md`, with what was rejected, in a sentence or two.
+6. Update the docs in the same PR: a change of structure in `docs/development/architecture.md`, a decision in
+   the matching file in `docs/development/decisions/`, with what was rejected, in a sentence or two.
 7. When a review corrects something that applies to everyone, add it here as one line. Remove
    rules that no longer apply.
 
@@ -93,11 +95,13 @@ part of [`docs/design.md`](docs/design.md) that covers it.
 
 - Write in English, in short, plain sentences. Leave out what the reader can see in the diff or CI.
 - A PR gives the problem and the change in one to three sentences under "What". Without an issue,
-  the problem is stated there. Under "Tested",
-  say in one to three sentences what was checked by hand. Put screenshots of UI changes in `<details>`.
+  the problem is stated there. Under "Tested", say in one to three sentences what was checked by
+  hand. Put screenshots of UI changes in `<details>`.
 - Agents give the maintainer the full details of their checks in chat, not in the PR.
 - An issue gives the problem from the user's side and the proposal, in a few sentences. When it
   records a decision, it says in one sentence what was rejected and why.
 - Docs are for a reader who wasn't there: no references outside the repository, no transient
   state ("for now", "until #N"), no numbers that drift.
+- In `docs/development/decisions/`, follow the rule at the top of its
+  [README](docs/development/decisions/README.md#decisions): what belongs there, and one home for each fact.
 - Use backticks only for code, paths and keys.

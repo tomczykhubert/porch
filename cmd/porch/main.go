@@ -46,8 +46,8 @@ func main() {
 	os.Exit(runCommand(flag.Arg(0), opts))
 }
 
-// defaultListen is 7672; docs/design.md §4.10 says why. The Dockerfile and the examples repeat it,
-// and a test keeps them equal.
+// defaultListen is 7672: the common ports are taken by other apps, and the first `compose up`
+// would fail. The Dockerfile and the examples repeat it, and a test keeps them equal.
 const defaultListen = ":7672"
 
 func parseFlags() options {

@@ -203,11 +203,11 @@ func tintedCards(t *testing.T, tk map[string]string, card rgba, token string) []
 	return out
 }
 
-// checkWidgetWarning checks the widget colours (docs/design.md §7): a figure past its threshold,
-// its bar and the tile's warning glyph share one colour, which needs 3:1 (big bold figures, bars and
-// glyphs) from every ground, from the bars' track and from its glyph's circle; and 3:1 from the
-// other figures and bars, so that which figure it is shows in its lightness too, not in hue alone
-// (WCAG 1.4.1). A normal bar needs 3:1 from the track.
+// checkWidgetWarning checks the widget colours (docs/development/decisions/ui.md): a figure past its
+// threshold, its bar and the tile's warning glyph share one colour, which needs 3:1 (big bold
+// figures, bars and glyphs) from every ground, from the bars' track and from its glyph's circle;
+// and 3:1 from the other figures and bars, so that which figure it is shows in its lightness too,
+// not in hue alone (WCAG 1.4.1). A normal bar needs 3:1 from the track.
 func checkWidgetWarning(t *testing.T, theme string, tk map[string]string, grounds []ground) {
 	t.Helper()
 	const circleAlpha = 0.14 // the status circle: color-mix(in srgb, var(--status-color) 14%, transparent)

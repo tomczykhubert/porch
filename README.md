@@ -31,21 +31,21 @@ proxy or none.
 </picture>
 </p>
 
-> Early development. See [`docs/design.md`](docs/design.md) for what Porch is and how it works.
+> Early development. See [`docs/scope.md`](docs/scope.md) for what Porch is and is not.
 
 ## Features
 
 - **Type the moment a tab opens.** A key pressed anywhere opens one search over your apps, their
   links and other sites, by name, description or address, with or without diacritics. It also
   opens a typed address, and its last row searches the web (DuckDuckGo, Google, Kagi, SearXNG and
-  others, or any URL with `{query}`). [Search](docs/design.md#6-search-behaviour)
+  others, or any URL with `{query}`). [Search](docs/development/decisions/search.md)
 - **Opens at once, and logs out correctly.** From the second visit the page comes from the
   browser's own cache (a Service Worker; browsers allow it only over HTTPS or on `localhost`), so
   a new tab does not wait for the proxy. The targets: typing works within about 50 ms of opening a
   new tab and the tiles are on screen within about 100 ms, behind a proxy that adds 200 ms to
-  every request ([how it is measured](docs/design.md#9-testing-and-measurement)). A cached page
+  every request ([how it is measured](docs/development/decisions/testing.md)). A cached page
   never outlives the session: after a logout the next tab goes to the login, with no reload loop.
-  [How](docs/design.md#5-instant-load-and-the-session)
+  [How](docs/development/decisions/session-and-instant-load.md)
 - **Behind any forward-auth proxy, or none.** Presets for authentik, Authelia and oauth2-proxy,
   or any header names; working setups for Caddy and Traefik. [Reverse proxy](docs/reverse-proxy.md)
 - **Each person sees only their own items.** Tabs, tiles and sites can be limited to audiences

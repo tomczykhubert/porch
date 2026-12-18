@@ -123,7 +123,8 @@ func (Secret) jsonSchema() map[string]any {
 
 // Icon is an icon file from the icons directory: a plain name for one file in both themes, or
 // { light: FILE, dark: FILE } for one per theme. The keys name Porch's theme, not the logo's
-// colour. Dark is "" when one file serves both themes; a pair needs both keys (docs/design.md §4.6).
+// colour. Dark is "" when one file serves both themes; a pair needs both keys
+// (docs/configuration.md#icons).
 type Icon struct {
 	Light string `yaml:"light" required:"true" doc:"File shown in Porch's light theme." example:"github-black.svg"`
 	Dark  string `yaml:"dark" required:"true" doc:"File shown in Porch's dark theme." example:"github-white.svg"`
@@ -272,7 +273,8 @@ func (AudienceList) jsonSchema() map[string]any {
 // names a widget type offers, and its defaults, are the enum and default tags of its fields key.
 type WidgetFields []string
 
-// maxWidgetFields is how many figures fit a tile (docs/design.md §7, "Figures never overlap").
+// maxWidgetFields is how many figures fit a tile (docs/development/decisions/ui.md, "Figures never
+// overlap").
 const maxWidgetFields = 3
 
 // unmarshalNode reads a list of names, as any list of text, then holds it to a tile: not empty

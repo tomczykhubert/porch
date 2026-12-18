@@ -1,0 +1,116 @@
+# UI
+
+## Problem
+
+Porch has its own look. It must stay readable in both themes, on tiles of many colours and at
+every width. A widget tile shows up to three figures in any locale, from a 320 px phone to a wide
+screen, and they arrive after the page and may cross a threshold. Nothing may move, flash, overlap
+or rely on colour alone.
+
+A tile also shows whether its app answers. Porch is not a monitoring system: it shouldn't work
+while nobody looks, make anyone wait, or reveal the internal addresses it checks.
+
+Tiles need their apps' logos. Porch shouldn't call third parties, ship a huge icon set, flash the
+wrong file, or recolour marks whose owners forbid it. Many logos exist only as a light and a dark
+version.
+
+## Decision
+
+### The page
+
+- **Porch's own identity is the default.** Deployers set only a tile's `color`, the default
+  `theme` and whether the theme switch shows.
+- **Two first-class themes**, applied before the first paint, with text contrast of at least 4.5:1
+  in both.
+- **A column is never narrower than a widget tile showing three large figures** above a phone.
+  Every breakpoint follows from that width, `--figure-min`.
+
+### Widget tiles
+
+- **Figures never overlap.** Every figure column is as wide as the widest figure the format
+  allows, and as its label's widest word. Figures shrink in steps only where a tile is too narrow
+  for three.
+- **The layout follows the labels**, with no words or widths in the CSS, so nothing moves when
+  the figures arrive.
+- **Colour is never the only sign of a warning.** The status glyph shows which tile needs
+  attention, and lightness shows which figure. The one warning colour per theme is at least 3:1
+  from the other figures and from every ground it sits on.
+
+### Tile status
+
+- **The server checks the tile's address**, in the background and only while someone looks. Any
+  answer below 500 counts as up, including forward auth's login redirect.
+- **Responses carry a short key per tile**, never the checked address, which may be an internal
+  host.
+- **Each locale picks words that read naturally**, not word-for-word translations.
+
+### Icons
+
+- **Icons are the deployer's files**, in `icons/` next to the config, and Porch serves them
+  itself, so the browser never calls a third party. Icon responses forbid scripts, which an SVG
+  can carry.
+- **A file per theme** is two images in the page, and CSS hides the one that doesn't match.
+- **A logo is drawn whole** on the tile's tint, with no crop or rounded clip. A logo that vanishes
+  in one theme gets a file per theme, never a filter.
+
+## Rejected
+
+The page and widget tiles:
+
+- A tile's colour from its name alone: neighbouring tiles would often match.
+- Preloading the fonts: Chromium then delays the first paint of every cached tab.
+- `swap` for Space Grotesk: the clock would change face in view.
+- `size-adjust`ed fallback faces: fallbacks differ per system, and `local()` can't name SF.
+- `optional` for both faces: a first visit almost always drew the fallback.
+- Columns sized to the values: the labels would move when the figures arrive.
+- "kcal" in the labels, or the unit once on the description line: Polish labels would wrap, and
+  the line gets cut and fails for mixed units.
+- For labels: shorter words, wider fixed columns, smaller type, one figure per row, or
+  hyphenation. Each costs every locale, or breaks words that fit.
+- `grid-auto-flow: dense` to fill holes in a row: it changes the order.
+- Ages as a date and time: wider, and the server doesn't know the viewer's time zone.
+- CLDR's relative-time and plural rules: a dependency for forms never shown.
+- Rounding ages to the nearest unit: a limit would show as passed before it is.
+- Unit symbols in code, or decimal size steps: languages differ (French uses Kio), and apps count
+  in 1024s.
+- U+2212 for the minus: every fallback face would need checking.
+- 0 for a negative count: it would say a person is at their goal.
+- Red for the warning: it reads as "down".
+- An icon as a CSS `mask-image`: the CSP would have to allow `data:`.
+
+Tile status:
+
+- A scheduler probing all the time: work when nobody looks.
+- Probing from the browser: it can't reach internal hosts and would leak them.
+- "Running": Porch only knows the address answered.
+- A separate warning icon: the name would lose room on every tile.
+- A coloured dot alone: fails WCAG 1.4.1.
+- Visible words: they covered names on narrow tiles, mixed styles, and changed shape.
+- Showing only problems: a healthy watched tile would look unwatched.
+
+Icons:
+
+- A built-in icon set: tens of MB, a licence to manage, and a release for every new icon.
+- Fetching icons by name on the server: it needs internet and a third party.
+- `<picture>` with `prefers-color-scheme`, or an SVG with its own: they follow only the device,
+  not the theme switch.
+- One `<img>` with a script swapping `src`: the wrong file shows first, and offline it fails.
+- A CSS `background-image`: the first switch shows a blank square.
+- Per-icon loading hints to cut the typing delay: the delay comes from the probe's own key
+  presses, not from each icon.
+- A CSS filter to recolour: many owners forbid it.
+
+## Traps
+
+- **`--figure-min` is measured on Linux**, where figures are widest. `TestGridFollowsTheFigureWidth`
+  recomputes the breakpoints from it: if you change one, change the other.
+- **A warning decided at fetch time can disagree with the age shown**, right at the limit.
+- **Down wins over any figure.**
+- **Two scripts know half each**: `status.ts` the status and `widgets.ts` the figures. The result
+  must not depend on which answers first ("the warning and its words follow whichever answer
+  comes last" in `web/e2e/widgets.spec.ts`).
+- **The right icon file must show from the first paint, without a script.** That works because
+  `data-theme` is set before the stylesheet applies.
+- **Icons are never loaded lazily** (`TestPageIconsAreNeverLoadedLazily`). Lazy icons paint after
+  the first paint, and the hidden file of a pair never loads, so a theme switch would need a
+  request and fail offline.

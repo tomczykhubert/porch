@@ -1,11 +1,11 @@
 import { type Answer, checkDelay, leaveReason, mayLeave, verdict } from "./session";
 import { CACHE_PREFIX } from "./worker-rules";
 
-// The session check on the page (docs/design.md §5.2): the page may come from the Service Worker's
-// cache, so it asks /api/session on load and whenever the viewer returns to the tab. When the
-// session is gone, or belongs to someone else, it purges the caches, then leaves through one
-// navigation, which finds nothing cached and reaches the proxy's login or the other account's page.
-// The decisions are in session.ts.
+// The session check on the page (docs/development/decisions/session-and-instant-load.md): the page may come
+// from the Service Worker's cache, so it asks /api/session on load and whenever the viewer returns
+// to the tab. When the session is gone, or belongs to someone else, it purges the caches, then
+// leaves through one navigation, which finds nothing cached and reaches the proxy's login or the
+// other account's page. The decisions are in session.ts.
 
 /** Starts checking the session of the user this page was rendered for. */
 export function mountSessionCheck(pageUser: string): void {

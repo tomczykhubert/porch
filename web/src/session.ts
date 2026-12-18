@@ -1,5 +1,6 @@
-// The session check's decisions (docs/design.md §5.2): when the page asks /api/session, and what
-// the answer means. Kept apart from the page code (sessioncheck.ts) so they can be tested alone.
+// The session check's decisions (docs/development/decisions/session-and-instant-load.md): when the page asks
+// /api/session, and what the answer means. Kept apart from the page code (sessioncheck.ts) so they
+// can be tested alone.
 
 /** At most one check per this interval, so switching tabs back and forth sends few requests. */
 const CHECK_INTERVAL_MS = 5000;

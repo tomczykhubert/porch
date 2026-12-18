@@ -2,9 +2,9 @@ import type { APIRequestContext, Browser, Locator, Page } from "@playwright/test
 import { E2E } from "./ports";
 import { expect, test } from "./test";
 
-// How an app's icon is drawn (docs/design.md §8): a logo whole and on its own on the tinted tile,
-// the initial on a square of the tile's colour. "Photos" (a plain tile) and "Library" (a widget
-// tile) have a logo, icons/logo.svg, which fills its canvas so a clipped corner would show;
+// How an app's icon is drawn (docs/development/decisions/ui.md): a logo whole and on its own on the tinted
+// tile, the initial on a square of the tile's colour. "Photos" (a plain tile) and "Library" (a
+// widget tile) have a logo, icons/logo.svg, which fills its canvas so a clipped corner would show;
 // "Films" has none.
 
 const TRANSPARENT = "rgba(0, 0, 0, 0)";
@@ -212,7 +212,8 @@ test("both files load on the first visit; later tabs and theme changes fetch non
     // its fetch is answered from the browser's HTTP cache (Chromium), one when not (WebKit; #136).
     expect(fetched(file, "empty"), `${file} from the worker`).toBeLessThanOrEqual(1);
   }
-  // Browsers evict their HTTP cache (design §5.1): Chromium's would answer what the worker lacks.
+  // Browsers evict their HTTP cache (docs/development/decisions/session-and-instant-load.md): Chromium's would
+  // answer what the worker lacks.
   if (browserName === "chromium") {
     await (await context.newCDPSession(page)).send("Network.clearBrowserCache");
   }

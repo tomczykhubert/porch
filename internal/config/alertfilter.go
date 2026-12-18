@@ -15,7 +15,7 @@ import (
 // AlertFilter is an Alertmanager widget's matchers, one per item, in Alertmanager's own syntax
 // (severity!="none"): an alert counts when it matches them all. Each is checked as the file is
 // read, so a mistake shows with its position instead of as a refused request later, whose answer
-// the log never quotes; the text is sent as written (docs/design.md §7).
+// the log never quotes; the text is sent as written (docs/development/decisions/widget-apps.md).
 type AlertFilter []string
 
 // unmarshalNode reads a list of text, then checks each item as a matcher. An empty list is an

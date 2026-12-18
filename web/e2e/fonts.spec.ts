@@ -3,13 +3,13 @@ import { E2E } from "./ports";
 import { expect, test } from "./test";
 import { hasCompleteCache } from "./worker";
 
-// The display face (docs/design.md §8). Regression test for #129: the clock and the widget figures
-// are drawn in Space Grotesk on every visit, the first and those the Service Worker serves; their
-// columns are sized for it (§7). A face is told by the width it draws: document.fonts.check is
-// true in Chromium and WebKit while the page draws a fallback. page.route turns off the browser's
-// HTTP cache, so only the tests that hold the file back use it, on a first visit anyway. Inter is
-// not checked: it may fall back to the system face on a first visit (font-display: optional), and
-// nothing is sized for its widths.
+// The display face (docs/development/decisions/ui.md). Regression test for #129: the clock and the widget
+// figures are drawn in Space Grotesk on every visit, the first and those the Service Worker serves;
+// their columns are sized for it. A face is told by the width it draws: document.fonts.check is
+// true in Chromium and WebKit while the page draws a fallback.
+// page.route turns off the browser's HTTP cache, so only the tests that hold the file back use it,
+// on a first visit anyway. Inter is not checked: it may fall back to the system face on a first
+// visit (font-display: optional), and nothing is sized for its widths.
 
 // The stand-in's control API, on its login server (see web/playwright.config.ts).
 const CONTROL = `http://127.0.0.1:${E2E.loginPage}/_control`;

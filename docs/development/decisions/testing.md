@@ -1,0 +1,44 @@
+# Testing and measurement
+
+## Problem
+
+Speed and session behaviour are requirements, so every change is checked in the browsers people
+use, behind a proxy as slow as a real one. CI runners are slow and noisy. A speed check that fails
+at random gets ignored, and one that is too loose lets the main promise slip.
+
+## Decision
+
+- **End-to-end tests run behind a forward-auth stand-in** (`tools/authproxy`) that delays every
+  request, on Chromium and WebKit. Every
+  [session outcome](session-and-instant-load.md#outcomes) is a test.
+- **The speed measurement** opens new tabs behind the stand-in and reports what a person feels:
+  when typing opens the palette, measured by a probe that keeps pressing a key, and when the tiles
+  are on screen. The targets in [scope](../../scope.md) are printed, not enforced.
+- **Regressions are measured against main, side by side.** CI builds the commit's first parent and
+  opens alternating tabs of the two builds in one browser. It fails when the median paired
+  difference in typing or tiles exceeds an allowance. Only the base's binary and e2e config come
+  from the base. The instrument is the checkout's, so changing it can't show up as a difference.
+  The allowance still catches one proxy round trip easily. For smaller costs, run
+  `make perf PERF_BASE=origin/main` on a laptop.
+
+Rejected:
+
+- More tabs on one build: no help when the whole runner is slow.
+- Retrying on failure: a real regression becomes a coin toss.
+- Raising the allowance or the budgets: larger regressions would pass.
+- Dropping timing from CI: it is the only check on the main promise.
+- One round of each build, two jobs, or stored numbers: the runner drifts within a job, and
+  another job is a different machine.
+- Element Timing: markup added only for the measurement.
+- "Script ready" without key presses: not what a person feels.
+- Installing browsers per run instead of using Playwright's image, with a cache, a retry or a
+  longer timeout: the slow apt mirror would remain.
+- The image tag in the workflow: Dependabot doesn't update job containers.
+- `--shard` in place of a job per browser: it splits by file, and the files are uneven.
+- `--only-changed`: CSS or server changes can break any scenario.
+- More workers in one job: the stand-in has one global logged-in state.
+
+## Traps
+
+- **Check a face by the width it draws**, as `web/e2e/fonts.spec.ts` does. `document.fonts.check`
+  returns true while the page draws a fallback.

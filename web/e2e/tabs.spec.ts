@@ -2,9 +2,9 @@ import type { Locator, Page } from "@playwright/test";
 import { E2E } from "./ports";
 import { expect, test } from "./test";
 
-// The tab bar when the tabs do not fit (docs/design.md §8): web/e2e/tabs/porch-many.yaml has more
-// tabs than fit at any of these widths, two-word names and one long name among them. The checks are
-// invariants, not counts: how many tabs fit differs between browsers.
+// The tab bar when the tabs do not fit: web/e2e/tabs/porch-many.yaml has
+// more tabs than fit at any of these widths, two-word names and one long name among them. The
+// checks are invariants, not counts: how many tabs fit differs between browsers.
 const MANY_TABS = `http://127.0.0.1:${E2E.manyTabs}/`;
 const WIDTHS = [320, 390, 1024, 1280];
 const LAST_TAB = "tab-family-photos-and-videos-archive";

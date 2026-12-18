@@ -1,8 +1,8 @@
 import type { SearchItem } from "./generated/api";
 
 /**
- * How well an item matches, best first (docs/design.md §6): the name starts with the query, a word
- * of the name does, the name contains it, the description does, the address does.
+ * How well an item matches, best first: the name starts with the query,
+ * a word of the name does, the name contains it, the description does, the address does.
  */
 export const Rank = {
   NamePrefix: 0,
@@ -49,15 +49,16 @@ export function shownAddress(url: string): string {
 
 /**
  * The web search address for the typed text: the engine's template with {query} replaced by the
- * text, encoded but otherwise as typed (docs/design.md §6: the typed text is never rewritten).
+ * text, encoded but otherwise as typed (docs/development/decisions/search.md: the typed text is never
+ * rewritten).
  */
 export function webSearchURL(template: string, query: string): string {
   return template.replaceAll("{query}", encodeURIComponent(query));
 }
 
 /**
- * The address to visit when the typed text looks like one (the rules: docs/design.md §6), with
- * https:// added when it has no scheme; undefined otherwise.
+ * The address to visit when the typed text looks like one,
+ * with https:// added when it has no scheme; undefined otherwise.
  */
 export function typedAddress(query: string): string | undefined {
   const text = query.trim();
@@ -146,9 +147,9 @@ export interface Folded {
 }
 
 /**
- * Prepares text for matching (docs/design.md §6): lower case, without diacritics, so "tlumacz"
- * finds "Tłumacz". A character may become several ("ß" → "ss") or none (a combining mark), so each
- * folded character remembers where in the original it came from, for the highlight.
+ * Prepares text for matching (docs/development/decisions/search.md): lower case, without diacritics, so
+ * "tlumacz" finds "Tłumacz". A character may become several ("ß" → "ss") or none (a combining
+ * mark), so each folded character remembers where in the original it came from, for the highlight.
  */
 export function fold(original: string): Folded {
   let text = "";
@@ -174,7 +175,7 @@ export function fold(original: string): Folded {
 
 /**
  * One character folded: lower-cased, decomposed (NFD) and stripped of its accents ("ą" → "a"),
- * the combining marks that are diacritics (not vowel signs, see docs/design.md §6).
+ * the combining marks that are diacritics (not vowel signs, see docs/development/decisions/search.md).
  */
 function foldCharacter(ch: string): string {
   // ASCII has no accents and nothing in the table; most text is ASCII and this runs per keystroke.
@@ -190,8 +191,8 @@ function foldCharacter(ch: string): string {
 
 /**
  * Letters that NFD does not decompose, as people type them without the diacritic. One table
- * shared by all locales, not one per locale (docs/design.md §6). Lower case only: the text is
- * lower-cased first.
+ * shared by all locales, not one per locale (docs/development/decisions/search.md). Lower case only: the text
+ * is lower-cased first.
  */
 const letterFolds: Readonly<Record<string, string>> = {
   æ: "ae",

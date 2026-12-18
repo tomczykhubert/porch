@@ -617,8 +617,8 @@ func TestExamplesAreValid(t *testing.T) {
 	}
 }
 
-// The sample config's icons are third-party logos (design §4.11): each one it names is in
-// examples/icons/, each file there is used, and icons/NOTICE.md credits each file.
+// The sample config's icons are third-party logos (docs/development/decisions/examples.md): each one it names
+// is in examples/icons/, each file there is used, and icons/NOTICE.md credits each file.
 func TestExampleIconsExistAreUsedAndAreCredited(t *testing.T) {
 	c, err := Load("../../examples/porch.yaml")
 	if err != nil {

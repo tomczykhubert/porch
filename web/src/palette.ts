@@ -4,10 +4,10 @@ import { type Match, search, shownAddress, typedAddress, webSearchURL } from "./
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 /**
- * Wires the search field and the palette (docs/design.md §6): a click on the field, or typing
- * anywhere on the page, opens the palette; the results follow the input, with a typed address
- * first and the web search last; ↑ ↓ choose, Enter opens in this tab and ⌘/Ctrl+Enter in a new
- * one, Esc or a click outside closes.
+ * Wires the search field and the palette (docs/development/decisions/search.md): a click on the field, or
+ * typing anywhere on the page, opens the palette; the results follow the input, with a typed
+ * address first and the web search last; ↑ ↓ choose, Enter opens in this tab and ⌘/Ctrl+Enter in a
+ * new one, Esc or a click outside closes.
  */
 export function mountPalette(
   items: SearchItem[],

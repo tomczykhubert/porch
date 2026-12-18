@@ -8,8 +8,8 @@ for code and PRs are in [`AGENTS.md`](AGENTS.md), and they apply to people too.
 - For a large change, open an issue first, or comment on an existing one, so we can agree on the
   approach. Small fixes can go straight to a PR.
 - Before proposing a feature, read the
-  [goals and non-goals](docs/design.md#2-goals-non-goals-anti-goals).
-- [`docs/architecture.md`](docs/architecture.md) maps the code.
+  [scope](docs/scope.md).
+- [`docs/development/architecture.md`](docs/development/architecture.md) maps the code.
 
 ## AI tools
 
@@ -124,7 +124,7 @@ table:
   them in both themes, and commit them.
 
 The maintainer makes releases by merging the release PR that release-please keeps open. The steps
-are in [`docs/releasing.md`](docs/releasing.md).
+are in [`docs/development/releasing.md`](docs/development/releasing.md).
 
 ## Adding a widget
 

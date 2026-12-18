@@ -1,9 +1,8 @@
 name: Release
 
 # release-please keeps the release PR up to date and, once it is merged, creates the tag and the
-# GitHub Release, which starts image.yml (docs/releasing.md). It acts with a GitHub App's token:
-# what GITHUB_TOKEN does starts no workflow, so the release PR would get no CI and the release no
-# image.
+# GitHub Release, which starts image.yml. It acts with a GitHub App's token: what GITHUB_TOKEN does
+# starts no workflow, so the release PR would get no CI and the release no image.
 
 on:
   push:
@@ -21,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     # The App's key is this environment's secret, and the environment accepts only `main`, so a
-    # workflow on another branch cannot read it (docs/releasing.md).
+    # workflow on another branch cannot read it.
     environment: release
     steps:
       - id: app-token

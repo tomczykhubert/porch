@@ -65,12 +65,12 @@ func fieldLabel(f widgets.Field, locale string) string {
 }
 
 // formatNumber writes a figure and the scale shown after it, within the width the page budgets
-// (docs/design.md §7). A count is in full below 10 000 and compact above ("48" "K", "1.2" "M"),
-// and so is energy in kcal, whose symbol unitText adds; a size is in binary steps ("273" " MiB").
-// Compact counts, sizes and percentages have at most three digits: one decimal below 10, none from
-// 10 up ("12%", not "12.05%"), and none for a whole percentage ("5%", not "5.0%"), which an app
-// that counts in whole percents sends. Milliseconds show four digits from 1000 ("1250") rather
-// than switch to seconds.
+// (docs/development/decisions/ui.md). A count is in full below 10 000 and compact above ("48" "K",
+// "1.2" "M"), and so is energy in kcal, whose symbol unitText adds; a size is in binary steps
+// ("273" " MiB"). Compact counts, sizes and percentages have at most three digits: one decimal
+// below 10, none from 10 up ("12%", not "12.05%"), and none for a whole percentage ("5%", not
+// "5.0%"), which an app that counts in whole percents sends. Milliseconds show four digits from
+// 1000 ("1250") rather than switch to seconds.
 func formatNumber(v float64, unit widgets.Unit, locale string) (number, scale string) {
 	decimal := i18n.T(locale, "number.decimal")
 	switch unit {

@@ -2,8 +2,8 @@
 
 A map of the code for someone opening it for the first time: what each part owns, how data flows
 from the config file to the page. How to make the common changes is under "Skills" in
-[`AGENTS.md`](../AGENTS.md). *Why* the product works this way is in [`design.md`](design.md); this
-document is about *where*.
+[`AGENTS.md`](../../AGENTS.md). What Porch is for is in [`scope.md`](../scope.md), and *why* it works
+this way is in [`decisions/`](decisions/README.md); this document is about *where*.
 
 Keep it current: a PR that moves responsibilities between packages, adds a package or changes a
 flow below updates this file.
@@ -29,24 +29,24 @@ One Go binary serves everything; the client is TypeScript compiled into files em
 | `internal/icons` | Serves the icon files from the icons directory next to the config file (`/icons/{name}`), with versioned URLs (only the current version is served `immutable`); read on every call, so files added or replaced while running are picked up. |
 | `internal/i18n` | The UI's strings: one JSON file per locale in `locales/`, English as the fallback (`T(locale, key)`). A test keeps every locale complete and the config's accepted locales equal to the files. |
 | `internal/live` | The shared store of fetched values (`Store[T]`): the last value at once, one background fetch per key when stale, a wait after a failure, and a bounded wait for the fetch running for a key (`Await`). Widgets, the weather and the tile status keep their values in it. |
-| `internal/widgets` | The widgets' fetching, one file per app: handwritten (`immich.go`, `proxmox.go`, `adguard.go`, `alertmanager.go`, `pbs.go`, `backrest.go`, `jellyfin.go`; the last four have menus, which `recipe_test.go` checks through `handwrittenMenus`) or a recipe (`seerr.go`, `sonarr.go`, `radarr.go`, `bazarr.go`, `cleanuparr.go`, `paperless.go`, `sparkyfitness.go`), a value that `recipe.go`, the recipe engine, runs: figures read at fixed places of an app's JSON answers, as numbers or as the count of an unpaged list, some with a bar, the key in a header with a fixed prefix where the app wants one, with one table of failures tested for every recipe and a test that checks each recipe against its config and the locale files (`recipe_test.go`); `widgets.go` holds the `Widget` interface and the raw `Field`, whose units include `Age` (an instant, made an age when formatted), `Bytes` (a size) and `Kcal` (energy, formatted as a count with its symbol); `request.go` (`getJSON`, and `getJSONQuery` for a query, from the config or computed, which errors leave out; `postJSON` for an API asked with POST and a constant JSON body; `basicAuth`, and `optionalLogin` for an app whose own login may be off) is the one way a widget asks its app: a path fixed in code, credentials in headers, no redirect followed, errors that name the method and path, never the address or an answer's body, and a size cap. Tests run against answers in `testdata/`: recorded, or made up in a recorded answer's full shape. See [`widgets.md`](widgets.md). |
-| `internal/weather` | Fetches the current weather from Open-Meteo for the clock card, kept in `internal/live` (how often: [design §4.7](design.md#47-clock-weather-and-translations)). Maps WMO codes to an icon and an i18n key. |
+| `internal/widgets` | The widgets' fetching, one file per app: handwritten (`immich.go`, `proxmox.go`, `adguard.go`, `alertmanager.go`, `pbs.go`, `backrest.go`, `jellyfin.go`; the last four have menus, which `recipe_test.go` checks through `handwrittenMenus`) or a recipe (`seerr.go`, `sonarr.go`, `radarr.go`, `bazarr.go`, `cleanuparr.go`, `paperless.go`, `sparkyfitness.go`), a value that `recipe.go`, the recipe engine, runs: figures read at fixed places of an app's JSON answers, as numbers or as the count of an unpaged list, some with a bar, the key in a header with a fixed prefix where the app wants one, with one table of failures tested for every recipe and a test that checks each recipe against its config and the locale files (`recipe_test.go`); `widgets.go` holds the `Widget` interface and the raw `Field`, whose units include `Age` (an instant, made an age when formatted), `Bytes` (a size) and `Kcal` (energy, formatted as a count with its symbol); `request.go` (`getJSON`, and `getJSONQuery` for a query, from the config or computed, which errors leave out; `postJSON` for an API asked with POST and a constant JSON body; `basicAuth`, and `optionalLogin` for an app whose own login may be off) is the one way a widget asks its app: a path fixed in code, credentials in headers, no redirect followed, errors that name the method and path, never the address or an answer's body, and a size cap. Tests run against answers in `testdata/`: recorded, or made up in a recorded answer's full shape. See [`widgets.md`](../widgets.md). |
+| `internal/weather` | Fetches the current weather from Open-Meteo for the clock card, kept in `internal/live`. The server fetches it, so viewers' browsers never contact a third party. Maps WMO codes to an icon and an i18n key. |
 | `internal/status` | Checks the tiles' addresses for the tile status labels, only when someone looks, kept in `internal/live`: a known state is served at once, a missing or minute-old one is checked by one background request per address; any answer below 500 (a login redirect too) is up. `Key` names an address without revealing it. |
 | `internal/viewer` | Who is looking: the viewer's audiences, from the user and the groups in the forward-auth headers; in forward mode a request not from a trusted proxy, or without a user, is an error. |
 | `internal/api` | The data shapes the server sends to the client. TypeScript types are generated from them. |
 | `internal/assets` | Embeds the client build output (`dist/`, not committed). |
-| `web/` | The client: `page.css` (the Bento Glass look, colour tokens for both themes, self-hosted Inter and Space Grotesk), and TypeScript: `main.ts` reads the boot data (`boot.ts`) and mounts each part below, `tabs.ts` marks the current tab link, `theme.ts` wires the theme switch, `clock.ts` keeps the time current, `weather.ts` shows and refreshes the weather, `status.ts` refreshes the tile status labels, `search.ts` folds diacritics, finds and ranks, `palette.ts` runs the search field and palette, `serviceworker.ts` registers the Service Worker, `session.ts` decides when to check the session and what its answer means, `sessioncheck.ts` runs the check on the page, `widgetstate.ts` decides what each answer of `/api/widgets` means for a widget tile, `widgets.ts` asks for the widget figures and draws them, `sw.ts` is the worker itself (type-checked apart, by `tsconfig.sw.json`, as it has a worker's globals) and `worker-rules.ts` its decisions; end-to-end tests in `web/e2e`; the new-tab speed measurement in `web/perf`; the README's screenshots in `web/screenshots`; bundled by esbuild into `internal/assets/dist`. |
+| `web/` | The client: `page.css` (the look, colour tokens for both themes, self-hosted Inter and Space Grotesk), and TypeScript: `main.ts` reads the boot data (`boot.ts`) and mounts each part below, `tabs.ts` marks the current tab link, `theme.ts` wires the theme switch, `clock.ts` keeps the time current, `weather.ts` shows and refreshes the weather, `status.ts` refreshes the tile status labels, `search.ts` folds diacritics, finds and ranks, `palette.ts` runs the search field and palette, `serviceworker.ts` registers the Service Worker, `session.ts` decides when to check the session and what its answer means, `sessioncheck.ts` runs the check on the page, `widgetstate.ts` decides what each answer of `/api/widgets` means for a widget tile, `widgets.ts` asks for the widget figures and draws them, `sw.ts` is the worker itself (type-checked apart, by `tsconfig.sw.json`, as it has a worker's globals) and `worker-rules.ts` its decisions; end-to-end tests in `web/e2e`; the new-tab speed measurement in `web/perf`; the README's screenshots in `web/screenshots`; bundled by esbuild into `internal/assets/dist`. |
 | `web/logo` | The logo: the lockup with the name as outlines (`porch-dark.svg` for dark backgrounds, `porch-light.svg` for light ones; the README shows them) and the icons the page's head links, which `build.mjs` copies into the build: `favicon.svg` (follows the browser's colour scheme), `favicon-32.png` and `apple-touch-icon.png`. The two PNGs are rendered from the SVGs of the same name by `render.mjs` (`cd web && node logo/render.mjs`, with Playwright's Chromium). |
 | `tools/authproxy` | A forward-auth proxy stand-in for development and tests (`proxy.go`: the proxy; `login.go`: the login page and control API). Not shipped. |
 | `tools/fakeapps` | Answers like the apps the widgets read, from the answers in the widgets' `testdata/`, for `make dev`, the e2e tests, the speed measurement and the screenshots: Immich at `/ok`, `/full` (past the threshold), `/down`; Proxmox at `/pve`; AdGuard Home at `/adguard` (stats and their config), without credentials; Alertmanager at `/alertmanager` (the alerts, and with a filter the recorded answer to `severity!="none"`), without credentials; Proxmox Backup Server at `/pbs`, `/pbs-busy` (a machine overdue and failed tasks, past the thresholds), with the backups moved to the present; Backrest at `/backrest`, `/backrest-busy` (a plan failing and overdue, past the thresholds), by POST only and without credentials, with the backups moved to the present; Jellyfin at `/jellyfin` (one stream playing, one paused); Seerr at `/seerr`, `/seerr-busy` (pending requests and an open issue, past the thresholds); Sonarr and Radarr at `/sonarr`, `/radarr` and `/sonarr-busy`, `/radarr-busy` (a busy queue, unmatched downloads and health issues, past the thresholds); Bazarr at `/bazarr`, `/bazarr-busy` (a health issue, past the threshold); Cleanuparr at `/cleanuparr` (a busy week; 400 to an `hours` that is not an integer, 401 with no body to a request without the key in `X-Api-Key`, an `Authorization` header alone included); Paperless-ngx at `/paperless`; SparkyFitness at `/sparkyfitness` (a day with food), `/sparkyfitness-empty` (nothing logged) and `/sparkyfitness-over` (past the goal), with 500 to any query. Not shipped. |
 | `tools/configref` | Writes the configuration reference: the part of `docs/configuration.md` between its two markers, from `config.Reference()`. Run by `make generate`. Not shipped. |
-| `examples/` | Sample config used by `make dev` and the tests, with app logos in `examples/icons/` (not in the image; sources and licences in `icons/NOTICE.md`, checked by `TestExampleIconsExistAreUsedAndAreCredited`). `examples/quickstart/` is the README's quick start (`compose.yaml` and `config/porch.yaml`), loaded by `TestExamplesAreValid`, compared with the README by `TestReadmeShowsTheQuickStartFilesVerbatim` and started by `image.yml`. `examples/proxies/<proxy>-<login service>/` are the working setups behind a reverse proxy (`compose.yaml`, `config/porch.yaml`, the proxy's own file), shown in [`reverse-proxy.md`](reverse-proxy.md); `proxyexamples_test.go` checks that each trusts only its proxy's fixed address, gives every service on the shared network its own fixed address with IPv6 off, does not publish Porch, copies the headers Porch reads and uses the quick start's image, that the Makefile's validators use the examples' images, and that each section of the page quotes whole lines of its own example's files. |
+| `examples/` | Sample config used by `make dev` and the tests, with app logos in `examples/icons/` (not in the image; sources and licences in `icons/NOTICE.md`, checked by `TestExampleIconsExistAreUsedAndAreCredited`). `examples/quickstart/` is the README's quick start (`compose.yaml` and `config/porch.yaml`), loaded by `TestExamplesAreValid`, compared with the README by `TestReadmeShowsTheQuickStartFilesVerbatim` and started by `image.yml`. `examples/proxies/<proxy>-<login service>/` are the working setups behind a reverse proxy (`compose.yaml`, `config/porch.yaml`, the proxy's own file), shown in [`reverse-proxy.md`](../reverse-proxy.md); `proxyexamples_test.go` checks that each trusts only its proxy's fixed address, gives every service on the shared network its own fixed address with IPv6 off, does not publish Porch, copies the headers Porch reads and uses the quick start's image, that the Makefile's validators use the examples' images, and that each section of the page quotes whole lines of its own example's files. |
 | `schema/` | The generated JSON Schema of the config file. |
 | `docs/screenshots/` | The README's screenshots (WebP, light and dark), written by `make screenshots`; not in the image (`.dockerignore`). |
 | `docs/reverse-proxy.md` | Behind a reverse proxy: the rules for any proxy, the headers by login service and one section per example. Its code blocks are excerpts of `examples/proxies/`, checked by `TestReverseProxyPageQuotesTheExampleFiles`. |
 | `docs/configuration.md` | The configuration reference: hand-written text (secrets, addresses, audiences, reload) and a generated table of every key. |
-| `docs/releasing.md` | How a release happens, and the release checklist: what is checked by hand before and after a release. |
-| `.github/` | The CI workflows (see §5), the PR template and the issue forms (`ISSUE_TEMPLATE/`: a bug, a feature, a widget; blank issues stay allowed), `CODEOWNERS` (who is asked to review every pull request) and `FUNDING.yml` (the links behind the "Sponsor" button). How to contribute: [`CONTRIBUTING.md`](../CONTRIBUTING.md). |
+| `docs/development/releasing.md` | The release checklist: what is checked by hand before and after a release. |
+| `.github/` | The CI workflows (see §5), the PR template and the issue forms (`ISSUE_TEMPLATE/`: a bug, a feature, a widget; blank issues stay allowed), `CODEOWNERS` (who is asked to review every pull request) and `FUNDING.yml` (the links behind the "Sponsor" button). How to contribute: [`CONTRIBUTING.md`](../../CONTRIBUTING.md). |
 | `SECURITY.md` | The supported versions, what is in scope and how to report a vulnerability privately. |
 | `release-please-config.json`, `.release-please-manifest.json`, `CHANGELOG.md` | The release settings, the last released version and the changelog, the last two written by release-please in its release PR (see §5). |
 
@@ -163,8 +163,9 @@ every name a widget's menu has offered (`publishedFields`);
   The worker keeps one cache, `porch-<version>`, holding the page, the files and the page's icons;
   it answers the navigation to `/`, versioned files and precached fonts from it, and leaves
   `/api/*`, other origins, unversioned addresses and the script itself to the network. Its rules
-  ([design §5.2](design.md#52-design)) are pure functions in `worker-rules.ts`: `iconURLs` reads
-  the icons a page links from its text, `storable` and `storablePage` decide what may be stored.
+  ([session](decisions/session-and-instant-load.md)) are pure functions in `worker-rules.ts`:
+  `iconURLs` reads the icons a page links from its text, `storable` and `storablePage` decide what
+  may be stored.
 
   With `service_worker: false` the page does not register, and the script carries
   `enabled: false`: an installed worker deletes every `porch-*` cache and unregisters itself.
@@ -172,7 +173,7 @@ every name a widget's menu has offered (`publishedFields`);
   page becomes visible, with `redirect: "manual"`. The answer is `{user}` (`session.go`; the id is
   a digest of the name, also in `BootData.user`). `session.ts` decides, as pure functions, when to
   check and what the answer means; leaving deletes the `porch-*` caches, then calls
-  `location.replace` once (the rules: [design §5.2](design.md#52-design)).
+  `location.replace` once (the rules: [session](decisions/session-and-instant-load.md)).
 - **Theme switch.** The server sets `<html data-theme>` from `theme:`; with `theme_switch: true`
   (the default) a small inline script in `<head>` applies the viewer's saved choice
   (`localStorage` key `porch-theme`) before the first paint, and `theme.ts` cycles system → light
@@ -224,7 +225,7 @@ every name a widget's menu has offered (`publishedFields`);
   `Remote-User`/`Remote-Groups`, and when logged out redirects to its login page on
   `localhost:8001` (or answers 401); after the login it returns only to the stand-in's own
   addresses. Its `/_control/` API lets tests switch user, log out and read
-  the request log (see [`CONTRIBUTING.md`](../CONTRIBUTING.md#setup)).
+  the request log (see [`CONTRIBUTING.md`](../../CONTRIBUTING.md#setup)).
 - `make e2e` runs the end-to-end tests (`web/e2e`, Playwright, Chromium and WebKit; `E2E_ARGS`
   passes arguments to Playwright, such as `--project=chromium`) against
   `bin/porch` with `web/e2e/porch.yaml` behind the stand-in, on ports 18080/18000 so they do not
@@ -243,7 +244,7 @@ every name a widget's menu has offered (`publishedFields`);
   `web/e2e/icons` linked next to it; the start fails if the e2e config no longer names 18090).
   `newtab.perf.ts` drives the browser, `report.ts` computes the medians and the paired
   differences and prints the table (unit-tested with the client tests), `budget.ts` holds the
-  limits CI enforces ([CONTRIBUTING](../CONTRIBUTING.md#tests)). `make perf PERF_BASE=<commit>`
+  limits CI enforces ([CONTRIBUTING](../../CONTRIBUTING.md#tests)). `make perf PERF_BASE=<commit>`
   also builds that commit into `bin/perf-base` (`make perf-base`: a `git archive` copy, built with
   its own `make build`) and sets `PERF_BASE_NAME`: `playwright.config.ts` then starts its
   `bin/porch`, with its own e2e config (written to `bin/perf-base-porch-<port>/porch.yaml`, reading
@@ -257,7 +258,7 @@ every name a widget's menu has offered (`publishedFields`);
   with its fake apps on 20190, and with `HTTPS_PROXY` naming a dead port so the weather never
   leaves the machine. `readme.shot.ts` fixes the clock and answers the page's weather request, waits
   for the figures, statuses and fonts, and re-encodes each capture as WebP in the browser. Not run
-  in CI ([design §4.11](design.md#411-neutral-examples)).
+  in CI.
 - `.github/workflows/check.yml`: the job "lint, test, build" (`make lint`, `make check-generated`,
   `make check-examples`, `make test`, `make build`, and on the release PR only
   `make check-release`, which fails if the quick start's image tag is not the `X.Y` of the
@@ -270,9 +271,9 @@ every name a widget's menu has offered (`publishedFields`);
   merge into, or a push to `main` beside the previous one, there with `PERF_STRICT_BUDGETS=1`; the
   table goes to the log and the job summary), on every push to `main` and on PRs that change more
   than docs, Markdown, `examples/` and other workflows (its `paths` list: everything, then those
-  excluded; [design §4.13](design.md#413-repository-automation)). The browser jobs run in
+  excluded). The browser jobs run in
   Playwright's image at the version in `web/package-lock.json`, which the job "playwright version"
-  reads ([design §9](design.md#9-testing-and-measurement)).
+  reads ([testing](decisions/testing.md)).
 - `make check-examples` runs `docker compose config` on every compose file in `examples/` (a step of
   the job "lint, test, build"); `.github/workflows/examples.yml` runs `make check-proxy-configs`
   (`caddy adapt --validate` on the Caddyfiles, `authelia validate-config`) only when
@@ -280,7 +281,7 @@ every name a widget's menu has offered (`publishedFields`);
   [release checklist](releasing.md).
 - `.github/workflows/image.yml`: builds and smoke-tests the container image, runs the quick start
   against it on pull requests that change what the Dockerfile copies or `examples/quickstart`, and
-  publishes it to GHCR (when: [design §4.10](design.md#410-releases-image-quick-start-and-port)).
+  publishes it to GHCR (which tags, and when: the workflow's header comment).
   The quick start runs before anything is pushed: the job copies `examples/quickstart` out of the
   checkout, tags the built image with the name `compose.yaml` uses, starts it with
   `docker compose up --pull never --wait`, and checks that the page shows the mounted config's tiles
@@ -293,9 +294,9 @@ every name a widget's menu has offered (`publishedFields`);
   token; the title comes in through `env`). The squash title is the commit on `main` and the
   changelog line, so release-please's and Dependabot's own titles must pass too.
 - `.github/workflows/release.yml`: on every push to `main`, release-please
-  (`googleapis/release-please-action`), with a token of the GitHub App set up in
-  [`releasing.md`](releasing.md), keeps the release PR (branch `release-please--branches--main`)
-  up to date and, once it is merged, creates the tag and the GitHub Release. Its settings are in
+  (`googleapis/release-please-action`), with a GitHub App's token, keeps the release PR (branch
+  `release-please--branches--main`) up to date and, once it is merged, creates the tag and the
+  GitHub Release. Its settings are in
   `release-please-config.json`; the last released version is in `.release-please-manifest.json`.
 - In every workflow, the checkout sets `persist-credentials: false` (no job pushes or fetches with
   git afterwards), and values from the event or an earlier step reach a `run:` script through
@@ -303,7 +304,7 @@ every name a widget's menu has offered (`publishedFields`);
 - `make vulncheck` runs govulncheck (`go tool`, listed in `go.mod` beside staticcheck and tygo);
   `.github/workflows/vulncheck.yml` runs it on PRs that change Go code, `go.mod`, `go.sum` or the
   Makefile, on every push to `main` and weekly, on the newest Go patch release (`check-latest`).
-  Not a required check ([design §4.13](design.md#413-repository-automation)).
+  Not a required check.
 - `.github/dependabot.yml`: monthly version updates for Go, npm (`web/`), Actions and the
   Dockerfile, one grouped PR per ecosystem for minor and patch updates. Their PRs go through the
   same CI as any other.
@@ -316,7 +317,13 @@ every name a widget's menu has offered (`publishedFields`);
   stops at the first error and loses positions; walking the node tree with the types reports
   every problem with its line and column, and lets the schema, defaults and validation come from
   the same struct tags.
-- **The watcher watches the directory, not the file** ([design §4.9](design.md#49-config-reload)).
+- **The watcher watches the directory, not the file** ([reload](../configuration.md#reload)).
+- **No UI framework on the client**: the server renders the page, which works without script, and
+  the client only adds behaviour to it. A framework's runtime would count against the JS budget and
+  render again what the server already drew.
+- **Go was not chosen for speed**: the new-tab targets are met by the Service Worker serving from
+  the browser's cache, which the server takes no part in
+  ([session](decisions/session-and-instant-load.md)).
 - **`Redacted` keeps the secret behind a pointer**: `fmt` does not call `String()` on unexported
   fields, so a struct printed with `%+v` would otherwise show the value.
 - **`Store` is an atomic pointer**: a request reads one complete config, even while a reload

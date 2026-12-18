@@ -445,7 +445,7 @@ tabs:
 }
 
 // An icon is drawn in the page's first frame; loading="lazy" would paint it after the first paint
-// (docs/design.md §9), so no icon <img> may carry a loading attribute.
+// (docs/development/decisions/ui.md), so no icon <img> may carry a loading attribute.
 func TestPageIconsAreNeverLoadedLazily(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "photos.svg"), []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), 0o644); err != nil {

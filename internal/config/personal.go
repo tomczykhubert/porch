@@ -10,7 +10,7 @@ import (
 // Personal tiles: a widget type that shows one person's own figures (Widget.Personal) puts its tile
 // in that person's hands alone. The tile names one audience of one user, its widget takes no
 // audiences of its own, and its secrets are that person's: another person's personal tile may not
-// read the same one (docs/design.md §7).
+// read the same one (docs/development/decisions/widgets.md).
 
 // Person returns the user a personal tile is for: the one user of its one audience, which
 // validation requires of every personal tile. It is empty for any other tile.

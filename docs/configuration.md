@@ -3,7 +3,7 @@
 Porch reads one YAML file, `/config/porch.yaml` by default (`-config` or `PORCH_CONFIG` sets
 another path). [Icons](#icons) are files in an `icons/` directory next to it. Mount the directory
 into the container, not the file: a mount of one file keeps showing the old file after it is
-replaced on the host ([`design.md` §4.3](design.md#43-configuration)).
+replaced on the host ([why](development/decisions/configuration.md)).
 
 For a first file and a Compose setup, see the [quick start](../README.md#quick-start).
 
@@ -147,9 +147,9 @@ configuration stays, and a new account given the same name would get the person'
 
 On a browser profile that two people share, the first tab after one logs out and the other logs in
 can show the previous person's page, kept by the Service Worker, for one round trip through the
-proxy before it is replaced ([`design.md` §5.2](design.md#52-design)). That page holds the names,
-descriptions and addresses of the previous person's tiles and links (their widget figures are never
-in it), so nothing private belongs in those.
+proxy before it is replaced ([why](development/decisions/session-and-instant-load.md)). That page holds the
+names, descriptions and addresses of the previous person's tiles and links (their widget figures are
+never in it), so nothing private belongs in those.
 
 An entry is an audience's name, or a list of names a viewer must all be in:
 
@@ -170,7 +170,8 @@ leaving it out, such as
 `"family" cannot see this tile: tabs[0].groups[0].tiles[0].audiences leaves it out`.
 
 The filtering happens on the server: a page, search index or widget response never contains items
-of an audience the viewer is not in. The reasons are in [`design.md` §4.4](design.md#44-authentication-and-audiences).
+of an audience the viewer is not in. The reasons are in
+[`decisions/auth-and-audiences.md`](development/decisions/auth-and-audiences.md).
 
 ## Reload
 

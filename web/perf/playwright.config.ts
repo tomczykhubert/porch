@@ -7,7 +7,7 @@ import {
   writeConfigWithFakeApps,
 } from "../e2e/ports";
 
-// The new-tab speed measurement (docs/design.md §9), run by `make perf`: Porch behind the
+// The new-tab speed measurement (docs/development/decisions/testing.md), run by `make perf`: Porch behind the
 // forward-auth stand-in at 200 ms per request. Apart from the e2e tests because it needs CDP
 // (Chromium only), runs one test at a time so the numbers are not disturbed, and uses its own ports
 // so it can run beside `make dev` and `make e2e`.

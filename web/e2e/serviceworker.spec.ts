@@ -3,10 +3,10 @@ import { E2E } from "./ports";
 import { expect, test } from "./test";
 import { cachedIcons, expectWorking, servedFiles, warm } from "./worker";
 
-// The Service Worker (docs/design.md §5.2): from the second visit a new tab is the worker's copy of
-// the page and its files, without waiting for the proxy; a cached page is never served without its
-// files; and without a worker the page works as before. What happens after a logout is in
-// session.spec.ts.
+// The Service Worker (docs/development/decisions/session-and-instant-load.md): from the second visit a new tab
+// is the worker's copy of the page and its files, without waiting for the proxy; a cached page is
+// never served without its files; and without a worker the page works as before. What happens after
+// a logout is in session.spec.ts.
 
 // The stand-in's control API, on its login server (see web/playwright.config.ts).
 const CONTROL = `http://127.0.0.1:${E2E.loginPage}/_control`;
@@ -23,7 +23,8 @@ test("from the second visit, a new tab is the worker's page and files, without w
   browserName,
 }) => {
   const warmed = await warm(context);
-  // Browsers evict their HTTP cache (design §5.1): Chromium's would answer what the worker lacks.
+  // Browsers evict their HTTP cache (docs/development/decisions/session-and-instant-load.md): Chromium's would
+  // answer what the worker lacks.
   if (browserName === "chromium") {
     await (await context.newCDPSession(warmed)).send("Network.clearBrowserCache");
   }

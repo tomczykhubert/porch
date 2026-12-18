@@ -1,10 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 import { CONFIG_FAKEAPPS_PORT, E2E, OUTPUT_DIR, writeConfigWithFakeApps } from "./e2e/ports";
 
-// End-to-end tests (docs/design.md §9): Porch behind the forward-auth stand-in, on ports apart from
-// `make dev`, in Chromium and WebKit. `make e2e` builds the binaries first. PORCH_TEST_PORTS moves
-// every port (e2e/ports.ts), so two runs can go at once; Porch then gets a copy of the config
-// naming that run's fake apps, written to bin/ (ignored by git).
+// End-to-end tests (docs/development/decisions/testing.md): Porch behind the forward-auth stand-in, on ports
+// apart from `make dev`, in Chromium and WebKit. `make e2e` builds the binaries first.
+// PORCH_TEST_PORTS moves every port (e2e/ports.ts), so two runs can go at once; Porch then gets a
+// copy of the config naming that run's fake apps, written to bin/ (ignored by git).
 const config = "e2e/porch.yaml";
 const movedConfig = `../bin/e2e-${E2E.standIn}/porch.yaml`;
 const porchStart =

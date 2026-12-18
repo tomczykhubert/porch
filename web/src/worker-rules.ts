@@ -1,5 +1,6 @@
 // The Service Worker's decisions (sw.ts): which requests it answers from its cache and what it may
-// store there. Kept apart from the worker so they can be tested without one (docs/design.md §5.2).
+// store there. Kept apart from the worker so they can be tested without one
+// (docs/development/decisions/session-and-instant-load.md).
 
 /** Every cache Porch's worker makes starts with this; no other cache is ever touched. */
 export const CACHE_PREFIX = "porch-";
