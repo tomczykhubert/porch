@@ -8,40 +8,34 @@ import (
 	"sync"
 )
 
-// The recipe engine. An app whose figures are numbers at fixed places in the JSON answers to GET
-// requests, or the length of a list, needs no code of its own: its widget is a recipe, a value in
-// its own file (seerr.go, for example) that lists the figures it offers, and this file runs every
-// recipe the same way. A recipe has no arithmetic, expressions, filters, templated paths or methods
-// but GET: an app that needs one gets a handwritten widget (docs/development/decisions/widgets.md).
+// The recipe engine. An app whose figures are numbers at fixed places in its JSON answers to GET
+// requests, or the length of a list, needs no code: its widget is a recipe in its own file. An app
+// that needs more gets a handwritten widget (docs/development/decisions/widgets.md).
 
 // recipe is an app's menu of figures.
 type recipe struct {
 	name      string                 // the widget type, which starts every error
 	keyHeader string                 // the header that carries the widget's api_key
-	keyPrefix string                 // written before the key in that header, as is ("Token "); usually empty
-	fields    map[string]recipeField // the menu, by the names the config's fields key uses
+	keyPrefix string                 // written before the key, as is ("Token ")
+	fields    map[string]recipeField // by the names the config's fields key uses
 }
 
-// recipeField is one figure on a recipe's menu: a number in the answer to a GET request, or how
-// many items a list in it holds.
+// recipeField is one figure on a recipe's menu.
 type recipeField struct {
-	path  string   // the request's path, fixed, joined to the widget's url
-	value []string // the keys from the answer down to the number (or the list), through objects only
-	// count makes the figure the number of items in the list at value. It is for a list the app
-	// does not split into pages, as a page holds only some of the items: where the app pages, it
-	// gives the total as a number. Every item counts, none is read and none is filtered.
+	path  string   // fixed, joined to the widget's url
+	value []string // keys from the answer down to the number or list, through objects only
+	// count: the figure is the length of the list at value. Only for lists the app does not page.
 	count bool
 	label string // i18n key
 	unit  Unit
-	bar   bool      // show the figure as a bar too (Field.Bar): a percentage of a whole
+	bar   bool      // also show the figure as a bar (Field.Bar)
 	warn  threshold // nil when the figure never warns
 }
 
-// threshold reports whether a value is past a figure's threshold. Recipes make one only with the
-// named constructors below, so each says which way it points and whether the limit itself counts.
+// threshold reports whether a value is past a figure's limit. Recipes make one only with the named
+// constructors below, so each says its direction and whether the limit itself counts.
 type threshold func(value float64) bool
 
-// moreThan is passed by any value above limit.
 func moreThan(limit float64) threshold {
 	return func(value float64) bool { return value > limit }
 }
@@ -53,8 +47,7 @@ type recipeWidget struct {
 	shown  []string // names from the recipe's menu
 }
 
-// Fetch asks the app once per path the shown figures need and reads each figure from its answer.
-// Any failed request or figure fails the whole widget.
+// Fetch fails the whole widget when any request or figure fails.
 func (w recipeWidget) Fetch(ctx context.Context, client *http.Client, secrets map[string]string) ([]Field, error) {
 	answers, err := w.ask(ctx, client, secrets["api_key"])
 	if err != nil {
@@ -75,7 +68,6 @@ func (w recipeWidget) Fetch(ctx context.Context, client *http.Client, secrets ma
 	return fields, nil
 }
 
-// read takes the figure from a decoded answer.
 func (f recipeField) read(answer any) (float64, error) {
 	if f.count {
 		return lengthAt(answer, f.value)
@@ -83,7 +75,6 @@ func (f recipeField) read(answer any) (float64, error) {
 	return numberAt(answer, f.value)
 }
 
-// Placeholder gives the shown figures' labels and units.
 func (w recipeWidget) Placeholder() []Field {
 	fields := make([]Field, len(w.shown))
 	for i, name := range w.shown {
@@ -93,9 +84,8 @@ func (w recipeWidget) Placeholder() []Field {
 	return fields
 }
 
-// ask makes one request for each path the shown figures need, all at once: one after another,
-// their times would add up against the single deadline of a widget's fetch. It returns the decoded
-// answers by path, or the first failed request's error, in the order of the shown figures.
+// ask makes the requests at once: one after another, their times would add up against the fetch's
+// single deadline. The error is the first in the order of the shown figures, not of arrival.
 func (w recipeWidget) ask(ctx context.Context, client *http.Client, key string) (map[string]any, error) {
 	paths := w.paths()
 	header := http.Header{}
@@ -130,9 +120,8 @@ func (w recipeWidget) paths() []string {
 	return paths
 }
 
-// numberAt follows keys down from a decoded JSON answer to a number. Anything else on the way is
-// an error that names the keys and the kind of JSON value found, never the value: an answer may
-// hold anything. A missing or null figure is an error, never a zero shown as if it were true.
+// numberAt follows keys down to a number. Errors name the keys and the kind of JSON value found,
+// never the value: an answer may hold anything. A missing or null figure is an error, not a 0.
 func numberAt(answer any, keys []string) (float64, error) {
 	v, err := valueAt(answer, keys)
 	if err != nil {
@@ -145,8 +134,7 @@ func numberAt(answer any, keys []string) (float64, error) {
 	return number, nil
 }
 
-// lengthAt follows keys down to a list and returns how many items it holds, with the errors of
-// numberAt. The items are never read, so nothing in them can reach an error.
+// lengthAt is numberAt for a list's length. The items are never read, so none reaches an error.
 func lengthAt(answer any, keys []string) (float64, error) {
 	v, err := valueAt(answer, keys)
 	if err != nil {
@@ -159,7 +147,6 @@ func lengthAt(answer any, keys []string) (float64, error) {
 	return float64(len(list)), nil
 }
 
-// valueAt follows keys down from a decoded JSON answer, through objects only, to what is there.
 func valueAt(answer any, keys []string) (any, error) {
 	v := answer
 	for i, key := range keys {
@@ -174,7 +161,7 @@ func valueAt(answer any, keys []string) (any, error) {
 	return v, nil
 }
 
-// where names a place in an answer for an error: the keys that lead to it, or the answer itself.
+// where names a place in an answer for an error.
 func where(keys []string) string {
 	if len(keys) == 0 {
 		return "the answer"
@@ -182,7 +169,7 @@ func where(keys []string) string {
 	return `"` + strings.Join(keys, `" → "`) + `"`
 }
 
-// jsonKind names the kind of a decoded JSON value, as encoding/json decodes into any.
+// jsonKind names the kind of a JSON value, as encoding/json decodes it into any.
 func jsonKind(v any) string {
 	switch v.(type) {
 	case nil:

@@ -10,8 +10,7 @@ import (
 // immichDiskWarn is the share of the library's disk past which the figure is marked.
 const immichDiskWarn = 90
 
-// immich shows a photo library's size: photos and videos (/api/server/statistics, which needs an
-// admin's key) and how full the library's disk is (/api/server/storage).
+// immich shows a photo library's size and how full its disk is. The statistics need an admin's key.
 type immich struct{ url string }
 
 func (w immich) Fetch(ctx context.Context, client *http.Client, secrets map[string]string) ([]Field, error) {

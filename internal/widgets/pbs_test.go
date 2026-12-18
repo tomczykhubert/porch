@@ -19,7 +19,6 @@ import (
 // daily backup to local, and 24 hours after the one whose copies the sync brought to offsite.
 var pbsRecorded = time.Unix(1797120600, 0)
 
-// pbsAt is the widget for datastore at url, with the limit in hours, as of now.
 func pbsAt(t *testing.T, url, datastore string, maxAgeHours int, now time.Time, fields ...string) Widget {
 	t.Helper()
 	w, ok := New(config.Widget{Type: "pbs", PBS: &config.PBSWidget{
@@ -126,8 +125,7 @@ func TestPBSFetch(t *testing.T) {
 	}
 }
 
-// Every way an answer can fail fails the widget, with an error that says why and never holds the
-// token, an answer's body or the address.
+// The error says why and never holds the token, an answer's body or the address.
 func TestPBSFetchErrors(t *testing.T) {
 	recording := func(name string) string { return readFile(t, "testdata/pbs/"+name) }
 	moreThanTheLimit := `{"data":[` + strings.Repeat(`{"worker_type":"reader","status":"`+bodyMarker+`"},`, pbsTasksLimit) +
@@ -196,8 +194,7 @@ func TestPBSFetchErrors(t *testing.T) {
 	}
 }
 
-// One failed request of several fails the whole widget, and when more fail, the error is always
-// the same one: the groups', then the usage's, then the tasks'.
+// When several requests fail, the error is always the groups', then the usage's, then the tasks'.
 func TestPBSFailsWhenOneOfItsRequestsFails(t *testing.T) {
 	groups := groupsAt(pbsRecorded)
 	usage := `{"data":[{"store":"local","backend-type":"filesystem","used":1,"total":2}]}`
@@ -229,8 +226,6 @@ func TestPBSFailsWhenOneOfItsRequestsFails(t *testing.T) {
 	}
 }
 
-// Each refresh asks only for the answers the shown figures read: the groups for overdue and
-// last_backup, the usage of every store for usage, the failed tasks for failed.
 func TestPBSAsksOnlyWhatTheChosenFiguresNeed(t *testing.T) {
 	for _, tc := range []struct {
 		fields []string
@@ -262,8 +257,8 @@ func TestPBSAsksOnlyWhatTheChosenFiguresNeed(t *testing.T) {
 	}
 }
 
-// The three requests are made at once: each answer waits until all have arrived, so a widget
-// that asked one after another would time out here.
+// Each answer waits until all requests have arrived, so a widget that asked one after another would
+// time out here.
 func TestPBSAsksItsAnswersAtOnce(t *testing.T) {
 	answers := map[string]string{
 		pbsGroupsPath("local"): groupsAt(pbsRecorded),
@@ -276,7 +271,7 @@ func TestPBSAsksItsAnswersAtOnce(t *testing.T) {
 	}
 }
 
-// The token goes in PBS's own header, ID and secret joined by a colon, never in the address.
+// PBS joins the token's ID and secret with a colon.
 func TestPBSSendsTheTokenOnlyInItsHeader(t *testing.T) {
 	srv, asked := recordingApp(t, map[string]string{pbsGroupsPath("local"): groupsAt(pbsRecorded), pbsTasksPath: `{"data":[]}`})
 	secrets := map[string]string{"token_id": "porch@pbs!dash", "token_secret": requestSecret}
@@ -293,8 +288,6 @@ func TestPBSSendsTheTokenOnlyInItsHeader(t *testing.T) {
 	}
 }
 
-// The failed tasks are asked for the 24 hours before now, only the unsuccessful ones, and up to
-// a full page.
 func TestPBSAsksForTheLast24HoursOfFailures(t *testing.T) {
 	srv, asked := recordingApp(t, map[string]string{pbsTasksPath: `{"data":[]}`})
 	if _, err := pbsAt(t, srv.URL, "local", 26, pbsRecorded, "failed").Fetch(context.Background(), testClient(), nil); err != nil {

@@ -12,8 +12,7 @@ import (
 	"github.com/tomczykhubert/porch/internal/config"
 )
 
-// fakeAdGuard answers /control/stats with stats and /control/stats/config with statsConfig; with
-// user set it also wants that basic auth.
+// fakeAdGuard wants basic auth only when user is set.
 func fakeAdGuard(t *testing.T, stats, statsConfig, user, pass string) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
