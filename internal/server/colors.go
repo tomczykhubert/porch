@@ -7,8 +7,8 @@ import (
 	"github.com/tomczykhubert/porch/internal/config"
 )
 
-// tilePalette is Porch's set of tile colours (docs/development/decisions/ui.md), used for a tile without its
-// own `color`. Each keeps white text readable (contrast at least 4.5:1, checked by a test).
+// tilePalette colours a tile without its own `color`. Each keeps white text readable: contrast at
+// least 4.5:1, checked by a test.
 var tilePalette = []string{
 	"#1d4ed8", // blue
 	"#4f46e5", // indigo
@@ -24,9 +24,8 @@ var tilePalette = []string{
 	"#0369a1", // sky
 }
 
-// groupColors gives each tile of a group its colour: its own from the config, else a palette
-// colour picked by its name, skipping colours already used in the group while any are left, so
-// neighbours differ (docs/development/decisions/ui.md).
+// groupColors picks a palette colour by the tile's name, skipping colours already used in the group
+// while any are left, so neighbours differ (docs/development/decisions/ui.md).
 func groupColors(tiles []config.Tile) []string {
 	colors := make([]string, len(tiles))
 	used := map[string]bool{}

@@ -142,8 +142,8 @@ func pageCSS(t *testing.T) string {
 	return string(b)
 }
 
-// The page's colour tokens live in web/src/page.css; their contrast is checked here, next to the
-// palette, in both themes and on cards tinted by every palette colour.
+// The colour tokens of web/src/page.css are checked here, next to the palette, on cards tinted by
+// every palette colour.
 func TestThemeContrast(t *testing.T) {
 	css := pageCSS(t)
 	// The dark tokens are written twice (system dark mode, and data-theme="dark"); they must agree.
@@ -186,8 +186,8 @@ type ground struct {
 	color rgba
 }
 
-// tintedCards is the card tinted, at the gradient's start, by each palette colour at the tint the
-// token names (tint at rest, tint-hover on hover).
+// tintedCards is the card at the gradient's start, tinted by each palette colour at the tint the
+// token names.
 func tintedCards(t *testing.T, tk map[string]string, card rgba, token string) []ground {
 	t.Helper()
 	tint, err := strconv.ParseFloat(strings.TrimSuffix(tk[token], "%"), 64)
@@ -203,11 +203,10 @@ func tintedCards(t *testing.T, tk map[string]string, card rgba, token string) []
 	return out
 }
 
-// checkWidgetWarning checks the widget colours (docs/development/decisions/ui.md): a figure past its
-// threshold, its bar and the tile's warning glyph share one colour, which needs 3:1 (big bold
-// figures, bars and glyphs) from every ground, from the bars' track and from its glyph's circle;
-// and 3:1 from the other figures and bars, so that which figure it is shows in its lightness too,
-// not in hue alone (WCAG 1.4.1). A normal bar needs 3:1 from the track.
+// checkWidgetWarning: a figure past its threshold, its bar and the tile's warning glyph share one
+// colour. It needs 3:1 from every ground, from the bars' track and from its glyph's circle, and 3:1
+// from the other figures and bars, so the warning shows in lightness too, not in hue alone (WCAG
+// 1.4.1). A normal bar needs 3:1 from the track (docs/development/decisions/ui.md).
 func checkWidgetWarning(t *testing.T, theme string, tk map[string]string, grounds []ground) {
 	t.Helper()
 	const circleAlpha = 0.14 // the status circle: color-mix(in srgb, var(--status-color) 14%, transparent)

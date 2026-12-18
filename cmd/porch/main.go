@@ -69,8 +69,7 @@ func envOr(key, fallback string) string {
 	return fallback
 }
 
-// runCommand runs one command and returns the process's exit code. It is the one place that
-// reports a command's error.
+// runCommand is the one place that reports a command's error.
 func runCommand(name string, opts options) int {
 	var err error
 	switch name {
@@ -94,8 +93,8 @@ func runCommand(name string, opts options) int {
 	return 0
 }
 
-// serve loads the config, then serves the page and follows config changes until SIGINT or
-// SIGTERM. An invalid config file stops it before it listens.
+// serve follows config changes until SIGINT or SIGTERM. An invalid config file stops it before it
+// listens.
 func serve(opts options) error {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	store := &config.Store{}
@@ -122,7 +121,7 @@ func serve(opts options) error {
 	return listenAndServe(ctx, opts.listen, handler, logger)
 }
 
-// listenAndServe serves until ctx ends, then gives in-flight requests 10 s to finish.
+// listenAndServe serves until ctx ends, then gives in-flight requests a moment to finish.
 func listenAndServe(ctx context.Context, listen string, handler http.Handler, logger *slog.Logger) error {
 	srv := &http.Server{Addr: listen, Handler: handler, ReadHeaderTimeout: 10 * time.Second}
 	errc := make(chan error, 1)

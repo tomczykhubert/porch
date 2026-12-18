@@ -7,14 +7,10 @@ import (
 	"testing"
 )
 
-// The grid's breakpoints all follow from the width a widget's figure needs (--figure-min), as
-// page.css works them out beside the grid: a column above a phone holds a widget tile with three
-// figures at the large size. CSS cannot compute a media query, so each breakpoint is written out;
-// this test does the sums from --figure-min, so a change of the figure width that leaves a
-// breakpoint behind fails here, not only at the band edges the e2e tests measure. Only
-// --figure-min is read from the CSS: the gaps, the tile's padding and border, the side padding and
-// the scrollbar's allowance are written below as page.css has them, and a change to one of those
-// is left to the e2e tests.
+// CSS cannot compute a media query, so page.css writes each breakpoint out. This test does the sums
+// from --figure-min, so a change of the figure width that leaves a breakpoint behind fails here.
+// Only --figure-min is read from the CSS: the gaps, paddings, border and scrollbar allowance are
+// written below as page.css has them, and a change to one of those is left to the e2e tests.
 func TestGridFollowsTheFigureWidth(t *testing.T) {
 	css := pageCSS(t)
 	figure := cssNumber(t, css, `\.widget-figures \{\s*--figure-min: ([\d.]+)rem;`)
@@ -41,10 +37,9 @@ func TestGridFollowsTheFigureWidth(t *testing.T) {
 	}
 }
 
-// The figures get smaller in steps as a widget tile narrows: each step starts where three figures
-// of the one above, with their two gaps of 0.75rem, stop fitting, and the smallest still fits three
-// in the narrowest window the page is drawn for, 320 px, in a tile across the row (the side
-// padding of 16 px, a phone tile's padding of 1.125rem and its border on each side).
+// Each step of the figures' size starts where three figures of the one above, with their gaps, stop
+// fitting. The smallest still fits three in the narrowest window the page is drawn for, in a tile
+// across the row.
 func TestFigureStepsFollowEachOther(t *testing.T) {
 	css := pageCSS(t)
 	above := cssNumber(t, css, `\.widget-figures \{\s*--figure-min: ([\d.]+)rem;`)

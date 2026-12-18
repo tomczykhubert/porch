@@ -240,8 +240,8 @@ func TestFakeServarr(t *testing.T) {
 	}
 }
 
-// servarrTotal reads the number of a Sonarr or Radarr answer: totalCount of the queue, totalRecords
-// of a wanted list, or the length of the health list.
+// servarrTotal reads totalCount of the queue, totalRecords of a wanted list, or the length of the
+// health list.
 func servarrTotal(t *testing.T, body []byte) string {
 	t.Helper()
 	var answer any
@@ -444,8 +444,7 @@ func TestFakePBS(t *testing.T) {
 	}
 }
 
-// The example's backups are as old now as they were when recorded, so the tile does not turn
-// overdue a day after the recording.
+// Otherwise the example's tile would turn overdue a day after the recording.
 func TestFakePBSMovesTheBackupsToNow(t *testing.T) {
 	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
 	t.Cleanup(srv.Close)
@@ -514,8 +513,7 @@ func TestFakeBackrest(t *testing.T) {
 	}
 }
 
-// The example's backups are as old now as they were when recorded: plan-1's newest began 21 h 40 min
-// before the recording.
+// plan-1's newest backup began 21 h 40 min before the recording.
 func TestFakeBackrestMovesTheBackupsToNow(t *testing.T) {
 	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
 	t.Cleanup(srv.Close)

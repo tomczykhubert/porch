@@ -1,7 +1,6 @@
-// Command configref writes the configuration reference into the docs: the general keys into
-// docs/configuration.md (config.Reference) and each widget type's keys into its page under
-// docs/widgets (config.WidgetKeys), between the pages' markers. It is a development tool, run by
-// `make generate`; the rest of each page is hand-written and left alone.
+// Command configref writes the configuration reference into the docs, between the pages' markers:
+// the general keys into docs/configuration.md and each widget type's keys into its page under
+// docs/widgets. `make generate` runs it; the rest of each page is hand-written and left alone.
 package main
 
 import (
@@ -23,9 +22,8 @@ func main() {
 	}
 }
 
-// update rewrites the generated parts of the pages under docs. Nothing is written when a page is
-// refused. A write that fails stops the run with the pages before it already written: the next
-// run writes them all again.
+// update writes nothing when a page is refused. A write that fails leaves the pages before it
+// written: the next run writes them all again.
 func update(docs string) error {
 	pages, err := generate(docs)
 	if err != nil {
@@ -39,7 +37,7 @@ func update(docs string) error {
 	return nil
 }
 
-// generate returns the pages under docs that hold generated keys, by path, as they should read.
+// generate returns the pages as they should read, by path.
 func generate(docs string) (map[string]string, error) {
 	path := filepath.Join(docs, "configuration.md")
 	doc, err := os.ReadFile(path)
@@ -62,8 +60,8 @@ func generate(docs string) (map[string]string, error) {
 	return pages, nil
 }
 
-// generateWidgetPages adds the pages of dir that hold widget keys. A widget type's page is the one
-// with its markers, so every type needs them in exactly one page.
+// generateWidgetPages: a widget type's page is the one with its markers, so every type needs them
+// in exactly one page.
 func generateWidgetPages(dir string, pages map[string]string) error {
 	paths, err := filepath.Glob(filepath.Join(dir, "*.md"))
 	if err != nil {

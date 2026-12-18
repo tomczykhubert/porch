@@ -10,8 +10,7 @@ import (
 	"github.com/tomczykhubert/porch/internal/i18n"
 )
 
-// newWebSearch builds the palette's web search row from the config (docs/development/decisions/search.md): the
-// engine's search address, and the row's label and icon, which follow the engine unless the
+// newWebSearch builds the palette's web search row. Its label and icon follow the engine unless the
 // config names them.
 func newWebSearch(s config.Search, locale string, icon iconURL) api.WebSearch {
 	engine := engineOf(s)
@@ -44,8 +43,7 @@ var searchEngines = map[string]searchEngine{
 	"ecosia":     {"Ecosia", "https://www.ecosia.org/search?q={query}"},
 }
 
-// engineOf is the configured engine: a preset, a SearXNG instance at search.url, or a custom
-// template, which is named after its host.
+// engineOf names a custom template after its host.
 func engineOf(s config.Search) searchEngine {
 	switch s.Engine {
 	case "searxng":

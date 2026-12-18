@@ -253,8 +253,6 @@ tabs:
 var adminOnly = []string{"Secret console", "console.example.com", "Server", "Infrastructure", "Hypervisor", "pve.example.com",
 	"Infra repo", "git.example.com", "Storage admin", "storage.example.com"}
 
-// requestAs fetches path from a server running cfgSrc, sending headers; it returns the status and
-// the body.
 func requestAs(t *testing.T, cfgSrc, path string, headers map[string]string) (int, string) {
 	t.Helper()
 	lines := http.Header{}
@@ -330,8 +328,7 @@ func TestAnEntryOfSeveralNamesNeedsAViewerInAllOfThem(t *testing.T) {
 	}
 }
 
-// In forward mode only the proxy may talk to Porch, for a logged-in user; the health check is
-// the one exception (the container calls it over loopback).
+// The health check is the one exception: the container calls it over loopback.
 func TestForwardModeRefusesRequestsAroundTheProxy(t *testing.T) {
 	// The test client connects from 127.0.0.1; trust only another address.
 	untrusted := strings.Replace(audiencesConfig, "trusted_proxies: [127.0.0.1]", "trusted_proxies: [10.0.0.1]", 1)
@@ -358,7 +355,7 @@ func TestForwardModeRefusesRequestsAroundTheProxy(t *testing.T) {
 }
 
 // A proxy may send a header as several lines: every groups line counts, while a second user line
-// is refused like a request around the proxy, rather than one of the two users picked.
+// is refused, rather than one of the two users picked.
 func TestForwardModeHeaderLines(t *testing.T) {
 	cases := []struct {
 		name      string
@@ -488,8 +485,7 @@ tabs:
 	}
 }
 
-// An icon with a file per theme is two images, one per theme, which page.css shows by the page's
-// theme; a pair whose file is missing falls back to the other file, then to the initial.
+// A pair whose file is missing falls back to the other file, then to the initial.
 func TestPageShowsAnIconFilePerTheme(t *testing.T) {
 	dir := t.TempDir()
 	for _, name := range []string{"light.svg", "dark.svg"} {

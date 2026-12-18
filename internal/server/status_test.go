@@ -18,7 +18,6 @@ import (
 	"github.com/tomczykhubert/porch/internal/status"
 )
 
-// apps starts two fake apps, one answering and one failing, and returns their addresses.
 func apps(t *testing.T) (up, down string) {
 	t.Helper()
 	ok := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {}))
@@ -126,10 +125,8 @@ func TestTileStatusAndEndpoint(t *testing.T) {
 	}
 }
 
-// A widget tile's status holds the warning glyph, which page.css shows in place of the check while
-// a figure is past its threshold; a widget tile without a status has the glyph alone, with a
-// tooltip, hidden from screen readers; a plain tile has neither. The page carries the glyphs
-// whenever a tile can show one.
+// A widget tile's status holds the warning glyph; a widget tile without a status has the glyph
+// alone, hidden from screen readers; a plain tile has neither.
 func TestWidgetTilesCarryTheWarningGlyph(t *testing.T) {
 	up, _ := apps(t)
 	immich, _ := fakeImmich(t, false)

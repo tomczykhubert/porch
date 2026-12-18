@@ -12,17 +12,15 @@ import (
 	"github.com/tomczykhubert/porch/internal/widgets"
 )
 
-// Widget figures are formatted here, on the server, for the viewer's locale, so the client only
-// puts the strings in place. The separators, the scales of compact counts and the units of ages,
-// sizes and energy come from the locale files.
+// Widget figures are formatted on the server, for the viewer's locale: the client only puts the
+// strings in place.
 
 // staleAfter is how old the last good figures may be, after a failed fetch, before the widget says
 // it has no data instead.
 const staleAfter = 5 * time.Minute
 
-// formatField translates a widget's field and formats its value for locale, an age as of now. A
-// compact count's scale is shown as its unit, small after the number ("284" "K"), as "%" is, and
-// so is an age's ("26" "h").
+// formatField shows a compact count's scale and an age's as the unit, small after the number
+// ("284" "K", "26" "h"), as "%" is.
 func formatField(f widgets.Field, now time.Time, locale string) api.WidgetField {
 	var value, scale string
 	if f.Unit == widgets.Age {
@@ -49,8 +47,8 @@ func formatField(f widgets.Field, now time.Time, locale string) api.WidgetField 
 	return out
 }
 
-// placeholderField is a field in the page before its figure arrives: its label, a dash for the
-// value and an empty bar, so the figure takes the same room when it comes.
+// placeholderField has a dash for the value and an empty bar, so the figure takes the same room
+// when it comes.
 func placeholderField(f widgets.Field, locale string) api.WidgetField {
 	out := api.WidgetField{Label: fieldLabel(f, locale), Value: "–", Unit: unitText(f.Unit, locale)}
 	if f.Bar {
@@ -59,18 +57,15 @@ func placeholderField(f widgets.Field, locale string) api.WidgetField {
 	return out
 }
 
-// fieldLabel translates a field's label and puts its argument in place of {n} ("queries, 24 h").
+// fieldLabel puts the label's argument in place of {n} ("queries, 24 h").
 func fieldLabel(f widgets.Field, locale string) string {
 	return strings.Replace(i18n.T(locale, f.Label), "{n}", f.LabelArg, 1)
 }
 
-// formatNumber writes a figure and the scale shown after it, within the width the page budgets
-// (docs/development/decisions/ui.md). A count is in full below 10 000 and compact above ("48" "K",
-// "1.2" "M"), and so is energy in kcal, whose symbol unitText adds; a size is in binary steps
-// ("273" " MiB"). Compact counts, sizes and percentages have at most three digits: one decimal
-// below 10, none from 10 up ("12%", not "12.05%"), and none for a whole percentage ("5%", not
-// "5.0%"), which an app that counts in whole percents sends. Milliseconds show four digits from
-// 1000 ("1250") rather than switch to seconds.
+// formatNumber writes a figure and its scale within the width the page budgets
+// (docs/development/decisions/ui.md): three digits at most, and no decimal for a whole percentage
+// ("5%", not "5.0%"), which an app that counts in whole percents sends. Milliseconds show four
+// digits from 1000 rather than switch to seconds.
 func formatNumber(v float64, unit widgets.Unit, locale string) (number, scale string) {
 	decimal := i18n.T(locale, "number.decimal")
 	switch unit {
@@ -81,14 +76,13 @@ func formatNumber(v float64, unit widgets.Unit, locale string) (number, scale st
 	}
 	tenths := math.Round(v * 10)
 	if unit == widgets.Percent && math.Mod(tenths, 10) == 0 {
-		return strconv.Itoa(int(tenths / 10)), "" // a whole percentage: no decimal
+		return strconv.Itoa(int(tenths / 10)), ""
 	}
 	return threeDigits(tenths, math.Round(v), decimal), ""
 }
 
-// formatCount writes a whole count: in full below 10 000, compact in the locale's scales above. A
-// count below 0 (kcal left past a goal) is written as its size is, after an ASCII minus ("-12K"),
-// which every face draws at the width the figures budget for.
+// formatCount writes a count in full below 10 000, compact above. A count below 0 (kcal left past
+// a goal) takes an ASCII minus, which every face draws at the width the figures budget for.
 func formatCount(n float64, locale, decimal string) (number, scale string) {
 	if n < 0 {
 		number, scale = formatCount(-n, locale, decimal)
@@ -101,9 +95,8 @@ func formatCount(n float64, locale, decimal string) (number, scale string) {
 	return inScale(n, s, decimal), i18n.T(locale, s.key)
 }
 
-// formatBytes writes a whole number of bytes in the smallest binary step in which it shows below
-// 1000 ("999 KiB"; 1000 KiB is "1.0 MiB"), with three digits as a compact count; bytes themselves
-// are whole ("0 B", "999 B").
+// formatBytes uses the smallest binary step in which the size shows below 1000 ("999 KiB"; 1000
+// KiB is "1.0 MiB").
 func formatBytes(n float64, locale, decimal string) (number, scale string) {
 	if n < 1000 {
 		return strconv.Itoa(int(n)), i18n.T(locale, "size.bytes")
@@ -118,12 +111,10 @@ func inScale(n float64, s scale, decimal string) string {
 	return threeDigits(math.Round(n/(s.size/10)), math.Round(n/s.size), decimal)
 }
 
-// formatAge writes how long before now the instant at was: whole minutes below an hour ("59 min"),
-// whole hours below two days ("47 h"), then whole days ("2 days"), with no upper bound. Days start
-// at two because a daily backup's limit sits just past one day, where "25 h" says more than "1
-// day", and because Polish "dni" is right for every number from two up, so no plural rules are
-// needed. It always rounds down: rounding up would show a limit of 26 h as passed before it is.
-// An instant after now (clocks that disagree) is 0 minutes old.
+// formatAge writes days from two up: a daily backup's limit sits just past one day, where "25 h"
+// says more than "1 day", and Polish "dni" fits every number from two up, so no plural rules are
+// needed. It rounds down: rounding up would show a limit of 26 h as passed before it is. An instant
+// after now (clocks that disagree) is 0 minutes old.
 func formatAge(at, now time.Time, locale string) (number, unit string) {
 	age := max(now.Sub(at), 0)
 	switch {
@@ -156,8 +147,8 @@ var byteScales = []scale{
 	{1 << 40, "size.tib"},
 }
 
-// scaleFor is the scale, of scales, that n is shown in: the smallest in which it shows below 1000
-// after rounding (999 500 is "1.0M", not "1000K"), or the largest, past which the number grows.
+// scaleFor is the smallest scale in which n shows below 1000 after rounding (999 500 is "1.0M", not
+// "1000K"), or the largest.
 func scaleFor(n float64, scales []scale) scale {
 	for _, s := range scales {
 		if math.Round(n/s.size) < 1000 {
@@ -167,9 +158,8 @@ func scaleFor(n float64, scales []scale) scale {
 	return scales[len(scales)-1]
 }
 
-// threeDigits writes a figure, given it rounded to tenths and to a whole number: one decimal below
-// 10 ("9,9"), none from 10 up ("10", "999"). Each form is chosen by the value as it will be shown,
-// after rounding: 9.96% shows as "10", not "10,0".
+// threeDigits takes the figure rounded to tenths and to a whole number: one decimal below 10, none
+// from 10 up. The form follows the value as shown, after rounding: 9.96% is "10", not "10,0".
 func threeDigits(tenths, whole float64, decimal string) string {
 	if tenths < 100 {
 		return strings.Replace(strconv.FormatFloat(tenths/10, 'f', 1, 64), ".", decimal, 1)
@@ -177,7 +167,6 @@ func threeDigits(tenths, whole float64, decimal string) string {
 	return strconv.Itoa(int(whole))
 }
 
-// unitText is the symbol written after a figure of unit u, after its scale if it has one.
 func unitText(u widgets.Unit, locale string) string {
 	switch u {
 	case widgets.Percent:
@@ -190,7 +179,7 @@ func unitText(u widgets.Unit, locale string) string {
 	return ""
 }
 
-// widgetAnswer is a widget as /api/widgets answers it: its state, and its figures only when fresh.
+// widgetAnswer carries figures only when they are fresh.
 func widgetAnswer(e live.Entry[[]widgets.Field], now time.Time, locale string) api.Widget {
 	out := api.Widget{State: widgetState(e, now)}
 	if out.State == "ok" {
@@ -201,11 +190,8 @@ func widgetAnswer(e live.Entry[[]widgets.Field], now time.Time, locale string) a
 	return out
 }
 
-// widgetState says what a widget shows: its figures while they are fresh (younger than the
-// store's TTL), "pending" while the fetch that Get started for older or missing figures runs, or
-// "unavailable" when the app failed and there is no good value recent enough. Figures older than
-// the TTL are never shown, so a page opened after a break never shows old figures as current; only
-// after a failure are the last good ones kept, for staleAfter.
+// widgetState never shows figures older than the TTL, so a page opened after a break never shows
+// old figures as current. Only after a failure are the last good ones kept, for staleAfter.
 func widgetState(e live.Entry[[]widgets.Field], now time.Time) string {
 	age := now.Sub(e.At)
 	switch {
