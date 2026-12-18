@@ -54,6 +54,14 @@ var bazarrFiles = map[string]map[string]string{
 	"bazarr-busy": {"/api/badges": "badges-busy.json", "/api/episodes/wanted": "episodes-wanted-busy.json", "/api/movies/wanted": "movies-wanted-busy.json"},
 }
 
+// qbittorrentFiles maps each request the widget sends, path and query, to its answer. Another
+// filter is 404, so a misspelt one shows: qBittorrent itself answers it with every torrent.
+var qbittorrentFiles = map[string]string{
+	"/api/v2/transfer/info":                    "transfer-info-busy.json",
+	"/api/v2/torrents/info?filter=downloading": "torrents-downloading.json",
+	"/api/v2/torrents/info?filter=errored":     "torrents-none.json",
+}
+
 // bazarrUnauthorized is Bazarr's answer to a wrong or missing key, as recorded.
 const bazarrUnauthorized = `{"message":"The server could not verify that you are authorized to access the URL requested. You either supplied the wrong credentials (e.g. a bad password), or your browser doesn't understand how to supply the credentials required."}`
 
@@ -165,6 +173,20 @@ func New(dir, key string) http.Handler {
 			}
 		}
 		serveFile(w, filepath.Join(dir, "cleanuparr", "stats.json"))
+	})
+	mux.HandleFunc("GET /qbittorrent/api/v2/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer "+key {
+			w.Header().Set("Content-Type", "text/plain; charset=UTF-8") // as qBittorrent: 403, in plain text
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte("Forbidden"))
+			return
+		}
+		file, ok := qbittorrentFiles[strings.TrimPrefix(r.URL.RequestURI(), "/qbittorrent")]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		serveFile(w, filepath.Join(dir, "qbittorrent", file))
 	})
 	mux.HandleFunc("GET /paperless/api/statistics/{$}", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Token "+key {

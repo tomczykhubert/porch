@@ -24,7 +24,9 @@ const (
 	Age Unit = "age"
 	// Bytes is shown in binary steps (KiB, MiB, ...).
 	Bytes Unit = "bytes"
-	Kcal  Unit = "kcal"
+	// ByteRate is bytes per second, in the steps of Bytes ("5.1 MiB/s").
+	ByteRate Unit = "byte_rate"
+	Kcal     Unit = "kcal"
 )
 
 // needsAttention is the i18n key of the screen-reader words for any figure past its threshold.
@@ -79,6 +81,8 @@ func New(w config.Widget) (Widget, bool) {
 		return recipeWidget{recipe: paperless, url: string(w.Paperless.URL), shown: w.Paperless.Fields}, true
 	case w.Cleanuparr != nil:
 		return recipeWidget{recipe: cleanuparr, url: string(w.Cleanuparr.URL), shown: w.Cleanuparr.Fields}, true
+	case w.QBittorrent != nil:
+		return recipeWidget{recipe: qbittorrent, url: string(w.QBittorrent.URL), shown: w.QBittorrent.Fields}, true
 	case w.SparkyFitness != nil:
 		return recipeWidget{recipe: sparkyfitness, url: string(w.SparkyFitness.URL), shown: w.SparkyFitness.Fields}, true
 	}

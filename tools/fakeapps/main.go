@@ -14,7 +14,7 @@ import (
 func main() {
 	listen := flag.String("listen", "127.0.0.1:18090", "address to listen on")
 	dir := flag.String("dir", "internal/widgets/testdata", "the recorded answers")
-	key := flag.String("key", "test-key", "the API key (Immich, Seerr, Sonarr, Radarr, Bazarr, Cleanuparr, SparkyFitness), Paperless-ngx's token and the token secret (Proxmox VE and Backup Server) the fake apps accept")
+	key := flag.String("key", "test-key", "the API key (Immich, Seerr, Sonarr, Radarr, Bazarr, Cleanuparr, qBittorrent, SparkyFitness), Paperless-ngx's token and the token secret (Proxmox VE and Backup Server) the fake apps accept")
 	flag.Parse()
 	srv := &http.Server{Addr: *listen, Handler: New(*dir, *key), ReadHeaderTimeout: 10 * time.Second}
 	if err := srv.ListenAndServe(); err != nil {

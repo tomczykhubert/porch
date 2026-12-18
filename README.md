@@ -47,8 +47,8 @@ proxy or none.
   [Audiences](docs/configuration.md#audiences)
 - **Live status and figures.** A tile can show whether its app is up, and widgets show figures from
   Immich, Proxmox VE, AdGuard Home, Jellyfin, Alertmanager, Proxmox Backup Server, Backrest, Seerr,
-  Sonarr, Radarr, Bazarr, Cleanuparr, Paperless-ngx and SparkyFitness, with a warning when one
-  needs attention. [Widgets](docs/widgets/README.md)
+  Sonarr, Radarr, Bazarr, Cleanuparr, qBittorrent, Paperless-ngx and SparkyFitness, with a warning
+  when one needs attention. [Widgets](docs/widgets/README.md)
 - **No third-party requests from the page.** Icons, fonts and the weather all come from Porch.
   [Icons](docs/configuration.md#icons)
 - **One YAML file.** A JSON Schema for editors, `porch validate` for errors with line and column,

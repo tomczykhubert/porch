@@ -322,6 +322,7 @@ type Widget struct {
 	Bazarr        *BazarrWidget
 	Paperless     *PaperlessWidget
 	Cleanuparr    *CleanuparrWidget
+	QBittorrent   *QBittorrentWidget
 	SparkyFitness *SparkyFitnessWidget
 }
 
@@ -368,6 +369,8 @@ func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 		d.decode(reflect.ValueOf(&w.Paperless).Elem(), n, path)
 	case "cleanuparr":
 		d.decode(reflect.ValueOf(&w.Cleanuparr).Elem(), n, path)
+	case "qbittorrent":
+		d.decode(reflect.ValueOf(&w.QBittorrent).Elem(), n, path)
 	case "sparkyfitness":
 		d.decode(reflect.ValueOf(&w.SparkyFitness).Elem(), n, path)
 	default:

@@ -263,6 +263,15 @@ tabs:
               type: cleanuparr
               url: http://127.0.0.1:8090/cleanuparr
               api_key: { env: CLEANUPARR_API_KEY }
+          - name: qBittorrent
+            description: Downloads
+            url: https://torrents.example.com
+            monitor: false
+            icon: qbittorrent.svg
+            widget: # the speeds and unfinished torrents; fields: [...] adds errored, a warning above 0
+              type: qbittorrent
+              url: http://127.0.0.1:8090/qbittorrent
+              api_key: { env: QBITTORRENT_API_KEY }
 
 sites:
   - name: Marketplace
