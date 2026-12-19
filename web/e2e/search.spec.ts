@@ -210,3 +210,41 @@ test("typing right after Esc keeps the new text", async ({ page }) => {
   await expect(input(page)).toHaveValue("music");
   await expect(chosen(page)).toHaveText("Music");
 });
+
+// Pasting is a `paste` event, so it works from the context menu too and needs no clipboard
+// permission; the tests send the event with the text in its data.
+const paste = (page: Page, text: string) =>
+  page.evaluate((data) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", data);
+    document.body.dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),
+    );
+  }, text);
+
+test("pasting on the page opens the palette with the text and its results", async ({ page }) => {
+  await paste(page, "phot");
+  await expect(palette(page)).toBeVisible();
+  await expect(input(page)).toBeFocused();
+  await expect(input(page)).toHaveValue("phot");
+  await expect(chosen(page)).toHaveText("Photos");
+  await page.keyboard.type("o");
+  await expect(input(page)).toHaveValue("photo"); // the cursor is at the end
+});
+
+test("a multi-line paste becomes one line", async ({ page }) => {
+  await paste(page, "\n phot\r\n\tos \n");
+  await expect(input(page)).toHaveValue("phot os");
+});
+
+test("a paste of only whitespace opens nothing", async ({ page }) => {
+  await paste(page, " \n\t ");
+  await expect(palette(page)).toBeHidden();
+});
+
+test("pasting while the palette is open is left to the browser", async ({ page }) => {
+  await page.keyboard.press("p");
+  await expect(input(page)).toHaveValue("p");
+  await paste(page, "hoto");
+  await expect(input(page)).toHaveValue("p"); // the synthetic event inserts nothing by itself
+});

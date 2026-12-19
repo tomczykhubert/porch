@@ -1,11 +1,18 @@
 import type { SearchItem, WebSearch } from "./generated/api";
-import { type Match, search, shownAddress, typedAddress, webSearchURL } from "./search";
+import {
+  type Match,
+  pastedQuery,
+  search,
+  shownAddress,
+  typedAddress,
+  webSearchURL,
+} from "./search";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 /**
  * Wires the search field and the palette (docs/development/decisions/search.md): a click on the
- * field, or typing anywhere on the page, opens the palette.
+ * field, or typing or pasting anywhere on the page, opens the palette.
  */
 export function mountPalette(
   items: SearchItem[],
@@ -27,15 +34,23 @@ export function mountPalette(
     list.show([], "");
     dialog.showModal();
   };
+  const showResults = () => list.show(search(items, input.value), input.value.trim());
   field.addEventListener("click", open);
   document.addEventListener("keydown", (e) => {
     // Opening during the keydown moves the focus to the input before the character is inserted,
     // so the browser types it there (the event is not cancelled).
     if (!dialog.open && startsTyping(e, input)) open();
   });
-  input.addEventListener("input", () => {
-    list.show(search(items, input.value), input.value.trim());
+  document.addEventListener("paste", (e) => {
+    if (dialog.open || !outsideField(e.target, input)) return;
+    const query = pastedQuery(e.clipboardData?.getData("text/plain") ?? "");
+    if (query === "") return;
+    e.preventDefault();
+    open();
+    input.value = query; // the cursor goes to the end
+    showResults();
   });
+  input.addEventListener("input", showResults);
   input.addEventListener("keydown", (e) => list.onKey(e));
   dialog.addEventListener("click", (e) => {
     if (e.target === dialog) dialog.close(); // the backdrop: the box inside fills the dialog
@@ -50,7 +65,11 @@ export function mountPalette(
 function startsTyping(e: KeyboardEvent, paletteInput: HTMLInputElement): boolean {
   if (e.defaultPrevented || e.isComposing || e.metaKey || (e.ctrlKey && !e.altKey)) return false;
   if ([...e.key].length !== 1 || e.key.trim() === "") return false;
-  const t = e.target;
+  return outsideField(e.target, paletteInput);
+}
+
+/** Whether a target is outside the fields a viewer writes in; the closed palette's own input is. */
+function outsideField(t: EventTarget | null, paletteInput: HTMLInputElement): boolean {
   if (t === paletteInput) return true;
   return !(
     t instanceof HTMLElement &&

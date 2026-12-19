@@ -33,6 +33,11 @@ export function search(items: SearchItem[], query: string): Match[] {
   return matches.sort((a, b) => a.rank - b.rank); // sort is stable
 }
 
+/** Pasted text as a query: every run of whitespace, line breaks and tabs included, is one space. */
+export function pastedQuery(pasted: string): string {
+  return pasted.replace(/\s+/g, " ").trim();
+}
+
 /** An address as a row shows it: "https://www.example.com/" → "example.com". */
 export function shownAddress(url: string): string {
   return url
