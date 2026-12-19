@@ -74,6 +74,9 @@ The page and widget tiles:
 - Unit symbols in code, or decimal size steps: languages differ (French uses Kio), and apps count
   in 1024s.
 - Rates in bits per second: apps show bytes per second, in the steps of their sizes.
+- ISO codes after an amount: too wide in Polish ("-888 tys. USD"). Symbols before it in English:
+  a figure's unit always follows its value. So an amount shows a short symbol from the locale
+  files, or none.
 - U+2212 for the minus: every fallback face would need checking.
 - 0 for a negative count: it would say a person is at their goal.
 - Red for the warning: it reads as "down".

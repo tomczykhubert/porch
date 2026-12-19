@@ -400,6 +400,52 @@ func TestFakeSparkyFitness(t *testing.T) {
 	}
 }
 
+func TestFakeSure(t *testing.T) {
+	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
+	t.Cleanup(srv.Close)
+	const household = "/api/v1/budgets/0b5e2f7c-8d1a-4c3e-9f60-2a7b4d9e1c35"
+	for _, tc := range []struct {
+		name, path, key string
+		status          int
+		wantSpent       float64 // actual_spending_cents of the household budget
+	}{
+		{"the budgets", "/sure/api/v1/budgets?per_page=100", "test-key", 200, 0},
+		{"the household budget, under its amount", "/sure" + household, "test-key", 200, 265030},
+		{"the household budget, past its amount", "/sure-over" + household, "test-key", 200, 431245},
+		{"the balance sheet", "/sure/api/v1/balance_sheet", "test-key", 200, 0},
+		{"member-1's own budget, which the widget never reads", "/sure/api/v1/budgets/9a3f6e28-1c4b-4d7a-b5e3-7f2c8a1d6b90", "test-key", 404, 0},
+		{"no key, refused as Sure does", "/sure/api/v1/budgets", "", 401, 0},
+		{"a wrong key", "/sure/api/v1/balance_sheet", "wrong", 401, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req, _ := http.NewRequest("GET", srv.URL+tc.path, nil)
+			if tc.key != "" {
+				req.Header.Set("X-Api-Key", tc.key)
+			}
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer res.Body.Close()
+			if res.StatusCode != tc.status {
+				t.Fatalf("status %d, want %d", res.StatusCode, tc.status)
+			}
+			var body map[string]any
+			if tc.status != 404 {
+				if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tc.status == 401 && body["error"] != "unauthorized" {
+				t.Errorf("a refused request got %v", body)
+			}
+			if tc.wantSpent != 0 && body["actual_spending_cents"] != tc.wantSpent {
+				t.Errorf("actual_spending_cents %v, want %v", body["actual_spending_cents"], tc.wantSpent)
+			}
+		})
+	}
+}
+
 func TestFakeAdGuard(t *testing.T) {
 	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
 	t.Cleanup(srv.Close)

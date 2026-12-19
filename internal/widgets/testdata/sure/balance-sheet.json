@@ -1,0 +1,18 @@
+{
+  "currency": "PLN",
+  "net_worth": {
+    "amount": "1521450.0",
+    "currency": "PLN",
+    "formatted": "1 521 450,00 zł"
+  },
+  "assets": {
+    "amount": "1521450.0",
+    "currency": "PLN",
+    "formatted": "1 521 450,00 zł"
+  },
+  "liabilities": {
+    "amount": "0.0",
+    "currency": "PLN",
+    "formatted": "0,00 zł"
+  }
+}

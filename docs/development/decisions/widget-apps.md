@@ -122,3 +122,17 @@ Rejected:
 
 - A date worked out by Porch (`?date=`): the server's day is not the person's, and a date the app
   can't read answers 500.
+
+## Sure
+
+- **No personal budget:** a key also sees budgets others share with its user, and the API can't
+  tell which personal budget is the user's own.
+
+Rejected:
+
+- "Spent/budget" as one figure: with a currency it doesn't fit a figure column, and a wider
+  column would cost every widget.
+- `/cash_flow` while the month has no budget: it counts differently from Budgets.
+- A `budget_owner` key matched to `owner.name`: members can rename themselves.
+- Refusing a `read_write` key by asking `/usage`: a request on every fetch, and no other widget
+  checks its key's scope.

@@ -23,6 +23,21 @@ var sparkyFitnessFiles = map[string]string{
 	"sparkyfitness-over":  "stats-over-goal.json",
 }
 
+// sureFiles maps a variant and a Sure API path to its answer. The household budget is read by its
+// id, which the budgets' answer gives; another id is 404, as a budget gone since the list.
+var sureFiles = map[string]map[string]string{
+	"sure":      sureAnswers("budget.json"),
+	"sure-over": sureAnswers("budget-over.json"),
+}
+
+func sureAnswers(household string) map[string]string {
+	return map[string]string{
+		"/api/v1/budgets": "budgets.json",
+		"/api/v1/budgets/0b5e2f7c-8d1a-4c3e-9f60-2a7b4d9e1c35": household,
+		"/api/v1/balance_sheet":                                "balance-sheet.json",
+	}
+}
+
 var seerrFiles = map[string]map[string]string{
 	"seerr":      {"/api/v1/request/count": "request-count.json", "/api/v1/issue/count": "issue-count.json"},
 	"seerr-busy": {"/api/v1/request/count": "request-count-pending.json", "/api/v1/issue/count": "issue-count-open.json"},
@@ -213,6 +228,23 @@ func New(dir, key string) http.Handler {
 			default:
 				serveFile(w, filepath.Join(dir, "sparkyfitness", file))
 			}
+		})
+	}
+	for variant, files := range sureFiles {
+		mux.HandleFunc("GET /"+variant+"/api/v1/", func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("X-Api-Key") != key {
+				w.Header().Set("Content-Type", "application/json; charset=utf-8")
+				w.WriteHeader(http.StatusUnauthorized)
+				body, _ := os.ReadFile(filepath.Join(dir, "sure", "401.json"))
+				_, _ = w.Write(body)
+				return
+			}
+			file, ok := files[r.URL.Path[len(variant)+1:]]
+			if !ok {
+				http.NotFound(w, r)
+				return
+			}
+			serveFile(w, filepath.Join(dir, "sure", file))
 		})
 	}
 	for variant, files := range pbsFiles {

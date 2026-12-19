@@ -324,6 +324,7 @@ type Widget struct {
 	Cleanuparr    *CleanuparrWidget
 	QBittorrent   *QBittorrentWidget
 	SparkyFitness *SparkyFitnessWidget
+	Sure          *SureWidget
 }
 
 func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
@@ -373,6 +374,8 @@ func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 		d.decode(reflect.ValueOf(&w.QBittorrent).Elem(), n, path)
 	case "sparkyfitness":
 		d.decode(reflect.ValueOf(&w.SparkyFitness).Elem(), n, path)
+	case "sure":
+		d.decode(reflect.ValueOf(&w.Sure).Elem(), n, path)
 	default:
 		d.errorf(t, join(path, "type"), "unknown widget type %q%s; one of: %s",
 			w.Type, didYouMean(w.Type, WidgetTypes), strings.Join(WidgetTypes, ", "))

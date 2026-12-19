@@ -65,8 +65,9 @@ type Widget struct {
 type WidgetField struct {
 	Label string `json:"label"` // e.g. "zdjęcia"
 	Value string `json:"value"` // e.g. "48", "2,4"; "–" in the page's placeholder
-	Unit  string `json:"unit"`  // after the value, small: "%", "ms", "/10", a count's scale ("tys.", "K") or ""
-	// Bar is the share of a whole (0–1) shown as a bar under the figure, for percentages.
+	Unit  string `json:"unit"`  // after the value, small: "%", "ms", "/10", a count's scale ("tys.", "K"), a currency ("zł") or ""
+	// Bar is the share of a whole (0–1) shown as a bar under the figure: a percentage of 100, or
+	// another value of its own whole (spent of a budget); 0 when there is no whole.
 	Bar *float64 `json:"bar,omitempty"`
 	// Warn marks a figure past its widget's threshold; WarnText says so in words.
 	Warn     bool   `json:"warn,omitempty"`

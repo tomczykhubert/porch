@@ -333,6 +333,7 @@ var handwrittenMenus = map[string]menu{
 	"pbs":          {slices.Sorted(maps.Keys(pbsMenu)), func(shown []string) Widget { return pbs{shown: shown} }},
 	"backrest":     {slices.Sorted(maps.Keys(backrestMenu)), func(shown []string) Widget { return backrest{shown: shown} }},
 	"jellyfin":     {slices.Sorted(maps.Keys(jellyfinMenu)), func(shown []string) Widget { return jellyfin{shown: shown} }},
+	"sure":         {slices.Sorted(maps.Keys(sureMenu)), func(shown []string) Widget { return sure{shown: shown} }},
 }
 
 func menus() map[string]menu {
@@ -378,7 +379,7 @@ func TestEveryMenuMatchesItsConfig(t *testing.T) {
 }
 
 // Every recipe is named after its widget type, sends its key in a header, and asks fixed paths for
-// plain keys.
+// plain keys. Its bars are percentages: a recipe has no whole to show another value's share of.
 func TestEveryRecipeIsPlain(t *testing.T) {
 	for typ, r := range recipes {
 		if r.name != typ || r.keyHeader == "" {
@@ -387,6 +388,9 @@ func TestEveryRecipeIsPlain(t *testing.T) {
 		for name, f := range r.fields {
 			if !strings.HasPrefix(f.path, "/") || strings.Contains(f.path, "{") || (len(f.value) == 0 && !f.count) {
 				t.Errorf("%s.%s: path %q and value %v: want a fixed path and at least one key, unless it counts a list", typ, name, f.path, f.value)
+			}
+			if f.bar && f.unit != Percent {
+				t.Errorf("%s.%s: a bar of %s, which would stay empty: a recipe's bar is a percentage", typ, name, f.unit)
 			}
 		}
 	}

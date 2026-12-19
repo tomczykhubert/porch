@@ -1,0 +1,18 @@
+{
+  "currency": "EUR",
+  "net_worth": {
+    "amount": "1521450.0",
+    "currency": "EUR",
+    "formatted": "€1.521.450,00"
+  },
+  "assets": {
+    "amount": "1521450.0",
+    "currency": "EUR",
+    "formatted": "€1.521.450,00"
+  },
+  "liabilities": {
+    "amount": "0.0",
+    "currency": "EUR",
+    "formatted": "€0,00"
+  }
+}

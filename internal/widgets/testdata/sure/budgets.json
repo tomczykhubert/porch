@@ -1,0 +1,85 @@
+{
+  "budgets": [
+    {
+      "id": "6d2a9c41-3e7b-4f85-a0c2-9b1e5f7d3a68",
+      "start_date": "2027-01-01",
+      "end_date": "2027-01-31",
+      "name": "January 2027",
+      "owner": null,
+      "currency": "PLN",
+      "initialized": false,
+      "current": false,
+      "budgeted_spending": null,
+      "budgeted_spending_cents": null,
+      "expected_income": "0,00 zł",
+      "expected_income_cents": 0,
+      "allocated_spending": "0,00 zł",
+      "allocated_spending_cents": 0,
+      "created_at": "2026-12-18T05:55:22Z",
+      "updated_at": "2026-12-18T05:55:22Z"
+    },
+    {
+      "id": "0b5e2f7c-8d1a-4c3e-9f60-2a7b4d9e1c35",
+      "start_date": "2026-12-01",
+      "end_date": "2026-12-31",
+      "name": "December 2026",
+      "owner": null,
+      "currency": "PLN",
+      "initialized": true,
+      "current": true,
+      "budgeted_spending": "4 000,00 zł",
+      "budgeted_spending_cents": 400000,
+      "expected_income": "9 500,00 zł",
+      "expected_income_cents": 950000,
+      "allocated_spending": "0,00 zł",
+      "allocated_spending_cents": 0,
+      "created_at": "2026-12-11T03:43:55Z",
+      "updated_at": "2026-12-18T05:52:15Z"
+    },
+    {
+      "id": "9a3f6e28-1c4b-4d7a-b5e3-7f2c8a1d6b90",
+      "start_date": "2026-12-01",
+      "end_date": "2026-12-31",
+      "name": "December 2026",
+      "owner": {
+        "id": "e81d4c6a-2f9b-4a35-9c7e-5b0a3d8f2e17",
+        "name": "member-1"
+      },
+      "currency": "PLN",
+      "initialized": true,
+      "current": true,
+      "budgeted_spending": "2 500,00 zł",
+      "budgeted_spending_cents": 250000,
+      "expected_income": "9 500,00 zł",
+      "expected_income_cents": 950000,
+      "allocated_spending": "0,00 zł",
+      "allocated_spending_cents": 0,
+      "created_at": "2026-12-11T03:43:55Z",
+      "updated_at": "2026-12-18T05:52:15Z"
+    },
+    {
+      "id": "c47e1b93-5a2d-4e6f-8b09-d3f6a2c8e514",
+      "start_date": "2026-11-01",
+      "end_date": "2026-11-30",
+      "name": "November 2026",
+      "owner": null,
+      "currency": "PLN",
+      "initialized": false,
+      "current": false,
+      "budgeted_spending": null,
+      "budgeted_spending_cents": null,
+      "expected_income": "0,00 zł",
+      "expected_income_cents": 0,
+      "allocated_spending": "0,00 zł",
+      "allocated_spending_cents": 0,
+      "created_at": "2026-12-18T05:55:20Z",
+      "updated_at": "2026-12-18T05:55:20Z"
+    }
+  ],
+  "pagination": {
+    "page": 1,
+    "per_page": 100,
+    "total_count": 4,
+    "total_pages": 1
+  }
+}

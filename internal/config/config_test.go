@@ -294,6 +294,8 @@ func TestErrors(t *testing.T) {
 			[]Error{{8, 98, "tabs[0].groups[0].tiles[0].widget.fields[0]", `unknown value "playng" (did you mean "playing"?); one of: playing, paused, movies, series, episodes, albums, songs, books, music_videos, collections`}}},
 		{"qbittorrent with qBittorrent's filter name for a field", widgetTileSrc(t, "qbittorrent", "http://qbittorrent:8080", "fields: [downloading]"),
 			[]Error{{8, 104, "tabs[0].groups[0].tiles[0].widget.fields[0]", `unknown value "downloading" (did you mean "download"?); one of: download, upload, unfinished, errored`}}},
+		{"sure with a misspelt field", widgetTileSrc(t, "sure", "http://sure:3000", "fields: [networth]"),
+			[]Error{{15, 90, "tabs[0].groups[0].tiles[0].widget.fields[0]", `unknown value "networth" (did you mean "net_worth"?); one of: spent, income, net_worth, left, budget, assets, liabilities`}}},
 		{"alertmanager with a username but no password", widgetTileSrc(t, "alertmanager", "http://alertmanager", "username: { env: U }"),
 			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", "username and password go together"}}},
 		{"alertmanager with a token and a login", widgetTileSrc(t, "alertmanager", "http://alertmanager", "token: { env: T }, username: { env: U }, password: { env: P }"),
@@ -334,7 +336,7 @@ func TestErrors(t *testing.T) {
 		{"widget url with a fragment", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich:2283/#top\", api_key: { env: K } }\n",
 			[]Error{{8, 42, "tabs[0].groups[0].tiles[0].widget.url", "must not hold a query (?…) or fragment (#…); give the app's address only"}}},
 		{"unknown widget type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: imich, url: \"http://immich:2283\" }\n",
-			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, alertmanager, pbs, backrest, jellyfin, seerr, sonarr, radarr, bazarr, paperless, cleanuparr, qbittorrent, sparkyfitness`}}},
+			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, alertmanager, pbs, backrest, jellyfin, seerr, sonarr, radarr, bazarr, paperless, cleanuparr, qbittorrent, sparkyfitness, sure`}}},
 		{"a misspelt field", seerrFieldsSrc("[pendng]"),
 			[]Error{{8, 87, "tabs[0].groups[0].tiles[0].widget.fields[0]", `unknown value "pendng" (did you mean "pending"?); one of: pending, processing, issues, approved, completed, total`}}},
 		{"four fields", seerrFieldsSrc("[pending, total, issues, approved]"),
@@ -697,6 +699,7 @@ var widgetRequiredKeys = map[string]string{
 	"cleanuparr":    "api_key: { env: K }",
 	"qbittorrent":   "api_key: { env: K }",
 	"sparkyfitness": "api_key: { env: K }",
+	"sure":          "api_key: { env: K }",
 }
 
 // pbsSrc puts a Proxmox Backup Server widget's keys on line 8.
@@ -734,6 +737,7 @@ func TestWidgetFields(t *testing.T) {
 		{"cleanuparr without the key, the defaults", widgetTileSrc(t, "cleanuparr", "http://cleanuparr", ""), []string{"removed", "strikes", "cleaned"}},
 		{"qbittorrent without the key, the defaults", widgetTileSrc(t, "qbittorrent", "http://qbittorrent:8080", ""), []string{"download", "upload", "unfinished"}},
 		{"sparkyfitness without the key, the defaults", widgetTileSrc(t, "sparkyfitness", "http://sparkyfitness", ""), []string{"eaten", "remaining", "progress"}},
+		{"sure without the key, the defaults", widgetTileSrc(t, "sure", "http://sure:3000", ""), []string{"spent", "income", "net_worth"}},
 		{"alertmanager without the key, the defaults", widgetTileSrc(t, "alertmanager", "http://alertmanager", ""), []string{"active", "silenced"}},
 		{"pbs without the key, the defaults", widgetTileSrc(t, "pbs", "https://pbs:8007", ""), []string{"overdue", "last_backup", "failed"}},
 		{"backrest without the key, the defaults", widgetTileSrc(t, "backrest", "http://backrest:9898", ""), []string{"overdue", "last_backup", "failing"}},
@@ -770,6 +774,7 @@ var publishedFields = map[string][]string{
 	"cleanuparr":    {"removed", "strikes", "recovered", "cleaned", "searches", "events"},
 	"qbittorrent":   {"download", "upload", "unfinished", "errored"},
 	"sparkyfitness": {"eaten", "remaining", "progress", "steps", "burned", "net"},
+	"sure":          {"spent", "income", "net_worth", "left", "budget", "assets", "liabilities"},
 }
 
 func TestPublishedFieldNamesStayInTheirMenus(t *testing.T) {

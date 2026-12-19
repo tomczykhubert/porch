@@ -3175,6 +3175,138 @@
                               "api_key"
                             ],
                             "type": "object"
+                          },
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "api_key": {
+                                "description": "An API key with the read scope, made by the person the tile is for (Settings → API Key): the figures are what that user sees. Each person's tile needs a key of their own.",
+                                "examples": [
+                                  {
+                                    "env": "SURE_KEY_ALICE"
+                                  }
+                                ],
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "ca": {
+                                "description": "A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate.",
+                                "examples": [
+                                  {
+                                    "file": "/run/secrets/ca.pem"
+                                  }
+                                ],
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "env": {
+                                        "description": "Name of the environment variable holding the secret.",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "env"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "file": {
+                                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                                        "minLength": 1,
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "file"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              "fields": {
+                                "default": [
+                                  "spent",
+                                  "income",
+                                  "net_worth"
+                                ],
+                                "description": "Up to three figures, shown in this order, in the person's view of the family's money: spent (this month's spending in the household budget, with a bar of its share of the budget; a warning over budget), income (this month's income in the household budget), net_worth (as Sure's dashboard shows it), left (what is left of the budget; a warning below 0), budget (the month's budgeted spending), assets and liabilities (the balance sheet's totals). A month's budget exists once someone opens Budgets in Sure that month; left and budget also need its amount set. Sure 2026.11.30 or later.",
+                                "items": {
+                                  "enum": [
+                                    "spent",
+                                    "income",
+                                    "net_worth",
+                                    "left",
+                                    "budget",
+                                    "assets",
+                                    "liabilities"
+                                  ],
+                                  "type": "string"
+                                },
+                                "maxItems": 3,
+                                "minItems": 1,
+                                "type": "array",
+                                "uniqueItems": true
+                              },
+                              "skip_tls_verify": {
+                                "default": false,
+                                "description": "Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set.",
+                                "type": "boolean"
+                              },
+                              "type": {
+                                "description": "Selects this widget.",
+                                "enum": [
+                                  "sure"
+                                ],
+                                "type": "string"
+                              },
+                              "url": {
+                                "description": "Sure's address as the Porch server reaches it; when Sure sets ALLOWED_HOSTS, a host on that list.",
+                                "examples": [
+                                  "http://sure:3000"
+                                ],
+                                "format": "uri",
+                                "pattern": "^https?://[^/]+",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "url",
+                              "api_key"
+                            ],
+                            "type": "object"
                           }
                         ]
                       }
