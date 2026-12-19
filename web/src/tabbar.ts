@@ -17,6 +17,9 @@ interface TabBar {
 export function mountTabBar(): void {
   const parts = findParts();
   if (!parts) return;
+  // Linux WebKit can hold back the observer's first callback while a web font loads, so fit now
+  // too; if the stylesheet has yet to apply, that first callback fits again.
+  fitBar(parts);
   fitOnResize(parts);
   // Inter can arrive after the first fit and change the tabs' widths. WebKit fires no
   // `loadingdone` for a stylesheet's fonts, but `fonts.ready` settles once they are in.
