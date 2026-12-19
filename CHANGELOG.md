@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.0](https://github.com/tomczykhubert/porch/compare/v0.2.7...v0.3.0) (2026-12-19)
+
+
+### ⚠ BREAKING CHANGES
+
+* **config:** remove header links; move them to a group's links or to sites ([#210](https://github.com/tomczykhubert/porch/issues/210))
+
+### Features
+
+* **config:** remove header links; move them to a group's links or to sites ([#210](https://github.com/tomczykhubert/porch/issues/210)) ([508ff34](https://github.com/tomczykhubert/porch/commit/508ff34f5b77679710e52fe874a9d74446697a4a))
+
+
+### Bug fixes
+
+* **ui:** tabs that do not fit go into a "More" menu ([#217](https://github.com/tomczykhubert/porch/issues/217)) ([0cbe300](https://github.com/tomczykhubert/porch/commit/0cbe300f3795211ce7a815da4829fce66435915c))
+
 ## [0.2.7](https://github.com/tomczykhubert/porch/compare/v0.2.6...v0.2.7) (2026-12-19)
 
 
