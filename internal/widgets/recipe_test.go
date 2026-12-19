@@ -333,6 +333,7 @@ var handwrittenMenus = map[string]menu{
 	"pbs":          {slices.Sorted(maps.Keys(pbsMenu)), func(shown []string) Widget { return pbs{shown: shown} }},
 	"backrest":     {slices.Sorted(maps.Keys(backrestMenu)), func(shown []string) Widget { return backrest{shown: shown} }},
 	"jellyfin":     {slices.Sorted(maps.Keys(jellyfinMenu)), func(shown []string) Widget { return jellyfin{shown: shown} }},
+	"sure":         {slices.Sorted(maps.Keys(sureMenu)), func(shown []string) Widget { return sure{shown: shown} }},
 }
 
 func menus() map[string]menu {

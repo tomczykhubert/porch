@@ -122,3 +122,19 @@ Rejected:
 
 - A date worked out by Porch (`?date=`): the server's day is not the person's, and a date the app
   can't read answers 500.
+
+## Sure
+
+- **Only the household budget counts:** the current one with `owner: null`. A key also sees its
+  user's own budget and those shared with them, and the API can't tell which is the user's own.
+- **Minor units follow Sure's own currency table**, copied into `sureMinorUnits`, not ISO 4217:
+  HUF counts whole forints there.
+
+Rejected:
+
+- "Spent/budget" as one figure: with a currency it doesn't fit a figure column, and a wider
+  column would cost every widget.
+- `/cash_flow` while the month has no budget: it counts differently from Budgets.
+- A `budget_owner` key matched to `owner.name`: members can rename themselves.
+- Refusing a `read_write` key by asking `/usage`: a request on every fetch, and no other widget
+  checks its key's scope.

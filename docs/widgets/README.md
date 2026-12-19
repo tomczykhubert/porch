@@ -21,6 +21,7 @@ Each page has what the widget shows, how to create its credentials, its keys and
 - [Seerr](seerr.md)
 - [Sonarr and Radarr](sonarr-radarr.md)
 - [SparkyFitness](sparkyfitness.md), a [personal widget](#personal-widgets)
+- [Sure](sure.md), a [personal widget](#personal-widgets)
 
 Why widgets work this way, and what was rejected, is in
 [`decisions/widgets.md`](../development/decisions/widgets.md). To add a widget for another app, see

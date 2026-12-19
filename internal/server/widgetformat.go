@@ -31,14 +31,14 @@ func formatField(f widgets.Field, now time.Time, locale string) api.WidgetField 
 	out := api.WidgetField{
 		Label: fieldLabel(f, locale),
 		Value: value,
-		Unit:  scale + unitText(f.Unit, locale),
+		Unit:  scale + unitText(f, locale),
 	}
 	if f.Total > 0 { // "9" with "/10" after it: running of all
 		total, totalScale := formatNumber(f.Total, widgets.Count, locale)
 		out.Unit += "/" + total + totalScale
 	}
 	if f.Bar {
-		share := math.Round(math.Min(math.Max(f.Value/100, 0), 1)*10000) / 10000
+		share := barShare(f)
 		out.Bar = &share
 	}
 	if f.Warn {
@@ -47,10 +47,23 @@ func formatField(f widgets.Field, now time.Time, locale string) api.WidgetField 
 	return out
 }
 
+// barShare is a percentage's share of 100, or another value's share of its whole, from empty to
+// full. With no whole (a budget not set), the bar is empty.
+func barShare(f widgets.Field) float64 {
+	whole := 100.0
+	if f.Unit != widgets.Percent {
+		whole = f.Whole
+	}
+	if whole <= 0 {
+		return 0
+	}
+	return math.Round(math.Min(math.Max(f.Value/whole, 0), 1)*10000) / 10000
+}
+
 // placeholderField has a dash for the value and an empty bar, so the figure takes the same room
 // when it comes.
 func placeholderField(f widgets.Field, locale string) api.WidgetField {
-	out := api.WidgetField{Label: fieldLabel(f, locale), Value: "–", Unit: unitText(f.Unit, locale)}
+	out := api.WidgetField{Label: fieldLabel(f, locale), Value: "–", Unit: unitText(f, locale)}
 	if f.Bar {
 		out.Bar = new(float64)
 	}
@@ -69,7 +82,7 @@ func fieldLabel(f widgets.Field, locale string) string {
 func formatNumber(v float64, unit widgets.Unit, locale string) (number, scale string) {
 	decimal := i18n.T(locale, "number.decimal")
 	switch unit {
-	case widgets.Count, widgets.Kcal:
+	case widgets.Count, widgets.Kcal, widgets.Money:
 		return formatCount(math.Round(v), locale, decimal)
 	case widgets.Bytes:
 		return formatBytes(math.Round(v), locale, decimal)
@@ -170,14 +183,26 @@ func threeDigits(tenths, whole float64, decimal string) string {
 	return strconv.Itoa(int(whole))
 }
 
-func unitText(u widgets.Unit, locale string) string {
-	switch u {
+func unitText(f widgets.Field, locale string) string {
+	switch f.Unit {
 	case widgets.Percent:
 		return "%"
 	case widgets.Ms:
 		return "ms"
 	case widgets.Kcal:
 		return i18n.T(locale, "unit.kcal")
+	case widgets.Money:
+		return currencyText(f.Currency, locale)
+	}
+	return ""
+}
+
+// currencyText is the currency's short symbol from the locale files (" zł"), or nothing for a
+// currency without one: an ISO code is too wide for the figure's column.
+func currencyText(code, locale string) string {
+	key := "currency." + code
+	if text := i18n.T(locale, key); text != key { // T gives back the key it has no text for
+		return text
 	}
 	return ""
 }

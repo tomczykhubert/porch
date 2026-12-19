@@ -65,6 +65,18 @@ function longestFigures(forms: Forms): Figure[][] {
     value,
     unit: say(size) + say("rate.per_second"),
   });
+  // An amount is a count with its currency's symbol after it: each symbol of the locale, in the
+  // widest forms, one with spent's bar.
+  const symbols = new Set(
+    Object.entries(forms)
+      .filter(([key]) => key.startsWith("currency."))
+      .map(([, symbol]) => symbol),
+  );
+  const amounts = [...symbols].map((symbol): Figure[] => [
+    { value: "-9999", unit: symbol, bar: 1 },
+    count("-888", say("number.thousand") + symbol),
+    count("-888", say("number.million") + symbol),
+  ]);
   return [
     [count("888", say("number.thousand")), count("888", say("number.million")), percent("100")],
     [count("888", say("number.billion")), percent(tenths), ms("888")],
@@ -73,6 +85,7 @@ function longestFigures(forms: Forms): Figure[][] {
     [count(tenths, say("number.million")), count("-888", say("number.thousand")), ms("8888")],
     [age("999", "age.days"), age("47", "age.hours"), age("59", "age.minutes")],
     [rate("888", "size.mib"), rate(tenths, "size.gib"), rate("888", "size.kib")],
+    ...amounts,
   ];
 }
 

@@ -24,6 +24,7 @@ Bjorn Lammers, Meier Lukas, Thomas Camlong and Homarr Labs"; a copy of the licen
 | `radarr.svg` | `svg/radarr.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/radarr.svg) | [Radarr](https://radarr.video) | The project's logos are in its GPL-3.0 repository ([`Logo/`](https://github.com/Radarr/Radarr/tree/HEAD/Logo)). |
 | `qbittorrent.svg` | `svg/qbittorrent.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/qbittorrent.svg) | [qBittorrent](https://www.qbittorrent.org) | The project's logos are in its GPL repository ([`src/icons/`](https://github.com/qbittorrent/qBittorrent/tree/master/src/icons)). |
 | `bazarr.svg` | `svg/bazarr.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/bazarr.svg) | [Bazarr](https://www.bazarr.media) | The project's logos are in its GPL-3.0 repository ([`frontend/public/images/`](https://github.com/morpheus65535/bazarr/tree/master/frontend/public/images)). |
+| `sure.svg` | `svg/sure.svg` | [`a3b1928`](https://github.com/homarr-labs/dashboard-icons/blob/a3b1928ca23eb004d33577c7473474aeb0d58bef/svg/sure.svg) | [Sure](https://github.com/we-promise/sure) | |
 
 ## Jellyfin
 

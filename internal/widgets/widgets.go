@@ -27,6 +27,9 @@ const (
 	// ByteRate is bytes per second, in the steps of Bytes ("5.1 MiB/s").
 	ByteRate Unit = "byte_rate"
 	Kcal     Unit = "kcal"
+	// Money is an amount in Field.Currency, as a count with the currency's symbol after it
+	// ("52 tys. zł").
+	Money Unit = "money"
 )
 
 // needsAttention is the i18n key of the screen-reader words for any figure past its threshold.
@@ -40,9 +43,11 @@ type Field struct {
 	At        time.Time // for Age: the instant the age counts from
 	Total     float64   // shown after the value as "/Total" when not 0 (9 of 10 guests running)
 	Unit      Unit
-	Bar       bool   // show Value/100 as a bar (percentages of a whole)
-	Warn      bool   // past the figure's threshold
-	WarnWords string // i18n key of the words read to screen readers when Warn
+	Currency  string  // for Money: the ISO 4217 code ("PLN")
+	Bar       bool    // show the value as a bar: a percentage of 100, anything else of Whole
+	Whole     float64 // for a bar of anything but a percentage; 0 leaves the bar empty
+	Warn      bool    // past the figure's threshold
+	WarnWords string  // i18n key of the words read to screen readers when Warn
 }
 
 // Widget fetches its fields. secrets holds the config's secrets by name, already resolved.
@@ -85,6 +90,8 @@ func New(w config.Widget) (Widget, bool) {
 		return recipeWidget{recipe: qbittorrent, url: string(w.QBittorrent.URL), shown: w.QBittorrent.Fields}, true
 	case w.SparkyFitness != nil:
 		return recipeWidget{recipe: sparkyfitness, url: string(w.SparkyFitness.URL), shown: w.SparkyFitness.Fields}, true
+	case w.Sure != nil:
+		return sure{url: string(w.Sure.URL), shown: w.Sure.Fields}, true
 	}
 	return nil, false
 }

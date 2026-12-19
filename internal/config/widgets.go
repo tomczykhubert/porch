@@ -27,6 +27,7 @@ var widgetConfigs = []struct {
 	{"cleanuparr", CleanuparrWidget{}, false},
 	{"qbittorrent", QBittorrentWidget{}, false},
 	{"sparkyfitness", SparkyFitnessWidget{}, true},
+	{"sure", SureWidget{}, true},
 }
 
 var WidgetTypes = func() []string {
@@ -286,6 +287,21 @@ func (w SparkyFitnessWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"api_key": w.APIKey}
 }
 
+// SureWidget is personal: even in the household budget, Sure counts only the accounts the key's
+// user sees and counts in their finances.
+type SureWidget struct {
+	Type          string       `yaml:"type" required:"true" enum:"sure" doc:"Selects this widget."`
+	URL           URL          `yaml:"url" required:"true" doc:"Sure's address as the Porch server reaches it; when Sure sets ALLOWED_HOSTS, a host on that list." example:"http://sure:3000"`
+	APIKey        Secret       `yaml:"api_key" required:"true" doc:"An API key with the read scope, made by the person the tile is for (Settings → API Key): the figures are what that user sees. Each person's tile needs a key of their own." example:"{ env: SURE_KEY_ALICE }"`
+	Fields        WidgetFields `yaml:"fields" enum:"spent,income,net_worth,left,budget,assets,liabilities" default:"spent,income,net_worth" doc:"Up to three figures, shown in this order, in the person's view of the family's money: spent (this month's spending in the household budget, with a bar of its share of the budget; a warning over budget), income (this month's income in the household budget), net_worth (as Sure's dashboard shows it), left (what is left of the budget; a warning below 0), budget (the month's budgeted spending), assets and liabilities (the balance sheet's totals). A month's budget exists once someone opens Budgets in Sure that month; left and budget also need its amount set. Sure 2026.11.30 or later."`
+	CA            *Secret      `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
+	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+}
+
+func (w SureWidget) Secrets() map[string]Secret {
+	return map[string]Secret{"api_key": w.APIKey}
+}
+
 // WidgetTLS is how a widget checks the app's certificate. Every widget type has the same two
 // options.
 type WidgetTLS struct {
@@ -327,6 +343,8 @@ func (w Widget) Secrets() map[string]Secret {
 		return w.QBittorrent.Secrets()
 	case w.SparkyFitness != nil:
 		return w.SparkyFitness.Secrets()
+	case w.Sure != nil:
+		return w.Sure.Secrets()
 	}
 	return nil
 }
@@ -363,6 +381,8 @@ func (w Widget) TLS() WidgetTLS {
 		return WidgetTLS{CA: w.QBittorrent.CA, SkipVerify: w.QBittorrent.SkipTLSVerify}
 	case w.SparkyFitness != nil:
 		return WidgetTLS{CA: w.SparkyFitness.CA, SkipVerify: w.SparkyFitness.SkipTLSVerify}
+	case w.Sure != nil:
+		return WidgetTLS{CA: w.Sure.CA, SkipVerify: w.Sure.SkipTLSVerify}
 	}
 	return WidgetTLS{}
 }
@@ -435,6 +455,8 @@ func (w Widget) Address() string {
 		return string(w.QBittorrent.URL)
 	case w.SparkyFitness != nil:
 		return string(w.SparkyFitness.URL)
+	case w.Sure != nil:
+		return string(w.Sure.URL)
 	}
 	return ""
 }
@@ -467,6 +489,8 @@ func (w Widget) Fields() []string {
 		return w.QBittorrent.Fields
 	case w.SparkyFitness != nil:
 		return w.SparkyFitness.Fields
+	case w.Sure != nil:
+		return w.Sure.Fields
 	}
 	return nil
 }

@@ -167,6 +167,59 @@ func TestFormatByteRate(t *testing.T) {
 	}
 }
 
+// An amount is a count with its currency's symbol after it. A currency without a symbol in the
+// locale files shows the number alone: its ISO code is too wide for the column.
+func TestFormatMoney(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		value    float64
+		currency string
+		en, pl   string
+	}{
+		{"whole units, the minor ones rounded away", 4312.45, "PLN", "4312 zł", "4312 zł"},
+		{"half a unit rounds up", 0.5, "PLN", "1 zł", "1 zł"},
+		{"nothing", 0, "EUR", "0 €", "0 €"},
+		{"below 0", -312.45, "PLN", "-312 zł", "-312 zł"},
+		{"in full below 10 000", 9999.4, "USD", "9999 $", "9999 $"},
+		{"compact from 10 000, three digits", 52_345.67, "PLN", "52K zł", "52 tys. zł"},
+		{"a million and a half", 1_521_450, "PLN", "1.5M zł", "1,5 mln zł"},
+		{"compact below 0", -888_000, "SEK", "-888K kr", "-888 tys. kr"},
+		{"a currency without a symbol", 4312, "CHF", "4312", "4312"},
+		{"no currency", 4312, "", "4312", "4312"},
+	} {
+		for _, l := range []struct{ locale, want string }{{"en", tc.en}, {"pl", tc.pl}} {
+			got := formatField(widgets.Field{Label: "widget.sure.spent", Value: tc.value, Currency: tc.currency, Unit: widgets.Money}, time.Time{}, l.locale)
+			if got.Value+got.Unit != l.want {
+				t.Errorf("%s, %s: %q %q, want %q", tc.name, l.locale, got.Value, got.Unit, l.want)
+			}
+		}
+	}
+	if got := placeholderField(widgets.Field{Label: "widget.sure.spent", Unit: widgets.Money, Bar: true}, "pl"); got.Value != "–" || got.Unit != "" || got.Bar == nil || *got.Bar != 0 {
+		t.Errorf("placeholder: %+v, want a dash without a unit, and an empty bar", got)
+	}
+}
+
+// A bar of anything but a percentage shows the value's share of its whole, kept between empty and
+// full; with no whole, the bar is empty.
+func TestBarShowsTheShareOfItsWhole(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		field widgets.Field
+		want  float64
+	}{
+		{"a percentage is a share of 100", widgets.Field{Value: 12.05, Unit: widgets.Percent, Bar: true, Whole: 50}, 0.1205},
+		{"spent of a budget", widgets.Field{Value: 3000, Whole: 4000, Unit: widgets.Money, Bar: true}, 0.75},
+		{"past the budget, full", widgets.Field{Value: 4312.45, Whole: 4000, Unit: widgets.Money, Bar: true}, 1},
+		{"no budget set: empty", widgets.Field{Value: 5234.8, Unit: widgets.Money, Bar: true}, 0},
+		{"below 0: empty", widgets.Field{Value: -10, Whole: 4000, Unit: widgets.Money, Bar: true}, 0},
+	} {
+		got := formatField(tc.field, time.Time{}, "en")
+		if got.Bar == nil || *got.Bar != tc.want {
+			t.Errorf("%s: bar %v, want %v", tc.name, got.Bar, tc.want)
+		}
+	}
+}
+
 // As a compact count: no size from a KiB up to 999 TiB shows more than three digits, on either
 // side of each boundary where its form changes.
 func TestSizeHasAtMostThreeDigits(t *testing.T) {

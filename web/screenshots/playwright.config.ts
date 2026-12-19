@@ -52,6 +52,7 @@ export default defineConfig({
         JELLYFIN_API_KEY: KEY,
         SPARKYFITNESS_KEY_ALICE: KEY,
         SPARKYFITNESS_KEY_BOB: KEY,
+        SURE_KEY_ALICE: KEY,
       },
     },
     {
