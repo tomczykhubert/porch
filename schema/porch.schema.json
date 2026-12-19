@@ -3049,7 +3049,7 @@
                             "additionalProperties": false,
                             "properties": {
                               "api_key": {
-                                "description": "The API key of an Aurral user with no permissions, from Settings → Profile; the admin API key (Settings → General) also works; neither key is read-only.",
+                                "description": "The API key of an Aurral user with no permissions, from Settings → Profile; the admin API key (Settings → System → General) also works; neither key is read-only.",
                                 "examples": [
                                   {
                                     "env": "AURRAL_API_KEY"
