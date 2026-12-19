@@ -20,7 +20,8 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: "list",
-  use: { baseURL: `http://127.0.0.1:${SHOTS.standIn}` },
+  // The page's Content-Security-Policy would block the style that hides the caret.
+  use: { baseURL: `http://127.0.0.1:${SHOTS.standIn}`, bypassCSP: true },
   projects: [
     {
       name: "chromium",

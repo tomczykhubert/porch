@@ -194,6 +194,8 @@ Icons:
   comes last" in `web/e2e/widgets.spec.ts`).
 - **The right icon file must show from the first paint, without a script.** That works because
   `data-theme` is set before the stylesheet applies.
+- **A page that doesn't scroll has no scroll timeline**, so the top bar's strip is hidden unless its
+  animation runs. Shown by default, it would cut the glow on every tab that fits the window.
 - **Icons are never loaded lazily** (`TestPageIconsAreNeverLoadedLazily`). Lazy icons paint after
   the first paint, and the hidden file of a pair never loads, so a theme switch would need a
   request and fail offline.
