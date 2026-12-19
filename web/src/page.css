@@ -704,6 +704,13 @@ a.icon-link:hover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/*
+ * Where a neighbour has a bar, a figure without one leaves the bar's room above its value: the
+ * value sits on its label, level with the bar, and the labels line up.
+ */
+.widget-figures:has(.widget-bar) .widget-figure:not(:has(.widget-bar)) .widget-value {
+  margin-top: calc(0.375rem + 5px); /* the bar's margin and height */
+}
 .widget-unit {
   margin-left: 0.125rem;
   font-size: 0.75rem;
@@ -729,10 +736,6 @@ a.icon-link:hover {
   margin-top: 0.25rem;
   font-size: 0.75rem;
   color: var(--text-muted);
-}
-/* Where a neighbour has a bar, a figure without one leaves its room, so the labels line up. */
-.widget-figures:has(.widget-bar) .widget-figure:not(:has(.widget-bar)) .widget-label {
-  margin-top: calc(0.625rem + 5px); /* the bar's margin and height, and the label's own margin */
 }
 .widget-warn .widget-value {
   color: var(--warn);

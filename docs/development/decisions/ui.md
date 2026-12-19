@@ -32,8 +32,8 @@ version.
   for three.
 - **The layout follows the labels**, with no words or widths in the CSS, so nothing moves when
   the figures arrive.
-- **A tile's labels line up.** Where one figure has a bar, the others leave its room above their
-  labels.
+- **A tile's labels line up, and each value sits on its own label.** Where one figure has a bar,
+  the others leave its room above their values.
 - **Colour is never the only sign of a warning.** The status glyph shows which tile needs
   attention, and lightness shows which figure. The one warning colour per theme is at least 3:1
   from the other figures and from every ground it sits on.
@@ -65,8 +65,9 @@ The page and widget tiles:
 - `size-adjust`ed fallback faces: fallbacks differ per system, and `local()` can't name SF.
 - `optional` for both faces: a first visit almost always drew the fallback.
 - Columns sized to the values: the labels would move when the figures arrive.
-- The labels pushed to the bottom of their figures (`margin-top: auto`): a label that wraps would
-  put the others out of line.
+- Beside a bar, the bar's room above the other labels: it leaves a gap under their values.
+- Labels pushed to the bottom (`margin-top: auto`): a label that wraps puts the others out of line.
+- The bar under the label: it parts the bar from its value.
 - "kcal" in the labels, or the unit once on the description line: Polish labels would wrap, and
   the line gets cut and fails for mixed units.
 - For labels: shorter words, wider fixed columns, smaller type, one figure per row, or
