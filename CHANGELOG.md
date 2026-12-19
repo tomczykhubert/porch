@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.7](https://github.com/tomczykhubert/porch/compare/v0.2.6...v0.2.7) (2026-12-19)
+
+
+### Features
+
+* **widgets:** Aurral ([#267](https://github.com/tomczykhubert/porch/issues/267)) ([05fddcf](https://github.com/tomczykhubert/porch/commit/05fddcf881f2d572ae52c07eff52c87ccbb2f57d))
+* **widgets:** qBittorrent ([#264](https://github.com/tomczykhubert/porch/issues/264)) ([4760568](https://github.com/tomczykhubert/porch/commit/4760568e21948e1562800e465ff40bd121f09a16))
+* **widgets:** Sure ([#266](https://github.com/tomczykhubert/porch/issues/266)) ([87d476b](https://github.com/tomczykhubert/porch/commit/87d476bfa32439c716195aa3f445cd1439fbf613))
+
+
+### Bug fixes
+
+* **ui:** figure labels line up in tiles with a bar ([#268](https://github.com/tomczykhubert/porch/issues/268)) ([f880fde](https://github.com/tomczykhubert/porch/commit/f880fdec343c8dc849f2e312ee9939cc26b9eeaf))
+
 ## [0.2.6](https://github.com/tomczykhubert/porch/compare/v0.2.5...v0.2.6) (2026-12-16)
 
 
