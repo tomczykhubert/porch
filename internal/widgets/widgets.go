@@ -88,6 +88,8 @@ func New(w config.Widget) (Widget, bool) {
 		return recipeWidget{recipe: cleanuparr, url: string(w.Cleanuparr.URL), shown: w.Cleanuparr.Fields}, true
 	case w.QBittorrent != nil:
 		return recipeWidget{recipe: qbittorrent, url: string(w.QBittorrent.URL), shown: w.QBittorrent.Fields}, true
+	case w.Aurral != nil:
+		return recipeWidget{recipe: aurral, url: string(w.Aurral.URL), shown: w.Aurral.Fields}, true
 	case w.SparkyFitness != nil:
 		return recipeWidget{recipe: sparkyfitness, url: string(w.SparkyFitness.URL), shown: w.SparkyFitness.Fields}, true
 	case w.Sure != nil:

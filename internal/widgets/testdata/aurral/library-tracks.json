@@ -1,0 +1,161 @@
+{
+  "page": 1,
+  "pageSize": 1,
+  "total": 1937,
+  "hasMore": true,
+  "kind": "tracks",
+  "artists": [
+    {
+      "id": 51,
+      "identityKey": "mbid:d1f0191d-77d3-5ff8-a174-7c8d92bec2d2",
+      "mbid": "d1f0191d-77d3-5ff8-a174-7c8d92bec2d2",
+      "name": "Artist 04",
+      "sortName": null,
+      "metadata": {
+        "added": "2026-11-29T03:12:00.062Z",
+        "monitored": true,
+        "monitorStartedAt": 1795921920040,
+        "tags": {
+          "genre": [
+            "Alternative R&B",
+            "Cloud Rap",
+            "East Coast Hip Hop",
+            "Experimental",
+            "Experimental Hip Hop"
+          ]
+        }
+      },
+      "monitored": true,
+      "albumIds": [
+        1172
+      ],
+      "sources": [
+        "aurral"
+      ],
+      "available": true,
+      "managed": true,
+      "monitorMode": "all",
+      "source": "aurral",
+      "userFavorite": false,
+      "coverUrl": "/api/library/artists/51/cover?v=d8d4a5d2f5ec"
+    }
+  ],
+  "albums": [
+    {
+      "id": 1172,
+      "identityKey": "release-group:942157ee-0441-51d5-95e3-6a5f3b88ca4a",
+      "mbid": "bd464f8a-8aed-5f41-a907-27d8db470c35",
+      "releaseGroupMbid": "942157ee-0441-51d5-95e3-6a5f3b88ca4a",
+      "artistId": 51,
+      "title": "Track 005",
+      "albumArtist": "Artist 04",
+      "releaseDate": null,
+      "createdAt": 1795921920512,
+      "metadata": {
+        "id": "942157ee-0441-51d5-95e3-6a5f3b88ca4a",
+        "librarySource": "aurral",
+        "added": "2026-11-29T03:12:00.512Z",
+        "monitored": true,
+        "trackListComplete": true,
+        "edition": "standard",
+        "requestedRelease": "bd464f8a-8aed-5f41-a907-27d8db470c35",
+        "albumType": "Album",
+        "disambiguation": null,
+        "secondaryTypes": [],
+        "genres": [],
+        "images": [],
+        "tags": {}
+      },
+      "monitored": true,
+      "trackIds": [
+        2346
+      ],
+      "sources": [
+        "aurral"
+      ],
+      "available": true,
+      "managed": true,
+      "monitorMode": "monitored",
+      "releaseTagged": true,
+      "source": "aurral",
+      "trackCount": 18,
+      "availableTrackCount": 11,
+      "coverUrl": "/api/library/albums/1172/cover?v=e50e946b4dce",
+      "userFavorite": false
+    }
+  ],
+  "tracks": [
+    {
+      "id": 2346,
+      "identityKey": "recording:45c4caba-8a74-5a00-b551-350ab9ff3f9f",
+      "mbid": "45c4caba-8a74-5a00-b551-350ab9ff3f9f",
+      "title": "Track 006",
+      "artistName": "Artist 05",
+      "artistMbid": "d1f0191d-77d3-5ff8-a174-7c8d92bec2d2",
+      "artistMbids": [
+        "d1f0191d-77d3-5ff8-a174-7c8d92bec2d2",
+        "bce6d667-cde8-485e-b078-c0a05adea36d"
+      ],
+      "createdAt": 1795921920518,
+      "metadata": {
+        "tags": {
+          "title": "Track 006",
+          "artist": "Artist 05",
+          "artists": [
+            "Artist 04",
+            "ScHoolboy Q"
+          ],
+          "albumArtist": "Artist 04",
+          "album": "Track 005",
+          "mbArtistId": [
+            "d1f0191d-77d3-5ff8-a174-7c8d92bec2d2",
+            "bce6d667-cde8-485e-b078-c0a05adea36d"
+          ],
+          "mbAlbumArtistId": [
+            "d1f0191d-77d3-5ff8-a174-7c8d92bec2d2"
+          ],
+          "mbReleaseGroupId": "942157ee-0441-51d5-95e3-6a5f3b88ca4a",
+          "mbReleaseId": "bd464f8a-8aed-5f41-a907-27d8db470c35",
+          "mbRecordingId": "45c4caba-8a74-5a00-b551-350ab9ff3f9f",
+          "trackNumber": 7,
+          "discNumber": 1
+        }
+      },
+      "monitored": true,
+      "albums": [
+        {
+          "albumId": 1172,
+          "discNumber": 1,
+          "trackNumber": 7
+        }
+      ],
+      "files": [
+        {
+          "id": 2073,
+          "albumId": 1172,
+          "source": "aurral",
+          "format": "m4a",
+          "size": 4783986,
+          "durationMs": 295683,
+          "quality": {
+            "format": "MPEG-4/AAC",
+            "bitrate": 128000,
+            "sampleRate": 44100,
+            "bitsPerSample": 16
+          },
+          "available": true,
+          "createdAt": 1796939902668
+        }
+      ],
+      "sources": [
+        "aurral"
+      ],
+      "available": true,
+      "managed": true,
+      "monitorMode": "monitored",
+      "source": "aurral",
+      "libraryArtistId": 51,
+      "userFavorite": false
+    }
+  ]
+}

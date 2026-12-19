@@ -285,6 +285,15 @@ tabs:
               type: qbittorrent
               url: http://127.0.0.1:8090/qbittorrent
               api_key: { env: QBITTORRENT_API_KEY }
+          - name: Aurral
+            description: Music library
+            url: https://aurral.example.com
+            monitor: false
+            icon: aurral.svg
+            widget: # the artists, the queue and the downloads to review, a warning above 0; fields: [...] picks others
+              type: aurral
+              url: http://127.0.0.1:8090/aurral-busy
+              api_key: { env: AURRAL_API_KEY }
 
 sites:
   - name: Marketplace

@@ -47,6 +47,31 @@ Rejected:
   filter, which a recipe must not have, over a list that can pass 1 MiB.
 - A warning for `connection_status`: `firewalled` is normal behind a VPN.
 
+## Aurral
+
+- **The queue's total and the review count come from one `GET /api/requests/page`.** Its `status`
+  narrows only `matching`, so `total` stays the whole queue. Aurral ignores a status it doesn't
+  know, and then `matching` equals `total`: `review` would warn on every queued download. A test
+  pins the status. The queue's own filter list leaves out filters at 0, so it can't be read by `id`.
+- **Reading the queue writes to Aurral's own list of downloads**, the same correction its Activity
+  page makes when someone opens it. Porch never sends `refresh`.
+- **The docs recommend a user with every permission off.** Neither key is read-only. That user
+  sees the queue without other users' flows, and the docs name the admin key for those.
+
+Rejected:
+
+- The user's own key: it also signs in their Subsonic players, which replacing it breaks.
+- `/api/requests`: the whole list of requests, hundreds of KB, for the same counts.
+- `/api/library/artists`: it counts artists with no files.
+- A count of failed downloads: it is a 30-day history, capped at 300 entries, that fixing nothing
+  lowers.
+- A paused queue, as a label or a warning: only an administrator pauses it, on purpose, and Aurral
+  shows a banner.
+- The health flags, album `recovery` and the releases: they need a list searched or IDs from
+  another answer, which a recipe can't do.
+- `/api/playlists/jobs?status=blocked` for review: its `accessPlaylists` permission also approves
+  and cancels downloads.
+
 ## Alertmanager
 
 - **Counted from one `GET /api/v2/alerts`, with no API flag.**

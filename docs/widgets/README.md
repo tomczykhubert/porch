@@ -9,6 +9,7 @@ Each page has what the widget shows, how to create its credentials, its keys and
 
 - [AdGuard Home](adguard.md)
 - [Alertmanager](alertmanager.md), directly or through Grafana
+- [Aurral](aurral.md)
 - [Backrest](backrest.md)
 - [Bazarr](bazarr.md)
 - [Cleanuparr](cleanuparr.md)

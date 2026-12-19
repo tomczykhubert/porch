@@ -1,0 +1,80 @@
+{
+  "page": 1,
+  "pageSize": 1,
+  "total": 29,
+  "hasMore": true,
+  "kind": "albums",
+  "artists": [
+    {
+      "id": 5443,
+      "identityKey": "mbid:fde979c1-0e64-52f7-b15d-a3e1a8b2b362",
+      "mbid": "fde979c1-0e64-52f7-b15d-a3e1a8b2b362",
+      "name": "Artist 01",
+      "sortName": null,
+      "metadata": {
+        "tags": {
+          "genre": [
+            "Blues Rock",
+            "Hard Rock",
+            "Pop",
+            "Rock",
+            "Southern Rock"
+          ]
+        }
+      },
+      "monitored": false,
+      "albumIds": [
+        6631
+      ],
+      "managed": false,
+      "monitorMode": null,
+      "sources": [
+        "aurral"
+      ],
+      "available": true,
+      "source": "aurral",
+      "userFavorite": false,
+      "coverUrl": "/api/library/artists/5443/cover?v=efdffb6ff814"
+    }
+  ],
+  "albums": [
+    {
+      "id": 6631,
+      "identityKey": "release-group:454b49c2-6592-577c-be26-5be7aaadd0a4",
+      "mbid": "d217c095-550d-562b-9224-48d7369764b9",
+      "releaseGroupMbid": "454b49c2-6592-577c-be26-5be7aaadd0a4",
+      "artistId": 5443,
+      "title": "Track 001",
+      "albumArtist": "Artist 01",
+      "releaseDate": "2013",
+      "createdAt": 1796970124951,
+      "metadata": {
+        "monitored": false,
+        "tags": {
+          "genre": [
+            "Blues Rock",
+            "Hard Rock",
+            "Pop",
+            "Rock",
+            "Southern Rock"
+          ]
+        }
+      },
+      "monitored": false,
+      "releaseTagged": true,
+      "trackIds": [],
+      "trackCount": 10,
+      "availableTrackCount": 1,
+      "managed": true,
+      "monitorMode": null,
+      "sources": [
+        "aurral"
+      ],
+      "source": "aurral",
+      "available": true,
+      "coverUrl": "/api/library/albums/6631/cover?v=c9c5417b7b3f",
+      "userFavorite": false
+    }
+  ],
+  "tracks": []
+}
