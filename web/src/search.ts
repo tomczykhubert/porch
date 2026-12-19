@@ -33,6 +33,19 @@ export function search(items: SearchItem[], query: string): Match[] {
   return matches.sort((a, b) => a.rank - b.rank); // sort is stable
 }
 
+/**
+ * The match Enter takes: the best rank, and among equal ranks the one whose kind comes first in
+ * `kinds` (the order of the palette's groups), so a tab still beats an app of the same name.
+ */
+export function bestMatch(matches: Match[], kinds: string[]): Match | undefined {
+  const place = (m: Match) => kinds.indexOf(m.item.kind);
+  let best: Match | undefined;
+  for (const m of matches) {
+    if (!best || m.rank < best.rank || (m.rank === best.rank && place(m) < place(best))) best = m;
+  }
+  return best;
+}
+
 /** Pasted text as a query: every run of whitespace, line breaks and tabs included, is one space. */
 export function pastedQuery(pasted: string): string {
   return pasted.replace(/\s+/g, " ").trim();

@@ -94,6 +94,7 @@ test("a hidden site is not on the page but is found, under Sites", async ({ page
 
 test("a page with one tab offers no tab results", async ({ page }) => {
   await page.keyboard.type("home");
+  await expect(chosen(page)).toHaveText("home"); // the results are drawn: the web search
   await expect(palette(page).getByRole("group", { name: "Tabs" })).toBeHidden();
 });
 
@@ -122,6 +123,15 @@ for (const { device, viewport } of [
     if (device === "phone") await expect(page.locator(".tab-more")).toContainText("Family photos");
   });
 }
+
+test("Enter takes the best match, not the first group's: a name prefix beats a tab", async ({
+  page,
+}) => {
+  await page.goto(`http://127.0.0.1:${E2E.tabPages[3]}/`);
+  await page.keyboard.type("o");
+  await expect(palette(page).getByRole("group", { name: "Tabs" })).toBeVisible();
+  await expect(chosen(page)).toHaveText("One"); // the tile; the tab "Home" has it inside the name
+});
 
 test("a click on a tab result switches to the tab and closes the palette", async ({ page }) => {
   await page.goto(`http://127.0.0.1:${E2E.tabPages[8]}/`);

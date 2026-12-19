@@ -1347,8 +1347,8 @@ a.icon-link:hover {
 .palette-row-typed .palette-detail {
   flex: none;
 }
-/* A link or tab glyph drawn like a logo: no square, the text colour, the size and stroke of the search
-   field's magnifier (1.25rem inside the icon's 1.75rem box, so rows keep their height). */
+/* A link or tab glyph drawn like a logo: no square, the text colour, the size and stroke of the
+   search field's magnifier (1.25rem inside the icon's 1.75rem box, so rows keep their height). */
 .palette-glyph {
   box-sizing: border-box;
   padding: 0.25rem;

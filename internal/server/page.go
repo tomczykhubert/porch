@@ -187,7 +187,8 @@ type searchView struct {
 	Label        string // for screen readers
 	KeyboardHint string // placeholder where there is a keyboard
 	TouchHint    string // placeholder on touch screens
-	Tabs, Apps   string // headings of the result groups
+	Tabs         string // headings of the result groups
+	Apps         string
 	Sites        string
 	Web          string
 	Visit        string // names the group of the row that visits a typed address

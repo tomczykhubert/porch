@@ -1,5 +1,6 @@
 import type { SearchItem, WebSearch } from "./generated/api";
 import {
+  bestMatch,
   type Match,
   pastedQuery,
   search,
@@ -84,6 +85,7 @@ class ResultList {
   private rows: HTMLAnchorElement[] = [];
   private firstMatch: number | undefined; // the index of the best match's row, if any
   private chosen = 0;
+  private best: Match | undefined; // the match Enter takes, whichever group it is in
 
   constructor(
     private readonly results: HTMLElement,
@@ -94,14 +96,20 @@ class ResultList {
   ) {}
 
   /**
-   * The groups keep the page's order. The best match is chosen even below the typed address, so a
-   * half-typed host never opens a wrong address; with no match, the first row is.
+   * The groups keep the page's order. The best match (`bestMatch`) is chosen even below another
+   * group or the typed address, so a half-typed host never opens a wrong address; with no match,
+   * the first row is.
    */
   show(matches: Match[], query: string): void {
     const address = typedAddress(query);
     this.rows = [];
     this.firstMatch = undefined;
-    for (const group of this.results.querySelectorAll<HTMLElement>(".palette-group")) {
+    const groups = [...this.results.querySelectorAll<HTMLElement>(".palette-group")];
+    this.best = bestMatch(
+      matches,
+      groups.map((g) => g.dataset.kind ?? ""),
+    );
+    for (const group of groups) {
       const rows = this.groupRows(group.dataset.kind, matches, query, address);
       group.hidden = rows.length === 0;
       group.querySelector(".palette-rows")?.replaceChildren(...rows);
@@ -124,7 +132,7 @@ class ResultList {
     }
   }
 
-  /** A tab opens as a click on its link does: the page shows it, and the palette gives way. */
+  /** Opens a row in this tab; a tab is shown as a click on it does, and the palette gives way. */
   private open(row: HTMLAnchorElement): void {
     window.location.assign(row.href);
     if (row.dataset.kind === "tab") this.close();
@@ -162,7 +170,7 @@ class ResultList {
   }
 
   private matchRow(m: Match): HTMLAnchorElement {
-    this.firstMatch ??= this.rows.length;
+    if (m === this.best) this.firstMatch = this.rows.length;
     const name = text("palette-name", m.item.name, m.field === "name" ? m : undefined);
     if (m.item.kind === "tab") return this.tabRow(m.item.url, name);
     const detail = m.field === "address" ? shownAddress(m.item.url) : (m.item.description ?? "");
@@ -174,7 +182,10 @@ class ResultList {
   private tabRow(url: string, name: HTMLElement): HTMLAnchorElement {
     const row = this.row(url, glyph("search-tab"), name);
     row.dataset.kind = "tab";
-    row.addEventListener("click", this.close); // the link itself switches the tab
+    // The link itself switches the tab; a click that opens it elsewhere keeps the palette.
+    row.addEventListener("click", (e) => {
+      if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) this.close();
+    });
     return row;
   }
 

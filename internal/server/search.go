@@ -9,7 +9,8 @@ import (
 // limited to the viewer's audiences, so the list never holds another audience's entries.
 func newSearchItems(v pageView, sites []config.Site, icon iconURL) []api.SearchItem {
 	items := []api.SearchItem{} // [] in JSON, not null, when there is nothing to find
-	if len(v.Tabs) > 1 {        // one tab has no tab bar to switch with
+	// One tab has no tab bar to switch with.
+	if len(v.Tabs) > 1 {
 		for _, tab := range v.Tabs {
 			items = append(items, api.SearchItem{Kind: "tab", Name: tab.Name, URL: "#" + tab.ID})
 		}

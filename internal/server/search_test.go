@@ -134,6 +134,9 @@ func TestSearchOffersTheViewersTabs(t *testing.T) {
 		if got := found(tabs); !reflect.DeepEqual(got, c.want) {
 			t.Errorf("%s: offers %v, want %v", c.name, got, c.want)
 		}
+		if len(tabs) == 0 {
+			t.Fatalf("%s: no tabs offered", c.name)
+		}
 		if got := tabs[len(tabs)-1].URL; got != "#tab-zdjęcia" {
 			t.Errorf("%s: a tab's address is %q, want the fragment the tab bar links to", c.name, got)
 		}

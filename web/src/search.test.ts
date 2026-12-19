@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SearchItem } from "./generated/api";
 import {
+  bestMatch,
   fold,
   pastedQuery,
   Rank,
@@ -102,6 +103,31 @@ describe("search for tabs", () => {
       expect(matched.map((m) => m.field)).not.toContain("address");
     },
   );
+});
+
+describe("bestMatch", () => {
+  const kinds = ["tab", "app", "site"];
+  const items = [
+    item("Smart home", "#tab-smart-home", "", "tab"),
+    item("Media", "#tab-media", "", "tab"),
+    item("Home Assistant", "https://ha.example.com"),
+    item("Media", "https://media.example.com"),
+    item("Shop home", "https://shop.example.com", "", "site"),
+  ];
+  const best = (query: string) => {
+    const m = bestMatch(search(items, query), kinds);
+    return m && `${m.item.kind} ${m.item.name}`;
+  };
+
+  it.each([
+    ["home", "app Home Assistant"], // a name prefix beats a word prefix in an earlier group
+    ["media", "tab Media"], // equal rank: the earlier group
+    ["smart", "tab Smart home"],
+    ["shop", "site Shop home"],
+    ["zzz", undefined],
+  ])("for %j takes %j", (query, want) => {
+    expect(best(query)).toBe(want);
+  });
 });
 
 describe("search without diacritics", () => {
