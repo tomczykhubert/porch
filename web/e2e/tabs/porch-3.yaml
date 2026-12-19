@@ -1,5 +1,6 @@
-# The tab bar test's page with 3 tabs, which fit on a desktop (web/e2e/tabs.spec.ts). Nothing here
-# reaches the internet.
+# The tab bar test's page with 3 tabs, which fit on a desktop (web/e2e/tabs.spec.ts). Home and Media
+# are taller than the window, so the page scrolls under the top bar. Nothing here reaches the
+# internet.
 version: 1
 locale: en
 
@@ -7,6 +8,27 @@ auth:
   mode: none
 
 tabs:
-  - { name: "Home", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
-  - { name: "Media", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - name: "Home"
+    groups:
+      - &tall
+        name: Apps
+        tiles:
+          - { name: "One", url: "https://x.example.com", monitor: false }
+          - { name: "Two", url: "https://x.example.com", monitor: false }
+          - { name: "Three", url: "https://x.example.com", monitor: false }
+          - { name: "Four", url: "https://x.example.com", monitor: false }
+          - { name: "Five", url: "https://x.example.com", monitor: false }
+          - { name: "Six", url: "https://x.example.com", monitor: false }
+          - { name: "Seven", url: "https://x.example.com", monitor: false }
+          - { name: "Eight", url: "https://x.example.com", monitor: false }
+          - { name: "Nine", url: "https://x.example.com", monitor: false }
+          - { name: "Ten", url: "https://x.example.com", monitor: false }
+          - { name: "Eleven", url: "https://x.example.com", monitor: false }
+          - { name: "Twelve", url: "https://x.example.com", monitor: false }
+          - { name: "Thirteen", url: "https://x.example.com", monitor: false }
+          - { name: "Fourteen", url: "https://x.example.com", monitor: false }
+          - { name: "Fifteen", url: "https://x.example.com", monitor: false }
+          - { name: "Sixteen", url: "https://x.example.com", monitor: false }
+  - name: "Media"
+    groups: [*tall]
   - { name: "Server", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }

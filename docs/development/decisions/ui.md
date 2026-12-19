@@ -43,6 +43,13 @@ version.
   JavaScript the bar scrolls sideways.
 - **The menu is a disclosure**, a button and a list of links, not an ARIA menu. Escape and a click
   or focus outside close it.
+- **The bar stays at the top while the page scrolls under it** (`position: sticky`), on a blurred
+  strip of the page's colour from the window's top edge to below the pills, side to side. The
+  strip fades in as the bar sticks, so at the page's top it doesn't cut the corner glow.
+- **A change of tab shows the page from its top**, with or without the script: the panels' scroll
+  margin is taller than everything above them.
+- **The page reaches the screen's edges** (`viewport-fit=cover`). The bar, the phone's search
+  field and the page's sides keep clear of the safe-area insets, which are 0 outside phones.
 
 ### Widget tiles
 
@@ -98,6 +105,14 @@ The top bar:
   on mid-sized ones), a larger share (hides tabs on common laptop widths), 14rem (cuts the Polish
   placeholder), or a rem cap on the tab bar (hides tabs on wide screens).
 - No cap on a tab's name, or 14rem: one long name costs several tabs.
+- An opaque strip under the bar, or one shown at the page's top: it cuts the corner glow with an
+  edge.
+- A `position: fixed` bar: the page would need room reserved under it.
+- A script that scrolls back on a change of tab: switching must work without JavaScript.
+- Scrolling a new tab's panel to just below the bar: a switch at the page's top would still jump
+  past the clock.
+- A `theme-color` per theme: Safari 26 ignores it, and tints its bars from the page's background
+  and from a sticky or fixed element at the edge.
 
 The page and widget tiles:
 
