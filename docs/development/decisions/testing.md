@@ -25,7 +25,9 @@ Rejected:
 
 - More tabs on one build: no help when the whole runner is slow.
 - Retrying on failure: a real regression becomes a coin toss.
-- Raising the allowance or the budgets: larger regressions would pass.
+- Raising the allowance or the time budgets: larger regressions would pass. `main.js`'s budget is
+  the exception: it stops a sudden jump, and when main has grown to it step by step, it is
+  re-derived by its rule in `web/perf/budget.ts`.
 - Dropping timing from CI: it is the only check on the main promise.
 - One round of each build, two jobs, or stored numbers: the runner drifts within a job, and
   another job is a different machine.
