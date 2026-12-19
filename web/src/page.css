@@ -214,17 +214,19 @@ a {
   backdrop-filter: blur(24px);
 }
 /* At the page's top the strip would cut the glow with an edge: it fades in over the 1.75rem the
-   bar moves before it sticks. Without scroll timelines it always shows. */
+   bar moves before it sticks. Hidden unless the animation runs, because a page that doesn't scroll
+   has no scroll timeline. Without scroll timelines it always shows. */
 @supports (animation-timeline: scroll()) {
   .top-bar::before {
+    opacity: 0;
     animation: top-bar-strip linear both;
     animation-timeline: scroll();
     animation-range: 0rem 1.75rem;
   }
 }
 @keyframes top-bar-strip {
-  from {
-    opacity: 0;
+  to {
+    opacity: 1;
   }
 }
 
