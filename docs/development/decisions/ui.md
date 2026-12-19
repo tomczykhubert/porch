@@ -33,8 +33,7 @@ version.
   and takes whatever room the tabs leave. On a phone the search field is at the bottom, the tabs on
   the left and the theme switch on the right.
 - **Tabs that don't fit go into a "More" menu.** The bar shows as many tabs as fit, from the first,
-  then More with the number of the others. A tab on the bar is at most 12rem wide, its name cut and
-  whole in its tooltip. The menu shows names whole.
+  then More with the number of the others. A tab on the bar is at most 12rem wide.
 - **Which tabs are on the bar depends only on the width**, never on the current tab, which isn't
   moved onto the bar. More gets room for the number or for the name of any tab in the menu, up to
   10rem. When the current tab is in the menu, More shows its name, cut only where the row has no
@@ -96,8 +95,8 @@ The top bar:
 - Keeping the search field at its least width while tabs are in the menu, so the tabs never
   shift: a gap before the theme switch, to avoid a shift that is only sideways.
 - For the search field: 20rem (too narrow on wide screens with many tabs, or too wide for any tab
-  between 660 and 900 px), 30 to 50% (hides tabs at 1280 to 1440 px), 14rem (cuts the Polish
-  placeholder), or a rem cap on the tab bar (hides tabs at 2560 px).
+  on mid-sized ones), a larger share (hides tabs on common laptop widths), 14rem (cuts the Polish
+  placeholder), or a rem cap on the tab bar (hides tabs on wide screens).
 - No cap on a tab's name, or 14rem: one long name costs several tabs.
 
 The page and widget tiles:

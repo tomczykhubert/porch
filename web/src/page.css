@@ -399,7 +399,6 @@ a {
   display: none;
 }
 
-/* Phone: the search field is at the bottom, the tab bar on the left and the switch on the right. */
 @media (max-width: 40em) {
   .tab-bar {
     margin-right: auto;

@@ -49,8 +49,9 @@ function findParts(): TabBar | undefined {
 }
 
 /**
- * The observer's first callback comes after the first layout, when the tabs have their size. A fit
- * changes the bar's width but not the top bar's, so it does not call itself again.
+ * When this module runs, the tabs may not have their final size (in WebKit the stylesheet or font
+ * may not apply yet); the observer's first callback comes after the first layout, when they have
+ * it. A fit changes the bar's width but not the top bar's, so it does not call itself again.
  */
 function fitOnResize(parts: TabBar): void {
   const topBar = parts.bar.parentElement;
