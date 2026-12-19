@@ -12,6 +12,8 @@ const CONTROL = `http://127.0.0.1:${E2E.loginPage}/_control`;
 type LoggedRequest = { path: string; status: number };
 
 // The stand-in's state is shared by every test file.
+test.use({ policyViolations: "loginRedirects" }); // some tests log out
+
 test.beforeEach(async ({ request }) => logIn(request));
 test.afterEach(async ({ request }) => logIn(request));
 

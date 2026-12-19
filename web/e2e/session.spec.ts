@@ -11,6 +11,9 @@ const CONTROL = `http://127.0.0.1:${E2E.loginPage}/_control`;
 const LOGIN = new RegExp(`:${E2E.loginPage}/login`);
 const HOME = new RegExp(`:${E2E.standIn}/$`);
 
+// Most scenarios log out, and the proxy then redirects the page's API requests to its login.
+test.use({ policyViolations: "loginRedirects" });
+
 test.beforeEach(async ({ request }) => reset(request));
 test.afterEach(async ({ request }) => reset(request));
 
