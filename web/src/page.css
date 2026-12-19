@@ -183,6 +183,17 @@ body::before {
     radial-gradient(700px 400px at 0% 0%, var(--glow-1), transparent 70%);
 }
 
+/* iOS Safari clips fixed layers to the area between its bars and paints the bars one flat colour,
+   the page's background. There the glow fades out towards both bars, so it meets them without an
+   edge. */
+@supports (-webkit-touch-callout: none) {
+  body::before {
+    inset: 0;
+    height: auto;
+    mask-image: linear-gradient(transparent, #000 64px, #000 calc(100% - 64px), transparent);
+  }
+}
+
 a {
   color: inherit;
 }
