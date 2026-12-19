@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.3.1](https://github.com/tomczykhubert/porch/compare/v0.3.0...v0.3.1) (2026-12-19)
+
+
+### Features
+
+* **search:** pasting on the page starts a search ([#272](https://github.com/tomczykhubert/porch/issues/272)) ([53edc3c](https://github.com/tomczykhubert/porch/commit/53edc3c3bc6600d51c4e2239f0680498b8128c34))
+* **search:** tabs as results in the search palette ([#277](https://github.com/tomczykhubert/porch/issues/277)) ([523863c](https://github.com/tomczykhubert/porch/commit/523863ca647303cfcffb5cadb94dcbac9ca778be))
+* **server:** a strict Content-Security-Policy on the page ([#275](https://github.com/tomczykhubert/porch/issues/275)) ([9c78980](https://github.com/tomczykhubert/porch/commit/9c78980aeb0b101b744568f9ae3445c57df90af3))
+
+
+### Bug fixes
+
+* **ui:** on iOS the glow fades out towards Safari's bars instead of ending in an edge ([#278](https://github.com/tomczykhubert/porch/issues/278)) ([49e6dcc](https://github.com/tomczykhubert/porch/commit/49e6dcc79b95d40c4365e538857859912c277ca4))
+* **ui:** the top bar stays in view ([#274](https://github.com/tomczykhubert/porch/issues/274)) ([3e16164](https://github.com/tomczykhubert/porch/commit/3e16164e6a2726853240860bddb2daa1bfe5d0ee))
+* **ui:** the top bar's strip no longer cuts the glow on a page that does not scroll ([#276](https://github.com/tomczykhubert/porch/issues/276)) ([65d0f19](https://github.com/tomczykhubert/porch/commit/65d0f190197eab35c471cfff0e6749533e6ee2e6))
+
 ## [0.3.0](https://github.com/tomczykhubert/porch/compare/v0.2.7...v0.3.0) (2026-12-19)
 
 
