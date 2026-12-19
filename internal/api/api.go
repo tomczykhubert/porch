@@ -24,9 +24,10 @@ type BootData struct {
 	ServiceWorker bool `json:"serviceWorker"`
 }
 
-// SearchItem is an entry the search palette can find: a tile, a shortcut or a hidden site.
+// SearchItem is an entry the search palette can find: a tile, a shortcut, a hidden site or a tab.
 type SearchItem struct {
-	// Kind is "app" for tiles and shortcuts and "site" for hidden sites; the palette groups by it.
+	// Kind is "app" for tiles and shortcuts, "site" for hidden sites and "tab" for a tab of the
+	// tab bar (its URL is the tab's fragment); the palette groups by it.
 	Kind        string `json:"kind"`
 	Name        string `json:"name"`
 	Description string `json:"description,omitempty"`
