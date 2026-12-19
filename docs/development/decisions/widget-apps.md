@@ -125,10 +125,8 @@ Rejected:
 
 ## Sure
 
-- **Only the household budget counts:** the current one with `owner: null`. A key also sees its
-  user's own budget and those shared with them, and the API can't tell which is the user's own.
-- **Minor units follow Sure's own currency table**, copied into `sureMinorUnits`, not ISO 4217:
-  HUF counts whole forints there.
+- **No personal budget:** a key also sees budgets others share with its user, and the API can't
+  tell which personal budget is the user's own.
 
 Rejected:
 

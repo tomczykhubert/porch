@@ -181,7 +181,7 @@ func household(budgets []sureBudget) (sureBudget, error) {
 // division.
 func (m sureMonth) fill(f *Field, name string) error {
 	if m.Currency == nil || !sureCurrency.MatchString(*m.Currency) {
-		return fmt.Errorf("GET %s: the currency is not an ISO 4217 code", m.where)
+		return fmt.Errorf("GET %s: the currency is not a currency code", m.where)
 	}
 	budgeted, set, err := m.budgeted()
 	if err != nil {
@@ -239,7 +239,8 @@ func (b sureBudget) budgeted() (cents int64, set bool, err error) {
 	return cents, true, nil
 }
 
-var sureCurrency = regexp.MustCompile(`^[A-Z]{3}$`)
+// sureCurrency is a code of Sure's table: ISO 4217's, and a few of four letters (USDC, DOGE).
+var sureCurrency = regexp.MustCompile(`^[A-Z]{3,4}$`)
 
 // sureAmount turns minor units into the currency's own.
 func sureAmount(cents int64, currency string) float64 {
@@ -251,7 +252,8 @@ func sureAmount(cents int64, currency string) float64 {
 }
 
 // sureMinorUnits are the currencies Sure doesn't count in hundredths, from its own table
-// (config/currencies.yml, 2026.12.9). It is not ISO 4217's: HUF counts whole forints.
+// (config/currencies.yml, 2026.12.9). It is not ISO 4217's: HUF counts whole forints. Check it
+// against that file when Sure changes it.
 var sureMinorUnits = map[string]float64{
 	"BIF": 1, "BYR": 1, "CLP": 1, "DJF": 1, "GBX": 1, "GNF": 1, "HUF": 1, "ISK": 1, "JPY": 1, "KMF": 1,
 	"KRW": 1, "PYG": 1, "RWF": 1, "UGX": 1, "VND": 1, "VUV": 1, "XAF": 1, "XAG": 1, "XAU": 1, "XBA": 1,
@@ -287,7 +289,7 @@ func (s sureBalanceSheet) fill(f *Field, name string) error {
 	case !sureDecimal.MatchString(*m.Amount):
 		return errors.New(where + name + ".amount is not a decimal number")
 	case m.Currency == nil || !sureCurrency.MatchString(*m.Currency):
-		return errors.New(where + name + ".currency is not an ISO 4217 code")
+		return errors.New(where + name + ".currency is not a currency code")
 	}
 	amount, err := strconv.ParseFloat(*m.Amount, 64)
 	if err != nil {

@@ -43,7 +43,7 @@ type Field struct {
 	At        time.Time // for Age: the instant the age counts from
 	Total     float64   // shown after the value as "/Total" when not 0 (9 of 10 guests running)
 	Unit      Unit
-	Currency  string  // for Money: the ISO 4217 code ("PLN")
+	Currency  string  // for Money: the currency's code ("PLN"), the key of its symbol in the locale files
 	Bar       bool    // show the value as a bar: a percentage of 100, anything else of Whole
 	Whole     float64 // for a bar of anything but a percentage; 0 leaves the bar empty
 	Warn      bool    // past the figure's threshold

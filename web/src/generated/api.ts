@@ -104,9 +104,10 @@ export interface Widget {
 export interface WidgetField {
   label: string; // e.g. "zdjęcia"
   value: string; // e.g. "48", "2,4"; "–" in the page's placeholder
-  unit: string; // after the value, small: "%", "ms", "/10", a count's scale ("tys.", "K") or ""
+  unit: string; // after the value, small: "%", "ms", "/10", a count's scale ("tys.", "K"), a currency ("zł") or ""
   /**
-   * Bar is the share of a whole (0–1) shown as a bar under the figure, for percentages.
+   * Bar is the share of a whole (0–1) shown as a bar under the figure: a percentage of 100, or
+   * another value of its own whole (spent of a budget); 0 when there is no whole.
    */
   bar?: number /* float64 */;
   /**

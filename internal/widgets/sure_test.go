@@ -73,6 +73,8 @@ func TestSureFetch(t *testing.T) {
 			[]Field{sureField("budget", 4000)}},
 		{"in debt: net worth below 0, as given", "", "", "balance-sheet-in-debt.json", []string{"net_worth", "assets", "liabilities"},
 			[]Field{sureField("net_worth", -48_210), sureField("assets", 312_790), sureField("liabilities", 361_000)}},
+		{"a balance sheet in another currency, as given", "", "", "balance-sheet-eur.json", []string{"net_worth"},
+			[]Field{{Label: "widget.sure.net_worth", Value: 1_521_450, Unit: Money, Currency: "EUR"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			srv, _ := sureApp(t, tc.budgets, tc.budget, tc.sheet)
@@ -123,6 +125,8 @@ func TestSureCountsInSuresOwnMinorUnits(t *testing.T) {
 		{"HUF", 265_030},
 		{"JPY", 265_030},
 		{"KWD", 265.03},
+		{"USDC", 2650.3},
+		{"DOGE", 0.0026503},
 		{"MGA", 53_006},
 		{"BTC", 0.0026503},
 	} {
@@ -193,7 +197,10 @@ func TestSureFetchErrors(t *testing.T) {
 		}, []string{"income"}, budgetError + "json: cannot unmarshal string"},
 		{"a currency that is not a code", func(t *testing.T) map[string]string {
 			return map[string]string{sureBudgetsPath: budgets(t), sureHousehold: strings.Replace(budget(t), `"PLN"`, `"zł"`, 1)}
-		}, []string{"income"}, budgetError + "the currency is not an ISO 4217 code"},
+		}, []string{"income"}, budgetError + "the currency is not a currency code"},
+		{"a budget without current", func(t *testing.T) map[string]string {
+			return map[string]string{sureBudgetsPath: strings.Replace(budgets(t), `"current": true`, `"x": true`, 1), sureHousehold: budget(t)}
+		}, []string{"spent"}, budgetsError + "a budget lacks current"},
 		{"left with no amount set", func(t *testing.T) map[string]string {
 			return map[string]string{sureBudgetsPath: readFile(t, "testdata/sure/budgets-not-set.json"), sureHousehold: readFile(t, "testdata/sure/budget-not-set.json")}
 		}, []string{"spent", "left"}, budgetError + "the current household budget has no amount set"},
@@ -206,6 +213,9 @@ func TestSureFetchErrors(t *testing.T) {
 		{"an amount that is not a decimal", func(t *testing.T) map[string]string {
 			return map[string]string{sureBalanceSheetPath: strings.Replace(sheet(t), `"1521450.0"`, `"1.5e6"`, 1)}
 		}, []string{"net_worth"}, sheetError + "net_worth.amount is not a decimal number"},
+		{"a balance sheet's currency that is not a code", func(t *testing.T) map[string]string {
+			return map[string]string{sureBalanceSheetPath: strings.Replace(sheet(t), `"currency": "PLN",`+"\n"+`    "formatted": "1 521 450,00 zł"`, `"currency": "zł",`+"\n"+`    "formatted": "1 521 450,00 zł"`, 1)}
+		}, []string{"net_worth"}, sheetError + "net_worth.currency is not a currency code"},
 		{"an amount as a number", func(t *testing.T) map[string]string {
 			return map[string]string{sureBalanceSheetPath: strings.Replace(sheet(t), `"1521450.0"`, `1521450.0`, 1)}
 		}, []string{"net_worth"}, sheetError + "json: cannot unmarshal number"},
