@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SearchItem } from "./generated/api";
 import {
+  bestMatch,
   fold,
   pastedQuery,
   Rank,
@@ -77,6 +78,55 @@ describe("search by address", () => {
     const [m] = search(items, "https://app.exa");
     expect(m?.field).toBe("address");
     expect(shownAddress(m?.item.url ?? "").slice(m?.start, m?.end)).toBe("app.exa");
+  });
+});
+
+describe("search for tabs", () => {
+  const items = [
+    item("Zdjęcia", "#tab-zdjęcia", "", "tab"),
+    item("Server room", "#tab-server-room", "", "tab"),
+    item("Server console", "https://console.example.com"),
+  ];
+
+  it.each([
+    ["serv", ["Server room", "Server console"]],
+    ["zdjecia", ["Zdjęcia"]],
+    ["ROOM", ["Server room"]],
+  ])("finds %j by name, with the other results, folded", (query, want) => {
+    expect(names(items, query)).toEqual(want);
+  });
+
+  it.each(["tab", "#", "tab-server", "zdjęcia"])(
+    "does not match the fragment a tab links to when %j is typed",
+    (query) => {
+      const matched = search(items, query).filter((m) => m.item.kind === "tab");
+      expect(matched.map((m) => m.field)).not.toContain("address");
+    },
+  );
+});
+
+describe("bestMatch", () => {
+  const kinds = ["tab", "app", "site"];
+  const items = [
+    item("Smart home", "#tab-smart-home", "", "tab"),
+    item("Media", "#tab-media", "", "tab"),
+    item("Home Assistant", "https://ha.example.com"),
+    item("Media", "https://media.example.com"),
+    item("Shop home", "https://shop.example.com", "", "site"),
+  ];
+  const best = (query: string) => {
+    const m = bestMatch(search(items, query), kinds);
+    return m && `${m.item.kind} ${m.item.name}`;
+  };
+
+  it.each([
+    ["home", "app Home Assistant"], // a name prefix beats a word prefix in an earlier group
+    ["media", "tab Media"], // equal rank: the earlier group
+    ["smart", "tab Smart home"],
+    ["shop", "site Shop home"],
+    ["zzz", undefined],
+  ])("for %j takes %j", (query, want) => {
+    expect(best(query)).toBe(want);
   });
 });
 

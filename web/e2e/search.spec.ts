@@ -92,6 +92,55 @@ test("a hidden site is not on the page but is found, under Sites", async ({ page
   await expect(palette(page).getByRole("group", { name: "Sites" })).toBeVisible();
 });
 
+test("a page with one tab offers no tab results", async ({ page }) => {
+  await page.keyboard.type("home");
+  await expect(chosen(page)).toHaveText("home"); // the results are drawn: the web search
+  await expect(palette(page).getByRole("group", { name: "Tabs" })).toBeHidden();
+});
+
+// The tab pages (e2e/tabs/porch-8.yaml) have a tab bar; at 390 px the last tab is in More.
+for (const { device, viewport } of [
+  { device: "desktop", viewport: { width: 1280, height: 800 } },
+  { device: "phone", viewport: { width: 390, height: 800 } },
+]) {
+  test(`${device}: typing part of a tab's name and pressing Enter switches to it`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto(`http://127.0.0.1:${E2E.tabPages[8]}/`);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await page.keyboard.type("famil");
+    await expect(palette(page).getByRole("group", { name: "Tabs" })).toBeVisible();
+    await expect(chosen(page)).toHaveText("Family photos");
+    await page.keyboard.press("Enter");
+    await expect(palette(page)).toBeHidden();
+    await expect(page).toHaveURL(/#tab-family-photos$/);
+    await expect(page.locator("#tab-family-photos")).toBeInViewport();
+    await expect(page.locator('.tab-menu a[href="#tab-family-photos"]')).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    if (device === "phone") await expect(page.locator(".tab-more")).toContainText("Family photos");
+  });
+}
+
+test("Enter takes the best match, not the first group's: a name prefix beats a tab", async ({
+  page,
+}) => {
+  await page.goto(`http://127.0.0.1:${E2E.tabPages[3]}/`);
+  await page.keyboard.type("o");
+  await expect(palette(page).getByRole("group", { name: "Tabs" })).toBeVisible();
+  await expect(chosen(page)).toHaveText("One"); // the tile; the tab "Home" has it inside the name
+});
+
+test("a click on a tab result switches to the tab and closes the palette", async ({ page }) => {
+  await page.goto(`http://127.0.0.1:${E2E.tabPages[8]}/`);
+  await page.keyboard.type("smart");
+  await palette(page).locator(".palette-row", { hasText: "Smart home" }).click();
+  await expect(palette(page)).toBeHidden();
+  await expect(page).toHaveURL(/#tab-smart-home$/);
+});
+
 test("the web search is the last row and opens the engine with the typed text", async ({
   page,
 }) => {
