@@ -3376,7 +3376,7 @@
             "type": "array"
           },
           "name": {
-            "description": "Name of the tab. It is also the tab's address on the page (#tab-name), so two tabs need names that differ in more than case and punctuation.",
+            "description": "Name of the tab. It is also the tab's address on the page (#tab-name), so two tabs need names that differ in more than case and punctuation. A long name is shortened on the tab bar, with the whole name as its tooltip; the More menu shows names whole.",
             "examples": [
               "Home"
             ],

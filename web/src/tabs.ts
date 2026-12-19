@@ -19,80 +19,42 @@ function decodeFragment(hash: string): string {
   }
 }
 
+/** The tab bar's widths in px, as the page lays them out. */
+export interface BarSizes {
+  widths: number[]; // each tab's width on the bar, in order
+  names: number[]; // each tab's name, whole, as More would show it
+  gap: number; // between two tabs, and between the last tab and More
+  room: number; // the width the bar's content may take
+  moreWidth: number; // More with the number of the other tabs
+  labelFrame: number; // More around a name: its width with an empty one
+  nameCap: number; // the widest name room is kept for beside the tabs on the bar
+}
+
 /**
- * The bar's new scrollLeft. The bar's and the tab's edges are in the window's coordinates. A tab
- * wider than the bar is shown from its start.
+ * How many tabs, from the first, stay on the bar. More gets room for the number or the name of any
+ * tab in the menu, so the answer never depends on the current tab.
  */
-export function scrollToShow(
-  scrollLeft: number,
-  bar: { left: number; right: number },
-  tab: { left: number; right: number },
-): number {
-  if (tab.left < bar.left) return scrollLeft - (bar.left - tab.left);
-  if (tab.right > bar.right) {
-    return scrollLeft + Math.min(tab.right - bar.right, tab.left - bar.left);
+export function tabsOnBar(bar: BarSizes): number {
+  const { widths, names, gap, room, moreWidth, labelFrame, nameCap } = bar;
+  let used = widths.reduce((sum, width) => sum + width + gap, 0);
+  if (fits(used - gap, room)) return widths.length;
+  let widestName = 0;
+  for (let k = widths.length - 1; k >= 0; k--) {
+    used -= (widths[k] ?? 0) + gap;
+    widestName = Math.max(widestName, names[k] ?? 0);
+    if (fits(used + Math.max(moreWidth, labelFrame + Math.min(widestName, nameCap)), room))
+      return k;
   }
-  return scrollLeft;
+  return 0;
 }
 
-/**
- * A mainly vertical turn (a mouse wheel) scrolls the bar sideways; a sideways one (a trackpad
- * swipe) is left to the browser.
- */
-export function sidewaysWheelDistance(deltaX: number, deltaY: number): number {
-  return Math.abs(deltaY) > Math.abs(deltaX) ? deltaY : 0;
+/** Whether More cuts a name this wide beside the first `shown` tabs: it gives way to them. */
+export function moreNameCut(bar: BarSizes, shown: number, nameWidth: number): boolean {
+  const tabs = bar.widths.slice(0, shown).reduce((sum, width) => sum + width + bar.gap, 0);
+  return !fits(tabs + bar.labelFrame + nameWidth, bar.room);
 }
 
-/** Marks the current tab link and keeps the tab bar (not the page) scrolled to it. */
-export function markCurrentTab(): void {
-  const links = () => [...document.querySelectorAll<HTMLAnchorElement>(".tab-links a")];
-  const currentLink = () => {
-    const all = links();
-    return all[
-      currentTab(
-        all.map((a) => a.hash),
-        location.hash,
-      )
-    ];
-  };
-  const update = () => {
-    const current = currentLink();
-    for (const a of links()) {
-      if (a === current) a.setAttribute("aria-current", "page");
-      else a.removeAttribute("aria-current");
-    }
-    showInBar(current);
-  };
-  update();
-  window.addEventListener("hashchange", update);
-
-  const bar = document.querySelector<HTMLElement>(".tab-links");
-  if (!bar) return;
-  // The tabs' sizes are final only after layout and fonts. The observer's first callback and every
-  // later size change put the current tab in view again.
-  const sizes = new ResizeObserver(() => showInBar(currentLink()));
-  for (const a of links()) sizes.observe(a);
-  bar.addEventListener("focusin", (e) => {
-    if (e.target instanceof HTMLAnchorElement) showInBar(e.target);
-  });
-  bar.addEventListener(
-    "wheel",
-    (e) => {
-      const distance = sidewaysWheelDistance(e.deltaX, e.deltaY);
-      if (distance === 0 || bar.scrollWidth <= bar.clientWidth) return;
-      bar.scrollLeft += distance;
-      e.preventDefault();
-    },
-    { passive: false },
-  );
-}
-
-function showInBar(link: HTMLAnchorElement | undefined): void {
-  const bar = link?.parentElement;
-  if (!link || !bar) return;
-  // Inside the bar's padding, so the tab does not end flush with the pill's edge.
-  const box = bar.getBoundingClientRect();
-  const padding = parseFloat(getComputedStyle(bar).paddingLeft);
-  const visible = { left: box.left + padding, right: box.right - padding };
-  bar.scrollLeft = scrollToShow(bar.scrollLeft, visible, link.getBoundingClientRect());
+// Half a pixel for the browser's rounding.
+function fits(width: number, room: number): boolean {
+  return width <= room + 0.5;
 }

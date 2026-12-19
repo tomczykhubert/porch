@@ -1,0 +1,23 @@
+# The tab bar test's page with 8 tabs (web/e2e/tabs.spec.ts), the first with a 53-character name
+# and one a 43-letter word. Nothing here reaches the internet.
+version: 1
+locale: en
+
+auth:
+  mode: none
+
+tabs:
+  - {
+      name: "Monitoring and alerting for each machine in the house",
+      groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }],
+    }
+  - { name: "Home", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Smart home", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Media", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Documents", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - {
+      name: "Donaudampfschifffahrtsgesellschaftskapitäne",
+      groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }],
+    }
+  - { name: "Server", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Family photos", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }

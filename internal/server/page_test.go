@@ -106,8 +106,8 @@ func renderPage(t *testing.T, src string) string {
 func TestPageRendersTabsGroupsAndTiles(t *testing.T) {
 	body := renderPage(t, twoTabs)
 	for _, want := range []string{
-		`<a href="#tab-home">Home</a>`,
-		`<a href="#tab-server">Server</a>`,
+		`<a href="#tab-home"><span class="tab-name">Home</span></a>`,
+		`<a href="#tab-server"><span class="tab-name">Server</span></a>`,
 		`<section class="tab" id="tab-home" aria-label="Home">`,
 		`<h2>Media</h2>`,
 		`<a class="tile card" href="https://photos.example.com" style="--tile-color: #4250af">`,
@@ -178,10 +178,50 @@ func TestThemeSwitch(t *testing.T) {
 	}
 }
 
+// Both are hidden until the script fits the bar.
+func TestPageTabBarHasAMenuOfEveryTab(t *testing.T) {
+	body := renderPage(t, twoTabs+"locale: pl\n")
+	for _, want := range []string{
+		`<button class="tab-more" type="button" aria-expanded="false" aria-controls="tabs-more" hidden>`,
+		`<span class="tab-more-word">Więcej</span>`,
+		`<ul class="tab-menu" id="tabs-more" aria-label="Pozostałe zakładki" hidden>`,
+		`<li><a href="#tab-home">Home</a></li>`,
+		`<li><a href="#tab-server">Server</a></li>`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("page lacks %s", want)
+		}
+	}
+}
+
+// Tab panels' ids are tab-<slug of the name>; the menu's id is of another form, so no name takes it.
+func TestTabMenuIdTakesNoTabsName(t *testing.T) {
+	body := renderPage(t, `version: 1
+tabs:
+  - name: Menu
+    groups: [{ links: [{ name: A, url: "https://a.example.com" }] }]
+  - name: More
+    groups: [{ links: [{ name: B, url: "https://b.example.com" }] }]
+`)
+	ids := regexp.MustCompile(`id="([^"]+)"`).FindAllStringSubmatch(body, -1)
+	seen := map[string]bool{}
+	for _, m := range ids {
+		if seen[m[1]] {
+			t.Errorf("two elements have the id %q", m[1])
+		}
+		seen[m[1]] = true
+	}
+	for _, id := range []string{"tab-menu", "tab-more", "tabs-more"} {
+		if !seen[id] {
+			t.Errorf("no element has the id %q", id)
+		}
+	}
+}
+
 func TestPageWithOneTabHasNoTabLinks(t *testing.T) {
 	body := renderPage(t, oneTab+"theme_switch: false\n")
-	if strings.Contains(body, `class="tab-links"`) {
-		t.Error("a single tab should have no tab links")
+	if strings.Contains(body, `class="tab-bar"`) {
+		t.Error("a single tab should have no tab bar")
 	}
 	if !strings.Contains(body, `<button class="search-field"`) {
 		t.Error("the top bar lacks the search field, which is always there")

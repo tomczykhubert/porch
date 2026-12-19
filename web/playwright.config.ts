@@ -38,11 +38,11 @@ export default defineConfig({
         E2E_FITNESS_KEY_BOB: "test-key",
       } as Record<string, string>,
     },
-    {
-      // No proxy (auth: none): the tab bar test opens it directly.
-      command: `exec ../bin/porch -listen 127.0.0.1:${E2E.manyTabs} -config e2e/tabs/porch-many.yaml`,
-      url: `http://127.0.0.1:${E2E.manyTabs}/healthz`,
-    },
+    // A page per tab count, no proxy (auth: none): the tab bar test opens them directly.
+    ...Object.entries(E2E.tabPages).map(([count, port]) => ({
+      command: `exec ../bin/porch -listen 127.0.0.1:${port} -config e2e/tabs/porch-${count}.yaml`,
+      url: `http://127.0.0.1:${port}/healthz`,
+    })),
     {
       // It answers 401 without a key, which is ready.
       command: `../bin/fakeapps -listen 127.0.0.1:${E2E.fakeApps} -dir ../internal/widgets/testdata -key test-key`,

@@ -22,6 +22,8 @@
   "theme.system": "Motyw: systemowy",
   "theme.light": "Motyw: jasny",
   "theme.dark": "Motyw: ciemny",
+  "tabs.more": "Więcej",
+  "tabs.menu": "Pozostałe zakładki",
   "status.up": "Działa",
   "status.down": "Nie odpowiada",
   "status.up_attention": "Działa, wymaga uwagi",
