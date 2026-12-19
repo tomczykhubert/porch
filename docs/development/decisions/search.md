@@ -16,6 +16,8 @@ replace what the viewer typed.
   text exactly as typed.
 - **Visit URL** is the first row when the query looks like an address. If an item also matches,
   the item is selected, so a half-typed host never opens the wrong address.
+- **Pasting starts a search like typing.** Pasting on the page, outside a field, opens the palette
+  with the text. Every run of whitespace in it, line breaks included, becomes one space.
 
 Accepted trade-off: a word like `readme.md` also offers "Visit URL", with the web search still
 below it.
@@ -30,6 +32,7 @@ Rejected:
 - Stripping every combining mark: some are vowel signs (Devanagari "कु"), so different words would
   match.
 - A list of real top-level domains: it is large, it changes, and it misses home network names.
+- Listening for Ctrl/⌘+V to start a search: it misses the context menu and other ways of pasting.
 - Fetching the engine's favicon: it would report every page view to the engine.
 
 ## Traps

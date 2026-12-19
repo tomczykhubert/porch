@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { SearchItem } from "./generated/api";
-import { fold, Rank, search, shownAddress, typedAddress, webSearchURL } from "./search";
+import {
+  fold,
+  pastedQuery,
+  Rank,
+  search,
+  shownAddress,
+  typedAddress,
+  webSearchURL,
+} from "./search";
 
 const item = (name: string, url: string, description = "", kind = "app"): SearchItem => ({
   kind,
@@ -189,4 +197,20 @@ describe("typedAddress", () => {
     "ftp://example.com",
     "https://",
   ])("%j is not an address", (query) => expect(typedAddress(query)).toBeUndefined());
+});
+
+describe("pastedQuery", () => {
+  it.each([
+    ["plain text", "photos", "photos"],
+    ["its ends trimmed", "  photos \n", "photos"],
+    ["a line break between words", "one\ntwo", "one two"],
+    ["Windows line breaks", "one\r\ntwo", "one two"],
+    ["tabs and runs of spaces", "one\t\t two   three", "one two three"],
+    ["blank lines around a link", "\n\nhttps://example.com/a\n\n", "https://example.com/a"],
+    ["a no-break space", "one\u00a0two", "one two"],
+    ["only whitespace", " \n\t ", ""],
+    ["nothing", "", ""],
+  ])("%s", (_name, pasted, want) => {
+    expect(pastedQuery(pasted)).toBe(want);
+  });
 });
