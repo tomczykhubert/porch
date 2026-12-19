@@ -411,9 +411,10 @@ function tabProblems(page: Page): Promise<string[]> {
         problems.push(`${name} is cut off`);
       }
       // A flex item's box is stretched to the bar's height either way; its text's lines are not.
+      // Only the text: WebKit adds the span's own box, whose top can round apart from the text's.
       if (item instanceof HTMLAnchorElement) {
         const range = document.createRange();
-        range.selectNodeContents(item);
+        range.selectNodeContents(item.querySelector(".tab-name") ?? item);
         const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
         if (lines > 1) problems.push(`${name} takes ${lines} lines`);
       }
