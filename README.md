@@ -13,7 +13,7 @@ proxy or none.
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-desktop-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/home-desktop-light.webp">
   <img src="docs/screenshots/home-desktop-light.webp" width="100%"
-       alt="Porch's Home tab in a desktop browser: a clock with the weather in Berlin, then tiles for Immich, Jellyfin, Navidrome, Seerr, Audiobookshelf, Paperless-ngx, Mealie, Karakeep and Fitness. Two Immich tiles show photos, videos and disk use; one disk, at 96 %, is in orange. Jellyfin shows the streams playing and its movies and episodes. Seerr shows pending and processing requests and open issues. Paperless-ngx shows its documents, those in its inbox and its senders. Fitness shows 2400 kcal eaten, -400 kcal left and a progress of 120 %.">
+       alt="Porch's Home tab in a desktop browser: a clock with the weather in Berlin, then tiles for Immich, Jellyfin, Navidrome, Seerr, Audiobookshelf, Paperless-ngx, Mealie, Karakeep, Fitness and Sure. Two Immich tiles show photos, videos and disk use; one disk, at 96 %, is in orange. Jellyfin shows the streams playing and its movies and episodes. Seerr shows pending and processing requests and open issues. Paperless-ngx shows its documents, those in its inbox and its senders. Fitness shows 2400 kcal eaten, -400 kcal left and a progress of 120 %. Sure shows 4312 zł spent, in orange, 9870 zł income and 1.5 M zł net worth.">
 </picture>
 
 <p>
@@ -21,7 +21,7 @@ proxy or none.
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/search-desktop-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/search-desktop-light.webp">
   <img src="docs/screenshots/search-desktop-light.webp" width="76.04%"
-       alt="The search palette after typing “ro”: apps (Navidrome, Proxmox VE, Proxmox Backup Server and a Cloud backup link), a site (Router) and a DuckDuckGo search, in groups.">
+       alt="The search palette after typing “ro”: apps (Navidrome, Proxmox VE, Proxmox Backup Server, Alertmanager and a Cloud backup link), a site (Router) and a DuckDuckGo search, in groups.">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-phone-dark.webp">
