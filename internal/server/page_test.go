@@ -2,6 +2,8 @@ package server
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/base64"
 	"io"
 	"log/slog"
 	"net/http"
@@ -577,5 +579,88 @@ tabs:
 	}
 	if films := boot.Search[1]; films.IconURL != light || films.IconDarkURL != "" {
 		t.Errorf("search item Films: %+v, want the light file alone", films)
+	}
+}
+
+func TestPageSendsAContentSecurityPolicy(t *testing.T) {
+	res, _ := get(t, newTestServer(t, nil), "/")
+	policy := res.Header.Get("Content-Security-Policy")
+	directives := map[string]string{}
+	for _, d := range strings.Split(policy, "; ") {
+		name, value, _ := strings.Cut(d, " ")
+		directives[name] = value
+	}
+	want := map[string]string{
+		"default-src":     "'none'",
+		"style-src":       "'self'",
+		"style-src-attr":  "'unsafe-inline'",
+		"img-src":         "'self'",
+		"font-src":        "'self'",
+		"connect-src":     "'self'",
+		"worker-src":      "'self'",
+		"base-uri":        "'none'",
+		"form-action":     "'none'",
+		"frame-ancestors": "'none'",
+	}
+	for name, value := range want {
+		if directives[name] != value {
+			t.Errorf("%s is %q, want %q", name, directives[name], value)
+		}
+	}
+	if !regexp.MustCompile(`^'self' 'sha256-[A-Za-z0-9+/]{43}='$`).MatchString(directives["script-src"]) {
+		t.Errorf("script-src is %q, want 'self' and the theme script's hash", directives["script-src"])
+	}
+	if len(directives) != len(want)+1 {
+		t.Errorf("the policy has other directives than expected: %s", policy)
+	}
+}
+
+func TestOnlyThePageCarriesThePolicy(t *testing.T) {
+	srv := newTestServer(t, nil)
+	for _, path := range []string{"/api/session", "/sw.js", "/healthz"} {
+		if res, _ := get(t, srv, path); res.Header.Get("Content-Security-Policy") != "" {
+			t.Errorf("%s carries the page's policy", path)
+		}
+	}
+}
+
+var scriptElement = regexp.MustCompile(`(?s)<script([^>]*)>(.*?)</script>`)
+
+func TestEveryInlineScriptOnThePageIsAllowedByItsHash(t *testing.T) {
+	for name, src := range map[string]string{
+		"with the theme switch":    "version: 1\n",
+		"without the theme switch": "version: 1\ntheme_switch: false\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			res, body := get(t, newTestServer(t, mustConfig(t, src)), "/")
+			policy := res.Header.Get("Content-Security-Policy")
+			inline := 0
+			for _, m := range scriptElement.FindAllStringSubmatch(body, -1) {
+				if strings.Contains(m[1], "src=") || strings.Contains(m[1], "application/json") {
+					continue
+				}
+				inline++
+				sum := sha256.Sum256([]byte(m[2]))
+				if want := "'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"; !strings.Contains(policy, want) {
+					t.Errorf("inline script %.40q is not allowed by the policy (%s)", m[2], want)
+				}
+			}
+			if hasSwitch := !strings.Contains(src, "theme_switch"); hasSwitch != (inline == 1) {
+				t.Errorf("%d inline scripts", inline)
+			}
+		})
+	}
+}
+
+func TestPageHasNoInlineStyleElementsOrEventHandlers(t *testing.T) {
+	handler := regexp.MustCompile(`(?i)<[^>]+\son[a-z]+\s*=`)
+	for name, src := range map[string]string{"tiles": twoTabs, "widgets": widgetConfig("http://127.0.0.1:1", false)} {
+		body := renderPage(t, src)
+		if strings.Contains(body, "<style") {
+			t.Errorf("%s: the page has a <style> element", name)
+		}
+		if handler.MatchString(body) {
+			t.Errorf("%s: the page has an event handler attribute", name)
+		}
 	}
 }

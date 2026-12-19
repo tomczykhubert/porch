@@ -1,0 +1,1 @@
+try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}

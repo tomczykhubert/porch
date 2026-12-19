@@ -78,6 +78,8 @@ keep passing in both browsers; the rest are unit tests of `worker-rules.ts` and 
   after a purge re-creates the cache without its marker.
 - **Only a navigation restores the cache after a purge** (`restoreAfterPurge`), never a background
   refresh, which would bring back the old account's page.
+- **The page's Content-Security-Policy is a header of the response**, and the worker stores it
+  with the body, so a cached page's policy always allows its own theme script.
 - **Icons stored with a page** are read from the page's text, not listed in `sw.js`, which is the
   same for every audience and would reveal other audiences' icons.
 - **The user id** is a hash of the name, so the name is not in the cached page. It has no secret:

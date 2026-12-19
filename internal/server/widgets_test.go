@@ -124,7 +124,7 @@ func TestPageNeverCarriesFigures(t *testing.T) {
 
 	// The server holds fresh figures, yet the page, which the Service Worker keeps, has none.
 	page := askAs(t, srv, "/", "alice", "admins")
-	for _, want := range []string{`data-widget-state="pending"`, `aria-busy="true"`, `class="widget-value">–<`, "zdjęcia", "--bar: 0.00%", "<noscript>"} {
+	for _, want := range []string{`data-widget-state="pending"`, `aria-busy="true"`, `class="widget-value">–<`, "zdjęcia"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("page lacks %s", want)
 		}

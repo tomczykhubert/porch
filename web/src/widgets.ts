@@ -17,7 +17,7 @@ import {
 
 const REFRESH_MS = 60_000;
 
-/** The width of a bar as the server writes it into the page. */
+/** The width of a bar, as a CSS percentage. */
 export function barWidth(share: number): string {
   return `${(share * 100).toFixed(2)}%`;
 }

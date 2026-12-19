@@ -4,12 +4,13 @@ package server
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"embed"
+	"encoding/base64"
 	"html/template"
 	"io/fs"
 	"log/slog"
 	"net/http"
-	"strconv"
 	"sync"
 
 	"github.com/tomczykhubert/porch/internal/config"
@@ -22,11 +23,31 @@ import (
 //go:embed templates/*.html
 var templates embed.FS
 
-var page = template.Must(template.New("page.html").Funcs(template.FuncMap{"barWidth": barWidth}).ParseFS(templates, "templates/page.html"))
+// The page's inline scripts, each the bytes the template writes and the policy hashes. A new
+// inline script goes in this list, or the browser refuses it.
+//
+//go:embed templates/theme.js
+var themeScript string
 
-// barWidth writes a widget bar's share (0–1) as a CSS percentage.
-func barWidth(share *float64) template.CSS {
-	return template.CSS(strconv.FormatFloat(*share*100, 'f', 2, 64) + "%")
+var inlineScripts = []string{themeScript}
+
+var page = template.Must(template.New("page.html").Funcs(template.FuncMap{
+	"themeScript": func() template.JS { return template.JS(themeScript) },
+}).ParseFS(templates, "templates/page.html"))
+
+// pagePolicy is the Content-Security-Policy of the page. It is the same for every request, so it
+// is built once.
+var pagePolicy = contentSecurityPolicy(inlineScripts)
+
+func contentSecurityPolicy(scripts []string) string {
+	scriptSrc := "'self'"
+	for _, s := range scripts {
+		sum := sha256.Sum256([]byte(s))
+		scriptSrc += " 'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
+	}
+	return "default-src 'none'; script-src " + scriptSrc + "; style-src 'self'; style-src-attr 'unsafe-inline'; " +
+		"img-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; " +
+		"base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 }
 
 type Options struct {
@@ -128,6 +149,7 @@ func pageHandler(version string, assets assetIndex, iconDir icons.Dir, svc *weat
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Content-Security-Policy", pagePolicy)
 		// The page is per user; never store it in shared caches.
 		w.Header().Set("Cache-Control", "private, no-cache")
 		w.Header().Set("Porch-Version", workerVersion(assets, visible.ServiceWorker))

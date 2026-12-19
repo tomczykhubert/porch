@@ -381,3 +381,8 @@ address the request came from) and `reason=`:
 If the page opens but everyone sees only the items for everyone, the groups do not arrive: the
 proxy does not copy the groups header, the separator is wrong, or the login service sends no groups
 (with oauth2-proxy, the provider's token has no `groups` claim).
+
+If a viewer's saved theme does not apply and the browser console reports a blocked script, the
+proxy may add a Content-Security-Policy of its own. Porch sends one on the page and browsers
+enforce both, so a policy without Porch's hash for the theme script blocks that script. Leave the
+header to Porch.
