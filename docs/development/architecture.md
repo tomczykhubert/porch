@@ -25,7 +25,7 @@ Every Go package starts with a comment saying what it is for.
 | `internal/icons` | Serving the deployer's icon files. |
 | `internal/i18n` | The UI's strings, one file per locale. |
 | `internal/assets` | Embedding the client's build output. |
-| `web/src` | The client: `page.css` and one TypeScript module per part of the page, mounted by `main.ts`. `sw.ts` is the Service Worker. Decisions are pure functions in modules of their own (`search.ts`, `session.ts`, `widgetstate.ts`, `worker-rules.ts`), apart from the modules that touch the page. |
+| `web/src` | The client: `page.css` and one TypeScript module per part of the page, mounted by `main.ts`. `sw.ts` is the Service Worker. Decisions are pure functions in modules of their own (`search.ts`, `session.ts`, `tabs.ts`, `widgetstate.ts`, `worker-rules.ts`), apart from the modules that touch the page. |
 | `web/e2e`, `web/perf`, `web/screenshots` | Playwright: the end-to-end tests, the new-tab speed measurement and the README's screenshots. |
 | `web/logo` | The logo and the icons the page's head links. |
 | `tools/` | Stand-ins and generators for development and tests, [below](#tools-and-ci). Not shipped. |

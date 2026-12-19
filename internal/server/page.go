@@ -37,8 +37,6 @@ type tabView struct {
 	Groups []groupView
 }
 
-// tabWords are the tab bar's words in the page's locale: the More button's, and the name of the
-// menu it opens. The server renders them, so the client never writes words.
 type tabWords struct {
 	More, Menu string
 }

@@ -1,6 +1,5 @@
 import { type BarSizes, currentTab, moreNameCut, tabsOnBar } from "./tabs";
 
-/** The tab bar's elements, as the server renders them (templates/page.html), found once. */
 interface TabBar {
   bar: HTMLElement; // the nav: the pill and the menu
   pill: HTMLElement; // the tabs on the bar and More
@@ -14,18 +13,13 @@ interface TabBar {
   fitted?: { sizes: BarSizes; shown: number }; // the last fit: what was measured, how many fit
 }
 
-/**
- * Runs the tab bar (docs/design.md §8): marks the current tab, keeps as many tabs on the bar as
- * fit and the rest in the More menu, and opens and closes that menu (a disclosure: the button
- * shows or hides a list of links).
- */
+/** The tab bar (docs/development/decisions/ui.md#the-top-bar). */
 export function mountTabBar(): void {
   const parts = findParts();
   if (!parts) return;
   fitOnResize(parts);
-  // Inter can arrive after the first fit, in the short wait `font-display: optional` allows
-  // (page.css), and it changes the tabs' widths. Once fonts start loading, `fonts.ready` settles
-  // when they are in, in every engine (WebKit fires no `loadingdone` for a stylesheet's fonts).
+  // Inter can arrive after the first fit and change the tabs' widths. WebKit fires no
+  // `loadingdone` for a stylesheet's fonts, but `fonts.ready` settles once they are in.
   const fitWhenLoaded = () => document.fonts.ready.then(() => fitBar(parts));
   document.fonts.addEventListener("loading", fitWhenLoaded);
   if (document.fonts.status === "loading") fitWhenLoaded();
@@ -55,10 +49,8 @@ function findParts(): TabBar | undefined {
 }
 
 /**
- * Fits the bar to the top bar's width when that width changes. The observer's first callback
- * comes after the first layout, before the first paint: measured when this module runs, the tabs
- * may not have their final size yet (in WebKit the stylesheet or the font may not be applied).
- * Fitting changes the bar's width but not the top bar's, so it does not call itself again.
+ * The observer's first callback comes after the first layout, when the tabs have their size. A fit
+ * changes the bar's width but not the top bar's, so it does not call itself again.
  */
 function fitOnResize(parts: TabBar): void {
   const topBar = parts.bar.parentElement;
@@ -71,10 +63,7 @@ function fitOnResize(parts: TabBar): void {
   }).observe(topBar);
 }
 
-/**
- * Shows as many tabs as fit and the rest in the menu, then shows the current tab. Which tabs fit
- * depends only on the widths (tabsOnBar), so a change of tab needs no new fit.
- */
+/** Which tabs fit depends only on the widths, so a change of tab needs no new fit. */
 function fitBar(parts: TabBar): void {
   const { tabs, names, menuLinks } = parts;
   const { sizes, cut } = measure(parts);
@@ -90,10 +79,6 @@ function fitBar(parts: TabBar): void {
   showCurrent(parts);
 }
 
-/**
- * Marks the current tab, on the bar and in the menu, and sets More: the number of the tabs in the
- * menu, or the current tab's name when that tab is one of them.
- */
 function showCurrent(parts: TabBar): void {
   const { tabs, names, more, menuLinks, fitted } = parts;
   if (!fitted) return;
@@ -116,10 +101,8 @@ function showCurrent(parts: TabBar): void {
 }
 
 /**
- * Shows every tab and More, and reads in a first layout the tabs' widths and whole names, the
- * room in the pill and More's width with the largest number: with a number, More keeps its own
- * width (page.css), so it is measured in place, after the tabs past the pill's edge. In a second
- * layout it reads More's width around an empty name, with no tab beside it to squeeze it.
+ * With a number, More keeps its own width, so it is measured in place after every tab. With a name
+ * it gives way to the tabs, so its frame is measured with the tabs hidden.
  */
 function measure(parts: TabBar): { sizes: BarSizes; cut: boolean[] } {
   const { pill, tabs, names, more } = parts;
@@ -135,7 +118,6 @@ function measure(parts: TabBar): { sizes: BarSizes; cut: boolean[] } {
   const nameWidths = names.map((name) => name.scrollWidth);
   const cut = names.map((name, i) => (nameWidths[i] ?? 0) > name.clientWidth);
 
-  // With a name, More gives way when the row is full (page.css).
   for (const a of tabs) a.hidden = true;
   more.toggleAttribute("data-current", true);
   const labelFrame = more.getBoundingClientRect().width;
@@ -146,17 +128,12 @@ function measure(parts: TabBar): { sizes: BarSizes; cut: boolean[] } {
     room,
     moreWidth,
     labelFrame,
-    // Room for a name is kept up to 10rem: a long name in the menu would otherwise push several
-    // tabs off the bar. More may still show more of it, in room the tabs leave.
+    // A longer name would push several tabs off the bar. More may still show it in room left over.
     nameCap: 10 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
   };
   return { sizes, cut };
 }
 
-/**
- * Sets what More shows: the number of the other tabs, or, given a name, the current tab's name in
- * the current tab's look (data-current); page.css shows one of the two.
- */
 function showOnMore(parts: TabBar, count: number, name: string): void {
   parts.moreName.textContent = name;
   parts.moreCount.textContent = String(count);
@@ -173,23 +150,14 @@ function setTitle(e: HTMLElement, title: string): void {
   else e.removeAttribute("title");
 }
 
-/**
- * Opens and closes the menu: the button toggles it; Escape closes it and gives the focus back to
- * the button; focus or a press anywhere outside the bar closes it (typing a search moves the focus
- * to the palette). Tab goes from the button through the menu's links, which follow it in the page.
- * A change of tab, from the menu or not, closes the menu and shows the new current tab.
- */
 function wireMenu(parts: TabBar): void {
   const { bar, more, menu } = parts;
   more.addEventListener("click", () => {
     if (menu.hidden) open(parts);
     else close(parts);
   });
-  // A link in the menu: its navigation moves the focus to the page before the hashchange (a tab's
-  // panel cannot take it), so the focus is given back to the button there, as on Escape. The
-  // current tab's own link changes nothing and fires no hashchange, so it only closes the menu. A
-  // click with a modifier key opens the link elsewhere (a new tab, a window) and changes nothing
-  // here, so it is left to the browser.
+  // A link in the menu moves the focus to the page, so the hashchange gives it back to More. The
+  // current tab's link fires no hashchange; a click with a modifier key opens the link elsewhere.
   let fromMenu = false;
   menu.addEventListener("click", (e) => {
     const link = e.target instanceof Element ? e.target.closest("a") : null;

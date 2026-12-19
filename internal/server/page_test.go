@@ -178,8 +178,7 @@ func TestThemeSwitch(t *testing.T) {
 	}
 }
 
-// The server renders the More button and a menu listing every tab, both hidden: the script shows
-// them when tabs do not fit, and without it the tabs are scrolled to in the bar.
+// Both are hidden until the script fits the bar.
 func TestPageTabBarHasAMenuOfEveryTab(t *testing.T) {
 	body := renderPage(t, twoTabs+"locale: pl\n")
 	for _, want := range []string{

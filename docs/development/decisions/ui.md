@@ -24,8 +24,26 @@ version.
   in both.
 - **A column is never narrower than a widget tile showing three large figures** above a phone.
   Every breakpoint follows from that width, `--figure-min`.
+
+### The top bar
+
 - **The top bar is the search field, the tabs and the theme switch**, with no links of its own. A
   link people should see goes in a group's `links`, and one reached by typing in `sites`.
+- **It is one row at every width.** Above 40em the search field keeps at least `max(16rem, 25%)`
+  and takes whatever room the tabs leave. On a phone the search field is at the bottom, the tabs on
+  the left and the theme switch on the right.
+- **Tabs that don't fit go into a "More" menu.** The bar shows as many tabs as fit, from the first,
+  then More with the number of the others. A tab on the bar is at most 12rem wide, its name cut and
+  whole in its tooltip. The menu shows names whole.
+- **Which tabs are on the bar depends only on the width**, never on the current tab, which isn't
+  moved onto the bar. More gets room for the number or for the name of any tab in the menu, up to
+  10rem. When the current tab is in the menu, More shows its name, cut only where the row has no
+  room for it.
+- **The server renders More and a menu of every tab**, and the script only hides them. Until it
+  runs, the tabs that don't fit are clipped at the bar's edge, so nothing moves down. Without
+  JavaScript the bar scrolls sideways.
+- **The menu is a disclosure**, a button and a list of links, not an ARIA menu. Escape and a click
+  or focus outside close it.
 
 ### Widget tiles
 
@@ -60,13 +78,30 @@ version.
 
 ## Rejected
 
-The page and widget tiles:
+The top bar:
 
 - Links in the top bar (`header.links`): they took the tabs' room, and on a phone they wrapped
   into a second row. Search finds them anyway.
 - Fitting such links in a menu of their own, or in one shared with the tabs: a second group, an
   order and icons in a menu, for what search already does. Icons alone on a phone: the name is
   lost, and the icons still take the tabs' width.
+- A sideways-scrolling tab bar: nothing shows that it scrolls, and finding a tab is slower than in
+  a menu.
+- A tab count in the config: it hides tabs where there is room.
+- One button with every tab: two clicks even with two tabs.
+- A second row of tabs: where the tiles start would depend on the tab names.
+- A sidebar: it takes width from the tiles.
+- Moving the current tab onto the bar, or room for More only as wide as the current name: the
+  tabs on the bar would change with every change of tab.
+- Keeping the search field at its least width while tabs are in the menu, so the tabs never
+  shift: a gap before the theme switch, to avoid a shift that is only sideways.
+- For the search field: 20rem (too narrow on wide screens with many tabs, or too wide for any tab
+  between 660 and 900 px), 30 to 50% (hides tabs at 1280 to 1440 px), 14rem (cuts the Polish
+  placeholder), or a rem cap on the tab bar (hides tabs at 2560 px).
+- No cap on a tab's name, or 14rem: one long name costs several tabs.
+
+The page and widget tiles:
+
 - A tile's colour from its name alone: neighbouring tiles would often match.
 - Preloading the fonts: Chromium then delays the first paint of every cached tab.
 - `swap` for Space Grotesk: the clock would change face in view.

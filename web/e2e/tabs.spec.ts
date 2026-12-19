@@ -2,10 +2,8 @@ import type { Page } from "@playwright/test";
 import { E2E } from "./ports";
 import { expect, test } from "./test";
 
-// The tab bar (docs/design.md §8), on a page per tab count (e2e/tabs/porch-<count>.yaml): 3 tabs, 8
-// (the first with a 53-character name, one a 43-letter word) and 50. The checks are invariants, not
-// counts: how many tabs fit differs between browsers and fonts. Exact counts are unit tests
-// (src/tabs.test.ts).
+// The tab bar on a page per tab count (e2e/tabs/porch-<count>.yaml). The checks are invariants, not
+// counts: how many tabs fit differs between browsers and fonts (exact counts: src/tabs.test.ts).
 const COUNTS = [3, 8, 50] as const;
 const WIDTHS = [320, 390, 768, 1024, 1280, 1920];
 const PHONE_MAX = 640; // 40em, the phone layout's breakpoint in page.css
@@ -47,15 +45,9 @@ test("More says how many tabs are in the menu", async ({ page }) => {
   await expect(more).toHaveAttribute("aria-expanded", "true");
 });
 
-// The current tab is not swapped onto the bar: whichever tab of the menu is current, the bar holds
-// the same tabs in the same order as with the first one current. More shows that tab's name and
-// may change its width, so the tabs may shift sideways. Each page is opened fresh, directly on the
-// tab's address: changing only the fragment of an open page is a same-document navigation.
-//
-// The font files are blocked, so every page draws the fallback face: Inter is drawn only if it is
-// ready at once (`font-display: optional`), so two pages can end with different faces and fit
-// different tabs, whatever the current tab. Service workers are blocked too: one installed by the
-// first page would fetch the fonts itself and serve them to the next.
+// Each page is opened fresh on the tab's address, as a fragment change is a same-document
+// navigation. The fonts are blocked so every page draws the same face (`font-display: optional`),
+// and service workers too, as one would fetch the fonts and serve them to the next page.
 test.describe("with the fonts and service workers blocked", () => {
   test.use({ serviceWorkers: "block" });
 
@@ -112,10 +104,8 @@ test("with the current tab in the menu, More shows its name whole, in the curren
   expect(await colours(page, ".tab-more")).toEqual(await colours(page, inMenu));
 });
 
-// Inter can arrive after the first fit and change the tabs' widths, and WebKit fires no
-// `loadingdone` for the stylesheet's fonts: the bar must be fitted again once the fonts are in.
-// The font files are held until the bar has been fitted with the fallback font, then let through;
-// every fit rewrites More's number, so a change to it after that shows that a fit ran.
+// The fonts are held until the bar is fitted with the fallback face, then let through. Every fit
+// rewrites More's number, so a change to it shows that the bar was fitted again.
 for (const [count, width, href] of [
   [8, 390, "#tab-media"],
   [50, 1920, "#tab-garden"],
@@ -278,9 +268,6 @@ test("after a resize from 1920 to 1024 px the rules hold again", async ({ page }
   }
 });
 
-// Before the script fits the bar, the tabs that do not fit are clipped at its edge: the top bar is
-// one row either way, so putting them into the menu moves nothing below it, and without the script
-// nothing runs off the screen.
 test("nothing below the top bar moves when the tabs go into the menu", async ({
   page,
   browser,
@@ -327,11 +314,7 @@ test.describe("without JavaScript", () => {
   }
 });
 
-/**
- * Opens the page in one navigation and waits for its fonts, which change the tabs' widths, and for
- * the bar's first fit, which marks the current tab: in WebKit on Linux the load event can come
- * before the first rendering, where the fit runs.
- */
+/** In WebKit on Linux the load event can come before the first fit, which marks the current tab. */
 async function open(page: Page, url: string): Promise<void> {
   await page.goto(url);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));

@@ -179,9 +179,8 @@ a {
 }
 
 /*
- * Top bar: one row at every width (docs/design.md §8). The search field on the left keeps at least
- * max(16rem, 25%), as 16rem holds the longest placeholder; the tab bar and the theme switch are on
- * the right. The tabs get the rest, and the field takes back whatever room they leave.
+ * Top bar: one row at every width (docs/development/decisions/ui.md#the-top-bar). 16rem holds the
+ * longest placeholder.
  */
 .top-bar {
   display: flex;
@@ -242,44 +241,11 @@ a {
   }
 }
 
-.links {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-/*
- * The tab bar (docs/design.md §8): a pill of as many tabs as fit, then "More" with the number of
- * the others, which opens a menu of them; tabbar.ts decides which. While that runs (and when it
- * cannot), the tabs that do not fit are clipped at the pill's edge, so the bar never takes a
- * second row. Without JavaScript the pill scrolls sideways instead (page.html, <noscript>).
- */
+/* Until tabbar.ts fits the bar, the tabs that do not fit are clipped at the pill's edge. */
 .tab-bar {
   position: relative;
   display: flex;
   min-width: 0;
-}
-
-.links a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  box-sizing: border-box;
-  min-width: 3rem;
-  min-height: 3rem;
-  padding: 0 1rem;
-  border-radius: 999px;
-  font-size: 0.875rem;
-  text-decoration: none;
-  color: var(--text-muted);
-  background: var(--pill);
-  border: 1px solid var(--card-edge);
-}
-/* A link's small icon: a logo that is not square keeps its shape. */
-.links a img {
-  object-fit: contain;
 }
 
 /*
@@ -347,11 +313,8 @@ a {
 }
 
 /*
- * More looks like a tab. With the current tab in the menu it shows that tab's name instead, in the
- * current tab's look (data-current); "More" stays in its accessible name. The number is as wide
- * for 8 as for 11. With the number, More keeps its own width wherever it is, so the script
- * measures it in place, after tabs past the pill's edge. With a name, it is as wide as the name
- * and gives way when the row has no room for it: the name is cut, never a tab or the search field.
+ * With a number, More keeps its own width wherever it is, so tabbar.ts measures it in place. With
+ * the current tab's name (data-current), it gives way to the tabs and the name is cut.
  */
 .tab-more {
   max-width: 100%;
@@ -391,11 +354,7 @@ a {
   display: none;
 }
 
-/*
- * The menu: below the bar, above the tiles and the phone's search field, at most as tall as the
- * window leaves room for (it scrolls inside). Names wrap here instead of being cut. Two columns
- * from 9 tabs; the tabs on the bar are hidden in it, always the first ones.
- */
+/* The tabs on the bar are hidden in the menu, always the first ones. */
 .tab-menu {
   position: absolute;
   z-index: 2;
@@ -440,8 +399,7 @@ a {
   display: none;
 }
 
-/* Phone: the search field waits at the bottom; the tab bar is on the left, the switch on the
-   right. */
+/* Phone: the search field is at the bottom, the tab bar on the left and the switch on the right. */
 @media (max-width: 40em) {
   .tab-bar {
     margin-right: auto;
@@ -452,6 +410,34 @@ a {
     width: max-content;
     max-width: calc(100vw - 2rem);
   }
+}
+
+.links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  box-sizing: border-box;
+  min-width: 3rem;
+  min-height: 3rem;
+  padding: 0 1rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  text-decoration: none;
+  color: var(--text-muted);
+  background: var(--pill);
+  border: 1px solid var(--card-edge);
+}
+/* A link's small icon: a logo that is not square keeps its shape. */
+.links a img {
+  object-fit: contain;
 }
 
 /* A link set to icon_only: just the icon, lifting and brightening on hover like a tile. */
