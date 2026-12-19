@@ -9,7 +9,8 @@ The widget needs Aurral 3.0 or later and an API key. Neither kind of key is read
 Porch the key of a user who can do nothing:
 
 1. In Aurral, add a user with the role *user* and every permission off, for example `porch`.
-2. Sign in as that user and copy the key from *Settings → Profile*. Only that user can see it.
+2. Sign in as that user and copy the key from *Settings → Profile → Security & access*. Only that
+   user can see it.
 
 The key reads the library and the queue. It can't request, delete or monitor music, or approve or
 deny a download. It can still start a library scan and read Aurral's health page.
@@ -35,7 +36,7 @@ replacing it after a leak would sign them out.
 | --- | --- | --- | --- |
 | `type` | `aurral` | **required** | Selects this widget. |
 | `url` | [URL](../configuration.md#addresses) | **required** | Aurral's address as the Porch server reaches it. Example: `http://aurral:3001` |
-| `api_key` | [secret](../configuration.md#secrets) | **required** | The API key of an Aurral user with no permissions, from Settings → Profile; the admin API key (Settings → System → General) also works; neither key is read-only. Example: `{ env: AURRAL_API_KEY }` |
+| `api_key` | [secret](../configuration.md#secrets) | **required** | The API key of an Aurral user with no permissions, from Settings → Profile → Security & access; the admin API key (Settings → System → General) also works; neither key is read-only. Example: `{ env: AURRAL_API_KEY }` |
 | `fields` | list of any of `artists`, `albums`, `tracks`, `missing`, `queue`, `review` | `[artists, queue, review]` | Up to three figures, shown in this order: artists, albums and tracks (what Aurral's library lists), missing (albums with a track that has no file), queue (the downloads in Aurral's queue, an album counting once) and review (queued downloads waiting for someone to approve or deny them; a warning above 0). Aurral 3.0 or later. |
 | `ca` | [secret](../configuration.md#secrets) | — | A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
 | `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |

@@ -922,8 +922,9 @@ async function tileBoxesAt(page: Page, widths: number[]): Promise<Map<number, Bo
 
 /**
  * What is wrong with the figures as drawn: a value or a label past its column, columns that
- * overlap or leave the tile's content box, and above a phone a widget whose figures do not share
- * one row. Half a pixel is allowed for rounding.
+ * overlap or leave the tile's content box, labels of one row not level, a value without a bar not
+ * sitting on its label (level with a neighbour's bar), and above a phone a widget whose figures do
+ * not share one row. Half a pixel is allowed for rounding.
  */
 async function figureProblems(page: Page): Promise<string[]> {
   return page.locator(".widget").evaluateAll((widgets) => {
@@ -944,6 +945,22 @@ async function figureProblems(page: Page): Promise<string[]> {
         problems.push(
           `${tile.querySelector(".tile-name")?.textContent} has figures on ${rows} rows`,
         );
+      }
+      // Per row: where each label starts, and where each bar ends or, without one, its value.
+      const rowsOf = new Map<number, { labels: number[]; bottoms: number[] }>();
+      for (const [i, figure] of figures.entries()) {
+        const key = Math.round((boxes[i] as DOMRect).top);
+        const row = rowsOf.get(key) ?? { labels: [], bottoms: [] };
+        const bottom = figure.querySelector(".widget-bar") ?? figure.querySelector(".widget-value");
+        row.labels.push(figure.querySelector(".widget-label")?.getBoundingClientRect().top ?? 0);
+        row.bottoms.push(bottom?.getBoundingClientRect().bottom ?? 0);
+        rowsOf.set(key, row);
+      }
+      const name = tile.querySelector(".tile-name")?.textContent;
+      const spread = (ns: number[]) => Math.max(...ns) - Math.min(...ns);
+      for (const row of rowsOf.values()) {
+        if (spread(row.labels) > 0.5) problems.push(`${name} has labels out of line`);
+        if (spread(row.bottoms) > 0.5) problems.push(`${name} has a value off its label`);
       }
       figures.forEach((figure, i) => {
         const box = boxes[i] as DOMRect;

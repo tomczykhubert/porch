@@ -29,7 +29,9 @@ The steps below are what the tests do not check either.
 
 1. **Config.** Add the struct to `internal/config/widgets.go` and to `widgetConfigs`. Write its
    `doc` and `example` tags for a deployer: they become the key table of the widget's page. The
-   `doc` tag of `fields` says what each name counts, when it warns and the app version it needs. A
+   `doc` tag of `fields` says what each name counts, when it warns and the app version it needs.
+   An API key's or setting's menu path is the one the app's current version shows. Name a version
+   only for the minimum supported one or for a change in behaviour. A
    widget that shows one person's own data with that person's key is `personal` and has no
    `Audiences` ([Personal widgets](../widgets/README.md#personal-widgets)). A key that changes what
    the widget fetches or shows joins `Widget.KeyOptions`.
