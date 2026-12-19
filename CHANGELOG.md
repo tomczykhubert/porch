@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/tomczykhubert/porch/compare/v0.3.0...v0.3.1) (2026-12-19)
+
+
+### Features
+
+* **search:** pasting on the page starts a search ([#272](https://github.com/tomczykhubert/porch/issues/272)) ([53edc3c](https://github.com/tomczykhubert/porch/commit/53edc3c3bc6600d51c4e2239f0680498b8128c34))
+
 ## [0.3.0](https://github.com/tomczykhubert/porch/compare/v0.2.7...v0.3.0) (2026-12-19)
 
 
