@@ -1,0 +1,39 @@
+{
+  "page": 1,
+  "pageSize": 1,
+  "total": 35,
+  "hasMore": true,
+  "kind": "artists",
+  "artists": [
+    {
+      "id": 2287,
+      "identityKey": "mbid:a9e3eb69-8546-5cb5-9074-86ac74a6da18",
+      "mbid": "a9e3eb69-8546-5cb5-9074-86ac74a6da18",
+      "name": "50 Cent",
+      "sortName": null,
+      "metadata": {
+        "tags": {
+          "genre": [
+            "Hip-Hop"
+          ]
+        }
+      },
+      "albumIds": [],
+      "albumCount": 1,
+      "trackCount": 21,
+      "sizeOnDisk": 520933577,
+      "managed": false,
+      "monitorMode": null,
+      "sources": [
+        "aurral"
+      ],
+      "source": "aurral",
+      "monitored": false,
+      "available": true,
+      "userFavorite": false,
+      "coverUrl": "/api/library/artists/2287/cover?v=7ae66ad273f5"
+    }
+  ],
+  "albums": [],
+  "tracks": []
+}

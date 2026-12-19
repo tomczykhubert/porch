@@ -256,6 +256,55 @@ func qbittorrentFigure(t *testing.T, body []byte) float64 {
 	return speed
 }
 
+func TestFakeAurral(t *testing.T) {
+	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
+	t.Cleanup(srv.Close)
+	const queue = "/api/requests/page?view=queue&status=review&limit=1"
+	for _, tc := range []struct {
+		name, path, key string
+		status          int
+		want            float64 // "total", or "matching" for a queue, when it is 200
+	}{
+		{"the artists", "/aurral/api/library?kind=artists&pageSize=1&compact=true", "test-key", 200, 35},
+		{"the albums that miss a track", "/aurral/api/library?kind=albums&status=missing&pageSize=1&compact=true", "test-key", 200, 29},
+		{"nothing to review", "/aurral" + queue, "test-key", 200, 0},
+		{"two downloads to review", "/aurral-busy" + queue, "test-key", 200, 2},
+		{"the queue without a status, which Aurral would count whole", "/aurral/api/requests/page?view=queue&limit=1", "test-key", 404, 0},
+		{"a status Aurral doesn't know", "/aurral/api/library?kind=albums&status=missng&pageSize=1&compact=true", "test-key", 404, 0},
+		{"a wrong key, refused as Aurral does", "/aurral/api/library?kind=artists&pageSize=1&compact=true", "wrong", 401, 0},
+		{"no key", "/aurral" + queue, "", 401, 0},
+		{"an unknown path", "/aurral/api/health", "test-key", 404, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req, _ := http.NewRequest("GET", srv.URL+tc.path, nil)
+			req.Header.Set("X-Api-Key", tc.key)
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer res.Body.Close()
+			if res.StatusCode != tc.status {
+				t.Fatalf("status %d, want %d", res.StatusCode, tc.status)
+			}
+			if tc.status != 200 {
+				return
+			}
+			var page map[string]any
+			body, _ := io.ReadAll(res.Body)
+			if err := json.Unmarshal(body, &page); err != nil {
+				t.Fatal(err)
+			}
+			key := "total"
+			if strings.Contains(tc.path, "view=queue") {
+				key = "matching"
+			}
+			if got, _ := page[key].(float64); got != tc.want {
+				t.Errorf("got %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestFakeServarr(t *testing.T) {
 	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
 	t.Cleanup(srv.Close)

@@ -26,6 +26,7 @@ var widgetConfigs = []struct {
 	{"paperless", PaperlessWidget{}, false},
 	{"cleanuparr", CleanuparrWidget{}, false},
 	{"qbittorrent", QBittorrentWidget{}, false},
+	{"aurral", AurralWidget{}, false},
 	{"sparkyfitness", SparkyFitnessWidget{}, true},
 	{"sure", SureWidget{}, true},
 }
@@ -272,6 +273,20 @@ func (w QBittorrentWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"api_key": w.APIKey}
 }
 
+type AurralWidget struct {
+	Type          string       `yaml:"type" required:"true" enum:"aurral" doc:"Selects this widget."`
+	URL           URL          `yaml:"url" required:"true" doc:"Aurral's address as the Porch server reaches it." example:"http://aurral:3001"`
+	APIKey        Secret       `yaml:"api_key" required:"true" doc:"The API key of an Aurral user with no permissions, from Settings → Profile; the admin API key (Settings → System → General) also works; neither key is read-only." example:"{ env: AURRAL_API_KEY }"`
+	Fields        WidgetFields `yaml:"fields" enum:"artists,albums,tracks,missing,queue,review" default:"artists,queue,review" doc:"Up to three figures, shown in this order: artists, albums and tracks (what Aurral's library lists), missing (albums with a track that has no file), queue (the downloads in Aurral's queue, an album counting once) and review (queued downloads waiting for someone to approve or deny them; a warning above 0). Aurral 3.0 or later."`
+	CA            *Secret      `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
+	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
+}
+
+func (w AurralWidget) Secrets() map[string]Secret {
+	return map[string]Secret{"api_key": w.APIKey}
+}
+
 // SparkyFitnessWidget is personal: it has no audiences key, as its tile is for the key's owner
 // alone.
 type SparkyFitnessWidget struct {
@@ -341,6 +356,8 @@ func (w Widget) Secrets() map[string]Secret {
 		return w.Cleanuparr.Secrets()
 	case w.QBittorrent != nil:
 		return w.QBittorrent.Secrets()
+	case w.Aurral != nil:
+		return w.Aurral.Secrets()
 	case w.SparkyFitness != nil:
 		return w.SparkyFitness.Secrets()
 	case w.Sure != nil:
@@ -379,6 +396,8 @@ func (w Widget) TLS() WidgetTLS {
 		return WidgetTLS{CA: w.Cleanuparr.CA, SkipVerify: w.Cleanuparr.SkipTLSVerify}
 	case w.QBittorrent != nil:
 		return WidgetTLS{CA: w.QBittorrent.CA, SkipVerify: w.QBittorrent.SkipTLSVerify}
+	case w.Aurral != nil:
+		return WidgetTLS{CA: w.Aurral.CA, SkipVerify: w.Aurral.SkipTLSVerify}
 	case w.SparkyFitness != nil:
 		return WidgetTLS{CA: w.SparkyFitness.CA, SkipVerify: w.SparkyFitness.SkipTLSVerify}
 	case w.Sure != nil:
@@ -419,6 +438,8 @@ func (w Widget) Audiences() AudienceList {
 		return w.Cleanuparr.Audiences
 	case w.QBittorrent != nil:
 		return w.QBittorrent.Audiences
+	case w.Aurral != nil:
+		return w.Aurral.Audiences
 	}
 	return nil
 }
@@ -453,6 +474,8 @@ func (w Widget) Address() string {
 		return string(w.Cleanuparr.URL)
 	case w.QBittorrent != nil:
 		return string(w.QBittorrent.URL)
+	case w.Aurral != nil:
+		return string(w.Aurral.URL)
 	case w.SparkyFitness != nil:
 		return string(w.SparkyFitness.URL)
 	case w.Sure != nil:
@@ -487,6 +510,8 @@ func (w Widget) Fields() []string {
 		return w.Cleanuparr.Fields
 	case w.QBittorrent != nil:
 		return w.QBittorrent.Fields
+	case w.Aurral != nil:
+		return w.Aurral.Fields
 	case w.SparkyFitness != nil:
 		return w.SparkyFitness.Fields
 	case w.Sure != nil:

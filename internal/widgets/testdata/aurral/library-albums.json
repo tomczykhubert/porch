@@ -1,0 +1,72 @@
+{
+  "page": 1,
+  "pageSize": 1,
+  "total": 158,
+  "hasMore": true,
+  "kind": "albums",
+  "artists": [
+    {
+      "id": 2823,
+      "identityKey": "mbid:443f9f78-d727-54ab-8410-ed869afe240b",
+      "mbid": "443f9f78-d727-54ab-8410-ed869afe240b",
+      "name": "Artist 03",
+      "sortName": null,
+      "metadata": {
+        "tags": {
+          "genre": [
+            "Southern Rock"
+          ]
+        }
+      },
+      "monitored": false,
+      "albumIds": [
+        3533
+      ],
+      "managed": false,
+      "monitorMode": null,
+      "sources": [
+        "aurral"
+      ],
+      "available": true,
+      "source": "aurral",
+      "userFavorite": false,
+      "coverUrl": "/api/library/artists/2823/cover?v=1afd88bbc806"
+    }
+  ],
+  "albums": [
+    {
+      "id": 3533,
+      "identityKey": "release-group:84140db5-7261-5a5a-a80f-6387ba68206a",
+      "mbid": "72f3944d-7415-50cc-b289-88a0693ab537",
+      "releaseGroupMbid": "84140db5-7261-5a5a-a80f-6387ba68206a",
+      "artistId": 2823,
+      "title": "Track 004",
+      "albumArtist": "Artist 03",
+      "releaseDate": "1973",
+      "createdAt": 1796939954115,
+      "metadata": {
+        "monitored": false,
+        "tags": {
+          "genre": [
+            "Southern Rock"
+          ]
+        }
+      },
+      "monitored": false,
+      "releaseTagged": true,
+      "trackIds": [],
+      "trackCount": 13,
+      "availableTrackCount": 13,
+      "managed": true,
+      "monitorMode": null,
+      "sources": [
+        "aurral"
+      ],
+      "source": "aurral",
+      "available": true,
+      "coverUrl": "/api/library/albums/3533/cover?v=ca0b26604595",
+      "userFavorite": false
+    }
+  ],
+  "tracks": []
+}

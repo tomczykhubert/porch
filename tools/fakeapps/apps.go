@@ -77,6 +77,23 @@ var qbittorrentFiles = map[string]string{
 	"/api/v2/torrents/info?filter=errored":     "torrents-none.json",
 }
 
+// aurralFiles maps a variant and each request the widget sends, path and query, to its answer.
+// Another query is 404, so a misspelt status shows: Aurral's queue ignores one it doesn't know.
+var aurralFiles = map[string]map[string]string{
+	"aurral":      aurralAnswers("queue-review-none.json"),
+	"aurral-busy": aurralAnswers("queue-review-two.json"),
+}
+
+func aurralAnswers(queue string) map[string]string {
+	return map[string]string{
+		"/api/library?kind=artists&pageSize=1&compact=true":               "library-artists.json",
+		"/api/library?kind=albums&pageSize=1&compact=true":                "library-albums.json",
+		"/api/library?kind=tracks&pageSize=1&compact=true":                "library-tracks.json",
+		"/api/library?kind=albums&status=missing&pageSize=1&compact=true": "library-albums-missing.json",
+		"/api/requests/page?view=queue&status=review&limit=1":             queue,
+	}
+}
+
 // bazarrUnauthorized is Bazarr's answer to a wrong or missing key, as recorded.
 const bazarrUnauthorized = `{"message":"The server could not verify that you are authorized to access the URL requested. You either supplied the wrong credentials (e.g. a bad password), or your browser doesn't understand how to supply the credentials required."}`
 
@@ -203,6 +220,22 @@ func New(dir, key string) http.Handler {
 		}
 		serveFile(w, filepath.Join(dir, "qbittorrent", file))
 	})
+	for variant, files := range aurralFiles {
+		mux.HandleFunc("GET /"+variant+"/api/", func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("X-Api-Key") != key {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusUnauthorized)
+				_, _ = w.Write([]byte(`{"error":"Unauthorized","code":"AUTH_REQUIRED","message":"Authentication required"}`))
+				return
+			}
+			file, ok := files[strings.TrimPrefix(r.URL.RequestURI(), "/"+variant)]
+			if !ok {
+				http.NotFound(w, r)
+				return
+			}
+			serveFile(w, filepath.Join(dir, "aurral", file))
+		})
+	}
 	mux.HandleFunc("GET /paperless/api/statistics/{$}", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Token "+key {
 			w.Header().Set("Content-Type", "application/json")

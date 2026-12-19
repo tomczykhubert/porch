@@ -48,6 +48,7 @@ export default defineConfig({
         BAZARR_API_KEY: KEY,
         CLEANUPARR_API_KEY: KEY,
         QBITTORRENT_API_KEY: KEY,
+        AURRAL_API_KEY: KEY,
         PAPERLESS_API_KEY: KEY,
         JELLYFIN_API_KEY: KEY,
         SPARKYFITNESS_KEY_ALICE: KEY,

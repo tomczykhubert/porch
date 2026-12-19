@@ -1,0 +1,17 @@
+{
+  "view": "queue",
+  "items": [],
+  "causes": [],
+  "cause": null,
+  "total": 0,
+  "matching": 0,
+  "filters": [
+    {
+      "id": "review",
+      "label": "Review",
+      "count": 0
+    }
+  ],
+  "cancelable": 0,
+  "paused": true
+}

@@ -1,0 +1,61 @@
+{
+  "view": "queue",
+  "items": [],
+  "causes": [
+    {
+      "kind": "missing",
+      "playlistId": null,
+      "name": null,
+      "syncedFrom": null,
+      "key": "missing",
+      "count": 48,
+      "since": "2026-11-29T03:12:00.538Z",
+      "subjects": 10,
+      "subject": null
+    },
+    {
+      "kind": "flow",
+      "playlistId": "b18e6fa3-b2f0-4554-8086-252b711b5a0a",
+      "name": "Discover Weekly",
+      "syncedFrom": null,
+      "key": "flow:b18e6fa3-b2f0-4554-8086-252b711b5a0a",
+      "count": 20,
+      "since": "2026-12-17T23:41:00.937Z",
+      "subjects": 0,
+      "subject": null
+    },
+    {
+      "kind": "upgrade",
+      "playlistId": null,
+      "name": null,
+      "syncedFrom": null,
+      "key": "upgrade",
+      "count": 2,
+      "since": "2026-12-18T00:40:54.875Z",
+      "subjects": 0,
+      "subject": null
+    }
+  ],
+  "cause": null,
+  "total": 32,
+  "matching": 0,
+  "filters": [
+    {
+      "id": "searching",
+      "label": "Searching",
+      "count": 10
+    },
+    {
+      "id": "queued",
+      "label": "Queued",
+      "count": 22
+    },
+    {
+      "id": "review",
+      "label": "Review",
+      "count": 0
+    }
+  ],
+  "cancelable": 70,
+  "paused": true
+}

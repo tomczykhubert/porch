@@ -336,7 +336,7 @@ func TestErrors(t *testing.T) {
 		{"widget url with a fragment", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich:2283/#top\", api_key: { env: K } }\n",
 			[]Error{{8, 42, "tabs[0].groups[0].tiles[0].widget.url", "must not hold a query (?…) or fragment (#…); give the app's address only"}}},
 		{"unknown widget type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: imich, url: \"http://immich:2283\" }\n",
-			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, alertmanager, pbs, backrest, jellyfin, seerr, sonarr, radarr, bazarr, paperless, cleanuparr, qbittorrent, sparkyfitness, sure`}}},
+			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, alertmanager, pbs, backrest, jellyfin, seerr, sonarr, radarr, bazarr, paperless, cleanuparr, qbittorrent, aurral, sparkyfitness, sure`}}},
 		{"a misspelt field", seerrFieldsSrc("[pendng]"),
 			[]Error{{8, 87, "tabs[0].groups[0].tiles[0].widget.fields[0]", `unknown value "pendng" (did you mean "pending"?); one of: pending, processing, issues, approved, completed, total`}}},
 		{"four fields", seerrFieldsSrc("[pending, total, issues, approved]"),
@@ -698,6 +698,7 @@ var widgetRequiredKeys = map[string]string{
 	"paperless":     "api_key: { env: K }",
 	"cleanuparr":    "api_key: { env: K }",
 	"qbittorrent":   "api_key: { env: K }",
+	"aurral":        "api_key: { env: K }",
 	"sparkyfitness": "api_key: { env: K }",
 	"sure":          "api_key: { env: K }",
 }
@@ -736,6 +737,7 @@ func TestWidgetFields(t *testing.T) {
 		{"paperless without the key, the defaults", widgetTileSrc(t, "paperless", "http://paperless", ""), []string{"documents", "correspondents", "tags"}},
 		{"cleanuparr without the key, the defaults", widgetTileSrc(t, "cleanuparr", "http://cleanuparr", ""), []string{"removed", "strikes", "cleaned"}},
 		{"qbittorrent without the key, the defaults", widgetTileSrc(t, "qbittorrent", "http://qbittorrent:8080", ""), []string{"download", "upload", "unfinished"}},
+		{"aurral without the key, the defaults", widgetTileSrc(t, "aurral", "http://aurral:3001", ""), []string{"artists", "queue", "review"}},
 		{"sparkyfitness without the key, the defaults", widgetTileSrc(t, "sparkyfitness", "http://sparkyfitness", ""), []string{"eaten", "remaining", "progress"}},
 		{"sure without the key, the defaults", widgetTileSrc(t, "sure", "http://sure:3000", ""), []string{"spent", "income", "net_worth"}},
 		{"alertmanager without the key, the defaults", widgetTileSrc(t, "alertmanager", "http://alertmanager", ""), []string{"active", "silenced"}},
@@ -773,6 +775,7 @@ var publishedFields = map[string][]string{
 	"paperless":     {"documents", "inbox", "characters", "tags", "correspondents", "document_types", "storage_paths"},
 	"cleanuparr":    {"removed", "strikes", "recovered", "cleaned", "searches", "events"},
 	"qbittorrent":   {"download", "upload", "unfinished", "errored"},
+	"aurral":        {"artists", "albums", "tracks", "missing", "queue", "review"},
 	"sparkyfitness": {"eaten", "remaining", "progress", "steps", "burned", "net"},
 	"sure":          {"spent", "income", "net_worth", "left", "budget", "assets", "liabilities"},
 }
