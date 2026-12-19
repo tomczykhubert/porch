@@ -19,10 +19,12 @@ replace what the viewer typed.
 - **Pasting starts a search like typing.** Pasting on the page, outside a field, opens the palette
   with the text. Every run of whitespace in it, line breaks included, becomes one space.
 - **Tabs are results**, in a "Tabs" group above the apps, matched by name, like the other results,
-  but never by their fragment. The server adds one item per tab the viewer sees, with the tab's fragment as its address,
-  and none when there is one tab (no tab bar). Enter or a click follows that fragment, as a click
-  on the tab does, and closes the palette. Enter takes the best match of all groups, and a tab over
-  an app of the same rank, so "home" opens the app Home Assistant, not the tab "Smart home".
+  but never by their fragment. The server adds one item per tab the viewer sees, with the tab's
+  fragment as its address, and none when there is one tab (no tab bar). Enter or a click follows
+  that fragment, as a click on the tab does, and closes the palette.
+- **Enter takes the best match of all groups**, and of two equal matches the one in the higher
+  group. So "home" opens the app Home Assistant, not the tab "Smart home", and "ro" the site
+  Router, not the app Navidrome.
 
 Accepted trade-off: a word like `readme.md` also offers "Visit URL", with the web search still
 below it.
