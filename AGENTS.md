@@ -105,6 +105,8 @@ matching file in [`docs/development/decisions/`](docs/development/decisions/READ
   records a decision, it says in one sentence what was rejected and why.
 - Docs are for a reader who wasn't there: no references outside the repository, no transient
   state ("for now", "until #N"), no numbers that drift.
+- Widget docs give the menu path to the key for the app's current version only. Name a version
+  only for the minimum supported one or for a change in behaviour.
 - In `docs/development/decisions/`, follow the rule at the top of its
   [README](docs/development/decisions/README.md#decisions): what belongs there, and one home for each fact.
 - Use backticks only for code, paths and keys.
