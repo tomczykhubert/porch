@@ -627,12 +627,15 @@ func TestOnlyThePageCarriesThePolicy(t *testing.T) {
 var scriptElement = regexp.MustCompile(`(?s)<script([^>]*)>(.*?)</script>`)
 
 func TestEveryInlineScriptOnThePageIsAllowedByItsHash(t *testing.T) {
-	for name, src := range map[string]string{
-		"with the theme switch":    "version: 1\n",
-		"without the theme switch": "version: 1\ntheme_switch: false\n",
+	for _, c := range []struct {
+		name, src string
+		inline    int
+	}{
+		{"with the theme switch", "version: 1\n", 1},
+		{"without the theme switch", "version: 1\ntheme_switch: false\n", 0},
 	} {
-		t.Run(name, func(t *testing.T) {
-			res, body := get(t, newTestServer(t, mustConfig(t, src)), "/")
+		t.Run(c.name, func(t *testing.T) {
+			res, body := get(t, newTestServer(t, mustConfig(t, c.src)), "/")
 			policy := res.Header.Get("Content-Security-Policy")
 			inline := 0
 			for _, m := range scriptElement.FindAllStringSubmatch(body, -1) {
@@ -645,8 +648,8 @@ func TestEveryInlineScriptOnThePageIsAllowedByItsHash(t *testing.T) {
 					t.Errorf("inline script %.40q is not allowed by the policy (%s)", m[2], want)
 				}
 			}
-			if hasSwitch := !strings.Contains(src, "theme_switch"); hasSwitch != (inline == 1) {
-				t.Errorf("%d inline scripts", inline)
+			if inline != c.inline {
+				t.Errorf("%d inline scripts, want %d", inline, c.inline)
 			}
 		})
 	}

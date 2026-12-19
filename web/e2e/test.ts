@@ -1,15 +1,12 @@
-// The `test` every spec imports instead of Playwright's own. Two fixtures run around every test.
+// The `test` every spec imports instead of Playwright's own, with two auto fixtures.
 //
-// After each test, one waits for the Service Worker of every page the test opened, so no install
-// outlives its test. WebKit finishes an install even after the test closes the page, so the
-// install's fetches would land in the next test's request log. A fixture, not an `afterEach`: it
-// also sees the pages a test opens with `context.newPage()`.
+// `workersSettled` waits after each test for the Service Worker of every page the test opened:
+// WebKit finishes an install even after the page closes, and its fetches would land in the next
+// test's request log. A fixture, not an `afterEach`, so it also sees `context.newPage()` pages.
 //
-// The other fails a test when the browser reports a Content-Security-Policy violation on any page
-// the test opens, so nothing the page loads or does slips past the policy. A test that injects on
-// purpose sets `policyViolations: "allow"` and reads `violations`. A test that logs out sets
-// `"loginRedirects"`: the proxy then answers the page's own requests with a redirect to its login,
-// another origin, which `connect-src` refuses, and the request would fail there anyway.
+// `violations` fails a test on any Content-Security-Policy violation on a page it opened. A test
+// that injects on purpose sets `policyViolations: "allow"`. Contexts a test makes with
+// `browser.newContext()` get no listener.
 
 import { test as base, expect, type Page } from "@playwright/test";
 
@@ -19,7 +16,7 @@ export type Violation = { directive: string; blocked: string; sample: string };
 
 export const test = base.extend<{
   workersSettled: undefined;
-  policyViolations: "fail" | "allow" | "loginRedirects";
+  policyViolations: "fail" | "allow";
   violations: Violation[];
 }>({
   workersSettled: [
@@ -50,19 +47,13 @@ export const test = base.extend<{
         });
       });
       await use(seen);
-      if (policyViolations === "allow") return;
-      const unexpected = seen.filter(
-        (v) => !(policyViolations === "loginRedirects" && isRedirectedApiRequest(v)),
-      );
-      expect(unexpected, "Content-Security-Policy violations").toEqual([]);
+      if (policyViolations === "fail") {
+        expect(seen, "Content-Security-Policy violations").toEqual([]);
+      }
     },
     { auto: true },
   ],
 });
-
-function isRedirectedApiRequest(v: Violation): boolean {
-  return v.directive === "connect-src" && new URL(v.blocked).pathname.startsWith("/api/");
-}
 
 // Without a registration (workers blocked, the kill switch, a page that is not Porch's), `ready`
 // would never settle, so it is not awaited.

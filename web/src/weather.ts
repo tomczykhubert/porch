@@ -29,7 +29,7 @@ export function mountWeather(locale: string): void {
   const refresh = async () => {
     last = Date.now();
     try {
-      const res = await fetch("/api/weather");
+      const res = await fetch("/api/weather", { redirect: "manual" });
       if (res.status === 200) showWeather((await res.json()) as Weather, locale);
     } catch {
       // Offline or the server is unreachable: keep what is shown.

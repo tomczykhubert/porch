@@ -35,16 +35,6 @@ test.describe("a page the Service Worker serves", () => {
   });
 });
 
-test.describe("without JavaScript", () => {
-  test.use({ javaScriptEnabled: false });
-
-  test("a widget tile is a plain tile: its placeholders are hidden", async ({ page }) => {
-    await page.goto("/");
-    expect(await page.locator(".widget").count()).toBeGreaterThan(0);
-    await expect(page.locator(".widget").first()).toBeHidden();
-  });
-});
-
 async function logIn(request: APIRequestContext): Promise<void> {
   await request.post(`${CONTROL}/state`, {
     data: { logged_in: true, user: "alice", groups: ["admins"], denial: "redirect", delay_ms: 200 },

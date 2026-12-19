@@ -23,12 +23,11 @@ import (
 //go:embed templates/*.html
 var templates embed.FS
 
-// The page's inline scripts, each the bytes the template writes and the policy hashes. A new
-// inline script goes in this list, or the browser refuses it.
-//
 //go:embed templates/theme.js
 var themeScript string
 
+// inlineScripts are the page's inline scripts, each the bytes the template writes and the policy
+// hashes. A new inline script goes in this list, or the browser refuses it.
 var inlineScripts = []string{themeScript}
 
 var page = template.Must(template.New("page.html").Funcs(template.FuncMap{
@@ -38,17 +37,6 @@ var page = template.Must(template.New("page.html").Funcs(template.FuncMap{
 // pagePolicy is the Content-Security-Policy of the page. It is the same for every request, so it
 // is built once.
 var pagePolicy = contentSecurityPolicy(inlineScripts)
-
-func contentSecurityPolicy(scripts []string) string {
-	scriptSrc := "'self'"
-	for _, s := range scripts {
-		sum := sha256.Sum256([]byte(s))
-		scriptSrc += " 'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
-	}
-	return "default-src 'none'; script-src " + scriptSrc + "; style-src 'self'; style-src-attr 'unsafe-inline'; " +
-		"img-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; " +
-		"base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-}
 
 type Options struct {
 	Version string
@@ -155,6 +143,17 @@ func pageHandler(version string, assets assetIndex, iconDir icons.Dir, svc *weat
 		w.Header().Set("Porch-Version", workerVersion(assets, visible.ServiceWorker))
 		_, _ = w.Write(buf.Bytes())
 	}
+}
+
+func contentSecurityPolicy(scripts []string) string {
+	scriptSrc := "'self'"
+	for _, s := range scripts {
+		sum := sha256.Sum256([]byte(s))
+		scriptSrc += " 'sha256-" + base64.StdEncoding.EncodeToString(sum[:]) + "'"
+	}
+	return "default-src 'none'; script-src " + scriptSrc + "; style-src 'self'; style-src-attr 'unsafe-inline'; " +
+		"img-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; " +
+		"base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 }
 
 // healthz needs no config and no auth headers.
