@@ -54,6 +54,9 @@ version.
   margin is taller than everything above them.
 - **The page reaches the screen's edges** (`viewport-fit=cover`). The bar, the phone's search
   field and the page's sides keep clear of the safe-area insets, which are 0 outside phones.
+- **In iOS Safari the glow fades out towards the browser's bars.** Safari clips fixed layers to
+  the area between its bars and paints the bars one flat colour, so the glow can't reach under
+  them; the fade only hides the edge. Added to the Home Screen, the page fills the screen.
 
 ### Widget tiles
 
@@ -117,6 +120,11 @@ The top bar:
   past the clock.
 - A `theme-color` per theme: Safari 26 ignores it, and tints its bars from the page's background
   and from a sticky or fixed element at the edge.
+- On iOS, the glow as the page's own background, which scrolls under Safari's toolbar: the glow
+  would leave the corners as the page scrolls, unlike every other browser.
+- A fixed glow taller than the window: Safari clips it at its bars anyway.
+- `apple-mobile-web-app-status-bar-style: black-translucent`: it only applies on the Home Screen,
+  and its white status bar text is unreadable in the light theme.
 
 The policy:
 
