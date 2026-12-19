@@ -290,8 +290,73 @@ test("nothing below the top bar moves when the tabs go into the menu", async ({
   await context.close();
 });
 
+// The page with 3 tabs has a Home and a Media taller than the window.
+for (const width of [390, 1280]) {
+  test(`Regression test for #234: at ${width} px the top bar stays over a long tab, and a change of tab shows the page from its top`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, pageOf(3));
+    const atRest = await mainTop(page);
+    await scrollToEnd(page);
+    expect(await topBarProblemsScrolled(page)).toEqual([]);
+
+    await page.locator(".tab-links > a[href='#tab-media']").click();
+    await expect(page.locator("#tab-media")).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    expect(await mainTop(page)).toBe(atRest);
+
+    await scrollToEnd(page);
+    await page.goBack();
+    await expect(page.locator("#tab-home")).toBeVisible();
+    expect(await topBarProblemsScrolled(page)).toEqual([]);
+  });
+}
+
+// At 1280 px a row holds three tiles: Shift+Tab from the first of a row goes to the row above.
+test("Shift+Tab to a tile above the window scrolls it to below the top bar, not under it", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(
+    browserName === "webkit",
+    "WebKit's Tab key skips links unless the user changed a setting",
+  );
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, pageOf(3));
+  const tiles = page.locator("#tab-home .tile");
+  await tiles.nth(6).focus();
+  await tiles.nth(6).evaluate((e) => window.scrollBy(0, e.getBoundingClientRect().top - 80));
+  await page.keyboard.press("Shift+Tab");
+  await expect(tiles.nth(5)).toBeFocused();
+  const bar = await page.locator(".top-bar").boundingBox();
+  const box = await tiles.nth(5).boundingBox();
+  expect(box?.y).toBeGreaterThanOrEqual((bar?.y ?? 0) + (bar?.height ?? 0));
+});
+
+test("Regression test for #234: a link to a long tab opens the page from its top", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, `${pageOf(3)}#tab-media`);
+  await expect(page.locator("#tab-media")).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
+
+  test("Regression test for #234: a change of tab shows the page from its top", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await page.goto(pageOf(3));
+    await scrollToEnd(page);
+    expect(await topBarProblemsScrolled(page)).toEqual([]);
+    await page.locator(".tab-links > a[href='#tab-media']").click();
+    await expect(page.locator("#tab-media")).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
 
   for (const width of [390, 1024]) {
     test(`at ${width} px the top bar is one row and every tab can be scrolled to in the bar`, async ({
@@ -483,4 +548,41 @@ function colours(page: Page, selector: string): Promise<{ color: string; backgro
 
 function clockTop(page: Page): Promise<number> {
   return page.locator(".clock").evaluate((e) => e.getBoundingClientRect().top);
+}
+
+/** Where the tab panels start in the window. */
+async function mainTop(page: Page): Promise<number | undefined> {
+  return (await page.locator("main").boundingBox())?.y;
+}
+
+/** Scrolls the page to its end and waits until it is there. */
+async function scrollToEnd(page: Page): Promise<void> {
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+}
+
+/**
+ * What breaks the top bar's rules while the page is scrolled under it: the bar is in view, and its
+ * strip covers the window from the top edge to below the pills, side to side.
+ */
+function topBarProblemsScrolled(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const problems: string[] = [];
+    const bar = (document.querySelector(".top-bar") as Element).getBoundingClientRect();
+    if (bar.top < 0 || bar.bottom > window.innerHeight) {
+      problems.push(`the top bar is out of view, from ${bar.top} to ${bar.bottom} px`);
+    }
+    const right = document.documentElement.clientWidth - 1;
+    for (const [x, y] of [
+      [0, 0],
+      [right, 0],
+      [0, bar.bottom + 4],
+      [right, bar.bottom + 4],
+    ] as const) {
+      if (!document.elementFromPoint(x, y)?.closest(".top-bar")) {
+        problems.push(`the top bar's strip does not cover ${x}, ${y}`);
+      }
+    }
+    return problems;
+  });
 }

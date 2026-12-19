@@ -152,22 +152,31 @@
 /* Page. Sizes around text are rem in 0.125rem steps (AGENTS.md; TestRemSteps checks them). */
 html {
   font-size: 1rem;
+  /* A focused tile scrolls to below the stuck top bar's strip: 0.75rem + 3rem + 0.75rem. */
+  scroll-padding-top: calc(4.5rem + env(safe-area-inset-top));
 }
+/* The page reaches the screen's edges (viewport-fit=cover); its content keeps clear of a phone's
+   notch, status bar and home indicator. Elsewhere the insets are 0. */
 body {
+  --gutter-left: max(clamp(16px, 4vw, 56px), env(safe-area-inset-left));
+  --gutter-right: max(clamp(16px, 4vw, 56px), env(safe-area-inset-right));
   margin: 0;
   min-height: 100vh;
-  padding: 2.5rem clamp(16px, 4vw, 56px);
+  padding: calc(2.5rem + env(safe-area-inset-top)) var(--gutter-right)
+    calc(2.5rem + env(safe-area-inset-bottom)) var(--gutter-left);
   box-sizing: border-box;
   font-family: "Inter Variable", system-ui, sans-serif;
   color: var(--text);
   background: var(--bg);
 }
 
-/* The glow in two corners, on a fixed layer so scrolling does not repaint it. */
+/* The glow in two corners, on a fixed layer so scrolling does not repaint it. As tall as the
+   largest viewport, so it also reaches behind Safari's toolbars. */
 body::before {
   content: "";
   position: fixed;
-  inset: 0;
+  inset: 0 0 auto;
+  height: 100lvh;
   z-index: -1;
   background:
     radial-gradient(900px 500px at 85% 110%, var(--glow-2), transparent 70%),
@@ -183,11 +192,40 @@ a {
  * longest placeholder.
  */
 .top-bar {
+  position: sticky;
+  top: calc(0.75rem + env(safe-area-inset-top));
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 0.75rem;
   margin-bottom: 1.5rem;
+}
+
+/* The strip the page scrolls under. Not on the bar itself: a backdrop-filter there would make the
+   bar the containing block of the phone's fixed search field. */
+.top-bar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(-2.5rem - env(safe-area-inset-top)) calc(-1 * var(--gutter-right)) -0.75rem
+    calc(-1 * var(--gutter-left));
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  backdrop-filter: blur(24px);
+}
+/* At the page's top the strip would cut the glow with an edge: it fades in over the 1.75rem the
+   bar moves before it sticks. Without scroll timelines it always shows. */
+@supports (animation-timeline: scroll()) {
+  .top-bar::before {
+    animation: top-bar-strip linear both;
+    animation-timeline: scroll();
+    animation-range: 0rem 1.75rem;
+  }
+}
+@keyframes top-bar-strip {
+  from {
+    opacity: 0;
+  }
 }
 
 /*
@@ -553,6 +591,7 @@ a.icon-link:hover {
  */
 .tab {
   display: none;
+  scroll-margin-top: 100rem; /* far more than what is above the panels: a switch goes to the top */
 }
 .tab:target,
 .tabs:not(:has(.tab:target)) > .tab:first-child {
@@ -1326,21 +1365,21 @@ a.icon-link:hover {
 /* Phone: the field waits at the bottom, under the thumb; the palette fills the top of the screen. */
 @media (max-width: 40em) {
   body {
-    padding-bottom: 6rem;
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
   }
   .search-field {
     position: fixed;
     z-index: 1;
-    right: 1rem;
-    bottom: 1rem;
-    left: 1rem;
+    right: calc(1rem + env(safe-area-inset-right));
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    left: calc(1rem + env(safe-area-inset-left));
     background: var(--card);
     backdrop-filter: blur(24px);
     box-shadow: 0 10px 30px rgb(0 0 0 / 0.25);
   }
   .palette {
     width: calc(100% - 1rem);
-    max-height: calc(100% - 1rem);
-    margin: 0.5rem auto auto;
+    max-height: calc(100% - 1rem - env(safe-area-inset-top));
+    margin: calc(0.5rem + env(safe-area-inset-top)) auto auto;
   }
 }
