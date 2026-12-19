@@ -78,7 +78,7 @@ var qbittorrentFiles = map[string]string{
 }
 
 // aurralFiles maps a variant and each request the widget sends, path and query, to its answer.
-// Another query is 404, so a misspelt status shows: Aurral itself ignores one it doesn't know.
+// Another query is 404, so a misspelt status shows: Aurral's queue ignores one it doesn't know.
 var aurralFiles = map[string]map[string]string{
 	"aurral":      aurralAnswers("queue-review-none.json"),
 	"aurral-busy": aurralAnswers("queue-review-two.json"),

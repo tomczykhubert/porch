@@ -276,7 +276,7 @@ func (w QBittorrentWidget) Secrets() map[string]Secret {
 type AurralWidget struct {
 	Type          string       `yaml:"type" required:"true" enum:"aurral" doc:"Selects this widget."`
 	URL           URL          `yaml:"url" required:"true" doc:"Aurral's address as the Porch server reaches it." example:"http://aurral:3001"`
-	APIKey        Secret       `yaml:"api_key" required:"true" doc:"The API key of an Aurral user with no permissions, from Settings → Profile → Security & access; the admin API key (Settings → System → General) also works; neither key is read-only." example:"{ env: AURRAL_API_KEY }"`
+	APIKey        Secret       `yaml:"api_key" required:"true" doc:"The API key of an Aurral user with no permissions, from Settings → Profile; the admin API key (Settings → General) also works; neither key is read-only." example:"{ env: AURRAL_API_KEY }"`
 	Fields        WidgetFields `yaml:"fields" enum:"artists,albums,tracks,missing,queue,review" default:"artists,queue,review" doc:"Up to three figures, shown in this order: artists, albums and tracks (what Aurral's library lists), missing (albums with a track that has no file), queue (the downloads in Aurral's queue, an album counting once) and review (queued downloads waiting for someone to approve or deny them; a warning above 0). Aurral 3.0 or later."`
 	CA            *Secret      `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
 	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`

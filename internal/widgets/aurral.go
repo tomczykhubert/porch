@@ -1,8 +1,9 @@
 package widgets
 
-// One request gives the queue's total and, in "matching", the downloads of its status. A status
-// Aurral doesn't know is not refused: "matching" then equals the total, and review would warn on
-// every queued download. Porch never sends refresh, which makes Aurral update its downloads first.
+// One request gives the queue's total and, in "matching", the downloads of its status. The queue
+// doesn't refuse a status it doesn't know: "matching" then equals the total, and review would warn
+// on every queued download. Porch never sends refresh: it makes Aurral rebuild its list of downloads
+// on every request.
 const (
 	aurralArtists = "/api/library?kind=artists&pageSize=1&compact=true"
 	aurralAlbums  = "/api/library?kind=albums&pageSize=1&compact=true"
@@ -11,8 +12,8 @@ const (
 	aurralQueue   = "/api/requests/page?view=queue&status=review&limit=1"
 )
 
-// aurral reads the totals of Aurral's library and its download queue. The key goes in X-Api-Key.
-// What each figure counts: docs/widgets/aurral.md.
+// aurral reads the totals of Aurral's library and its download queue. What each figure counts:
+// docs/widgets/aurral.md.
 var aurral = recipe{
 	name:      "aurral",
 	keyHeader: "X-Api-Key",
@@ -24,7 +25,7 @@ var aurral = recipe{
 		"missing": {path: aurralMissing, value: []string{"total"}, label: "widget.aurral.missing", unit: Count},
 		// Every row of the queue: an album download is one row, however many tracks it has.
 		"queue": {path: aurralQueue, value: []string{"total"}, label: "widget.aurral.queue", unit: Count},
-		// Downloads held until someone approves or denies them; Aurral searches again after 3 days.
+		// Downloads held until someone approves or denies them.
 		"review": {path: aurralQueue, value: []string{"matching"}, label: "widget.aurral.review", unit: Count, warn: moreThan(0)},
 	},
 }
