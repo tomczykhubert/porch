@@ -144,6 +144,29 @@ func TestFormatBytes(t *testing.T) {
 	}
 }
 
+// A rate is a size per second, in the steps TestFormatBytes checks.
+func TestFormatByteRate(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		value  float64
+		en, pl string
+	}{
+		{"nothing moving", 0, "0 B/s", "0 B/s"},
+		{"the most bytes below 1000", 999, "999 B/s", "999 B/s"},
+		{"the sample's download", 5_400_000, "5.1 MiB/s", "5,1 MiB/s"},
+	} {
+		for _, l := range []struct{ locale, want string }{{"en", tc.en}, {"pl", tc.pl}} {
+			got := formatField(widgets.Field{Label: "widget.qbittorrent.download", Value: tc.value, Unit: widgets.ByteRate}, time.Time{}, l.locale)
+			if got.Value+got.Unit != l.want {
+				t.Errorf("%s, %s: %q %q, want %q", tc.name, l.locale, got.Value, got.Unit, l.want)
+			}
+		}
+	}
+	if got := placeholderField(widgets.Field{Label: "widget.qbittorrent.download", Unit: widgets.ByteRate}, "en"); got.Value != "–" || got.Unit != "" {
+		t.Errorf("placeholder: %+v, want a dash without a unit", got)
+	}
+}
+
 // As a compact count: no size from a KiB up to 999 TiB shows more than three digits, on either
 // side of each boundary where its form changes.
 func TestSizeHasAtMostThreeDigits(t *testing.T) {

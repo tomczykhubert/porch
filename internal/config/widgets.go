@@ -25,6 +25,7 @@ var widgetConfigs = []struct {
 	{"bazarr", BazarrWidget{}, false},
 	{"paperless", PaperlessWidget{}, false},
 	{"cleanuparr", CleanuparrWidget{}, false},
+	{"qbittorrent", QBittorrentWidget{}, false},
 	{"sparkyfitness", SparkyFitnessWidget{}, true},
 }
 
@@ -256,6 +257,20 @@ func (w CleanuparrWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"api_key": w.APIKey}
 }
 
+type QBittorrentWidget struct {
+	Type          string       `yaml:"type" required:"true" enum:"qbittorrent" doc:"Selects this widget."`
+	URL           URL          `yaml:"url" required:"true" doc:"qBittorrent's WebUI address as the Porch server reaches it, with the port qBittorrent itself listens on, not one Docker maps to it." example:"http://qbittorrent:8080"`
+	APIKey        Secret       `yaml:"api_key" required:"true" doc:"qBittorrent's API key (Options → WebUI → API Key; qBittorrent 5.2 or later); there is one, and it has every right of the WebUI, running programs as qBittorrent's user included." example:"{ env: QBITTORRENT_API_KEY }"`
+	Fields        WidgetFields `yaml:"fields" enum:"download,upload,unfinished,errored" default:"download,upload,unfinished" doc:"Up to three figures, shown in this order: download and upload (the speeds when the figures were fetched, in bytes per second), unfinished (torrents not yet complete, as qBittorrent's Downloading filter counts them: stopped, queued and stalled ones included) and errored (torrents in error or with missing files; a warning above 0)."`
+	CA            *Secret      `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
+	SkipTLSVerify bool         `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
+	Audiences     AudienceList `yaml:"audiences" doc:"Only these audiences get the figures; other viewers who see the tile get it without them. Each must be able to see the tile. Default: everyone who sees the tile." example:"[admin]"`
+}
+
+func (w QBittorrentWidget) Secrets() map[string]Secret {
+	return map[string]Secret{"api_key": w.APIKey}
+}
+
 // SparkyFitnessWidget is personal: it has no audiences key, as its tile is for the key's owner
 // alone.
 type SparkyFitnessWidget struct {
@@ -308,6 +323,8 @@ func (w Widget) Secrets() map[string]Secret {
 		return w.Paperless.Secrets()
 	case w.Cleanuparr != nil:
 		return w.Cleanuparr.Secrets()
+	case w.QBittorrent != nil:
+		return w.QBittorrent.Secrets()
 	case w.SparkyFitness != nil:
 		return w.SparkyFitness.Secrets()
 	}
@@ -342,6 +359,8 @@ func (w Widget) TLS() WidgetTLS {
 		return WidgetTLS{CA: w.Paperless.CA, SkipVerify: w.Paperless.SkipTLSVerify}
 	case w.Cleanuparr != nil:
 		return WidgetTLS{CA: w.Cleanuparr.CA, SkipVerify: w.Cleanuparr.SkipTLSVerify}
+	case w.QBittorrent != nil:
+		return WidgetTLS{CA: w.QBittorrent.CA, SkipVerify: w.QBittorrent.SkipTLSVerify}
 	case w.SparkyFitness != nil:
 		return WidgetTLS{CA: w.SparkyFitness.CA, SkipVerify: w.SparkyFitness.SkipTLSVerify}
 	}
@@ -378,6 +397,8 @@ func (w Widget) Audiences() AudienceList {
 		return w.Paperless.Audiences
 	case w.Cleanuparr != nil:
 		return w.Cleanuparr.Audiences
+	case w.QBittorrent != nil:
+		return w.QBittorrent.Audiences
 	}
 	return nil
 }
@@ -410,6 +431,8 @@ func (w Widget) Address() string {
 		return string(w.Paperless.URL)
 	case w.Cleanuparr != nil:
 		return string(w.Cleanuparr.URL)
+	case w.QBittorrent != nil:
+		return string(w.QBittorrent.URL)
 	case w.SparkyFitness != nil:
 		return string(w.SparkyFitness.URL)
 	}
@@ -440,6 +463,8 @@ func (w Widget) Fields() []string {
 		return w.Paperless.Fields
 	case w.Cleanuparr != nil:
 		return w.Cleanuparr.Fields
+	case w.QBittorrent != nil:
+		return w.QBittorrent.Fields
 	case w.SparkyFitness != nil:
 		return w.SparkyFitness.Fields
 	}

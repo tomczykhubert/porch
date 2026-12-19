@@ -292,6 +292,8 @@ func TestErrors(t *testing.T) {
 			[]Error{{8, 77, "tabs[0].groups[0].tiles[0].widget.fields[0]", `unknown value "failng" (did you mean "failing"?); one of: overdue, last_backup, failing, failed, added`}}},
 		{"jellyfin with a misspelt field", widgetTileSrc(t, "jellyfin", "http://jellyfin:8096", "fields: [playng]"),
 			[]Error{{8, 98, "tabs[0].groups[0].tiles[0].widget.fields[0]", `unknown value "playng" (did you mean "playing"?); one of: playing, paused, movies, series, episodes, albums, songs, books, music_videos, collections`}}},
+		{"qbittorrent with qBittorrent's filter name for a field", widgetTileSrc(t, "qbittorrent", "http://qbittorrent:8080", "fields: [downloading]"),
+			[]Error{{8, 104, "tabs[0].groups[0].tiles[0].widget.fields[0]", `unknown value "downloading" (did you mean "download"?); one of: download, upload, unfinished, errored`}}},
 		{"alertmanager with a username but no password", widgetTileSrc(t, "alertmanager", "http://alertmanager", "username: { env: U }"),
 			[]Error{{8, 21, "tabs[0].groups[0].tiles[0].widget", "username and password go together"}}},
 		{"alertmanager with a token and a login", widgetTileSrc(t, "alertmanager", "http://alertmanager", "token: { env: T }, username: { env: U }, password: { env: P }"),
@@ -332,7 +334,7 @@ func TestErrors(t *testing.T) {
 		{"widget url with a fragment", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich:2283/#top\", api_key: { env: K } }\n",
 			[]Error{{8, 42, "tabs[0].groups[0].tiles[0].widget.url", "must not hold a query (?…) or fragment (#…); give the app's address only"}}},
 		{"unknown widget type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: imich, url: \"http://immich:2283\" }\n",
-			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, alertmanager, pbs, backrest, jellyfin, seerr, sonarr, radarr, bazarr, paperless, cleanuparr, sparkyfitness`}}},
+			[]Error{{8, 29, "tabs[0].groups[0].tiles[0].widget.type", `unknown widget type "imich" (did you mean "immich"?); one of: immich, proxmox, adguard, alertmanager, pbs, backrest, jellyfin, seerr, sonarr, radarr, bazarr, paperless, cleanuparr, qbittorrent, sparkyfitness`}}},
 		{"a misspelt field", seerrFieldsSrc("[pendng]"),
 			[]Error{{8, 87, "tabs[0].groups[0].tiles[0].widget.fields[0]", `unknown value "pendng" (did you mean "pending"?); one of: pending, processing, issues, approved, completed, total`}}},
 		{"four fields", seerrFieldsSrc("[pending, total, issues, approved]"),
@@ -693,6 +695,7 @@ var widgetRequiredKeys = map[string]string{
 	"bazarr":        "api_key: { env: K }",
 	"paperless":     "api_key: { env: K }",
 	"cleanuparr":    "api_key: { env: K }",
+	"qbittorrent":   "api_key: { env: K }",
 	"sparkyfitness": "api_key: { env: K }",
 }
 
@@ -729,6 +732,7 @@ func TestWidgetFields(t *testing.T) {
 		{"bazarr without the key, the defaults", widgetTileSrc(t, "bazarr", "http://bazarr", ""), []string{"episode_subtitles", "movie_subtitles", "health"}},
 		{"paperless without the key, the defaults", widgetTileSrc(t, "paperless", "http://paperless", ""), []string{"documents", "correspondents", "tags"}},
 		{"cleanuparr without the key, the defaults", widgetTileSrc(t, "cleanuparr", "http://cleanuparr", ""), []string{"removed", "strikes", "cleaned"}},
+		{"qbittorrent without the key, the defaults", widgetTileSrc(t, "qbittorrent", "http://qbittorrent:8080", ""), []string{"download", "upload", "unfinished"}},
 		{"sparkyfitness without the key, the defaults", widgetTileSrc(t, "sparkyfitness", "http://sparkyfitness", ""), []string{"eaten", "remaining", "progress"}},
 		{"alertmanager without the key, the defaults", widgetTileSrc(t, "alertmanager", "http://alertmanager", ""), []string{"active", "silenced"}},
 		{"pbs without the key, the defaults", widgetTileSrc(t, "pbs", "https://pbs:8007", ""), []string{"overdue", "last_backup", "failed"}},
@@ -764,6 +768,7 @@ var publishedFields = map[string][]string{
 	"bazarr":        {"episode_subtitles", "movie_subtitles", "health", "providers", "announcements", "episodes", "movies"},
 	"paperless":     {"documents", "inbox", "characters", "tags", "correspondents", "document_types", "storage_paths"},
 	"cleanuparr":    {"removed", "strikes", "recovered", "cleaned", "searches", "events"},
+	"qbittorrent":   {"download", "upload", "unfinished", "errored"},
 	"sparkyfitness": {"eaten", "remaining", "progress", "steps", "burned", "net"},
 }
 

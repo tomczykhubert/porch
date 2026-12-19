@@ -73,6 +73,7 @@ The page and widget tiles:
 - Rounding ages to the nearest unit: a limit would show as passed before it is.
 - Unit symbols in code, or decimal size steps: languages differ (French uses Kio), and apps count
   in 1024s.
+- Rates in bits per second: apps show bytes per second, in the steps of their sizes.
 - U+2212 for the minus: every fallback face would need checking.
 - 0 for a negative count: it would say a person is at their goal.
 - Red for the warning: it reads as "down".

@@ -33,6 +33,20 @@ Rejected:
   counts and the second a filter, which a recipe must not have. `removed` already includes the
   malware removals.
 
+## qBittorrent
+
+Rejected:
+
+- No key, from an address on qBittorrent's whitelist: every request starts a WebUI session, and
+  from 5.3, at qBittorrent's limit, the oldest are logged out, a browser's included.
+- The WebUI's user name and password: a login is a POST with a session to keep, and failed logins
+  ban Porch's address. Basic auth, from 5.2, starts a session per request too.
+- Telling a version before 5.2 by its session cookie, to fail: a recipe reads only the JSON, and
+  the docs name the version.
+- Counting unfinished torrents from every torrent (`amount_left > 0`, or `sync/maindata`): a
+  filter, which a recipe must not have, over a list that can pass 1 MiB.
+- A warning for `connection_status`: `firewalled` is normal behind a VPN.
+
 ## Alertmanager
 
 - **Counted from one `GET /api/v2/alerts`, with no API flag.**

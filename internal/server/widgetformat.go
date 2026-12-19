@@ -73,6 +73,9 @@ func formatNumber(v float64, unit widgets.Unit, locale string) (number, scale st
 		return formatCount(math.Round(v), locale, decimal)
 	case widgets.Bytes:
 		return formatBytes(math.Round(v), locale, decimal)
+	case widgets.ByteRate:
+		number, scale = formatBytes(math.Round(v), locale, decimal)
+		return number, scale + i18n.T(locale, "rate.per_second")
 	}
 	tenths := math.Round(v * 10)
 	if unit == widgets.Percent && math.Mod(tenths, 10) == 0 {

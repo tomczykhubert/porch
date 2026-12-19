@@ -200,6 +200,62 @@ func TestFakeCleanuparr(t *testing.T) {
 	}
 }
 
+func TestFakeQBittorrent(t *testing.T) {
+	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
+	t.Cleanup(srv.Close)
+	for _, tc := range []struct {
+		name, path, authorization string
+		status                    int
+		want                      float64 // the download speed, or the number of torrents, when it is 200
+	}{
+		{"the speeds, while downloading", "/qbittorrent/api/v2/transfer/info", "Bearer test-key", 200, 5_400_000},
+		{"the unfinished torrents", "/qbittorrent/api/v2/torrents/info?filter=downloading", "Bearer test-key", 200, 5},
+		{"no torrent in error", "/qbittorrent/api/v2/torrents/info?filter=errored", "Bearer test-key", 200, 0},
+		{"every torrent, which the widget never asks", "/qbittorrent/api/v2/torrents/info", "Bearer test-key", 404, 0},
+		{"a filter the widget doesn't ask", "/qbittorrent/api/v2/torrents/info?filter=seeding", "Bearer test-key", 404, 0},
+		{"a wrong key, refused as qBittorrent does", "/qbittorrent/api/v2/transfer/info", "Bearer wrong", 403, 0},
+		{"the key without its scheme", "/qbittorrent/api/v2/transfer/info", "test-key", 403, 0},
+		{"no key", "/qbittorrent/api/v2/transfer/info", "", 403, 0},
+		{"an unknown path", "/qbittorrent/api/v2/app/version", "Bearer test-key", 404, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req, _ := http.NewRequest("GET", srv.URL+tc.path, nil)
+			req.Header.Set("Authorization", tc.authorization)
+			res, err := http.DefaultClient.Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer res.Body.Close()
+			if res.StatusCode != tc.status {
+				t.Fatalf("status %d, want %d", res.StatusCode, tc.status)
+			}
+			body, _ := io.ReadAll(res.Body)
+			if tc.status == 403 && (string(body) != "Forbidden" || !strings.HasPrefix(res.Header.Get("Content-Type"), "text/plain")) {
+				t.Errorf("a refused request got %q (%s), want Forbidden as plain text", body, res.Header.Get("Content-Type"))
+			}
+			if tc.status == 200 {
+				if got := qbittorrentFigure(t, body); got != tc.want {
+					t.Errorf("got %v, want %v", got, tc.want)
+				}
+			}
+		})
+	}
+}
+
+// qbittorrentFigure reads dl_info_speed of the transfer info, or the length of a torrent list.
+func qbittorrentFigure(t *testing.T, body []byte) float64 {
+	t.Helper()
+	var answer any
+	if err := json.Unmarshal(body, &answer); err != nil {
+		t.Fatal(err)
+	}
+	if list, ok := answer.([]any); ok {
+		return float64(len(list))
+	}
+	speed, _ := answer.(map[string]any)["dl_info_speed"].(float64)
+	return speed
+}
+
 func TestFakeServarr(t *testing.T) {
 	srv := httptest.NewServer(New("../../internal/widgets/testdata", "test-key"))
 	t.Cleanup(srv.Close)

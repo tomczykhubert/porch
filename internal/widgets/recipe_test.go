@@ -317,6 +317,7 @@ var recipes = map[string]recipe{
 	"bazarr":        bazarr,
 	"paperless":     paperless,
 	"cleanuparr":    cleanuparr,
+	"qbittorrent":   qbittorrent,
 	"sparkyfitness": sparkyfitness,
 }
 

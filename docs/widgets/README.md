@@ -17,6 +17,7 @@ Each page has what the widget shows, how to create its credentials, its keys and
 - [Paperless-ngx](paperless.md)
 - [Proxmox Backup Server](pbs.md)
 - [Proxmox VE](proxmox.md)
+- [qBittorrent](qbittorrent.md)
 - [Seerr](seerr.md)
 - [Sonarr and Radarr](sonarr-radarr.md)
 - [SparkyFitness](sparkyfitness.md), a [personal widget](#personal-widgets)
