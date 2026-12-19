@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentTab, scrollToShow, sidewaysWheelDistance } from "./tabs";
+import { currentTab, moreNameCut, tabsOnBar } from "./tabs";
 
 describe("currentTab", () => {
   const links = ["#tab-home", "#tab-server"];
@@ -44,40 +44,97 @@ describe("currentTab", () => {
   }
 });
 
-describe("scrollToShow", () => {
-  const bar = { left: 100, right: 300 };
+describe("tabsOnBar", () => {
+  // Four tabs of 100 px with gaps of 10 px: 430 px for all of them. More is 80 px with its number,
+  // 30 px around a name; names are 50 px, so More with a name (80 px) is no wider than with the
+  // number unless a case says otherwise.
+  const bar = {
+    widths: [100, 100, 100, 100],
+    names: [50, 50, 50, 50],
+    gap: 10,
+    room: 430,
+    moreWidth: 80,
+    labelFrame: 30,
+    nameCap: 160,
+  };
   const cases = [
-    { name: "leaves a tab that is fully visible", scroll: 50, tab: [120, 200], want: 50 },
-    { name: "leaves a tab flush with both edges", scroll: 50, tab: [100, 300], want: 50 },
-    { name: "brings in a tab cut off on the left", scroll: 50, tab: [80, 160], want: 30 },
-    { name: "brings in a tab beyond the left edge", scroll: 300, tab: [-100, -20], want: 100 },
-    { name: "brings in a tab cut off on the right", scroll: 50, tab: [250, 330], want: 80 },
-    { name: "brings in a tab beyond the right edge", scroll: 0, tab: [500, 600], want: 300 },
-    { name: "shows a tab wider than the bar from its start", scroll: 0, tab: [150, 450], want: 50 },
+    { name: "keeps all tabs that fit with room to spare", bar: { room: 500 }, want: 4 },
+    { name: "keeps all tabs that fit exactly", bar: {}, want: 4 },
+    { name: "keeps all tabs within half a pixel of rounding", bar: { room: 429.5 }, want: 4 },
+    // 3 tabs and More: 3 × 110 + 80 = 410.
+    { name: "moves one tab when one is too many", bar: { room: 420 }, want: 3 },
+    // More is wider than the last tab: 3 × 110 + 120 = 450 > 420, so two tabs go.
     {
-      name: "shows a wider tab that starts left of the bar from its start",
-      scroll: 90,
-      tab: [60, 400],
-      want: 50,
+      name: "moves two tabs when More is wider than the last",
+      bar: { room: 420, moreWidth: 120 },
+      want: 2,
     },
+    // The last tab's name: 30 + 100 = 130 beside 3 tabs is 460 > 420; beside 2, 350.
+    {
+      name: "keeps room for the name of a tab in the menu",
+      bar: { room: 420, names: [50, 50, 50, 100] },
+      want: 2,
+    },
+    // A long name on the bar does not count: More never shows the name of a tab on the bar.
+    {
+      name: "ignores the names of the tabs that stay on the bar",
+      bar: { room: 420, names: [300, 50, 50, 50] },
+      want: 3,
+    },
+    // Room is kept for 60 px of the name: 30 + 60 = 90 beside 3 tabs is 420.
+    {
+      name: "keeps room for a long name only up to the cap",
+      bar: { room: 420, names: [50, 50, 50, 300], nameCap: 60 },
+      want: 3,
+    },
+    { name: "keeps only More when not even one tab fits beside it", bar: { room: 150 }, want: 0 },
+    { name: "keeps none in a room of 0", bar: { room: 0 }, want: 0 },
   ];
   for (const c of cases) {
-    it(c.name, () => {
-      const [left, right] = c.tab as [number, number];
-      expect(scrollToShow(c.scroll, bar, { left, right })).toBe(c.want);
-    });
+    it(c.name, () => expect(tabsOnBar({ ...bar, ...c.bar })).toBe(c.want));
   }
 });
 
-describe("sidewaysWheelDistance", () => {
+describe("moreNameCut", () => {
+  // Two tabs of 100 px with gaps of 10 px: 220 px with the gap before More. More is 30 px around
+  // a name, in a room of 400 px; the cap only keeps room when counting tabs.
+  const bar = {
+    widths: [100, 100, 100],
+    names: [],
+    gap: 10,
+    room: 400,
+    moreWidth: 80,
+    labelFrame: 30,
+    nameCap: 160,
+  };
   const cases = [
-    { name: "turns a vertical wheel into its distance", dx: 0, dy: 100, want: 100 },
-    { name: "keeps the direction of an upward wheel", dx: 0, dy: -40, want: -40 },
-    { name: "leaves a sideways swipe to the browser", dx: 80, dy: 5, want: 0 },
-    { name: "leaves a diagonal swipe that is mostly sideways", dx: 30, dy: 20, want: 0 },
-    { name: "ignores no movement", dx: 0, dy: 0, want: 0 },
+    {
+      name: "keeps a name that fits beside the tabs",
+      shown: 2,
+      width: 120,
+      room: 400,
+      want: false,
+    },
+    // 220 + 30 + 150 = 400: wider than the cap, but there is room for it.
+    {
+      name: "keeps a name past the cap when the row has room",
+      shown: 2,
+      width: 150,
+      room: 400,
+      want: false,
+    },
+    { name: "cuts a name the row has no room for", shown: 2, width: 151, room: 400, want: true },
+    {
+      name: "keeps the half pixel the browser rounds",
+      shown: 2,
+      width: 150,
+      room: 399.5,
+      want: false,
+    },
+    // 30 + 120 = 150 with no tab beside it, in a room of 140.
+    { name: "cuts a name wider than the whole pill", shown: 0, width: 120, room: 140, want: true },
   ];
   for (const c of cases) {
-    it(c.name, () => expect(sidewaysWheelDistance(c.dx, c.dy)).toBe(c.want));
+    it(c.name, () => expect(moreNameCut({ ...bar, room: c.room }, c.shown, c.width)).toBe(c.want));
   }
 });

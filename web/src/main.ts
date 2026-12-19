@@ -4,14 +4,14 @@ import { mountPalette } from "./palette";
 import { mountServiceWorker } from "./serviceworker";
 import { mountSessionCheck } from "./sessioncheck";
 import { mountStatus } from "./status";
-import { markCurrentTab } from "./tabs";
+import { mountTabBar } from "./tabbar";
 import { mountThemeSwitch } from "./theme";
 import { mountWeather, showWeather } from "./weather";
 import { mountWidgets } from "./widgets";
 
 // The page is rendered on the server; the client wires it and keeps it current.
 const boot = parseBootData(document.getElementById(BOOT_ELEMENT_ID)?.textContent);
-markCurrentTab();
+mountTabBar();
 mountThemeSwitch();
 mountClock(boot.locale);
 if (boot.weather) showWeather(boot.weather, boot.locale);

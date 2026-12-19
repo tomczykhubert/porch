@@ -1,0 +1,12 @@
+# The tab bar test's page with 3 tabs, which fit on a desktop (web/e2e/tabs.spec.ts). Nothing here
+# reaches the internet.
+version: 1
+locale: en
+
+auth:
+  mode: none
+
+tabs:
+  - { name: "Home", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Media", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }
+  - { name: "Server", groups: [{ links: [{ name: "Link", url: "https://x.example.com" }] }] }

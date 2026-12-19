@@ -18,13 +18,13 @@ function readBase(value: string | undefined): number {
 
 export const BASE = readBase(process.env.PORCH_TEST_PORTS);
 
-// manyTabs is a second Porch with many tabs and no proxy (e2e/tabs.spec.ts); fakeApps are the apps
-// the widgets read (tools/fakeapps).
+// tabPages are one Porch per tab count, without a proxy (e2e/tabs.spec.ts, configs
+// e2e/tabs/porch-<count>.yaml); fakeApps are the apps the widgets read (tools/fakeapps).
 export const E2E = {
   standIn: BASE,
   loginPage: BASE + 1,
   porch: BASE + 80,
-  manyTabs: BASE + 81,
+  tabPages: { 3: BASE + 81, 8: BASE + 82, 50: BASE + 83 },
   fakeApps: BASE + 90,
 };
 

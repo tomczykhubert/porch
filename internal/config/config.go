@@ -97,7 +97,7 @@ type Weather struct {
 }
 
 type Tab struct {
-	Name      string       `yaml:"name" required:"true" doc:"Name of the tab. It is also the tab's address on the page (#tab-name), so two tabs need names that differ in more than case and punctuation." example:"Home"`
+	Name      string       `yaml:"name" required:"true" doc:"Name of the tab. It is also the tab's address on the page (#tab-name), so two tabs need names that differ in more than case and punctuation. A long name is shortened on the tab bar, with the whole name as its tooltip; the More menu shows names whole." example:"Home"`
 	Audiences AudienceList `yaml:"audiences" doc:"Only these audiences see the tab. Default: everyone." example:"[admin]"`
 	Groups    []Group      `yaml:"groups" doc:"Groups of tiles in the tab."`
 }

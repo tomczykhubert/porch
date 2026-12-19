@@ -178,10 +178,12 @@ a {
   color: inherit;
 }
 
-/* Top bar: the search field on the left, the tab switcher and the theme switch on the right. */
+/*
+ * Top bar: one row at every width (docs/development/decisions/ui.md#the-top-bar). 16rem holds the
+ * longest placeholder.
+ */
 .top-bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 0.75rem;
@@ -193,7 +195,7 @@ a {
  * placeholder says how to search: by typing, or by tapping where the primary pointer is coarse.
  */
 .search-field {
-  flex: 1 1 14rem;
+  flex: 1 0 max(16rem, 25%);
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -239,6 +241,176 @@ a {
   }
 }
 
+/* Until tabbar.ts fits the bar, the tabs that do not fit are clipped at the pill's edge. */
+.tab-bar {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+/*
+ * The pill is 3rem tall; the tabs inside look smaller, and each one's clickable area reaches the
+ * pill's edges (AGENTS.md: touch targets). `clip`, not `hidden`, so only the sides are clipped and
+ * the areas reach the top and bottom. It clips at the padding edge, so the outline is an inset
+ * shadow: a border would cut 1px off the first and last areas.
+ */
+.tab-links {
+  display: flex;
+  gap: 0.25rem;
+  box-sizing: border-box;
+  height: 3rem;
+  min-width: 0;
+  padding: calc(0.25rem + 1px);
+  overflow-x: clip;
+  border-radius: 14px;
+  background: var(--pill);
+  box-shadow: inset 0 0 0 1px var(--card-edge);
+}
+.tab-links a,
+.tab-more,
+.tab-menu a {
+  border-radius: 10px;
+  font-weight: 500;
+  font-size: 0.875rem;
+  text-decoration: none;
+  color: var(--text-muted);
+}
+.tab-links a,
+.tab-more {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 3rem;
+  white-space: nowrap;
+}
+/* A tab is at most 12rem wide, so one long name does not take the room of several tabs. */
+.tab-links a {
+  justify-content: center;
+  max-width: 12rem;
+  padding: 0 1.125rem;
+}
+.tab-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The clickable areas: over the pill's padding and outline, and halfway into the gaps. */
+.tab-links a::after,
+.tab-more::after {
+  content: "";
+  position: absolute;
+  inset: calc(-0.25rem - 1px) -0.125rem;
+}
+.tab-links a:first-child::after {
+  left: calc(-0.25rem - 1px);
+}
+.tab-more::after,
+.tab-links:has(> .tab-more[hidden]) a:nth-last-child(2)::after {
+  right: calc(-0.25rem - 1px);
+}
+
+/*
+ * With a number, More keeps its own width wherever it is, so tabbar.ts measures it in place. With
+ * the current tab's name (data-current), it gives way to the tabs and the name is cut.
+ */
+.tab-more {
+  max-width: 100%;
+  gap: 0.375rem;
+  padding: 0 0.875rem 0 1.125rem;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+.tab-more[data-current] {
+  flex-shrink: 1;
+}
+.tab-more-current {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tab-more-count {
+  flex: none;
+  min-width: 1rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.tab-more-chevron {
+  flex: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tab-more:not([data-current]) .tab-more-current,
+.tab-more[data-current] .tab-more-count {
+  display: none;
+}
+
+/* The tabs on the bar are hidden in the menu, always the first ones. */
+.tab-menu {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  display: grid;
+  grid-template-columns: minmax(9.5rem, 16rem);
+  gap: 0.125rem;
+  box-sizing: border-box;
+  max-height: min(32rem, calc(100dvh - 8rem));
+  margin: 0;
+  padding: 0.375rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  border-radius: 18px;
+  border: 1px solid var(--card-edge);
+  background: var(--card);
+  backdrop-filter: blur(40px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 var(--card-highlight),
+    0 10px 30px rgb(0 0 0 / 0.25);
+}
+@media not all and (max-width: 40em) {
+  .tab-menu:has(> :nth-last-child(9):not([hidden])) {
+    grid-template-columns: repeat(2, minmax(9.5rem, 16rem));
+  }
+}
+.tab-menu a {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 3rem;
+  padding: 0.5rem 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+/* Their display rules would otherwise win over the browser's own rule for [hidden]. */
+.tab-links a[hidden],
+.tab-more[hidden],
+.tab-menu[hidden] {
+  display: none;
+}
+
+@media (max-width: 40em) {
+  .tab-bar {
+    margin-right: auto;
+  }
+  .tab-menu {
+    right: auto;
+    left: 0;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+  }
+}
+
 .links {
   list-style: none;
   margin: 0;
@@ -247,22 +419,6 @@ a {
   flex-wrap: wrap;
   gap: 0.5rem;
 }
-/*
- * The clickable area of a tab button: over the switcher's padding (0.25rem and the 1px outline), and
- * halfway into the gaps between buttons.
- */
-.tab-links a::after {
-  content: "";
-  position: absolute;
-  inset: calc(-0.25rem - 1px) -0.125rem;
-}
-.tab-links a:first-child::after {
-  left: calc(-0.25rem - 1px);
-}
-.tab-links a:last-child::after {
-  right: calc(-0.25rem - 1px);
-}
-
 .links a {
   display: inline-flex;
   align-items: center;
@@ -281,49 +437,6 @@ a {
 /* A link's small icon: a logo that is not square keeps its shape. */
 .links a img {
   object-fit: contain;
-}
-
-/*
- * The tab switcher is 3rem tall; the buttons inside look smaller, and each one's clickable area
- * reaches the switcher's edges (AGENTS.md: touch targets).
- *
- * Tabs that do not fit scroll sideways, without a scrollbar. A scrolling box clips at its padding
- * edge, so the outline is an inset shadow, not a border: a border would cut the clickable areas by
- * 1px at the top and bottom.
- */
-.tab-links {
-  display: flex;
-  gap: 0.25rem;
-  box-sizing: border-box;
-  height: 3rem;
-  min-width: 0;
-  max-width: 100%;
-  padding: calc(0.25rem + 1px);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  border-radius: 14px;
-  background: var(--pill);
-  box-shadow: inset 0 0 0 1px var(--card-edge);
-}
-.tab-links::-webkit-scrollbar {
-  display: none;
-}
-.tab-links a {
-  position: relative;
-  flex: none;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  min-width: 3rem;
-  padding: 0 1.125rem;
-  border-radius: 10px;
-  font-weight: 500;
-  font-size: 0.875rem;
-  text-decoration: none;
-  color: var(--text-muted);
 }
 
 /* A link set to icon_only: just the icon, lifting and brightening on hover like a tile. */
@@ -362,6 +475,7 @@ a.icon-link:hover {
 
 /* The theme switch: the icon shows the current theme. */
 .theme-switch {
+  flex: none;
   display: grid;
   place-items: center;
   box-sizing: border-box;
@@ -411,14 +525,18 @@ a.icon-link:hover {
 .links a:hover {
   color: var(--text);
 }
-.tab-links a:hover {
+.tab-links a:hover,
+.tab-more:hover,
+.tab-menu a:hover {
   color: var(--text);
   background: var(--pill);
 }
 .theme-switch:hover {
   color: var(--text);
 }
-.tab-links a[aria-current="page"] {
+.tab-links a[aria-current="page"],
+.tab-more[data-current],
+.tab-menu a[aria-current="page"] {
   background: var(--pill-active);
   color: var(--pill-active-text);
 }
@@ -610,6 +728,8 @@ a.icon-link:hover {
 .search-field:focus-visible,
 .theme-switch:focus-visible,
 .tab-links a:focus-visible,
+.tab-more:focus-visible,
+.tab-menu a:focus-visible,
 .links a:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -811,7 +931,8 @@ a.icon-link:hover {
 }
 
 /* Words for screen readers only. */
-.visually-hidden {
+.visually-hidden,
+.tab-more[data-current] .tab-more-word {
   position: absolute;
   width: 1px;
   height: 1px;
