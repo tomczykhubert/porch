@@ -24,6 +24,10 @@ version.
   in both.
 - **A column is never narrower than a widget tile showing three large figures** above a phone.
   Every breakpoint follows from that width, `--figure-min`.
+- **The page sends a strict Content-Security-Policy** (a header on `/`): everything from its own
+  origin, and no script but `main.js` and the theme script, allowed by its hash. Tile colours stay
+  `style` attributes (`style-src-attr`): they are free values from the config, and an attribute
+  can't run script.
 
 ### The top bar
 
@@ -98,6 +102,19 @@ The top bar:
   on mid-sized ones), a larger share (hides tabs on common laptop widths), 14rem (cuts the Polish
   placeholder), or a rem cap on the tab bar (hides tabs on wide screens).
 - No cap on a tab's name, or 14rem: one long name costs several tabs.
+
+The policy:
+
+- A nonce for the theme script: the Service Worker's cached page would reuse it.
+- The theme script as a file: a blocking request before the first paint.
+- Tile colours as classes, a generated `<style>` or per-colour hashes: more code, or a header that
+  grows with the tiles, for no gain over an attribute that can't run script.
+- `Content-Security-Policy-Report-Only` first: the page is the same in every deployment, so the
+  end-to-end tests see every violation, and it needs a route to report to.
+- Trusted Types: the page has no HTML sinks.
+- A hash for a `<noscript><style>`: a second hash for two rules. Safari 16 lacks
+  `@media (scripting: none)`, so only its viewers without JavaScript lose the fallback.
+- A `<meta>` tag instead of the header: `frame-ancestors` is ignored there.
 
 The page and widget tiles:
 

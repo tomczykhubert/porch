@@ -9,14 +9,9 @@
 <link rel="apple-touch-icon" href="{{.AppIconURL}}">
 {{- if .ThemeSwitch}}
 {{- /* The viewer's theme, set before the first paint so the page does not flash. */}}
-<script>
-try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
-</script>
+<script>{{themeScript}}</script>
 {{- end}}
 <link rel="stylesheet" href="{{.CSSURL}}">
-{{- /* Without the script a widget tile is a plain tile, not a placeholder forever, and the tabs
-       that do not fit scroll in the bar. */}}
-<noscript><style>.widget { display: none; } .tab-links { overflow-x: auto; }</style></noscript>
 <script type="application/json" id="porch-boot">{{.Boot}}</script>
 <script type="module" src="{{.JSURL}}"></script>
 </head>
@@ -102,7 +97,7 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
             <span class="widget" data-widget-key="{{.Key}}" data-widget-state="pending" aria-busy="true">
               <span class="widget-figures" aria-hidden="true">
               {{- range .Fields}}
-                <span class="widget-figure"><span class="widget-value">{{.Value}}<span class="widget-unit">{{.Unit}}</span></span>{{with .Bar}}<span class="widget-bar" aria-hidden="true"><i style="--bar: {{barWidth .}}"></i></span>{{end}}<span class="widget-label">{{.Label}}</span></span>
+                <span class="widget-figure"><span class="widget-value">{{.Value}}<span class="widget-unit">{{.Unit}}</span></span>{{with .Bar}}<span class="widget-bar" aria-hidden="true"><i></i></span>{{end}}<span class="widget-label">{{.Label}}</span></span>
               {{- end}}
               </span>
               <span class="widget-message" hidden></span>

@@ -35,6 +35,8 @@ matching file in [`docs/development/decisions/`](docs/development/decisions/READ
 - Keep interfaces small and declare them where they are used.
 - In TypeScript, keep logic (search, folding, ranking) in pure functions, apart from code that
   touches the page.
+- Keep the page free of `<style>` elements and event handlers, and give an inline script its hash through
+  `inlineScripts` in `internal/server/server.go`, or the Content-Security-Policy blocks it.
 - Make every link, button and tab clickable over at least 3rem × 3rem. The visible shape may be
   smaller.
 - In CSS, size text and the space around it in `rem`, in steps of 0.125rem. Breakpoints are in
