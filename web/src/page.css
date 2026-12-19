@@ -835,7 +835,7 @@ a.icon-link:hover {
 }
 .widget-bar i {
   display: block;
-  width: var(--bar);
+  width: var(--bar, 0%);
   height: 100%;
   border-radius: inherit;
   background: var(--figure);
@@ -1342,5 +1342,16 @@ a.icon-link:hover {
     width: calc(100% - 1rem);
     max-height: calc(100% - 1rem);
     margin: 0.5rem auto auto;
+  }
+}
+
+/* Without the script a widget tile is a plain tile, not a placeholder forever, and the tabs that
+   do not fit scroll in the bar. Last in the file so it wins over the rules above. */
+@media (scripting: none) {
+  .widget {
+    display: none;
+  }
+  .tab-links {
+    overflow-x: auto;
   }
 }

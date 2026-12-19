@@ -55,7 +55,7 @@ export function mountStatus(labels: Record<string, string>): void {
     if (busy) return;
     busy = true;
     try {
-      const res = await fetch("/api/status");
+      const res = await fetch("/api/status", { redirect: "manual" });
       if (res.ok) showStatuses((await res.json()) as Statuses, labels);
     } catch {
       // Offline: keep what is shown.

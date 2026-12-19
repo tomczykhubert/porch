@@ -293,6 +293,12 @@ test("nothing below the top bar moves when the tabs go into the menu", async ({
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
+  test("a widget tile is a plain tile: its placeholders are hidden", async ({ page }) => {
+    await page.goto("/"); // the main config, which has widgets
+    expect(await page.locator(".widget").count()).toBeGreaterThan(0);
+    await expect(page.locator(".widget").first()).toBeHidden();
+  });
+
   for (const width of [390, 1024]) {
     test(`at ${width} px the top bar is one row and every tab can be scrolled to in the bar`, async ({
       page,
