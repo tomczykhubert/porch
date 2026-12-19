@@ -922,8 +922,9 @@ async function tileBoxesAt(page: Page, widths: number[]): Promise<Map<number, Bo
 
 /**
  * What is wrong with the figures as drawn: a value or a label past its column, columns that
- * overlap or leave the tile's content box, and above a phone a widget whose figures do not share
- * one row. Half a pixel is allowed for rounding.
+ * overlap or leave the tile's content box, labels of one row not level (a figure with a bar beside
+ * ones without), and above a phone a widget whose figures do not share one row. Half a pixel is
+ * allowed for rounding.
  */
 async function figureProblems(page: Page): Promise<string[]> {
   return page.locator(".widget").evaluateAll((widgets) => {
@@ -944,6 +945,18 @@ async function figureProblems(page: Page): Promise<string[]> {
         problems.push(
           `${tile.querySelector(".tile-name")?.textContent} has figures on ${rows} rows`,
         );
+      }
+      const labelTops = new Map<number, number[]>();
+      for (const [i, figure] of figures.entries()) {
+        const row = Math.round((boxes[i] as DOMRect).top);
+        const top = (figure.querySelector(".widget-label") as HTMLElement).getBoundingClientRect()
+          .top;
+        labelTops.set(row, [...(labelTops.get(row) ?? []), top]);
+      }
+      for (const tops of labelTops.values()) {
+        if (Math.max(...tops) - Math.min(...tops) > 0.5) {
+          problems.push(`${tile.querySelector(".tile-name")?.textContent} has labels out of line`);
+        }
       }
       figures.forEach((figure, i) => {
         const box = boxes[i] as DOMRect;

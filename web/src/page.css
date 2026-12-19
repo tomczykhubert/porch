@@ -730,6 +730,10 @@ a.icon-link:hover {
   font-size: 0.75rem;
   color: var(--text-muted);
 }
+/* Where a neighbour has a bar, a figure without one leaves its room, so the labels line up. */
+.widget-figures:has(.widget-bar) .widget-figure:not(:has(.widget-bar)) .widget-label {
+  margin-top: calc(0.625rem + 5px); /* the bar's margin and height, and the label's own margin */
+}
 .widget-warn .widget-value {
   color: var(--warn);
 }
