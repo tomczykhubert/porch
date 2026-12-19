@@ -35,13 +35,6 @@ try { var t = localStorage.getItem("porch-theme"); if (t === "system" || t === "
   {{- end}}
   </nav>
 {{- end}}
-{{- if .HeaderLinks}}
-  <ul class="header-links">
-  {{- range .HeaderLinks}}
-    <li>{{template "link" .}}</li>
-  {{- end}}
-  </ul>
-{{- end}}
 {{- with .ThemeSwitch}}
   <button class="theme-switch" type="button" aria-label="{{.Current}}" title="{{.Current}}"
     data-label-system="{{.System}}" data-label-light="{{.Light}}" data-label-dark="{{.Dark}}">

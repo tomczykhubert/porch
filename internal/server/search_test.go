@@ -17,9 +17,6 @@ auth:
 audiences:
   admin:
     groups: [admins]
-header:
-  links:
-    - { name: Code, url: "https://code.example.com", audiences: [admin] }
 tabs:
   - name: Home
     groups:
@@ -28,6 +25,7 @@ tabs:
           - { name: Console, url: "https://console.example.com", audiences: [admin] }
         links:
           - { name: Wiki, url: "https://wiki.example.com" }
+          - { name: Code, url: "https://code.example.com", audiences: [admin] }
 sites:
   - { name: Shop, description: marketplace, url: "https://shop.example.com" }
   - { name: Router, url: "http://192.168.1.1", audiences: [admin] }

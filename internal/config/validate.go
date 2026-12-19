@@ -178,7 +178,6 @@ type audienceLevel struct {
 }
 
 func (d *decoder) validateItems(c *Config, audiences []string) {
-	d.validateLinks("header.links", c.Header.Links, audiences)
 	tabs := map[string]string{} // slug -> path of the tab that has it
 	personal := &personalTiles{audiences: c.Audiences, secrets: map[string]secretUse{}}
 	for ti, tab := range c.Tabs {

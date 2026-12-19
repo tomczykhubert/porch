@@ -69,7 +69,7 @@ func (d *decoder) decodeStruct(v reflect.Value, n *yaml.Node, path string) {
 		key, val := n.Content[i], resolveAlias(n.Content[i+1])
 		idx := slices.IndexFunc(fields, func(f field) bool { return f.name == key.Value })
 		if idx < 0 {
-			d.errorf(key, path, "unknown key %q%s", key.Value, didYouMean(key.Value, fieldNames(fields)))
+			d.errorf(key, path, "unknown key %q%s", key.Value, unknownKeyHint(path, key.Value, fieldNames(fields)))
 			continue
 		}
 		f := fields[idx]
@@ -92,6 +92,13 @@ func (d *decoder) decodeStruct(v reflect.Value, n *yaml.Node, path string) {
 			d.errorf(val, join(path, f.name), "must not be empty")
 		}
 	}
+}
+
+func unknownKeyHint(path, key string, known []string) string {
+	if path == "" && key == "header" {
+		return ": header links were removed; move them to a group's links or to sites (found by search)"
+	}
+	return didYouMean(key, known)
 }
 
 // YAML would quietly keep the last value of a repeated key, which is rarely what the writer meant.

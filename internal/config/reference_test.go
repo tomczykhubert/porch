@@ -46,8 +46,7 @@ func referenceKeys(t *testing.T) map[string][]string {
 }
 
 // Each object the schema describes must have a table listing exactly its keys, so a walk that
-// skips a type or a key shows up here. An object used at two paths (Link) has one table, at the
-// first.
+// skips a type or a key shows up here.
 func TestReferenceHasATablePerSchemaObject(t *testing.T) {
 	want := map[string][]string{} // path -> keys the schema lists there
 	var walk func(path string, node map[string]any)
@@ -93,8 +92,8 @@ func TestReferenceHasATablePerSchemaObject(t *testing.T) {
 			if !sameKeys(listed, keys) {
 				t.Errorf("table %q lists %v, the schema has %v", path, listed, keys)
 			}
-		} else if !anyTableHas(got, keys) {
-			t.Errorf("no table lists the keys of %q: %v", path, keys)
+		} else {
+			t.Errorf("no table for %q, which has the keys %v", path, keys)
 		}
 	}
 	for path := range got {
@@ -102,16 +101,6 @@ func TestReferenceHasATablePerSchemaObject(t *testing.T) {
 			t.Errorf("table %q is not an object of the schema", path)
 		}
 	}
-}
-
-// anyTableHas reports whether some table lists exactly keys.
-func anyTableHas(tables map[string][]string, keys []string) bool {
-	for _, listed := range tables {
-		if sameKeys(listed, keys) {
-			return true
-		}
-	}
-	return false
 }
 
 func sameKeys(a, b []string) bool {
@@ -240,13 +229,6 @@ func TestWidgetKeysShowWhatEachKeyNeeds(t *testing.T) {
 	}
 	if _, ok := WidgetKeys("nonesuch"); ok {
 		t.Error("keys for a type that does not exist")
-	}
-}
-
-func TestReferenceNamesEveryPathOfASharedTable(t *testing.T) {
-	want := "The same keys at `header.links[]` and `tabs[].groups[].links[]`."
-	if !strings.Contains(Reference(), want) {
-		t.Errorf("the reference lacks %q", want)
 	}
 }
 

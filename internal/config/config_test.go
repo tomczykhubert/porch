@@ -32,9 +32,6 @@ func TestParseFullExample(t *testing.T) {
 	if got := c.Audiences["alice"]; !reflect.DeepEqual(got, Audience{Users: []string{"alice"}}) {
 		t.Errorf("audience alice: %+v", got)
 	}
-	if got := c.Header.Links[2].Audiences; !reflect.DeepEqual(got, AudienceList{{"alice"}}) {
-		t.Errorf("header link of one person: %v", got)
-	}
 	if c.Search.Engine != "google" || c.Weather == nil || c.Weather.Latitude != 50.06 || c.Weather.Units != "metric" {
 		t.Errorf("search/weather: %+v %+v", c.Search, c.Weather)
 	}
@@ -77,14 +74,17 @@ func TestParseFullExample(t *testing.T) {
 		!slices.Equal(seerr.Fields(), []string{"pending", "approved", "issues"}) || !reflect.DeepEqual(seerr.Audiences(), AudienceList{{"admin"}}) {
 		t.Errorf("seerr widget: %+v", seerr)
 	}
-	if got := c.Header.Links[0].Icon; got != (Icon{Light: "git-black.svg", Dark: "git-white.svg"}) {
-		t.Errorf("header link icon: %+v", got)
-	}
 	if got := c.Tabs[1].Groups[0].Links[0].Name; got != "Backblaze" {
 		t.Errorf("group link: %q", got)
 	}
-	if got := c.Header.Links[1].Audiences; !reflect.DeepEqual(got, AudienceList{{"admin", "family"}}) {
-		t.Errorf("header link of several audiences at once: %v", got)
+	if got := c.Tabs[1].Groups[0].Links[1].Icon; got != (Icon{Light: "git-black.svg", Dark: "git-white.svg"}) {
+		t.Errorf("group link icon: %+v", got)
+	}
+	if got := c.Tabs[1].Groups[0].Links[2].Audiences; !reflect.DeepEqual(got, AudienceList{{"admin", "family"}}) {
+		t.Errorf("group link of several audiences at once: %v", got)
+	}
+	if got := c.Tabs[1].Groups[0].Links[3].Audiences; !reflect.DeepEqual(got, AudienceList{{"alice"}}) {
+		t.Errorf("group link of one person: %v", got)
 	}
 	if len(c.Sites) != 2 || !reflect.DeepEqual(c.Sites[1].Audiences, AudienceList{{"admin"}}) {
 		t.Errorf("sites: %+v", c.Sites)
@@ -116,8 +116,8 @@ func TestBooleanKeysAcceptEveryYAMLSpelling(t *testing.T) {
 		{"theme_switch", "version: 1\ntheme_switch: %s\n", func(c *Config) bool { return c.ThemeSwitch }},
 		{"service_worker", "version: 1\nservice_worker: %s\n", func(c *Config) bool { return c.ServiceWorker }},
 		{"monitor", fmt.Sprintf(tile, "monitor: %s"), func(c *Config) bool { return !c.Tabs[0].Groups[0].Tiles[0].Monitor.Disabled }},
-		{"icon_only", "version: 1\nheader:\n  links:\n    - { name: Docs, url: \"https://docs.example.com\", icon: docs.svg, icon_only: %s }\n",
-			func(c *Config) bool { return c.Header.Links[0].IconOnly }},
+		{"icon_only", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - links:\n          - { name: Docs, url: \"https://docs.example.com\", icon: docs.svg, icon_only: %s }\n",
+			func(c *Config) bool { return c.Tabs[0].Groups[0].Links[0].IconOnly }},
 		{"skip_tls_verify", strings.Replace(widgetTileSrc(t, "immich", "https://app.example", "skip_tls_verify: VALUE"), "VALUE", "%s", 1),
 			func(c *Config) bool { return c.Tabs[0].Groups[0].Tiles[0].Widget.TLS().SkipVerify }},
 	}
@@ -369,14 +369,16 @@ func TestErrors(t *testing.T) {
 			[]Error{{5, 33, "sites[0].icon.dark", `"b.txt" is not an icon file name (a name like app.svg in the icons directory; svg, png, webp, jpg, jpeg or ico)`}}},
 		{"icon given as a list", "version: 1\nsites:\n  - name: A\n    url: https://a.example\n    icon: [a.svg]\n",
 			[]Error{{5, 11, "sites[0].icon", "expected a file name or { light: FILE, dark: FILE }, got a list"}}},
-		{"icon_only with an empty icon pair", "version: 1\nheader:\n  links:\n    - { name: Docs, url: \"https://docs.example.com\", icon: {}, icon_only: true }\n",
+		{"icon_only with an empty icon pair", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - links:\n          - { name: Docs, url: \"https://docs.example.com\", icon: {}, icon_only: true }\n",
 			[]Error{
-				{4, 60, "header.links[0].icon", `missing required key "light"`},
-				{4, 60, "header.links[0].icon", `missing required key "dark"`},
-				{4, 75, "header.links[0].icon_only", "needs an icon to show"},
+				{6, 66, "tabs[0].groups[0].links[0].icon", `missing required key "light"`},
+				{6, 66, "tabs[0].groups[0].links[0].icon", `missing required key "dark"`},
+				{6, 81, "tabs[0].groups[0].links[0].icon_only", "needs an icon to show"},
 			}},
-		{"icon_only without an icon", "version: 1\nheader:\n  links:\n    - { name: Docs, url: \"https://docs.example.com\", icon_only: true }\n",
-			[]Error{{4, 65, "header.links[0].icon_only", "needs an icon to show"}}},
+		{"icon_only without an icon", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - links:\n          - { name: Docs, url: \"https://docs.example.com\", icon_only: true }\n",
+			[]Error{{6, 71, "tabs[0].groups[0].links[0].icon_only", "needs an icon to show"}}},
+		{"header, whose links were removed", "version: 1\nheader:\n  links: []\n",
+			[]Error{{2, 1, "", `unknown key "header": header links were removed; move them to a group's links or to sites (found by search)`}}},
 		{"empty file", "", []Error{{0, 0, "", `the file is empty; it needs at least "version: 1"`}}},
 	}
 	for _, tc := range cases {
@@ -396,8 +398,6 @@ func TestIcon(t *testing.T) {
 		icon func(c *Config) Icon
 	}{
 		{"search", "search: { icon: ICON }\n", func(c *Config) Icon { return c.Search.Icon }},
-		{"header link", "header:\n  links:\n    - { name: A, url: https://a.example, icon: ICON }\n",
-			func(c *Config) Icon { return c.Header.Links[0].Icon }},
 		{"group link", "tabs:\n  - name: H\n    groups:\n      - links:\n          - { name: A, url: https://a.example, icon: ICON }\n",
 			func(c *Config) Icon { return c.Tabs[0].Groups[0].Links[0].Icon }},
 		{"tile", "tabs:\n  - name: H\n    groups:\n      - tiles:\n          - { name: A, url: https://a.example, icon: ICON }\n",
@@ -443,8 +443,6 @@ func TestAudienceEntries(t *testing.T) {
 			func(c *Config) AudienceList { return c.Tabs[0].Groups[0].Audiences }},
 		{"tile", "tabs:\n  - name: H\n    groups:\n      - tiles:\n          - { name: A, url: https://a.example, audiences: AUDIENCES }\n",
 			func(c *Config) AudienceList { return c.Tabs[0].Groups[0].Tiles[0].Audiences }},
-		{"header link", "header:\n  links:\n    - { name: A, url: https://a.example, audiences: AUDIENCES }\n",
-			func(c *Config) AudienceList { return c.Header.Links[0].Audiences }},
 		{"group link", "tabs:\n  - name: H\n    groups:\n      - links:\n          - { name: A, url: https://a.example, audiences: AUDIENCES }\n",
 			func(c *Config) AudienceList { return c.Tabs[0].Groups[0].Links[0].Audiences }},
 		{"site", "sites:\n  - { name: A, url: https://a.example, audiences: AUDIENCES }\n",
@@ -659,7 +657,7 @@ func TestExampleIconsExistAreUsedAndAreCredited(t *testing.T) {
 // iconNames lists every icon file a config names, both files of an icon with one per theme.
 func iconNames(c *Config) []string {
 	icons := []Icon{c.Search.Icon}
-	links := c.Header.Links
+	var links []Link
 	for _, tab := range c.Tabs {
 		for _, g := range tab.Groups {
 			for _, tile := range g.Tiles {

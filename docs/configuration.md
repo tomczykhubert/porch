@@ -207,7 +207,6 @@ file's directory and reads the file 150 ms after the last change, so a file repl
 | `audiences` | map of names to [`audiences.<name>`](#audiencesname) | — | Named groups of viewers: the viewers in some of the groups the proxy reports, or some users by name. Each audience has groups or users, not both. A name starts with a lowercase letter, then lowercase letters, digits, - and _. 'everyone' is reserved: every viewer is in that built-in audience. |
 | `search` | [`search`](#search) | — | The web search offered as the last search result. |
 | `weather` | [`weather`](#weather) | — | Weather on the clock card. Omit to show the clock alone. |
-| `header` | [`header`](#header) | — | The top bar. |
 | `tabs` | list of [`tabs[]`](#tabs) | — | Tabs of the page, each with groups of tiles. |
 | `sites` | list of [`sites[]`](#sites) | — | Entries never shown on the page, only found by search. |
 
@@ -272,26 +271,6 @@ Weather on the clock card. Omit to show the clock alone.
 | `units` | one of `metric`, `imperial` | `metric` | Units of temperature: metric (°C) or imperial (°F). |
 | `label` | string | — | Name of the place shown with the weather. Example: `Berlin` |
 
-### `header`
-
-The top bar.
-
-| Key | Type | Default | Description |
-| --- | --- | --- | --- |
-| `links` | list of [`header.links[]`](#headerlinks) | — | Small icon links at the right of the top bar. |
-
-### `header.links[]`
-
-The same keys at `header.links[]` and `tabs[].groups[].links[]`.
-
-| Key | Type | Default | Description |
-| --- | --- | --- | --- |
-| `name` | string | **required** | Name of the link, also matched by search. Example: `Docs` |
-| `url` | [URL](#addresses) | **required** | Address the link opens. Example: `https://docs.example.com` |
-| `icon` | [icon](#icons) | — | Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme. Example: `docs.svg` |
-| `icon_only` | boolean | `false` | Show only the icon; the name becomes the tooltip and the label for screen readers. Needs icon. |
-| `audiences` | [audiences](#audiences) | — | Only these audiences see the link. Default: everyone. Example: `[admin]` |
-
 ### `tabs[]`
 
 Tabs of the page, each with groups of tiles.
@@ -311,7 +290,7 @@ Groups of tiles in the tab.
 | `name` | string | — | Name of the group. Example: `Media` |
 | `audiences` | [audiences](#audiences) | — | Only these audiences see the group. Default: everyone. Example: `[admin]` |
 | `tiles` | list of [`tabs[].groups[].tiles[]`](#tabsgroupstiles) | — | Apps shown as tiles. |
-| `links` | list of [`header.links[]`](#headerlinks) | — | Small shortcuts shown in the group. |
+| `links` | list of [`tabs[].groups[].links[]`](#tabsgroupslinks) | — | Small shortcuts shown in the group. |
 
 ### `tabs[].groups[].tiles[]`
 
@@ -339,6 +318,18 @@ Status check. Default: probe 'url' (any answer below 500 is up). false turns it 
 ### Widgets
 
 A tile's `widget` is an object whose `type` selects a widget type. Each type has a page under [`widgets/`](widgets/README.md) with its keys, what it shows and how to create its credentials.
+
+### `tabs[].groups[].links[]`
+
+Small shortcuts shown in the group.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | string | **required** | Name of the link, also matched by search. Example: `Docs` |
+| `url` | [URL](#addresses) | **required** | Address the link opens. Example: `https://docs.example.com` |
+| `icon` | [icon](#icons) | — | Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme. Example: `docs.svg` |
+| `icon_only` | boolean | `false` | Show only the icon; the name becomes the tooltip and the label for screen readers. Needs icon. |
+| `audiences` | [audiences](#audiences) | — | Only these audiences see the link. Default: everyone. Example: `[admin]` |
 
 ### `sites[]`
 

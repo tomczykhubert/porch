@@ -24,6 +24,8 @@ version.
   in both.
 - **A column is never narrower than a widget tile showing three large figures** above a phone.
   Every breakpoint follows from that width, `--figure-min`.
+- **The top bar is the search field, the tabs and the theme switch**, with no links of its own. A
+  link people should see goes in a group's `links`, and one reached by typing in `sites`.
 
 ### Widget tiles
 
@@ -60,6 +62,11 @@ version.
 
 The page and widget tiles:
 
+- Links in the top bar (`header.links`): they took the tabs' room, and on a phone they wrapped
+  into a second row. Search finds them anyway.
+- Fitting such links in a menu of their own, or in one shared with the tabs: a second group, an
+  order and icons in a menu, for what search already does. Icons alone on a phone: the name is
+  lost, and the icons still take the tabs' width.
 - A tile's colour from its name alone: neighbouring tiles would often match.
 - Preloading the fonts: Chromium then delays the first paint of every cached tab.
 - `swap` for Space Grotesk: the clock would change face in view.

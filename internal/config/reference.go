@@ -78,8 +78,7 @@ func splice(doc, beginMarker, endMarker, generated string) (string, error) {
 // file. An unknown type panics, as in the schema, so a new type without a label fails the tests
 // rather than the docs.
 func Reference() string {
-	r := &reference{sections: map[reflect.Type]string{}, paths: map[reflect.Type][]string{}}
-	r.collectPaths("", reflect.TypeOf(Config{}))
+	r := &reference{}
 	r.section("", "", reflect.TypeOf(Config{}))
 	return r.out.String()
 }
@@ -101,41 +100,16 @@ type reference struct {
 	// configPage is the way to docs/configuration.md from the page the tables are for; empty on
 	// that page itself.
 	configPage string
-	// paths lists every path each object type is used at, in the order of the file.
-	paths map[reflect.Type][]string
-	// sections maps each struct type to the path of its table. A type used at two paths (Link)
-	// has one table, at the first.
-	sections map[reflect.Type]string
-}
-
-// collectPaths leaves widgets out: their types share one place in the file.
-func (r *reference) collectPaths(path string, t reflect.Type) {
-	for _, f := range fieldsOf(t) {
-		ft := t.Field(f.index).Type
-		child := elem(ft)
-		if !isObject(child) || child == reflect.TypeOf(Widget{}) {
-			continue
-		}
-		p := childPath(path, f.name, ft)
-		r.paths[child] = append(r.paths[child], p)
-		if len(r.paths[child]) == 1 {
-			r.collectPaths(p, child)
-		}
-	}
 }
 
 // section writes the table of one object, then the tables of the objects below it.
 func (r *reference) section(path, doc string, t reflect.Type) {
-	r.sections[t] = path
 	if path == "" {
 		r.line("### Top level\n")
 	} else {
 		r.line("### `%s`\n", path)
 	}
-	if paths := r.paths[t]; len(paths) > 1 {
-		// The key's own description would suit one use only, so the intro says where the table applies.
-		r.line("The same keys at %s.\n", andList(paths))
-	} else if doc != "" {
+	if doc != "" {
 		r.line("%s\n", doc)
 	}
 	r.table(path, t)
@@ -148,7 +122,7 @@ func (r *reference) section(path, doc string, t reflect.Type) {
 		switch {
 		case child == reflect.TypeOf(Widget{}):
 			r.widgets()
-		case isObject(child) && r.sections[child] == "":
+		case isObject(child):
 			r.section(childPath(path, f.name, ft), f.doc, child)
 		}
 	}
@@ -211,9 +185,6 @@ func (r *reference) typeLabel(path string, f field, t reflect.Type) string {
 	base := elem(t)
 	object := func() string {
 		own := childPath(path, f.name, t)
-		if p, ok := r.sections[base]; ok {
-			own = p
-		}
 		return fmt.Sprintf("[`%s`](#%s)", own, anchor(own))
 	}
 	switch {
@@ -304,16 +275,6 @@ func childPath(parent, key string, t reflect.Type) string {
 		path += ".<name>"
 	}
 	return path
-}
-
-// andList writes paths as code, joined as "`a` and `b`" or "`a`, `b` and `c`".
-func andList(paths []string) string {
-	quoted := make([]string, len(paths))
-	for i, p := range paths {
-		quoted[i] = "`" + p + "`"
-	}
-	last := len(quoted) - 1
-	return strings.Join(quoted[:last], ", ") + " and " + quoted[last]
 }
 
 // anchor is the id GitHub gives a heading: lower case, spaces as hyphens, punctuation dropped.

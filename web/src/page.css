@@ -178,7 +178,7 @@ a {
   color: inherit;
 }
 
-/* Top bar: the search field on the left, the tab switcher and shortcuts on the right. */
+/* Top bar: the search field on the left, the tab switcher and the theme switch on the right. */
 .top-bar {
   display: flex;
   flex-wrap: wrap;
@@ -239,7 +239,6 @@ a {
   }
 }
 
-.header-links,
 .links {
   list-style: none;
   margin: 0;
@@ -264,7 +263,6 @@ a {
   right: calc(-0.25rem - 1px);
 }
 
-.header-links a,
 .links a {
   display: inline-flex;
   align-items: center;
@@ -281,7 +279,6 @@ a {
   border: 1px solid var(--card-edge);
 }
 /* A link's small icon: a logo that is not square keeps its shape. */
-.header-links a img,
 .links a img {
   object-fit: contain;
 }
@@ -411,7 +408,6 @@ a.icon-link:hover {
 }
 
 /* Hover, then the current tab (later, so it wins when hovered too). */
-.header-links a:hover,
 .links a:hover {
   color: var(--text);
 }
@@ -614,7 +610,6 @@ a.icon-link:hover {
 .search-field:focus-visible,
 .theme-switch:focus-visible,
 .tab-links a:focus-visible,
-.header-links a:focus-visible,
 .links a:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

@@ -41,14 +41,6 @@ weather:
   longitude: 13.40
   label: Berlin
 
-header:
-  links:
-    - name: Porch on GitHub
-      url: https://github.com/tomczykhubert/porch
-      icon: { light: github-black.svg, dark: github-white.svg } # one file per theme
-      icon_only: true
-      audiences: [admin]
-
 tabs:
   - name: Home
     groups:
@@ -238,6 +230,10 @@ tabs:
             url: https://backup-provider.example.com
           - name: Status page
             url: https://status.example.com
+          - name: Porch on GitHub
+            url: https://github.com/tomczykhubert/porch
+            icon: { light: github-black.svg, dark: github-white.svg } # one file per theme
+            icon_only: true
       - name: Media management
         tiles:
           - name: Sonarr

@@ -14,6 +14,6 @@ about. Each fact has one home, and other places link to it.
 - [`search.md`](search.md)
 - [`widgets.md`](widgets.md): the rules for every widget.
 - [`widget-apps.md`](widget-apps.md): what was chosen and rejected for each app.
-- [`ui.md`](ui.md): themes, the grid and fonts, widget tiles, tile status and icons.
+- [`ui.md`](ui.md): themes, the grid and fonts, the top bar, widget tiles, tile status and icons.
 - [`examples.md`](examples.md): the sample config, logos, screenshots and proxy examples.
 - [`testing.md`](testing.md): end-to-end tests and the speed measurement.

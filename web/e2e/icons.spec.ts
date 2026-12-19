@@ -98,7 +98,7 @@ test("in the palette, a logo has no rounded clip and an initial keeps its colour
 });
 
 // Icons with a file per theme (docs/configuration.md#icons). In e2e/porch.yaml the tile Music, the
-// group link Wiki and the icon-only header link Repo have a pair; the header link Code has a plain
+// group link Wiki and the icon-only group link Repo have a pair; the group link Code has a plain
 // icon.
 
 // The stand-in's control API, on its login server.
@@ -113,7 +113,7 @@ test.beforeEach(async ({ request }) => logIn(request));
 const music = (page: Page) => page.locator("a.tile", { hasText: "Music" });
 const wiki = (page: Page) => page.locator(".links a", { hasText: "Wiki" });
 // An icon-only link sets its image's display (a.icon-link img), which must not undo the hiding.
-const repo = (page: Page) => page.locator('.header-links a[aria-label="Repo"]');
+const repo = (page: Page) => page.locator('.links a[aria-label="Repo"]');
 const musicRow = (page: Page) => page.locator("dialog.palette .palette-row", { hasText: "Music" });
 
 async function expectFileOf(theme: Theme, places: Locator[]): Promise<void> {
@@ -179,7 +179,7 @@ test("the switch shows the other file at once, a reload keeps it, and system fol
 
 test("a plain icon is one image in both themes", async ({ page }) => {
   await page.goto("/");
-  const code = page.locator(".header-links a", { hasText: "Code" }).locator("img");
+  const code = page.locator(".links a", { hasText: "Code" }).locator("img");
   await expect(code).toHaveCount(1);
   expect(await code.getAttribute("class")).toBeNull();
   for (const theme of ["light", "dark"] as const) {

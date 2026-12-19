@@ -36,7 +36,6 @@ type Config struct {
 	Audiences     map[string]Audience `yaml:"audiences" doc:"Named groups of viewers: the viewers in some of the groups the proxy reports, or some users by name. Each audience has groups or users, not both. A name starts with a lowercase letter, then lowercase letters, digits, - and _. 'everyone' is reserved: every viewer is in that built-in audience."`
 	Search        Search              `yaml:"search" doc:"The web search offered as the last search result."`
 	Weather       *Weather            `yaml:"weather" doc:"Weather on the clock card. Omit to show the clock alone."`
-	Header        Header              `yaml:"header" doc:"The top bar."`
 	Tabs          []Tab               `yaml:"tabs" doc:"Tabs of the page, each with groups of tiles."`
 	Sites         []Site              `yaml:"sites" doc:"Entries never shown on the page, only found by search."`
 }
@@ -97,10 +96,6 @@ type Weather struct {
 	Label     string  `yaml:"label" doc:"Name of the place shown with the weather." example:"Berlin"`
 }
 
-type Header struct {
-	Links []Link `yaml:"links" doc:"Small icon links at the right of the top bar."`
-}
-
 type Tab struct {
 	Name      string       `yaml:"name" required:"true" doc:"Name of the tab. It is also the tab's address on the page (#tab-name), so two tabs need names that differ in more than case and punctuation." example:"Home"`
 	Audiences AudienceList `yaml:"audiences" doc:"Only these audiences see the tab. Default: everyone." example:"[admin]"`
@@ -126,7 +121,7 @@ type Tile struct {
 	Widget      *Widget      `yaml:"widget" doc:"Live numbers from the app. 'type' selects the widget; ca and skip_tls_verify are the same on every type, audiences on every type but a personal one, whose tile is for one person (docs/widgets/README.md, Personal widgets); the other keys depend on the type."`
 }
 
-// Link is a small shortcut, in the top bar or a group.
+// Link is a small shortcut in a group.
 type Link struct {
 	Name      string       `yaml:"name" required:"true" doc:"Name of the link, also matched by search." example:"Docs"`
 	URL       URL          `yaml:"url" required:"true" doc:"Address the link opens." example:"https://docs.example.com"`
