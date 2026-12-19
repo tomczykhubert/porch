@@ -24,7 +24,9 @@ export function mountPalette(
   const results = dialog?.querySelector<HTMLElement>(".palette-results");
   const field = document.querySelector<HTMLButtonElement>(".search-field");
   if (!dialog || !input || !results || !field) return;
-  const list = new ResultList(results, input, web, labels["search.visit"] ?? "");
+  const list = new ResultList(results, input, web, labels["search.visit"] ?? "", () =>
+    dialog.close(),
+  );
 
   // Cleared on opening, not on closing: Chromium sends "close" late when typing follows Esc at
   // once, after the palette is open again, so clearing then would drop the new text. showModal
@@ -88,6 +90,7 @@ class ResultList {
     private readonly input: HTMLInputElement,
     private readonly web: WebSearch,
     private readonly visitLabel: string,
+    private readonly close: () => void,
   ) {}
 
   /**
@@ -113,12 +116,18 @@ class ResultList {
       e.preventDefault(); // the caret stays where it is
       this.choose(this.chosen + (e.key === "ArrowDown" ? 1 : -1));
     } else if (e.key === "Enter" && !e.isComposing) {
-      const url = this.rows[this.chosen]?.href;
-      if (!url) return;
+      const row = this.rows[this.chosen];
+      if (!row) return;
       e.preventDefault();
-      if (e.metaKey || e.ctrlKey) window.open(url, "_blank", "noopener");
-      else window.location.assign(url);
+      if (e.metaKey || e.ctrlKey) window.open(row.href, "_blank", "noopener");
+      else this.open(row);
     }
+  }
+
+  /** A tab opens as a click on its link does: the page shows it, and the palette gives way. */
+  private open(row: HTMLAnchorElement): void {
+    window.location.assign(row.href);
+    if (row.dataset.kind === "tab") this.close();
   }
 
   private choose(index: number): void {
@@ -155,14 +164,22 @@ class ResultList {
   private matchRow(m: Match): HTMLAnchorElement {
     this.firstMatch ??= this.rows.length;
     const name = text("palette-name", m.item.name, m.field === "name" ? m : undefined);
+    if (m.item.kind === "tab") return this.tabRow(m.item.url, name);
     const detail = m.field === "address" ? shownAddress(m.item.url) : (m.item.description ?? "");
     const content = [...icon(m.item), name];
     if (detail) content.push(text("palette-detail", detail, m.field === "name" ? undefined : m));
     return this.row(m.item.url, ...content);
   }
 
+  private tabRow(url: string, name: HTMLElement): HTMLAnchorElement {
+    const row = this.row(url, glyph("search-tab"), name);
+    row.dataset.kind = "tab";
+    row.addEventListener("click", this.close); // the link itself switches the tab
+    return row;
+  }
+
   private urlRow(address: string): HTMLAnchorElement {
-    return this.typedRow(address, [urlIcon()], address, this.visitLabel);
+    return this.typedRow(address, [glyph("search-url")], address, this.visitLabel);
   }
 
   private webRow(query: string): HTMLAnchorElement {
@@ -202,12 +219,13 @@ class ResultList {
   }
 }
 
-function urlIcon(): SVGSVGElement {
+/** A line glyph from the dialog's sprite, drawn like a logo. */
+function glyph(symbol: string): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, "svg");
-  svg.classList.add("palette-icon", "palette-icon-url");
+  svg.classList.add("palette-icon", "palette-glyph");
   svg.setAttribute("aria-hidden", "true");
   const use = document.createElementNS(SVG_NS, "use");
-  use.setAttribute("href", "#search-url");
+  use.setAttribute("href", `#${symbol}`);
   svg.append(use);
   return svg;
 }

@@ -97,6 +97,8 @@ function matchItem(item: SearchItem, q: string): Match | undefined {
     return found(item, Rank.InDescription, "description", description, inDescription, q.length);
   }
 
+  if (item.kind === "tab") return undefined; // its "address" is only the tab's fragment
+
   // A typed address may carry a scheme or "www." the shown address does not.
   const address = fold(shownAddress(item.url));
   const typed = shownAddress(q);

@@ -80,6 +80,30 @@ describe("search by address", () => {
   });
 });
 
+describe("search for tabs", () => {
+  const items = [
+    item("Zdjęcia", "#tab-zdjęcia", "", "tab"),
+    item("Server room", "#tab-server-room", "", "tab"),
+    item("Server console", "https://console.example.com"),
+  ];
+
+  it.each([
+    ["serv", ["Server room", "Server console"]],
+    ["zdjecia", ["Zdjęcia"]],
+    ["ROOM", ["Server room"]],
+  ])("finds %j by name, with the other results, folded", (query, want) => {
+    expect(names(items, query)).toEqual(want);
+  });
+
+  it.each(["tab", "#", "tab-server", "zdjęcia"])(
+    "does not match the fragment a tab links to when %j is typed",
+    (query) => {
+      const matched = search(items, query).filter((m) => m.item.kind === "tab");
+      expect(matched.map((m) => m.field)).not.toContain("address");
+    },
+  );
+});
+
 describe("search without diacritics", () => {
   const items = [
     item("Zdjęcia", "https://photos.example.com"),

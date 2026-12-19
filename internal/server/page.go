@@ -187,7 +187,8 @@ type searchView struct {
 	Label        string // for screen readers
 	KeyboardHint string // placeholder where there is a keyboard
 	TouchHint    string // placeholder on touch screens
-	Apps, Sites  string // headings of the result groups
+	Tabs, Apps   string // headings of the result groups
+	Sites        string
 	Web          string
 	Visit        string // names the group of the row that visits a typed address
 }
@@ -197,6 +198,7 @@ func newSearchView(locale string) searchView {
 		Label:        i18n.T(locale, "search.label"),
 		KeyboardHint: i18n.T(locale, "search.hint_keyboard"),
 		TouchHint:    i18n.T(locale, "search.hint_touch"),
+		Tabs:         i18n.T(locale, "search.group_tabs"),
 		Apps:         i18n.T(locale, "search.group_apps"),
 		Sites:        i18n.T(locale, "search.group_sites"),
 		Web:          i18n.T(locale, "search.group_web"),

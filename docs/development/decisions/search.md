@@ -19,6 +19,11 @@ replace what the viewer typed.
 - **Pasting starts a search like typing.** Pasting on the page, outside a field, opens the palette
   with the text. Every run of whitespace in it, line breaks included, becomes one space.
 
+- **Tabs are results**, in a "Tabs" group above the apps, matched by name only, like the other
+  results. The server adds one item per tab the viewer sees, with the tab's fragment as its address,
+  and none when there is one tab (no tab bar). Enter or a click follows that fragment, as a click
+  on the tab does, and closes the palette.
+
 Accepted trade-off: a word like `readme.md` also offers "Visit URL", with the web search still
 below it.
 
@@ -33,6 +38,9 @@ Rejected:
   match.
 - A list of real top-level domains: it is large, it changes, and it misses home network names.
 - Listening for Ctrl/⌘+V to start a search: it misses the context menu and other ways of pasting.
+- Building the tab results in the client from the tab bar's links: the server already knows which
+  tabs the viewer sees, and the boot data is the one index every result comes from.
+- Matching a tab's fragment as its address: typing "tab" would find every tab.
 - Fetching the engine's favicon: it would report every page view to the engine.
 
 ## Traps
