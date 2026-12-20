@@ -343,27 +343,6 @@ test("Regression test for #234: a link to a long tab opens the page from its top
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
-test("Regression test for #234: the top bar's strip is hidden on a page that doesn't scroll", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 3000 });
-  await open(page, pageOf(8));
-  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(
-    true,
-  );
-  await expect.poll(() => stripOpacity(page)).toBe("0");
-});
-
-test("the top bar's strip is hidden at the page's top and shows once the bar sticks", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await open(page, pageOf(3));
-  await expect.poll(() => stripOpacity(page)).toBe("0");
-  await scrollToEnd(page);
-  await expect.poll(() => stripOpacity(page)).toBe("1");
-});
-
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
@@ -612,10 +591,4 @@ function topBarProblemsScrolled(page: Page): Promise<string[]> {
     }
     return problems;
   });
-}
-
-function stripOpacity(page: Page): Promise<string> {
-  return page.evaluate(
-    () => getComputedStyle(document.querySelector(".top-bar") as Element, "::before").opacity,
-  );
 }

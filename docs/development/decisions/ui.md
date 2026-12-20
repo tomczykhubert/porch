@@ -22,6 +22,8 @@ version.
   `theme` and whether the theme switch shows.
 - **Two first-class themes**, applied before the first paint, with text contrast of at least 4.5:1
   in both.
+- **The page's background is one plain colour per theme.** iOS Safari paints its bars in that
+  colour, so the page meets them without an edge.
 - **A column is never narrower than a widget tile showing three large figures** above a phone.
   Every breakpoint follows from that width, `--figure-min`.
 - **The page sends a strict Content-Security-Policy** (a header on `/`): everything from its own
@@ -48,15 +50,11 @@ version.
 - **The menu is a disclosure**, a button and a list of links, not an ARIA menu. Escape and a click
   or focus outside close it.
 - **The bar stays at the top while the page scrolls under it** (`position: sticky`), on a blurred
-  strip of the page's colour from the window's top edge to below the pills, side to side. The
-  strip fades in as the bar sticks, so at the page's top it doesn't cut the corner glow.
+  strip of the page's colour from the window's top edge to below the pills, side to side.
 - **A change of tab shows the page from its top**, with or without the script: the panels' scroll
   margin is taller than everything above them.
 - **The page reaches the screen's edges** (`viewport-fit=cover`). The bar, the phone's search
   field and the page's sides keep clear of the safe-area insets, which are 0 outside phones.
-- **In iOS Safari the glow fades out towards the browser's bars.** Safari clips fixed layers to
-  the area between its bars and paints the bars one flat colour, so the glow can't reach under
-  them; the fade only hides the edge. Added to the Home Screen, the page fills the screen.
 
 ### Widget tiles
 
@@ -112,17 +110,12 @@ The top bar:
   on mid-sized ones), a larger share (hides tabs on common laptop widths), 14rem (cuts the Polish
   placeholder), or a rem cap on the tab bar (hides tabs on wide screens).
 - No cap on a tab's name, or 14rem: one long name costs several tabs.
-- An opaque strip under the bar, or one shown at the page's top: it cuts the corner glow with an
-  edge.
 - A `position: fixed` bar: the page would need room reserved under it.
 - A script that scrolls back on a change of tab: switching must work without JavaScript.
 - Scrolling a new tab's panel to just below the bar: a switch at the page's top would still jump
   past the clock.
 - A `theme-color` per theme: Safari 26 ignores it, and tints its bars from the page's background
   and from a sticky or fixed element at the edge.
-- On iOS, the glow as the page's own background, which scrolls under Safari's toolbar: the glow
-  would leave the corners as the page scrolls, unlike every other browser.
-- A fixed glow taller than the window: Safari clips it at its bars anyway.
 - `apple-mobile-web-app-status-bar-style: black-translucent`: it only applies on the Home Screen,
   and its white status bar text is unreadable in the light theme.
 
@@ -141,6 +134,8 @@ The policy:
 
 The page and widget tiles:
 
+- A glow in the page's corners: Safari 26 cuts fixed layers at its bars and paints the bars flat,
+  which leaves an edge, and the plain page looks calmer.
 - A tile's colour from its name alone: neighbouring tiles would often match.
 - Preloading the fonts: Chromium then delays the first paint of every cached tab.
 - `swap` for Space Grotesk: the clock would change face in view.
@@ -202,8 +197,6 @@ Icons:
   comes last" in `web/e2e/widgets.spec.ts`).
 - **The right icon file must show from the first paint, without a script.** That works because
   `data-theme` is set before the stylesheet applies.
-- **A page that doesn't scroll has no scroll timeline**, so the top bar's strip is hidden unless its
-  animation runs. Shown by default, it would cut the glow on every tab that fits the window.
 - **Icons are never loaded lazily** (`TestPageIconsAreNeverLoadedLazily`). Lazy icons paint after
   the first paint, and the hidden file of a pair never loads, so a theme switch would need a
   request and fail offline.
