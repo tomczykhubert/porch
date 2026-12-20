@@ -2,11 +2,18 @@ package server
 
 import (
 	"encoding/json"
+	"fmt"
+	"io"
+	"log/slog"
+	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/tomczykhubert/porch/internal/api"
+	"github.com/tomczykhubert/porch/internal/config"
+	"github.com/tomczykhubert/porch/internal/status"
 )
 
 const searchConfig = `version: 1
@@ -151,6 +158,111 @@ func TestSearchOffersNoTabsWithOneTab(t *testing.T) {
 	for _, it := range bootData(t, page).Search {
 		if it.Kind == "tab" {
 			t.Errorf("a page without a tab bar offers the tab %q", it.Name)
+		}
+	}
+}
+
+func TestSearchItemSaysWhereAnAppIsAndWhichTileItIs(t *testing.T) {
+	photos := tileView{Name: "Photos", URL: "https://photos.example.com", StatusKey: "s1", Widget: &widgetView{Key: "w1"}}
+	films := tileView{Name: "Films", URL: "https://films.example.com"}
+	wiki := linkView{Name: "Wiki", URL: "https://wiki.example.com"}
+	home := tabView{ID: "tab-home", Name: "Home", Groups: []groupView{
+		{Name: "Media", Tiles: []tileView{photos, films}},
+		{Links: []linkView{wiki}},
+	}}
+	server := tabView{ID: "tab-server", Name: "Server"}
+	cases := []struct {
+		name string
+		tabs []tabView
+		want []api.SearchItem // only the fields that say where an app is and which tile it is
+	}{
+		{"with a tab bar, an app names its tab and its group", []tabView{home, server}, []api.SearchItem{
+			{Name: "Home"},
+			{Name: "Server"},
+			{Name: "Photos", Tab: "#tab-home", Group: "Media", StatusKey: "s1", WidgetKey: "w1"},
+			{Name: "Films", Tab: "#tab-home", Group: "Media"},
+			{Name: "Wiki", Tab: "#tab-home"},
+			{Name: "Shop"},
+		}},
+		{"with one tab, only its group", []tabView{home}, []api.SearchItem{
+			{Name: "Photos", Group: "Media", StatusKey: "s1", WidgetKey: "w1"},
+			{Name: "Films", Group: "Media"},
+			{Name: "Wiki"},
+			{Name: "Shop"},
+		}},
+	}
+	sites := []config.Site{{Name: "Shop", URL: "https://shop.example.com"}}
+	for _, c := range cases {
+		var got []api.SearchItem
+		for _, it := range newSearchItems(pageView{Tabs: c.tabs}, sites, func(string) string { return "" }) {
+			got = append(got, api.SearchItem{Name: it.Name, Tab: it.Tab, Group: it.Group, StatusKey: it.StatusKey, WidgetKey: it.WidgetKey})
+		}
+		if !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s:\n got  %+v\n want %+v", c.name, got, c.want)
+		}
+	}
+}
+
+// The preview pane finds an app's tile by these keys: each is on a tile of the viewer's own page,
+// and another audience's never reach it.
+func TestSearchItemKeysAreThoseOfTheViewersTiles(t *testing.T) {
+	up, _ := apps(t)
+	immich, _ := fakeImmich(t, false)
+	cfg := fmt.Sprintf(`version: 1
+auth:
+  mode: forward
+  headers: { user: Remote-User, groups: Remote-Groups }
+  trusted_proxies: [127.0.0.1]
+audiences:
+  admin:
+    groups: [admins]
+tabs:
+  - name: Home
+    groups:
+      - tiles:
+          - name: Photos
+            url: https://photos.example.com
+            monitor: { url: "%[1]s/photos" }
+            widget: { type: immich, url: "%[2]s", api_key: { env: IMMICH_KEY } }
+          - name: Archive
+            url: https://archive.example.com
+            monitor: { url: "%[1]s/archive" }
+            audiences: [admin]
+            widget: { type: immich, url: "%[2]s/archive", api_key: { env: IMMICH_KEY } }
+`, up, immich.URL)
+	secrets := config.SecretSource{LookupEnv: func(k string) (string, bool) { return immichKey, k == "IMMICH_KEY" }}
+	srv := httptest.NewServer(New(Options{
+		Config:  config.NewStore(mustConfig(t, cfg)),
+		Status:  status.New(),
+		Assets:  fakeBuild(),
+		Widgets: NewWidgets(secrets, slog.New(slog.NewTextHandler(io.Discard, nil))),
+	}))
+	defer srv.Close()
+
+	keysOn := func(groups string) (page string, keys []string) {
+		page = requestStatus(t, srv, "/", "u", groups)
+		for _, it := range bootData(t, page).Search {
+			for attr, key := range map[string]string{"data-status-key": it.StatusKey, "data-widget-key": it.WidgetKey} {
+				if key == "" {
+					t.Errorf("%s: %s has no %s", groups, it.Name, attr)
+					continue
+				}
+				if !strings.Contains(page, attr+`="`+key+`"`) {
+					t.Errorf("%s: %s's key %s is on no tile of the page", groups, it.Name, key)
+				}
+				keys = append(keys, key)
+			}
+		}
+		return page, keys
+	}
+	_, admins := keysOn("admins")
+	users, own := keysOn("users")
+	if len(admins) != 4 || len(own) != 2 {
+		t.Fatalf("admins have %d keys, users %d; want 4 and 2", len(admins), len(own))
+	}
+	for _, key := range admins {
+		if !slices.Contains(own, key) && strings.Contains(users, key) {
+			t.Errorf("a user's page holds the admins' key %s", key)
 		}
 	}
 }

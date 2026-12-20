@@ -1,4 +1,7 @@
+import { element, icon } from "./elements";
 import type { SearchItem, WebSearch } from "./generated/api";
+import { type Subject, towardsPane } from "./preview";
+import { mountPreview, type PreviewPane } from "./previewpane";
 import {
   bestMatch,
   type Match,
@@ -10,6 +13,8 @@ import {
 } from "./search";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
+/** How long a pointer that stopped on its way to the pane waits before choosing the row under it. */
+const REST_MS = 150;
 
 /**
  * Wires the search field and the palette (docs/development/decisions/search.md): a click on the
@@ -23,11 +28,15 @@ export function mountPalette(
   const dialog = document.querySelector<HTMLDialogElement>("dialog.palette");
   const input = dialog?.querySelector<HTMLInputElement>("input");
   const results = dialog?.querySelector<HTMLElement>(".palette-results");
+  const pane = dialog?.querySelector<HTMLElement>(".palette-preview");
   const field = document.querySelector<HTMLButtonElement>(".search-field");
-  if (!dialog || !input || !results || !field) return;
-  const list = new ResultList(results, input, web, labels["search.visit"] ?? "", () =>
-    dialog.close(),
-  );
+  if (!dialog || !input || !results || !pane || !field) return;
+  const visitLabel = labels["search.visit"] ?? "";
+  const close = () => dialog.close();
+  const preview = mountPreview(pane, items, web, visitLabel, (e) => {
+    if (!opensElsewhere(e)) close();
+  });
+  const list = new ResultList(results, input, web, visitLabel, close, preview);
 
   // Cleared on opening, not on closing: Chromium sends "close" late when typing follows Esc at
   // once, after the palette is open again, so clearing then would drop the new text. showModal
@@ -60,6 +69,11 @@ export function mountPalette(
   });
 }
 
+/** A click that opens a link elsewhere: in a new tab or window, or as a download. */
+function opensElsewhere(e: MouseEvent): boolean {
+  return e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
+}
+
 /**
  * A printable character that no shortcut uses: Ctrl/⌘ combinations stay with the browser, but
  * AltGr, which reports Ctrl+Alt, still types. Not a space (it scrolls), and not inside a field
@@ -83,9 +97,12 @@ function outsideField(t: EventTarget | null, paletteInput: HTMLInputElement): bo
 /** The palette's results: the rows of each group, the chosen row, and opening it. */
 class ResultList {
   private rows: HTMLAnchorElement[] = [];
+  private subjects: Subject[] = []; // what each row stands for, for the preview pane
   private firstMatch: number | undefined; // the index of the best match's row, if any
   private chosen = 0;
   private best: Match | undefined; // the match Enter takes, whichever group it is in
+  private pointer: { x: number; y: number } | undefined; // where it was last seen over these rows
+  private resting: ReturnType<typeof setTimeout> | undefined; // chooses the row under the pointer
 
   constructor(
     private readonly results: HTMLElement,
@@ -93,6 +110,7 @@ class ResultList {
     private readonly web: WebSearch,
     private readonly visitLabel: string,
     private readonly close: () => void,
+    private readonly preview: PreviewPane,
   ) {}
 
   /**
@@ -103,7 +121,11 @@ class ResultList {
   show(matches: Match[], query: string): void {
     const address = typedAddress(query);
     this.rows = [];
+    this.subjects = [];
     this.firstMatch = undefined;
+    // Where the pointer was over the old rows says nothing about its way over the new ones.
+    this.pointer = undefined;
+    clearTimeout(this.resting);
     const groups = [...this.results.querySelectorAll<HTMLElement>(".palette-group")];
     this.best = bestMatch(
       matches,
@@ -141,6 +163,7 @@ class ResultList {
   private choose(index: number): void {
     if (this.rows.length === 0) {
       this.input.removeAttribute("aria-activedescendant");
+      this.preview.show(undefined);
       return;
     }
     this.chosen = Math.min(Math.max(index, 0), this.rows.length - 1);
@@ -148,9 +171,11 @@ class ResultList {
       row.setAttribute("aria-selected", String(i === this.chosen));
     });
     const row = this.rows[this.chosen];
-    if (!row) return;
+    const subject = this.subjects[this.chosen];
+    if (!row || !subject) return;
     this.input.setAttribute("aria-activedescendant", row.id);
     row.scrollIntoView({ block: "nearest" });
+    this.preview.show({ subject, row });
   }
 
   private groupRows(
@@ -171,41 +196,46 @@ class ResultList {
 
   private matchRow(m: Match): HTMLAnchorElement {
     if (m === this.best) this.firstMatch = this.rows.length;
+    const subject: Subject = { kind: "item", item: m.item };
     const name = text("palette-name", m.item.name, m.field === "name" ? m : undefined);
-    if (m.item.kind === "tab") return this.tabRow(m.item.url, name);
+    if (m.item.kind === "tab") return this.tabRow(m.item.url, subject, name);
     const detail = m.field === "address" ? shownAddress(m.item.url) : (m.item.description ?? "");
     const content = [...icon(m.item), name];
     if (detail) content.push(text("palette-detail", detail, m.field === "name" ? undefined : m));
-    return this.row(m.item.url, ...content);
+    return this.row(m.item.url, subject, ...content);
   }
 
-  private tabRow(url: string, name: HTMLElement): HTMLAnchorElement {
-    const row = this.row(url, glyph("search-tab"), name);
+  private tabRow(url: string, subject: Subject, name: HTMLElement): HTMLAnchorElement {
+    const row = this.row(url, subject, glyph("search-tab"), name);
     row.dataset.kind = "tab";
     // The link itself switches the tab; a click that opens it elsewhere keeps the palette.
     row.addEventListener("click", (e) => {
-      if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) this.close();
+      if (!opensElsewhere(e)) this.close();
     });
     return row;
   }
 
   private urlRow(address: string): HTMLAnchorElement {
-    return this.typedRow(address, [glyph("search-url")], address, this.visitLabel);
+    const subject: Subject = { kind: "url", address };
+    return this.typedRow(address, subject, [glyph("search-url")], address, this.visitLabel);
   }
 
   private webRow(query: string): HTMLAnchorElement {
-    return this.typedRow(webSearchURL(this.web.url, query), icon(this.web), query, this.web.label);
+    const url = webSearchURL(this.web.url, query);
+    return this.typedRow(url, { kind: "web", query }, icon(this.web), query, this.web.label);
   }
 
   /** The typed text beside a fixed label; the text gives way to the label. */
   private typedRow(
     url: string,
+    subject: Subject,
     rowIcons: Element[],
     typed: string,
     label: string,
   ): HTMLAnchorElement {
     const row = this.row(
       url,
+      subject,
       ...rowIcons,
       text("palette-name", typed),
       text("palette-detail", label),
@@ -214,19 +244,34 @@ class ResultList {
     return row;
   }
 
-  private row(url: string, ...content: Node[]): HTMLAnchorElement {
+  private row(url: string, subject: Subject, ...content: Node[]): HTMLAnchorElement {
     const index = this.rows.length;
     const a = element("a", "palette-row");
     a.id = `search-result-${index}`;
     a.href = url;
     a.tabIndex = -1;
     a.setAttribute("role", "option");
-    a.addEventListener("mousemove", () => {
-      if (this.chosen !== index) this.choose(index);
-    });
+    a.addEventListener("mousemove", (e) => this.pointAt(index, e));
+    a.addEventListener("mouseleave", () => clearTimeout(this.resting));
     a.append(...content);
     this.rows.push(a);
+    this.subjects.push(subject);
     return a;
+  }
+
+  /**
+   * A pointer on its way to the pane keeps the chosen row (`towardsPane`). One that rests on a row
+   * chooses it after all, so the chosen row is never another than the one under the pointer.
+   */
+  private pointAt(index: number, e: MouseEvent): void {
+    const from = this.pointer;
+    this.pointer = { x: e.clientX, y: e.clientY };
+    clearTimeout(this.resting);
+    if (from && this.preview.shown() && towardsPane(e.clientX - from.x, e.clientY - from.y)) {
+      this.resting = setTimeout(() => this.choose(index), REST_MS);
+    } else if (this.chosen !== index) {
+      this.choose(index);
+    }
   }
 }
 
@@ -241,31 +286,6 @@ function glyph(symbol: string): SVGSVGElement {
   return svg;
 }
 
-/** An icon with a file per theme is two images; page.css shows the one of the page's theme. */
-function icon(
-  item: Pick<SearchItem, "iconUrl" | "iconDarkUrl" | "initial" | "color">,
-): HTMLElement[] {
-  if (item.iconUrl && item.iconDarkUrl) {
-    return [
-      image(item.iconUrl, "palette-icon palette-logo light-only"),
-      image(item.iconDarkUrl, "palette-icon palette-logo dark-only"),
-    ];
-  }
-  if (item.iconUrl) return [image(item.iconUrl)];
-  const initial = element("span", "palette-icon palette-initial");
-  initial.textContent = item.initial;
-  initial.style.background = item.color;
-  initial.setAttribute("aria-hidden", "true");
-  return [initial];
-}
-
-function image(url: string, className = "palette-icon palette-logo"): HTMLImageElement {
-  const img = element("img", className);
-  img.src = url;
-  img.alt = "";
-  return img;
-}
-
 /** The matched part, if given, goes in a <mark>. */
 function text(className: string, value: string, hit?: Match): HTMLElement {
   const span = element("span", className);
@@ -277,13 +297,4 @@ function text(className: string, value: string, hit?: Match): HTMLElement {
   mark.textContent = value.slice(hit.start, hit.end);
   span.append(value.slice(0, hit.start), mark, value.slice(hit.end));
   return span;
-}
-
-function element<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  className?: string,
-): HTMLElementTagNameMap[K] {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  return el;
 }

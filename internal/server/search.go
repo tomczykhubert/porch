@@ -9,21 +9,21 @@ import (
 // limited to the viewer's audiences, so the list never holds another audience's entries.
 func newSearchItems(v pageView, sites []config.Site, icon iconURL) []api.SearchItem {
 	items := []api.SearchItem{} // [] in JSON, not null, when there is nothing to find
-	// One tab has no tab bar to switch with.
-	if len(v.Tabs) > 1 {
+	// One tab has no tab bar to switch with, nor to name where an app is.
+	tabBar := len(v.Tabs) > 1
+	if tabBar {
 		for _, tab := range v.Tabs {
 			items = append(items, api.SearchItem{Kind: "tab", Name: tab.Name, URL: "#" + tab.ID})
 		}
 	}
 	for _, tab := range v.Tabs {
+		fragment := ""
+		if tabBar {
+			fragment = "#" + tab.ID
+		}
 		for _, g := range tab.Groups {
-			for _, t := range g.Tiles {
-				items = append(items, api.SearchItem{
-					Kind: "app", Name: t.Name, Description: t.Description, URL: t.URL,
-					IconURL: t.Icon.URL, IconDarkURL: t.Icon.DarkURL, Initial: t.Initial, Color: t.Color,
-				})
-			}
-			items = appendLinkItems(items, g.Links)
+			items = appendTileItems(items, g, fragment)
+			items = appendLinkItems(items, g, fragment)
 		}
 	}
 	for _, s := range sites {
@@ -36,10 +36,26 @@ func newSearchItems(v pageView, sites []config.Site, icon iconURL) []api.SearchI
 	return items
 }
 
-func appendLinkItems(items []api.SearchItem, links []linkView) []api.SearchItem {
-	for _, l := range links {
+// appendTileItems gives each tile's item the keys its elements carry on the page.
+func appendTileItems(items []api.SearchItem, g groupView, tab string) []api.SearchItem {
+	for _, t := range g.Tiles {
+		item := api.SearchItem{
+			Kind: "app", Name: t.Name, Description: t.Description, URL: t.URL,
+			IconURL: t.Icon.URL, IconDarkURL: t.Icon.DarkURL, Initial: t.Initial, Color: t.Color,
+			Tab: tab, Group: g.Name, StatusKey: t.StatusKey,
+		}
+		if t.Widget != nil {
+			item.WidgetKey = t.Widget.Key
+		}
+		items = append(items, item)
+	}
+	return items
+}
+
+func appendLinkItems(items []api.SearchItem, g groupView, tab string) []api.SearchItem {
+	for _, l := range g.Links {
 		items = append(items, api.SearchItem{
-			Kind: "app", Name: l.Name, URL: l.URL,
+			Kind: "app", Name: l.Name, URL: l.URL, Tab: tab, Group: g.Name,
 			IconURL: l.Icon.URL, IconDarkURL: l.Icon.DarkURL, Initial: initial(l.Name), Color: paletteColor(l.Name, nil),
 		})
 	}

@@ -192,6 +192,13 @@ type searchView struct {
 	Sites        string
 	Web          string
 	Visit        string // names the group of the row that visits a typed address
+	Preview      previewWords
+}
+
+// previewWords are the preview pane's name and its actions' words; Ctrl names the key on keyboards
+// that are not Apple's.
+type previewWords struct {
+	Label, Open, Show, NewTab, Ctrl string
 }
 
 func newSearchView(locale string) searchView {
@@ -204,6 +211,13 @@ func newSearchView(locale string) searchView {
 		Sites:        i18n.T(locale, "search.group_sites"),
 		Web:          i18n.T(locale, "search.group_web"),
 		Visit:        i18n.T(locale, "search.visit"),
+		Preview: previewWords{
+			Label:  i18n.T(locale, "preview.label"),
+			Open:   i18n.T(locale, "preview.open"),
+			Show:   i18n.T(locale, "preview.show"),
+			NewTab: i18n.T(locale, "preview.new_tab"),
+			Ctrl:   i18n.T(locale, "preview.ctrl"),
+		},
 	}
 }
 
