@@ -28,6 +28,7 @@ func (d *decoder) validate(c *Config) {
 	}
 	audiences := d.validateAudiences(c.Audiences)
 	d.validateAuth(c, audiences)
+	d.validateBackground(c.Background)
 	d.validateSearch(&c.Search)
 	d.validateWeather(c.Weather)
 	d.validateItems(c, audiences)
@@ -137,6 +138,16 @@ func (d *decoder) checkUsers(path string, users []string) {
 	}
 }
 
+func (d *decoder) validateBackground(b Background) {
+	d.checkIcon("background.image", b.Image)
+	if b.Blur < 0 || b.Blur > 20 {
+		d.at("background.blur", "%d is out of range 0 to 20", b.Blur)
+	}
+	if b.Dim != nil && (*b.Dim < 0 || *b.Dim > 100) {
+		d.at("background.dim", "%d is out of range 0 to 100", *b.Dim)
+	}
+}
+
 func (d *decoder) validateSearch(s *Search) {
 	switch s.Engine {
 	case "custom":
@@ -154,7 +165,7 @@ func (d *decoder) validateSearch(s *Search) {
 	if s.URL != "" && !strings.HasPrefix(s.URL, "http://") && !strings.HasPrefix(s.URL, "https://") {
 		d.at("search.url", "%q is not a URL (add https://)", withoutUserinfo(s.URL))
 	}
-	d.checkIcon("search", s.Icon)
+	d.checkIcon("search.icon", s.Icon)
 }
 
 func (d *decoder) validateWeather(w *Weather) {
@@ -196,7 +207,7 @@ func (d *decoder) validateItems(c *Config, audiences []string) {
 	}
 	for i, s := range c.Sites {
 		p := fmt.Sprintf("sites[%d]", i)
-		d.checkIcon(p, s.Icon)
+		d.checkIcon(p+".icon", s.Icon)
 		d.checkAudiences(p+".audiences", s.Audiences, audiences)
 	}
 }
@@ -220,7 +231,7 @@ func (d *decoder) checkTabName(path, name string, seen map[string]string) {
 // above is the audiences of the tile's tab and group; personal, what the personal tiles before it
 // read.
 func (d *decoder) validateTile(path string, t Tile, audiences []string, above []audienceLevel, personal *personalTiles) {
-	d.checkIcon(path, t.Icon)
+	d.checkIcon(path+".icon", t.Icon)
 	if t.Color != "" && !colorValue.MatchString(t.Color) {
 		d.at(path+".color", "%q is not a colour; use '#rgb' or '#rrggbb' in quotes", t.Color)
 	}
@@ -329,7 +340,7 @@ func (d *decoder) validatePBS(path string, p PBSWidget) {
 func (d *decoder) validateLinks(path string, links []Link, audiences []string) {
 	for i, l := range links {
 		p := fmt.Sprintf("%s[%d]", path, i)
-		d.checkIcon(p, l.Icon)
+		d.checkIcon(p+".icon", l.Icon)
 		if l.IconOnly && l.Icon.Light == "" {
 			d.at(p+".icon_only", "needs an icon to show")
 		}
@@ -378,13 +389,14 @@ func (d *decoder) checkAudienceName(path, name string, known []string) bool {
 	return true
 }
 
+// checkIcon checks the file names of a key that takes an icon's two forms, at that key's path.
 func (d *decoder) checkIcon(path string, ic Icon) {
 	if ic.Dark == "" {
-		d.checkIconFile(path+".icon", ic.Light)
+		d.checkIconFile(path, ic.Light)
 		return
 	}
-	d.checkIconFile(path+".icon.light", ic.Light)
-	d.checkIconFile(path+".icon.dark", ic.Dark)
+	d.checkIconFile(path+".light", ic.Light)
+	d.checkIconFile(path+".dark", ic.Dark)
 }
 
 func (d *decoder) checkIconFile(path, name string) {

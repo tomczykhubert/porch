@@ -28,6 +28,7 @@ Every Go package starts with a comment saying what it is for.
 | `web/src` | The client: `page.css` and one TypeScript module per part of the page, mounted by `main.ts`. `sw.ts` is the Service Worker. Decisions are pure functions in modules of their own (`search.ts`, `preview.ts`, `session.ts`, `tabs.ts`, `widgetstate.ts`, `worker-rules.ts`), apart from the modules that touch the page. |
 | `web/e2e`, `web/perf`, `web/screenshots` | Playwright: the end-to-end tests, the new-tab speed measurement and the README's screenshots. |
 | `web/logo` | The logo and the icons the page's head links. |
+| `web/wallpaper` | Porch's built-in wallpapers and the script that draws them. |
 | `tools/` | Stand-ins and generators for development and tests, [below](#tools-and-ci). Not shipped. |
 | `examples/` | The sample config `make dev` runs, the README's quick start, and working setups behind a reverse proxy. Go tests load them and compare the docs that quote them. |
 | `schema/` | The generated JSON Schema of the config file. |

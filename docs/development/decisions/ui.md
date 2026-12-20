@@ -22,8 +22,21 @@ version.
   `theme` and whether the theme switch shows.
 - **Two first-class themes**, applied before the first paint, with text contrast of at least 4.5:1
   in both.
-- **The page's background is one plain colour per theme.** iOS Safari paints its bars in that
-  colour, so the page meets them without an edge.
+- **The page's colour is one plain colour per theme.** iOS Safari paints its bars in that colour.
+- **Behind the content is Porch's wallpaper by default**: hills under a night sky in the dark theme
+  (no moon, sharp stars) and hills at dawn in the light one (no sun disc, only its glow).
+  `background: plain` shows the theme's colour alone; `background: { image, blur, dim }` shows the
+  deployer's image, one file or one per theme, served from `icons/` like an icon.
+- **The image is one layer fixed to the window**, covering it, that fades out over 64px at its top
+  and bottom on every device, so it meets Safari's flat bars and the page's colour without an
+  edge. A scrim of the theme's colour lies over it: 60% in the light theme and 45% in the dark one,
+  or the deployer's `dim` in both. `blur` is a CSS filter on that layer, drawn once.
+- **Cards stay translucent over an image.** A few tokens differ there: the dark card is its plain
+  look at 60% instead of white at 6%, the pills and the dark bars' track are their plain look made
+  opaque, light `--status-up` is a shade darker and dark `--text-muted` a shade lighter. The plain
+  page keeps its own tokens.
+- **Porch guarantees contrast on its own wallpaper**, checked by `TestWallpaperContrast` on the
+  files. With the deployer's image, or a changed `blur` or `dim`, contrast is the deployer's.
 - **A column is never narrower than a widget tile showing three large figures** above a phone.
   Every breakpoint follows from that width, `--figure-min`.
 - **The page sends a strict Content-Security-Policy** (a header on `/`): everything from its own
@@ -136,6 +149,14 @@ The page and widget tiles:
 
 - A glow in the page's corners: Safari 26 cuts fixed layers at its bars and paints the bars flat,
   which leaves an edge, and the plain page looks calmer.
+- Opaque glass cards over the wallpaper: the dark cards turned almost black and the tiles' tints
+  drowned. Opaque cards in their plain colour: the wallpaper no longer shows through.
+- A blur under every card (`backdrop-filter`): work on every scrolled frame.
+- A wallpaper file blurred in advance: a deployer's image wouldn't get it.
+- A scrim strong enough for any image (91–95%): the image disappears. A dark scrim of 70% or more,
+  which single stars would need: the night sky goes grey.
+- The same tokens on the plain page and over an image: an opaque pill or track would change the
+  plain page where it lies on a pill or a tint.
 - A tile's colour from its name alone: neighbouring tiles would often match.
 - Preloading the fonts: Chromium then delays the first paint of every cached tab.
 - `swap` for Space Grotesk: the clock would change face in view.
@@ -197,6 +218,14 @@ Icons:
   comes last" in `web/e2e/widgets.spec.ts`).
 - **The right icon file must show from the first paint, without a script.** That works because
   `data-theme` is set before the stylesheet applies.
-- **Icons are never loaded lazily** (`TestPageIconsAreNeverLoadedLazily`). Lazy icons paint after
-  the first paint, and the hidden file of a pair never loads, so a theme switch would need a
-  request and fail offline.
+- **The tokens over an image depend on the order of page.css.** The light block over an image comes
+  before the dark blocks, which set its tokens again, so in the dark theme they win.
+- **`TestWallpaperContrast` measures areas of 4 × 4 of the wallpaper's pixels**, the size of a
+  widget's bar on a wide window, at every offset. Single pixels would hold text to a star smaller
+  than its stroke. A warning is checked on a tile at rest: under the pointer, the stronger tint
+  leaves no room on any image darker than the page's colour.
+- **The wallpaper's files are made by `web/wallpaper/make.mjs`.** A new file needs the contrast
+  test again.
+- **Icons are never loaded lazily** (`TestPageIconsAreNeverLoadedLazily`), nor the background's
+  images (`TestPageBackground`). Lazy images paint after the first paint, and the hidden file of a
+  pair never loads, so a theme switch would need a request and fail offline.

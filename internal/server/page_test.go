@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -160,7 +161,7 @@ tabs:
 func TestThemeSwitch(t *testing.T) {
 	body := renderPage(t, "version: 1\nlocale: pl\ntheme: dark\n")
 	for _, want := range []string{
-		`<html lang="pl" data-theme="dark">`,
+		`<html lang="pl" data-theme="dark"`,
 		`localStorage.getItem("porch-theme")`,
 		`<button class="theme-switch" type="button" aria-label="Motyw: ciemny" title="Motyw: ciemny"`,
 		`data-label-system="Motyw: systemowy" data-label-light="Motyw: jasny" data-label-dark="Motyw: ciemny"`,
@@ -579,6 +580,54 @@ tabs:
 	}
 	if films := boot.Search[1]; films.IconURL != light || films.IconDarkURL != "" {
 		t.Errorf("search item Films: %+v, want the light file alone", films)
+	}
+}
+
+func TestPageBackground(t *testing.T) {
+	dir := t.TempDir()
+	for _, name := range []string{"day.jpg", "night.jpg"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("jpeg"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const backdrop = `(?s)<div class="backdrop" aria-hidden="true"%s>\s*%s\s*</div>`
+	const image = `<img src="%s\?v=[0-9a-f]+" alt="">`
+	const pair = `<img class="light-only" src="%s(\?v=[0-9a-f]+)?" alt=""><img class="dark-only" src="%s(\?v=[0-9a-f]+)?" alt="">`
+	cases := []struct {
+		name, background string
+		want             string // a pattern of the layer; "" for none
+	}{
+		{"Porch's wallpaper when absent", "",
+			fmt.Sprintf(backdrop, "", fmt.Sprintf(pair, "/assets/wallpaper-light.jpg", "/assets/wallpaper-dark.jpg"))},
+		{"no layer when plain", "background: plain\n", ""},
+		{"the deployer's image", "background: { image: day.jpg }\n",
+			fmt.Sprintf(backdrop, "", fmt.Sprintf(image, "/icons/day.jpg"))},
+		{"an image per theme, blurred and dimmed", "background: { image: { light: day.jpg, dark: night.jpg }, blur: 4, dim: 0 }\n",
+			fmt.Sprintf(backdrop, ` style="--blur: 4px; --dim: 0%"`, fmt.Sprintf(pair, "/icons/day.jpg", "/icons/night.jpg"))},
+		{"one file of a pair missing: the other in both themes", "background: { image: { light: gone.jpg, dark: night.jpg }, dim: 70 }\n",
+			fmt.Sprintf(backdrop, ` style="--dim: 70%"`, fmt.Sprintf(image, "/icons/night.jpg"))},
+		{"no layer when the image is missing", "background: { image: gone.jpg }\n", ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := mustConfig(t, "version: 1\n"+tc.background)
+			srv := httptest.NewServer(New(Options{Config: config.NewStore(cfg), Icons: icons.Dir(dir), Logger: slog.New(slog.NewTextHandler(io.Discard, nil))}))
+			defer srv.Close()
+			_, body := get(t, srv, "/")
+			marked := strings.Contains(body, ` data-background="image">`)
+			if tc.want == "" {
+				if marked || strings.Contains(body, "backdrop") {
+					t.Errorf("want a plain page:\n%s", body)
+				}
+				return
+			}
+			if !marked {
+				t.Error(`<html> lacks data-background="image", which the tokens over an image need`)
+			}
+			if !regexp.MustCompile(tc.want).MatchString(body) {
+				t.Errorf("page lacks %s:\n%s", tc.want, body)
+			}
+		})
 	}
 }
 

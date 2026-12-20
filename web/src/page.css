@@ -89,6 +89,18 @@
   --accent: #5b4bd6;
 }
 
+/*
+ * Over an image (the background key) a few tokens differ, so their contrast holds on Porch's
+ * wallpaper (TestWallpaperContrast): the pills are their look on the plain page, made opaque, and
+ * --status-up is a shade darker. --dim is how strongly the scrim covers the image. This block comes
+ * before the dark ones, which set every token it sets but --dim, so in the dark theme they win.
+ */
+:root[data-background="image"] {
+  --pill: #e1e3e7;
+  --status-up: #147739;
+  --dim: 60%;
+}
+
 /* Dark theme tokens, for the system's dark mode or data-theme="dark". */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -143,6 +155,28 @@
   --accent: #a99cff;
 }
 
+/*
+ * Dark theme over an image: the card is its look on the plain page at 60% instead of white at 6%,
+ * the pills and the bars' track are their look there made opaque, and --text-muted is a shade
+ * lighter.
+ */
+@media (prefers-color-scheme: dark) {
+  :root[data-background="image"]:not([data-theme="light"]) {
+    --card: rgb(35 36 40 / 0.6);
+    --pill: #1a1b1e;
+    --text-muted: #abb1bd;
+    --bar-track: #2e2f33;
+    --dim: 45%;
+  }
+}
+:root[data-background="image"][data-theme="dark"] {
+  --card: rgb(35 36 40 / 0.6);
+  --pill: #1a1b1e;
+  --text-muted: #abb1bd;
+  --bar-track: #2e2f33;
+  --dim: 45%;
+}
+
 /* Page. Sizes around text are rem in 0.125rem steps (AGENTS.md; TestRemSteps checks them). */
 html {
   font-size: 1rem;
@@ -162,6 +196,36 @@ body {
   font-family: "Inter Variable", system-ui, sans-serif;
   color: var(--text);
   background: var(--bg);
+}
+
+/*
+ * The background image (docs/development/decisions/ui.md#the-page), fixed to the window under a
+ * scrim of the theme's colour. It fades out over 64px at its top and bottom, so it meets Safari's
+ * flat bars, and the page's colour, without an edge.
+ */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, #000 64px, #000 calc(100% - 64px), transparent);
+}
+/* A blurred image overhangs the layer by three times the blur, so its edges, which the blur fades,
+   stay off the screen. Without --blur the filter is invalid, so none applies. */
+.backdrop img {
+  position: absolute;
+  inset: calc(-3 * var(--blur, 0px));
+  width: calc(100% + 6 * var(--blur, 0px));
+  height: calc(100% + 6 * var(--blur, 0px));
+  object-fit: cover;
+  filter: blur(var(--blur));
+}
+.backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg) var(--dim), transparent);
 }
 
 a {

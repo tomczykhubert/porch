@@ -1,0 +1,10 @@
+# The background test's page with the theme's colour behind it (web/e2e/background.spec.ts).
+version: 1
+auth:
+  mode: none
+background: plain
+tabs:
+  - name: Home
+    groups:
+      - tiles:
+          - { name: "One", url: "https://x.example.com", monitor: false }
