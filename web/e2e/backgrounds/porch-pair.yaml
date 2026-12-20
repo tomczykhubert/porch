@@ -1,0 +1,11 @@
+# The background test's page with an image of the deployer's per theme (web/e2e/background.spec.ts).
+version: 1
+auth:
+  mode: none
+background:
+  image: { light: day.jpg, dark: night.jpg }
+tabs:
+  - name: Home
+    groups:
+      - tiles:
+          - { name: "One", url: "https://x.example.com", monitor: false }

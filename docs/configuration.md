@@ -104,6 +104,30 @@ icon: { light: github-black.svg, dark: github-white.svg } # one file per theme
   directory and set `icon: duckduckgo.svg`. Where the set has a file per theme, use a pair as
   above; open both files first, as not every pair in the set follows its naming.
 
+## Page background
+
+Behind the tiles, Porch shows its own wallpaper: hills under a night sky in the dark theme and at
+dawn in the light one. `background` changes it:
+
+```yaml
+background: plain                                          # the theme's colour, no image
+background: { image: mountains.jpg }                       # your image, from the icons directory
+background: { image: { light: day.jpg, dark: night.jpg } } # one image per theme
+background: { image: mountains.jpg, blur: 4, dim: 70 }     # blurred 4 px, under a 70% scrim
+```
+
+- The image is fixed to the window and covers it, cropped to fit, and fades into the theme's
+  colour at the top and bottom. An image at least as wide as the widest screen it is seen on stays
+  sharp; a JPEG or WebP of a few hundred KB is plenty.
+- `dim` is how strongly the theme's colour covers the image, the same in both themes. Without it,
+  the light theme uses 60% and the dark one 45%.
+- Like an icon, the image is loaded with the page, both files of a pair too, and kept for new tabs
+  and offline. If one file of a pair is missing, the other shows in both themes; if the image is
+  missing, the page is plain.
+- **Contrast is yours with your own image.** Porch's colours are checked against its own wallpaper
+  only. With your image, check that the text and the status labels stay readable in both themes:
+  a busy or bright image needs a higher `dim`, and `blur` calms detail behind the text.
+
 ## Forward auth
 
 With `auth.mode: forward`, Porch reads the user and groups from headers set by a reverse proxy
@@ -202,6 +226,7 @@ file's directory and reads the file 150 ms after the last change, so a file repl
 | `locale` | one of `en`, `pl` | `en` | Language of the user interface. |
 | `theme` | one of `system`, `dark`, `light` | `system` | Default colour theme. 'system' follows the device; viewers can change it with the theme switch unless theme_switch is false. |
 | `theme_switch` | boolean | `true` | Show the theme switch in the top bar; a viewer's choice is remembered in their browser. false hides it and keeps everyone on 'theme'. |
+| `background` | `plain` or [`background`](#background) | — | What the page shows behind its content. Default: Porch's wallpaper, hills under a night sky in the dark theme and at dawn in the light one. 'plain' shows the theme's colour; { image: FILE } shows your own image, whose contrast with the text is yours to check. |
 | `service_worker` | boolean | `true` | Serve the page and its files from the browser's own cache (a Service Worker), so a new tab opens at once. Browsers allow it only over HTTPS or on localhost. false removes the worker from browsers that have it. |
 | `auth` | [`auth`](#auth) | — | How viewers are identified. |
 | `audiences` | map of names to [`audiences.<name>`](#audiencesname) | — | Named groups of viewers: the viewers in some of the groups the proxy reports, or some users by name. Each audience has groups or users, not both. A name starts with a lowercase letter, then lowercase letters, digits, - and _. 'everyone' is reserved: every viewer is in that built-in audience. |
@@ -209,6 +234,16 @@ file's directory and reads the file 150 ms after the last change, so a file repl
 | `weather` | [`weather`](#weather) | — | Weather on the clock card. Omit to show the clock alone. |
 | `tabs` | list of [`tabs[]`](#tabs) | — | Tabs of the page, each with groups of tiles. |
 | `sites` | list of [`sites[]`](#sites) | — | Entries never shown on the page, only found by search. |
+
+### `background`
+
+What the page shows behind its content. Default: Porch's wallpaper, hills under a night sky in the dark theme and at dawn in the light one. 'plain' shows the theme's colour; { image: FILE } shows your own image, whose contrast with the text is yours to check.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `image` | [icon](#icons) | **required** | Image file from the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one per theme. It covers the window and is cropped to fit. Example: `mountains.jpg` |
+| `blur` | integer | `0` | Blur of the image, in px, 0 to 20. |
+| `dim` | integer | — | How strongly the theme's colour covers the image, in percent, 0 to 100, in both themes. Default: 60 in the light theme, 45 in the dark one. Example: `70` |
 
 ### `auth`
 

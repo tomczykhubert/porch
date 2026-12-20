@@ -160,6 +160,43 @@ func (Icon) jsonSchema() map[string]any {
 	}
 }
 
+// Background is what the page shows behind its content: Porch's wallpaper when the key is absent,
+// the theme's colour for `plain`, or the deployer's image (docs/configuration.md#page-background).
+type Background struct {
+	// Plain is set by `background: plain`.
+	Plain bool
+	Image Icon `yaml:"image" required:"true" doc:"Image file from the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one per theme. It covers the window and is cropped to fit." example:"mountains.jpg"`
+	Blur  int  `yaml:"blur" default:"0" doc:"Blur of the image, in px, 0 to 20."`
+	Dim   *int `yaml:"dim" doc:"How strongly the theme's colour covers the image, in percent, 0 to 100, in both themes. Default: 60 in the light theme, 45 in the dark one." example:"70"`
+}
+
+func (b *Background) unmarshalNode(d *decoder, n *yaml.Node, path string) {
+	if n.Kind == yaml.ScalarNode && n.Value == "plain" {
+		b.Plain = true
+		return
+	}
+	if n.Kind != yaml.MappingNode {
+		d.errorf(n, path, "expected plain or { image: FILE }, got %s", describe(n))
+		return
+	}
+	d.decodeStruct(reflect.ValueOf(b).Elem(), n, path)
+	// The required check passes any Icon, as it is a struct; an empty file name would otherwise read
+	// as no image and show Porch's wallpaper. A pair checks its own keys.
+	p := join(path, "image")
+	if img := d.nodes[p]; img != nil && img.Kind == yaml.ScalarNode && b.Image.Light == "" {
+		d.errorf(img, p, "must not be empty")
+	}
+}
+
+func (Background) jsonSchema() map[string]any {
+	return map[string]any{
+		"oneOf": []any{
+			map[string]any{"const": "plain", "description": "The theme's colour, without an image."},
+			objectSchema(reflect.TypeOf(Background{})),
+		},
+	}
+}
+
 // Monitor is a tile's status check.
 type Monitor struct {
 	// Disabled is set by `monitor: false`.

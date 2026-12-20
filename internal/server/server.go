@@ -129,6 +129,8 @@ func pageHandler(version string, assets assetIndex, iconDir icons.Dir, svc *weat
 		view.CSSURL, view.JSURL = assets.URL("page.css"), assets.URL("main.js")
 		view.FaviconURL, view.FaviconPNGURL = assets.URL("favicon.svg"), assets.URL("favicon-32.png")
 		view.AppIconURL = assets.URL("apple-touch-icon.png")
+		wallpaper := iconView{URL: assets.URL("wallpaper-light.jpg"), DarkURL: assets.URL("wallpaper-dark.jpg")}
+		view.Background = newBackgroundView(visible.Background, iconURL, wallpaper)
 		view.Boot.User = sessionID(viewer.User(r, visible))
 		var buf bytes.Buffer
 		if err := page.Execute(&buf, view); err != nil {

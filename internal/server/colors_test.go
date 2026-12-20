@@ -2,6 +2,10 @@ package server
 
 import (
 	"fmt"
+	"image"
+	"image/draw"
+	"image/jpeg"
+	"maps"
 	"math"
 	"os"
 	"reflect"
@@ -147,48 +151,187 @@ func pageCSS(t *testing.T) string {
 func TestThemeContrast(t *testing.T) {
 	css := pageCSS(t)
 	// The dark tokens are written twice (system dark mode, and data-theme="dark"); they must agree.
-	if a, b := themeTokens(t, css, `:root:not([data-theme="light"])`), themeTokens(t, css, `:root[data-theme="dark"]`); !reflect.DeepEqual(a, b) {
-		t.Errorf("the two dark theme blocks differ:\n%v\n%v", a, b)
-	}
+	checkBlocksAgree(t, css, `:root:not([data-theme="light"])`, `:root[data-theme="dark"]`)
 	for theme, selector := range map[string]string{"light": ":root", "dark": `:root[data-theme="dark"]`} {
 		tk := themeTokens(t, css, selector)
-		color := func(name string) rgba { return parseColor(t, tk[name]) }
-		check := func(what string, fg, back rgba, want float64) {
-			if r := contrast(fg, back); r < want {
-				t.Errorf("%s theme: %s contrast %.2f:1, want at least %.1f:1", theme, what, r, want)
-			}
-		}
-		bg := color("bg")
-		card := over(color("card"), bg)
-		check("text on a card", color("text"), card, 4.5)
-		check("muted text on a card", color("text-muted"), card, 4.5)
-		check("muted text on the page", color("text-muted"), bg, 4.5)
-		check("muted text on a pill", color("text-muted"), over(color("pill"), bg), 4.5)
-		check("active tab", color("pill-active-text"), color("pill-active"), 4.5)
-		check("focus ring (accent) on the page", color("accent"), bg, 3)
-		for _, label := range []string{"status-up", "status-unknown", "status-down"} {
-			check(label+" label on a card", color(label), card, 4.5)
-		}
-		// Worst case: the card fully tinted (the gradient's start) by each palette colour, with the
-		// stronger tint a tile gets on hover.
-		for _, back := range tintedCards(t, tk, card, "tint-hover") {
-			check("text on "+back.name, color("text"), back.color, 4.5)
-			check("muted text on "+back.name, color("text-muted"), back.color, 4.5)
-		}
-		checkWidgetWarning(t, theme, tk, append([]ground{{"the page", bg}, {"a card", card}},
-			append(tintedCards(t, tk, card, "tint"), tintedCards(t, tk, card, "tint-hover")...)...))
+		page := solid("the page", parseColor(t, tk["bg"]))
+		card := checkText(t, theme+" theme", tk, page)
+		grounds := append([]ground{page, card}, append(tintedCards(t, tk, card, "tint"), tintedCards(t, tk, card, "tint-hover")...)...)
+		checkWidgetWarning(t, theme+" theme", tk, grounds)
 	}
 }
 
-// ground is a colour a widget's figures may be drawn on, named for the error message.
+// Porch guarantees contrast on its own wallpaper (docs/development/decisions/ui.md#the-page): every
+// check of TestThemeContrast holds over each file, under the theme's scrim, and in the fades at the
+// top and bottom, where the page's colour shows through. Two checks are left out over an image:
+// nothing warning-coloured sits on the page itself, and a warning is checked on a tile at rest. Under
+// the pointer, the stronger tint puts its glyph (and, in the light theme, its bar) below 3:1 against
+// its circle and track on any ground darker than the page's colour; text there still passes.
+func TestWallpaperContrast(t *testing.T) {
+	css := pageCSS(t)
+	checkBlocksAgree(t, css, `:root[data-background="image"]:not([data-theme="light"])`, `:root[data-background="image"][data-theme="dark"]`)
+	for theme, file := range map[string]string{"light": "wallpaper-light.jpg", "dark": "wallpaper-dark.jpg"} {
+		tk := imageTokens(t, css, theme)
+		bg := parseColor(t, tk["bg"])
+		dim, err := strconv.ParseFloat(strings.TrimSuffix(tk["dim"], "%"), 64)
+		if err != nil {
+			t.Fatalf("--dim: %v", err)
+		}
+		scrim := bg
+		scrim.a = dim / 100
+		pixels := imageColors(t, "../../web/wallpaper/"+file)
+		page := ground{"the page over " + file, over(scrim, pixels.dark), over(scrim, pixels.light)}
+		card := checkText(t, theme+" theme", tk, page.widenedTo(bg))
+		checkWidgetWarning(t, theme+" theme", tk, append([]ground{card}, tintedCards(t, tk, card, "tint")...))
+	}
+}
+
+// checkBlocksAgree: a theme's tokens written twice (for the system's mode and for data-theme) must be
+// the same.
+func checkBlocksAgree(t *testing.T, css, a, b string) {
+	t.Helper()
+	if ta, tb := themeTokens(t, css, a), themeTokens(t, css, b); !reflect.DeepEqual(ta, tb) {
+		t.Errorf("the blocks %s and %s differ:\n%v\n%v", a, b, ta, tb)
+	}
+}
+
+// imageTokens are the theme's tokens over an image: the theme's own, then those an image changes.
+// The light block over an image comes before the dark blocks, which must set its tokens again (but
+// --dim, which the dark block over an image sets), so in the dark theme they win.
+func imageTokens(t *testing.T, css, theme string) map[string]string {
+	t.Helper()
+	light := themeTokens(t, css, `:root[data-background="image"]`)
+	if theme == "light" {
+		tk := themeTokens(t, css, ":root")
+		maps.Copy(tk, light)
+		return tk
+	}
+	tk := themeTokens(t, css, `:root[data-theme="dark"]`)
+	maps.Copy(tk, themeTokens(t, css, `:root[data-background="image"][data-theme="dark"]`))
+	for name := range light {
+		if _, set := tk[name]; !set {
+			t.Errorf("--%s over an image is not set again in the dark theme, so its light value applies there", name)
+		}
+	}
+	return tk
+}
+
+// region is the side, in the wallpaper's pixels, of the smallest area an element over it covers: a
+// widget's bar is 5 px tall, which holds 4 of the image's pixels while the image is drawn at most
+// 1.25 times its size, max(width / 2560, height / 1600). Larger (windows wider than about 3200 px at
+// 16:10, or very tall), the bound is lenient. A text glyph covers more. A single pixel would be
+// stricter than any reader: a star smaller than a letter's stroke is not its background.
+const region = 4
+
+// imageColors is the darkest and the lightest colour, channel by channel, of the image's areas of
+// region × region pixels, at every pixel offset: every such area lies between them.
+func imageColors(t *testing.T, path string) ground {
+	t.Helper()
+	img := decodeRGBA(t, path)
+	w, h := img.Rect.Dx(), img.Rect.Dy()
+	g := ground{path, rgba{255, 255, 255, 1}, rgba{0, 0, 0, 1}}
+	for y := range h - region + 1 {
+		for x := range w - region + 1 {
+			var sum [3]int
+			for dy := range region {
+				row := img.Pix[(y+dy)*img.Stride+x*4:]
+				for dx := range region {
+					for c := range 3 {
+						sum[c] += int(row[dx*4+c])
+					}
+				}
+			}
+			const n = region * region
+			mean := rgba{float64(sum[0]) / n, float64(sum[1]) / n, float64(sum[2]) / n, 1}
+			g = g.widenedTo(mean)
+		}
+	}
+	return g
+}
+
+// decodeRGBA reads a JPEG into plain RGBA pixels, once, rather than a conversion per pixel read.
+func decodeRGBA(t *testing.T, path string) *image.RGBA {
+	t.Helper()
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	src, err := jpeg.Decode(f)
+	if err != nil {
+		t.Fatalf("%s: %v", path, err)
+	}
+	img := image.NewRGBA(image.Rect(0, 0, src.Bounds().Dx(), src.Bounds().Dy()))
+	draw.Draw(img, img.Rect, src, src.Bounds().Min, draw.Src)
+	return img
+}
+
+// checkText checks the text, the pills, the focus ring and the status labels on the page's ground,
+// and returns a card's ground on it.
+func checkText(t *testing.T, theme string, tk map[string]string, page ground) ground {
+	t.Helper()
+	color := func(name string) rgba { return parseColor(t, tk[name]) }
+	check := func(what string, fg rgba, back ground, want float64) {
+		if r := worstContrast(fg, back); r < want {
+			t.Errorf("%s: %s on %s contrast %.2f:1, want at least %.1f:1", theme, what, back.name, r, want)
+		}
+	}
+	card := page.under("a card", color("card"))
+	check("text", color("text"), card, 4.5)
+	check("muted text", color("text-muted"), card, 4.5)
+	check("muted text", color("text-muted"), page, 4.5)
+	check("muted text", color("text-muted"), page.under("a pill", color("pill")), 4.5)
+	check("the active tab's text", color("pill-active-text"), solid("its pill", color("pill-active")), 4.5)
+	check("focus ring (accent)", color("accent"), page, 3)
+	for _, label := range []string{"status-up", "status-unknown", "status-down"} {
+		check(label+" label", color(label), card, 4.5)
+	}
+	// Worst case: the card fully tinted (the gradient's start) by each palette colour, with the
+	// stronger tint a tile gets on hover.
+	for _, back := range tintedCards(t, tk, card, "tint-hover") {
+		check("text", color("text"), back, 4.5)
+		check("muted text", color("text-muted"), back, 4.5)
+	}
+	return card
+}
+
+// ground is what an element may be drawn on: every colour from dark to light, channel by channel.
 type ground struct {
-	name  string
-	color rgba
+	name        string
+	dark, light rgba
+}
+
+// solid is a ground of one colour.
+func solid(name string, c rgba) ground { return ground{name, c, c} }
+
+// under is the ground under c, painted over this one. Painting keeps each channel's order, so the
+// ground's ends stay its ends.
+func (g ground) under(name string, c rgba) ground {
+	return ground{name, over(c, g.dark), over(c, g.light)}
+}
+
+// widenedTo also holds c. The fades mix the page with the page's colour, which keeps each channel
+// between the two, so widening the page to that colour covers them.
+func (g ground) widenedTo(c rgba) ground {
+	g.dark = rgba{min(g.dark.r, c.r), min(g.dark.g, c.g), min(g.dark.b, c.b), 1}
+	g.light = rgba{max(g.light.r, c.r), max(g.light.g, c.g), max(g.light.b, c.b), 1}
+	return g
+}
+
+// worstContrast is fg's least contrast with any colour of the ground. Luminance grows with each
+// channel, so the ground's luminances span those of its ends; a foreground in between can meet its
+// own luminance, a contrast of 1.
+func worstContrast(fg rgba, g ground) float64 {
+	lf, ld, ll := luminance(fg), luminance(g.dark), luminance(g.light)
+	if lf > min(ld, ll) && lf < max(ld, ll) {
+		return 1
+	}
+	return min(contrast(fg, g.dark), contrast(fg, g.light))
 }
 
 // tintedCards is the card at the gradient's start, tinted by each palette colour at the tint the
 // token names.
-func tintedCards(t *testing.T, tk map[string]string, card rgba, token string) []ground {
+func tintedCards(t *testing.T, tk map[string]string, card ground, token string) []ground {
 	t.Helper()
 	tint, err := strconv.ParseFloat(strings.TrimSuffix(tk[token], "%"), 64)
 	if err != nil {
@@ -198,7 +341,7 @@ func tintedCards(t *testing.T, tk map[string]string, card rgba, token string) []
 	for _, c := range tilePalette {
 		tinted := parseColor(t, c)
 		tinted.a = tint / 100
-		out = append(out, ground{fmt.Sprintf("a card tinted %s (%s)", c, tk[token]), over(tinted, card)})
+		out = append(out, card.under(fmt.Sprintf("a card tinted %s (%s)", c, tk[token]), tinted))
 	}
 	return out
 }
@@ -211,19 +354,19 @@ func checkWidgetWarning(t *testing.T, theme string, tk map[string]string, ground
 	t.Helper()
 	const circleAlpha = 0.14 // the status circle: color-mix(in srgb, var(--status-color) 14%, transparent)
 	warn, figure, track := parseColor(t, tk["warn"]), parseColor(t, tk["figure"]), parseColor(t, tk["bar-track"])
-	check := func(what string, fg, back rgba) {
-		if r := contrast(fg, back); r < 3 {
-			t.Errorf("%s theme: %s contrast %.2f:1, want at least 3:1", theme, what, r)
+	check := func(what string, fg rgba, back ground) {
+		if r := worstContrast(fg, back); r < 3 {
+			t.Errorf("%s: %s contrast %.2f:1, want at least 3:1", theme, what, r)
 		}
 	}
-	check("warning against a normal figure and bar", warn, figure)
+	check("warning against a normal figure and bar", warn, solid("", figure))
+	circle := warn
+	circle.a = circleAlpha
 	for _, g := range grounds {
-		check("warning figure on "+g.name, warn, g.color)
-		circle := warn
-		circle.a = circleAlpha
-		check("warning glyph in its circle on "+g.name, warn, over(circle, g.color))
-		check("warning bar against its track on "+g.name, warn, over(track, g.color))
-		check("normal bar against its track on "+g.name, figure, over(track, g.color))
+		check("warning figure on "+g.name, warn, g)
+		check("warning glyph in its circle on "+g.name, warn, g.under("", circle))
+		check("warning bar against its track on "+g.name, warn, g.under("", track))
+		check("normal bar against its track on "+g.name, figure, g.under("", track))
 	}
 }
 

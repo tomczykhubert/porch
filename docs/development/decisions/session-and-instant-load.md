@@ -81,8 +81,9 @@ keep passing in both browsers; the rest are unit tests of `worker-rules.ts` and 
 - **The page's Content-Security-Policy is a header of the response**, and the worker stores it
   with the body, so a cached page's policy always allows its own theme script. A worker that built
   a new `Response` from the body would drop the policy.
-- **Icons stored with a page** are read from the page's text, not listed in `sw.js`, which is the
-  same for every audience and would reveal other audiences' icons.
+- **Icons stored with a page**, and the deployer's background image, are read from the page's
+  text, not listed in `sw.js`, which is the same for every audience and would reveal other
+  audiences' icons. Porch's own wallpaper is a client file, stored when the worker installs.
 - **The user id** is a hash of the name, so the name is not in the cached page. It has no secret:
   whoever can read the cache can test guesses, but they can see that user's page anyway.
 - **`/api/widgets` never decides about leaving the page.**

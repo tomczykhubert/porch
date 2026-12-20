@@ -42,42 +42,7 @@ func schemaFor(t reflect.Type) map[string]any {
 	}
 	switch t.Kind() {
 	case reflect.Struct:
-		props := map[string]any{}
-		var required []string
-		for _, f := range fieldsOf(t) {
-			ft := t.Field(f.index).Type
-			p := schemaFor(ft)
-			if f.doc != "" {
-				p["description"] = f.doc
-			}
-			if f.example != "" {
-				p["examples"] = []any{exampleValue(f)}
-			}
-			if ft.Kind() == reflect.Slice { // the enum is what each item may be; the default, a list
-				if len(f.enum) > 0 {
-					p["items"].(map[string]any)["enum"] = typedValues(ft.Elem(), f.enum)
-				}
-				if f.hasDef {
-					p["default"] = typedValues(ft.Elem(), f.defaultList())
-				}
-			} else {
-				if len(f.enum) > 0 {
-					p["enum"] = typedValues(ft, f.enum)
-				}
-				if f.hasDef {
-					p["default"] = typedValues(ft, []string{f.def})[0]
-				}
-			}
-			props[f.name] = p
-			if f.required {
-				required = append(required, f.name)
-			}
-		}
-		s := map[string]any{"type": "object", "properties": props, "additionalProperties": false}
-		if len(required) > 0 {
-			s["required"] = required
-		}
-		return s
+		return objectSchema(t)
 	case reflect.Slice:
 		return map[string]any{"type": "array", "items": schemaFor(t.Elem())}
 	case reflect.Map:
@@ -96,6 +61,47 @@ func schemaFor(t reflect.Type) map[string]any {
 		return map[string]any{"type": "boolean"}
 	}
 	panic("config: no schema for " + t.String())
+}
+
+// objectSchema is a struct's keys, from their tags. A type with a schema of its own uses it for its
+// mapping form.
+func objectSchema(t reflect.Type) map[string]any {
+	props := map[string]any{}
+	var required []string
+	for _, f := range fieldsOf(t) {
+		ft := t.Field(f.index).Type
+		p := schemaFor(ft)
+		if f.doc != "" {
+			p["description"] = f.doc
+		}
+		if f.example != "" {
+			p["examples"] = []any{exampleValue(f)}
+		}
+		if ft.Kind() == reflect.Slice { // the enum is what each item may be; the default, a list
+			if len(f.enum) > 0 {
+				p["items"].(map[string]any)["enum"] = typedValues(ft.Elem(), f.enum)
+			}
+			if f.hasDef {
+				p["default"] = typedValues(ft.Elem(), f.defaultList())
+			}
+		} else {
+			if len(f.enum) > 0 {
+				p["enum"] = typedValues(ft, f.enum)
+			}
+			if f.hasDef {
+				p["default"] = typedValues(ft, []string{f.def})[0]
+			}
+		}
+		props[f.name] = p
+		if f.required {
+			required = append(required, f.name)
+		}
+	}
+	s := map[string]any{"type": "object", "properties": props, "additionalProperties": false}
+	if len(required) > 0 {
+		s["required"] = required
+	}
+	return s
 }
 
 // A tag that is not YAML is a mistake in the types, caught by the tests, so exampleValue panics as

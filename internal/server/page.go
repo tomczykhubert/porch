@@ -2,6 +2,8 @@ package server
 
 import (
 	"cmp"
+	"fmt"
+	"html/template"
 	"slices"
 	"strings"
 	"unicode"
@@ -29,6 +31,35 @@ type pageView struct {
 	FaviconURL      string // SVG: follows the browser's colour scheme
 	FaviconPNGURL   string // for browsers that show no SVG icon
 	AppIconURL      string // the icon on a phone's home screen
+	Background      backgroundView
+}
+
+// backgroundView is the image behind the page's content; with no Image.URL the page is plain.
+type backgroundView struct {
+	Image iconView
+	Style template.CSS // the blur and dim the config sets, as custom properties; "" for the defaults
+}
+
+// newBackgroundView picks Porch's wallpaper unless the config says plain or names an image. An
+// image whose files are both missing leaves the page plain, as a missing icon leaves the initial.
+func newBackgroundView(b config.Background, icon iconURL, wallpaper iconView) backgroundView {
+	switch {
+	case b.Plain:
+		return backgroundView{}
+	case b.Image.Light == "":
+		return backgroundView{Image: wallpaper}
+	}
+	v := backgroundView{Image: iconFor(b.Image, icon)}
+	var style []string
+	if b.Blur > 0 {
+		style = append(style, fmt.Sprintf("--blur: %dpx", b.Blur))
+	}
+	if b.Dim != nil {
+		style = append(style, fmt.Sprintf("--dim: %d%%", *b.Dim))
+	}
+	// Built from whole numbers only, so it is safe as CSS.
+	v.Style = template.CSS(strings.Join(style, "; "))
+	return v
 }
 
 type tabView struct {

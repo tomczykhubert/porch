@@ -367,6 +367,26 @@ func TestErrors(t *testing.T) {
 			}},
 		{"icon pair with a file that is no icon", "version: 1\nsites:\n  - name: A\n    url: https://a.example\n    icon: { light: a.svg, dark: b.txt }\n",
 			[]Error{{5, 33, "sites[0].icon.dark", `"b.txt" is not an icon file name (a name like app.svg in the icons directory; svg, png, webp, jpg, jpeg or ico)`}}},
+		{"background of an unknown word", "version: 1\nbackground: wallpaper\n",
+			[]Error{{2, 13, "background", `expected plain or { image: FILE }, got "wallpaper"`}}},
+		{"background without its image", "version: 1\nbackground: { blur: 4 }\n",
+			[]Error{{2, 13, "background", `missing required key "image"`}}},
+		{"background with an empty image", "version: 1\nbackground: { image: \"\", dim: 80 }\n",
+			[]Error{{2, 22, "background.image", "must not be empty"}}},
+		{"background with a misspelt key", "version: 1\nbackground: { image: a.jpg, dimm: 50 }\n",
+			[]Error{{2, 29, "background", `unknown key "dimm" (did you mean "dim"?)`}}},
+		{"background image with a path", "version: 1\nbackground: { image: ../a.jpg }\n",
+			[]Error{{2, 22, "background.image", `"../a.jpg" is not an image file name (a name like mountains.jpg in the icons directory; svg, png, webp, jpg, jpeg or ico)`}}},
+		{"background pair with a file that is no image", "version: 1\nbackground:\n  image: { light: a.jpg, dark: b.txt }\n",
+			[]Error{{3, 32, "background.image.dark", `"b.txt" is not an image file name (a name like mountains.jpg in the icons directory; svg, png, webp, jpg, jpeg or ico)`}}},
+		{"background blur out of range", "version: 1\nbackground: { image: a.jpg, blur: 21 }\n",
+			[]Error{{2, 35, "background.blur", "21 is out of range 0 to 20"}}},
+		{"background blur that is no number", "version: 1\nbackground: { image: a.jpg, blur: soft }\n",
+			[]Error{{2, 35, "background.blur", `expected a whole number, got "soft"`}}},
+		{"background dim out of range", "version: 1\nbackground:\n  image: a.jpg\n  dim: 101\n",
+			[]Error{{4, 8, "background.dim", "101 is out of range 0 to 100"}}},
+		{"background dim below 0", "version: 1\nbackground: { image: a.jpg, dim: -1 }\n",
+			[]Error{{2, 34, "background.dim", "-1 is out of range 0 to 100"}}},
 		{"icon given as a list", "version: 1\nsites:\n  - name: A\n    url: https://a.example\n    icon: [a.svg]\n",
 			[]Error{{5, 11, "sites[0].icon", "expected a file name or { light: FILE, dark: FILE }, got a list"}}},
 		{"icon_only with an empty icon pair", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - links:\n          - { name: Docs, url: \"https://docs.example.com\", icon: {}, icon_only: true }\n",
@@ -426,6 +446,28 @@ func TestIcon(t *testing.T) {
 	block := mustParse(t, "version: 1\nsites:\n  - name: A\n    url: https://a.example\n    icon:\n      light: a.svg\n      dark: b.svg\n")
 	if got := block.Sites[0].Icon; got != (Icon{Light: "a.svg", Dark: "b.svg"}) {
 		t.Errorf("block style: got %+v", got)
+	}
+}
+
+func TestBackground(t *testing.T) {
+	seventy, zero := 70, 0
+	cases := []struct {
+		name, src string
+		want      Background
+	}{
+		{"absent: Porch's wallpaper", "", Background{}},
+		{"plain", "background: plain\n", Background{Plain: true}},
+		{"an image", "background: { image: a.jpg }\n", Background{Image: Icon{Light: "a.jpg"}}},
+		{"an image per theme, blurred and dimmed", "background:\n  image: { light: a.jpg, dark: b.webp }\n  blur: 4\n  dim: 70\n",
+			Background{Image: Icon{Light: "a.jpg", Dark: "b.webp"}, Blur: 4, Dim: &seventy}},
+		{"dim 0 is kept, not the default", "background: { image: a.jpg, dim: 0 }\n", Background{Image: Icon{Light: "a.jpg"}, Dim: &zero}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := mustParse(t, "version: 1\n"+tc.src).Background; !reflect.DeepEqual(got, tc.want) {
+				t.Errorf("got %+v, want %+v", got, tc.want)
+			}
+		})
 	}
 }
 

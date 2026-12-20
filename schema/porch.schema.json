@@ -138,6 +138,74 @@
       },
       "type": "object"
     },
+    "background": {
+      "description": "What the page shows behind its content. Default: Porch's wallpaper, hills under a night sky in the dark theme and at dawn in the light one. 'plain' shows the theme's colour; { image: FILE } shows your own image, whose contrast with the text is yours to check.",
+      "oneOf": [
+        {
+          "const": "plain",
+          "description": "The theme's colour, without an image."
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "blur": {
+              "default": 0,
+              "description": "Blur of the image, in px, 0 to 20.",
+              "type": "integer"
+            },
+            "dim": {
+              "description": "How strongly the theme's colour covers the image, in percent, 0 to 100, in both themes. Default: 60 in the light theme, 45 in the dark one.",
+              "examples": [
+                70
+              ],
+              "type": "integer"
+            },
+            "image": {
+              "description": "Image file from the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one per theme. It covers the window and is cropped to fit.",
+              "examples": [
+                "mountains.jpg"
+              ],
+              "oneOf": [
+                {
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*\\.(svg|png|webp|jpg|jpeg|ico)$",
+                  "type": "string"
+                },
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "dark": {
+                      "description": "File shown in Porch's dark theme.",
+                      "examples": [
+                        "github-white.svg"
+                      ],
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*\\.(svg|png|webp|jpg|jpeg|ico)$",
+                      "type": "string"
+                    },
+                    "light": {
+                      "description": "File shown in Porch's light theme.",
+                      "examples": [
+                        "github-black.svg"
+                      ],
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*\\.(svg|png|webp|jpg|jpeg|ico)$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "light",
+                    "dark"
+                  ],
+                  "type": "object"
+                }
+              ]
+            }
+          },
+          "required": [
+            "image"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "locale": {
       "default": "en",
       "description": "Language of the user interface.",

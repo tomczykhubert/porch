@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{.Boot.Locale}}" data-theme="{{.Theme}}">
+<html lang="{{.Boot.Locale}}" data-theme="{{.Theme}}"{{if .Background.Image.URL}} data-background="image"{{end}}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -16,6 +16,12 @@
 <script type="module" src="{{.JSURL}}"></script>
 </head>
 <body>
+{{- with .Background}}{{if .Image.URL}}
+{{- /* Both files of a pair load with the page, never lazily, so a switch of theme needs no request. */}}
+<div class="page-background" aria-hidden="true"{{with .Style}} style="{{.}}"{{end}}>
+  {{- template "images" .Image -}}
+</div>
+{{- end}}{{end}}
 <header class="top-bar">
   {{- with .Search}}
   <button class="search-field" type="button" aria-haspopup="dialog" aria-controls="search">
@@ -125,13 +131,17 @@
 {{- define "link"}}
 {{- if .IconOnly -}}
 <a class="icon-link" href="{{.URL}}" title="{{.Name}}" aria-label="{{.Name}}">
-{{- if .Icon.DarkURL}}<img class="light-only" src="{{.Icon.URL}}" alt=""><img class="dark-only" src="{{.Icon.DarkURL}}" alt="">{{else}}<img src="{{.Icon.URL}}" alt="">{{end -}}
+{{- template "images" .Icon -}}
 </a>
 {{- else -}}
 <a href="{{.URL}}">
 {{- if .Icon.DarkURL}}<img class="light-only" src="{{.Icon.URL}}" alt="" width="16" height="16"><img class="dark-only" src="{{.Icon.DarkURL}}" alt="" width="16" height="16"> {{else if .Icon.URL}}<img src="{{.Icon.URL}}" alt="" width="16" height="16"> {{end -}}
 {{.Name}}</a>
 {{- end}}
+{{- end}}
+{{- /* An iconView's file, or its pair, of which page.css hides the other theme's. */}}
+{{- define "images"}}
+{{- if .DarkURL}}<img class="light-only" src="{{.URL}}" alt=""><img class="dark-only" src="{{.DarkURL}}" alt="">{{else}}<img src="{{.URL}}" alt="">{{end}}
 {{- end}}
 {{- /* The client fills in the time and the weather. */}}
 {{- define "clock"}}

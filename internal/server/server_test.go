@@ -166,7 +166,7 @@ func TestAssets(t *testing.T) {
 
 func TestPageUsesConfiguredLocale(t *testing.T) {
 	body := renderPage(t, "version: 1\nlocale: pl\n")
-	if !strings.Contains(body, `<html lang="pl" data-theme="system">`) || !strings.Contains(body, `"locale":"pl"`) {
+	if !strings.Contains(body, `<html lang="pl" data-theme="system"`) || !strings.Contains(body, `"locale":"pl"`) {
 		t.Errorf("locale not applied:\n%s", body)
 	}
 }

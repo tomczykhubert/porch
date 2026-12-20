@@ -43,6 +43,11 @@ export default defineConfig({
       command: `exec ../bin/porch -listen 127.0.0.1:${port} -config e2e/tabs/porch-${count}.yaml`,
       url: `http://127.0.0.1:${port}/healthz`,
     })),
+    // A page per form of the background key, no proxy: the background test opens them directly.
+    ...Object.entries(E2E.backgroundPages).map(([form, port]) => ({
+      command: `exec ../bin/porch -listen 127.0.0.1:${port} -config e2e/backgrounds/porch-${form}.yaml`,
+      url: `http://127.0.0.1:${port}/healthz`,
+    })),
     {
       // It answers 401 without a key, which is ready.
       command: `../bin/fakeapps -listen 127.0.0.1:${E2E.fakeApps} -dir ../internal/widgets/testdata -key test-key`,

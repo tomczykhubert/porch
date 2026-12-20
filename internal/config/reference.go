@@ -194,6 +194,8 @@ func (r *reference) typeLabel(path string, f field, t reflect.Type) string {
 		return "[widget](#widgets)"
 	case base == reflect.TypeOf(Monitor{}):
 		return "`false` or " + object()
+	case base == reflect.TypeOf(Background{}):
+		return "`plain` or " + object()
 	case base == reflect.TypeOf(Secret{}):
 		return "[secret](" + r.configPage + "#secrets)"
 	case base == reflect.TypeOf(Icon{}):

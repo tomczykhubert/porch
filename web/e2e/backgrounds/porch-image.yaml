@@ -1,0 +1,14 @@
+# The background test's page with one image of the deployer's, blurred and dimmed
+# (web/e2e/background.spec.ts).
+version: 1
+auth:
+  mode: none
+background:
+  image: sky.jpg
+  blur: 4
+  dim: 70
+tabs:
+  - name: Home
+    groups:
+      - tiles:
+          - { name: "One", url: "https://x.example.com", monitor: false }

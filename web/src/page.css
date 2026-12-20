@@ -89,6 +89,18 @@
   --accent: #5b4bd6;
 }
 
+/*
+ * Over an image (the background key) a few tokens differ, so their contrast holds on Porch's
+ * wallpaper (TestWallpaperContrast): the pills are their look on the plain page, made opaque, and
+ * --status-up is a shade darker. --dim is how strongly the scrim covers the image. This block comes
+ * before the dark ones, which set every token it sets but --dim, so in the dark theme they win.
+ */
+:root[data-background="image"] {
+  --pill: #e1e3e7;
+  --status-up: #147739;
+  --dim: 60%;
+}
+
 /* Dark theme tokens, for the system's dark mode or data-theme="dark". */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -143,6 +155,25 @@
   --accent: #a99cff;
 }
 
+/*
+ * Dark theme over an image: the card is its colour on the plain page at 52% instead of white at 6%,
+ * and the pills and the bars' track are their look there, made opaque.
+ */
+@media (prefers-color-scheme: dark) {
+  :root[data-background="image"]:not([data-theme="light"]) {
+    --card: rgb(26 27 31 / 0.52);
+    --pill: #1a1b1e;
+    --bar-track: #2e2f33;
+    --dim: 45%;
+  }
+}
+:root[data-background="image"][data-theme="dark"] {
+  --card: rgb(26 27 31 / 0.52);
+  --pill: #1a1b1e;
+  --bar-track: #2e2f33;
+  --dim: 45%;
+}
+
 /* Page. Sizes around text are rem in 0.125rem steps (AGENTS.md; TestRemSteps checks them). */
 html {
   font-size: 1rem;
@@ -162,6 +193,36 @@ body {
   font-family: "Inter Variable", system-ui, sans-serif;
   color: var(--text);
   background: var(--bg);
+}
+
+/*
+ * The background image (docs/development/decisions/ui.md#the-page), fixed to the window under a
+ * scrim of the theme's colour. It fades out over 64px at its top and bottom, so it meets Safari's
+ * flat bars, and the page's colour, without an edge.
+ */
+.page-background {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, #000 64px, #000 calc(100% - 64px), transparent);
+}
+/* A blurred image overhangs the layer by three times the blur, so its edges, which the blur fades,
+   stay off the screen. Without --blur the filter is invalid, so none applies. */
+.page-background img {
+  position: absolute;
+  inset: calc(-3 * var(--blur, 0px));
+  width: calc(100% + 6 * var(--blur, 0px));
+  height: calc(100% + 6 * var(--blur, 0px));
+  object-fit: cover;
+  filter: blur(var(--blur));
+}
+.page-background::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg) var(--dim), transparent);
 }
 
 a {
@@ -193,6 +254,12 @@ a {
     calc(-1 * var(--gutter-left));
   background: color-mix(in srgb, var(--bg) 72%, transparent);
   backdrop-filter: blur(24px);
+}
+/* Over an image the strip's edge would show as a line: it reaches further and fades out from the
+   pills' bottom edge instead. */
+:root[data-background="image"] .top-bar::before {
+  bottom: -2rem;
+  mask-image: linear-gradient(#000 calc(100% - 2rem), transparent);
 }
 
 /*
@@ -534,7 +601,8 @@ a.icon-link:hover {
 .tab-more:hover,
 .tab-menu a:hover {
   color: var(--text);
-  background: var(--pill);
+  /* Not var(--pill): over an image the pill is opaque, and the bar under it is a pill too. */
+  background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 .theme-switch:hover {
   color: var(--text);
@@ -631,8 +699,8 @@ a.icon-link:hover {
 }
 
 /*
- * A card: the glass every bento box shares. No backdrop blur: over the smooth page gradient it
- * changes almost nothing and costs a compositing layer per card.
+ * A card: the glass every bento box shares. No backdrop blur: it would cost a compositing layer per
+ * card and work on every scrolled frame (docs/development/decisions/ui.md).
  */
 .card {
   box-sizing: border-box;
