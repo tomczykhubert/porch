@@ -164,8 +164,9 @@ func TestThemeContrast(t *testing.T) {
 // Porch guarantees contrast on its own wallpaper (docs/development/decisions/ui.md#the-page): every
 // check of TestThemeContrast holds over each file, under the theme's scrim, and in the fades at the
 // top and bottom, where the page's colour shows through. Two checks are left out over an image:
-// nothing warning-coloured sits on the page itself, and a warning is checked on a tile at rest, not
-// under the pointer, whose stronger tint no image darker than the page's colour leaves room for.
+// nothing warning-coloured sits on the page itself, and a warning is checked on a tile at rest. Under
+// the pointer, the stronger tint puts its glyph (and, in the light theme, its bar) below 3:1 against
+// its circle and track on any ground darker than the page's colour; text there still passes.
 func TestWallpaperContrast(t *testing.T) {
 	css := pageCSS(t)
 	checkBlocksAgree(t, css, `:root[data-background="image"]:not([data-theme="light"])`, `:root[data-background="image"][data-theme="dark"]`)
@@ -178,8 +179,8 @@ func TestWallpaperContrast(t *testing.T) {
 		}
 		scrim := bg
 		scrim.a = dim / 100
-		image := imageColors(t, "../../web/wallpaper/"+file)
-		page := ground{"the page over " + file, over(scrim, image.dark), over(scrim, image.light)}
+		pixels := imageColors(t, "../../web/wallpaper/"+file)
+		page := ground{"the page over " + file, over(scrim, pixels.dark), over(scrim, pixels.light)}
 		card := checkText(t, theme+" theme", tk, page.widenedTo(bg))
 		checkWidgetWarning(t, theme+" theme", tk, append([]ground{card}, tintedCards(t, tk, card, "tint")...))
 	}
@@ -216,8 +217,9 @@ func imageTokens(t *testing.T, css, theme string) map[string]string {
 }
 
 // region is the side, in the wallpaper's pixels, of the smallest area an element over it covers: a
-// widget's bar is 5 px tall, and a window up to about 3440 px wide draws 4 of the image's pixels in
-// it. A text glyph covers more, so its ground lies within these bounds too. A single pixel would be
+// widget's bar is 5 px tall, which holds 4 of the image's pixels while the image is drawn at most
+// 1.25 times its size, max(width / 2560, height / 1600). Larger (windows wider than about 3200 px at
+// 16:10, or very tall), the bound is lenient. A text glyph covers more. A single pixel would be
 // stricter than any reader: a star smaller than a letter's stroke is not its background.
 const region = 4
 

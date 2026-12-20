@@ -180,6 +180,12 @@ func (b *Background) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 		return
 	}
 	d.decodeStruct(reflect.ValueOf(b).Elem(), n, path)
+	// The required check passes any Icon, as it is a struct; an empty file name would otherwise read
+	// as no image and show Porch's wallpaper. A pair checks its own keys.
+	p := join(path, "image")
+	if img := d.nodes[p]; img != nil && img.Kind == yaml.ScalarNode && b.Image.Light == "" {
+		d.errorf(img, p, "must not be empty")
+	}
 }
 
 func (Background) jsonSchema() map[string]any {

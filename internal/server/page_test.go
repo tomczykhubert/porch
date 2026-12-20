@@ -590,22 +590,26 @@ func TestPageBackground(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	const backdrop = `(?s)<div class="backdrop" aria-hidden="true"%s>\s*%s\s*</div>`
-	const image = `<img src="%s\?v=[0-9a-f]+" alt="">`
-	const pair = `<img class="light-only" src="%s(\?v=[0-9a-f]+)?" alt=""><img class="dark-only" src="%s(\?v=[0-9a-f]+)?" alt="">`
+	const layer = `(?s)<div class="page-background" aria-hidden="true"%s>\s*%s\s*</div>`
+	const image = `<img src="%s" alt="">`
+	const pair = `<img class="light-only" src="%s" alt=""><img class="dark-only" src="%s" alt="">`
+	// The worker stores a deployer's image only at a versioned address. Porch's own files have one
+	// once the client is built, which a Go build alone may lack.
+	icon := func(name string) string { return `/icons/` + name + `\?v=[0-9a-f]+` }
+	asset := func(name string) string { return `/assets/` + name + `(\?v=[0-9a-f]+)?` }
 	cases := []struct {
 		name, background string
 		want             string // a pattern of the layer; "" for none
 	}{
 		{"Porch's wallpaper when absent", "",
-			fmt.Sprintf(backdrop, "", fmt.Sprintf(pair, "/assets/wallpaper-light.jpg", "/assets/wallpaper-dark.jpg"))},
+			fmt.Sprintf(layer, "", fmt.Sprintf(pair, asset("wallpaper-light.jpg"), asset("wallpaper-dark.jpg")))},
 		{"no layer when plain", "background: plain\n", ""},
 		{"the deployer's image", "background: { image: day.jpg }\n",
-			fmt.Sprintf(backdrop, "", fmt.Sprintf(image, "/icons/day.jpg"))},
+			fmt.Sprintf(layer, "", fmt.Sprintf(image, icon("day.jpg")))},
 		{"an image per theme, blurred and dimmed", "background: { image: { light: day.jpg, dark: night.jpg }, blur: 4, dim: 0 }\n",
-			fmt.Sprintf(backdrop, ` style="--blur: 4px; --dim: 0%"`, fmt.Sprintf(pair, "/icons/day.jpg", "/icons/night.jpg"))},
+			fmt.Sprintf(layer, ` style="--blur: 4px; --dim: 0%"`, fmt.Sprintf(pair, icon("day.jpg"), icon("night.jpg")))},
 		{"one file of a pair missing: the other in both themes", "background: { image: { light: gone.jpg, dark: night.jpg }, dim: 70 }\n",
-			fmt.Sprintf(backdrop, ` style="--dim: 70%"`, fmt.Sprintf(image, "/icons/night.jpg"))},
+			fmt.Sprintf(layer, ` style="--dim: 70%"`, fmt.Sprintf(image, icon("night.jpg")))},
 		{"no layer when the image is missing", "background: { image: gone.jpg }\n", ""},
 	}
 	for _, tc := range cases {
@@ -616,7 +620,7 @@ func TestPageBackground(t *testing.T) {
 			_, body := get(t, srv, "/")
 			marked := strings.Contains(body, ` data-background="image">`)
 			if tc.want == "" {
-				if marked || strings.Contains(body, "backdrop") {
+				if marked || strings.Contains(body, "page-background") {
 					t.Errorf("want a plain page:\n%s", body)
 				}
 				return

@@ -57,11 +57,17 @@ const dark = {
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
+// The page gets the drawing functions as a script: page.evaluate sends only the one it calls.
+await page.addScriptTag({
+  content: [draw, random, rgba, drawSky, drawStars, drawGlow, drawRidge, ridgeLine, addGrain]
+    .map(String)
+    .join("\n"),
+});
 for (const [name, scene] of [
   ["wallpaper-light", light],
   ["wallpaper-dark", dark],
 ]) {
-  const url = await page.evaluate(draw, {
+  const url = await page.evaluate((options) => draw(options), {
     ...scene,
     width: WIDTH,
     height: HEIGHT,
@@ -74,24 +80,49 @@ for (const [name, scene] of [
 }
 await browser.close();
 
-/** Runs in the page. Sizes are fractions of the width or height, so any size draws one scene. */
-function draw({ width: W, height: H, quality, seed, sky, glow, ridges, stars, haze }) {
+/**
+ * Runs in the page and returns the JPEG as a data URL. Sizes are fractions of the width or height,
+ * so any size draws one scene. One random sequence feeds every step, in this order.
+ */
+function draw({ width, height, quality, seed, sky, glow, ridges, stars, haze }) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const g = canvas.getContext("2d");
+  const rnd = random(seed);
+  drawSky(g, sky);
+  drawStars(g, rnd, stars ?? 0);
+  if (glow) drawGlow(g, glow);
+  ridges.forEach((ridge, k) => {
+    drawRidge(g, rnd, ridge, k < ridges.length - 1 ? haze : undefined);
+  });
+  addGrain(g, rnd);
+  return canvas.toDataURL("image/jpeg", quality);
+}
+
+function random(seed) {
   let s = seed;
-  const rnd = () => {
+  return () => {
     s = (s * 1664525 + 1013904223) % 4294967296;
     return s / 4294967296;
   };
-  const rgba = ([r, g, b, a], alpha = a) => `rgba(${r},${g},${b},${alpha})`;
-  const canvas = document.createElement("canvas");
-  canvas.width = W;
-  canvas.height = H;
-  const g = canvas.getContext("2d");
-  const skyFill = g.createLinearGradient(0, 0, 0, H);
-  for (const [at, color] of sky) skyFill.addColorStop(at, color);
-  g.fillStyle = skyFill;
-  g.fillRect(0, 0, W, H);
-  // Stars scale with the width, so each keeps its share of the sky at any size.
-  for (let i = 0; i < (stars ?? 0); i++) {
+}
+
+function rgba([r, g, b, a], alpha = a) {
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function drawSky(g, sky) {
+  const fill = g.createLinearGradient(0, 0, 0, g.canvas.height);
+  for (const [at, color] of sky) fill.addColorStop(at, color);
+  g.fillStyle = fill;
+  g.fillRect(0, 0, g.canvas.width, g.canvas.height);
+}
+
+/** Stars scale with the width, so each keeps its share of the sky at any size. */
+function drawStars(g, rnd, count) {
+  const { width: W, height: H } = g.canvas;
+  for (let i = 0; i < count; i++) {
     const x = rnd() * W;
     const y = rnd() * H * 0.62;
     const r = ((rnd() * 1.6 + 0.3) * W) / 2880;
@@ -100,52 +131,65 @@ function draw({ width: W, height: H, quality, seed, sky, glow, ridges, stars, ha
     g.arc(x, y, r, 0, Math.PI * 2);
     g.fill();
   }
-  if (glow) {
-    const [x, y] = [glow.x * W, glow.y * H];
-    const fill = g.createRadialGradient(x, y, 0, x, y, glow.radius * W);
-    fill.addColorStop(0, rgba(glow.color));
-    fill.addColorStop(1, rgba(glow.color, 0));
-    g.fillStyle = fill;
-    g.fillRect(0, 0, W, H);
-  }
-  // Ridges by midpoint displacement, back to front, each one hazier than the next.
-  ridges.forEach((ridge, k) => {
-    const n = 1025;
-    const pts = new Array(n).fill(0);
-    pts[0] = rnd();
-    pts[n - 1] = rnd();
-    let step = n - 1;
-    let amp = ridge.rough;
-    while (step > 1) {
-      for (let i = step / 2; i < n; i += step) {
-        pts[i] = (pts[i - step / 2] + pts[i + step / 2]) / 2 + (rnd() - 0.5) * amp;
-      }
-      step /= 2;
-      amp *= 0.52;
-    }
-    g.beginPath();
-    g.moveTo(0, H);
-    for (let i = 0; i < n; i++)
-      g.lineTo((i / (n - 1)) * W, (ridge.base - pts[i] * ridge.height) * H);
-    g.lineTo(W, H);
-    g.closePath();
-    const fill = g.createLinearGradient(0, (ridge.base - ridge.height) * H, 0, H);
-    fill.addColorStop(0, ridge.top);
-    fill.addColorStop(1, ridge.bottom);
-    g.fillStyle = fill;
-    g.fill();
-    if (k < ridges.length - 1) {
-      const [top, bottom] = [(ridge.base - 0.1) * H, (ridge.base + 0.05) * H];
-      const mist = g.createLinearGradient(0, top, 0, bottom);
-      mist.addColorStop(0, rgba(haze, 0));
-      mist.addColorStop(0.7, rgba(haze));
-      mist.addColorStop(1, rgba(haze, 0));
-      g.fillStyle = mist;
-      g.fillRect(0, top, W, bottom - top);
-    }
+}
+
+function drawGlow(g, glow) {
+  const { width: W, height: H } = g.canvas;
+  const [x, y] = [glow.x * W, glow.y * H];
+  const fill = g.createRadialGradient(x, y, 0, x, y, glow.radius * W);
+  fill.addColorStop(0, rgba(glow.color));
+  fill.addColorStop(1, rgba(glow.color, 0));
+  g.fillStyle = fill;
+  g.fillRect(0, 0, W, H);
+}
+
+/** A ridge, then the haze that lies over its foot, if any: each ridge is hazier than the next. */
+function drawRidge(g, rnd, ridge, haze) {
+  const { width: W, height: H } = g.canvas;
+  const pts = ridgeLine(rnd, ridge.rough);
+  g.beginPath();
+  g.moveTo(0, H);
+  pts.forEach((p, i) => {
+    g.lineTo((i / (pts.length - 1)) * W, (ridge.base - p * ridge.height) * H);
   });
-  // Film grain, so the gradients show no bands.
-  const img = g.getImageData(0, 0, W, H);
+  g.lineTo(W, H);
+  g.closePath();
+  const fill = g.createLinearGradient(0, (ridge.base - ridge.height) * H, 0, H);
+  fill.addColorStop(0, ridge.top);
+  fill.addColorStop(1, ridge.bottom);
+  g.fillStyle = fill;
+  g.fill();
+  if (!haze) return;
+  const [top, bottom] = [(ridge.base - 0.1) * H, (ridge.base + 0.05) * H];
+  const mist = g.createLinearGradient(0, top, 0, bottom);
+  mist.addColorStop(0, rgba(haze, 0));
+  mist.addColorStop(0.7, rgba(haze));
+  mist.addColorStop(1, rgba(haze, 0));
+  g.fillStyle = mist;
+  g.fillRect(0, top, W, bottom - top);
+}
+
+/** A ridge's heights by midpoint displacement. */
+function ridgeLine(rnd, rough) {
+  const n = 1025;
+  const pts = new Array(n).fill(0);
+  pts[0] = rnd();
+  pts[n - 1] = rnd();
+  let step = n - 1;
+  let amp = rough;
+  while (step > 1) {
+    for (let i = step / 2; i < n; i += step) {
+      pts[i] = (pts[i - step / 2] + pts[i + step / 2]) / 2 + (rnd() - 0.5) * amp;
+    }
+    step /= 2;
+    amp *= 0.52;
+  }
+  return pts;
+}
+
+/** Film grain, so the gradients show no bands. */
+function addGrain(g, rnd) {
+  const img = g.getImageData(0, 0, g.canvas.width, g.canvas.height);
   for (let i = 0; i < img.data.length; i += 4) {
     const v = (rnd() - 0.5) * 10;
     img.data[i] += v;
@@ -153,5 +197,4 @@ function draw({ width: W, height: H, quality, seed, sky, glow, ridges, stars, ha
     img.data[i + 2] += v;
   }
   g.putImageData(img, 0, 0);
-  return canvas.toDataURL("image/jpeg", quality);
 }

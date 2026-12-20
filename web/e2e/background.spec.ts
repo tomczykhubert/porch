@@ -50,7 +50,7 @@ test("plain: the theme's colour, with no layer and no image", async ({ page }) =
   ] as const) {
     await page.emulateMedia({ colorScheme: theme });
     await page.goto(pageOf("plain"));
-    await expect(page.locator(".backdrop")).toHaveCount(0);
+    await expect(page.locator(".page-background")).toHaveCount(0);
     await expect(page.locator("html")).not.toHaveAttribute("data-background", /./);
     await expect(page.locator("body")).toHaveCSS("background-color", color);
   }
@@ -60,10 +60,10 @@ test("the scrim is the theme's colour at the theme's dim, or the one the config 
   page,
 }) => {
   const scrim = (p: Page) =>
-    p.locator(".backdrop").evaluate((el) => getComputedStyle(el, "::after").backgroundColor);
+    p.locator(".page-background").evaluate((el) => getComputedStyle(el, "::after").backgroundColor);
   const blur = (p: Page) =>
     p
-      .locator(".backdrop img")
+      .locator(".page-background img")
       .first()
       .evaluate((el) => getComputedStyle(el).filter);
   for (const [theme, dim] of [
@@ -86,7 +86,7 @@ test("the switch shows the other theme's file at once, already loaded, with no r
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   // Both files load with the page, the hidden one too.
-  for (const img of await page.locator(".backdrop img").all()) {
+  for (const img of await page.locator(".page-background img").all()) {
     await expect
       .poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth))
       .toBeGreaterThan(0);
@@ -140,7 +140,7 @@ test("offline, a new tab shows the wallpaper of either theme from the worker's c
  * or why there is none.
  */
 async function shownImage(page: Page): Promise<string> {
-  const shown = page.locator(".backdrop img:visible");
+  const shown = page.locator(".page-background img:visible");
   await expect(shown).toHaveCount(1);
   await expect
     .poll(() => shown.evaluate((i: HTMLImageElement) => i.naturalWidth))

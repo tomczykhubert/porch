@@ -18,7 +18,7 @@
 <body>
 {{- with .Background}}{{if .Image.URL}}
 {{- /* Both files of a pair load with the page, never lazily, so a switch of theme needs no request. */}}
-<div class="backdrop" aria-hidden="true"{{with .Style}} style="{{.}}"{{end}}>
+<div class="page-background" aria-hidden="true"{{with .Style}} style="{{.}}"{{end}}>
   {{- template "images" .Image -}}
 </div>
 {{- end}}{{end}}

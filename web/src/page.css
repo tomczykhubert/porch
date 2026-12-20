@@ -156,23 +156,20 @@
 }
 
 /*
- * Dark theme over an image: the card is its look on the plain page at 60% instead of white at 6%,
- * the pills and the bars' track are their look there made opaque, and --text-muted is a shade
- * lighter.
+ * Dark theme over an image: the card is its colour on the plain page at 52% instead of white at 6%,
+ * and the pills and the bars' track are their look there, made opaque.
  */
 @media (prefers-color-scheme: dark) {
   :root[data-background="image"]:not([data-theme="light"]) {
-    --card: rgb(35 36 40 / 0.6);
+    --card: rgb(26 27 31 / 0.52);
     --pill: #1a1b1e;
-    --text-muted: #abb1bd;
     --bar-track: #2e2f33;
     --dim: 45%;
   }
 }
 :root[data-background="image"][data-theme="dark"] {
-  --card: rgb(35 36 40 / 0.6);
+  --card: rgb(26 27 31 / 0.52);
   --pill: #1a1b1e;
-  --text-muted: #abb1bd;
   --bar-track: #2e2f33;
   --dim: 45%;
 }
@@ -203,7 +200,7 @@ body {
  * scrim of the theme's colour. It fades out over 64px at its top and bottom, so it meets Safari's
  * flat bars, and the page's colour, without an edge.
  */
-.backdrop {
+.page-background {
   position: fixed;
   inset: 0;
   z-index: -1;
@@ -213,7 +210,7 @@ body {
 }
 /* A blurred image overhangs the layer by three times the blur, so its edges, which the blur fades,
    stay off the screen. Without --blur the filter is invalid, so none applies. */
-.backdrop img {
+.page-background img {
   position: absolute;
   inset: calc(-3 * var(--blur, 0px));
   width: calc(100% + 6 * var(--blur, 0px));
@@ -221,7 +218,7 @@ body {
   object-fit: cover;
   filter: blur(var(--blur));
 }
-.backdrop::after {
+.page-background::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -257,6 +254,12 @@ a {
     calc(-1 * var(--gutter-left));
   background: color-mix(in srgb, var(--bg) 72%, transparent);
   backdrop-filter: blur(24px);
+}
+/* Over an image the strip's edge would show as a line: it reaches further and fades out from the
+   pills' bottom edge instead. */
+:root[data-background="image"] .top-bar::before {
+  bottom: -2rem;
+  mask-image: linear-gradient(#000 calc(100% - 2rem), transparent);
 }
 
 /*
@@ -598,7 +601,8 @@ a.icon-link:hover {
 .tab-more:hover,
 .tab-menu a:hover {
   color: var(--text);
-  background: var(--pill);
+  /* Not var(--pill): over an image the pill is opaque, and the bar under it is a pill too. */
+  background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 .theme-switch:hover {
   color: var(--text);
@@ -695,8 +699,8 @@ a.icon-link:hover {
 }
 
 /*
- * A card: the glass every bento box shares. No backdrop blur: over the smooth page gradient it
- * changes almost nothing and costs a compositing layer per card.
+ * A card: the glass every bento box shares. No backdrop blur: it would cost a compositing layer per
+ * card and work on every scrolled frame (docs/development/decisions/ui.md).
  */
 .card {
   box-sizing: border-box;

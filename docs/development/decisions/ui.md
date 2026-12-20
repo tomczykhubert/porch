@@ -32,9 +32,10 @@ version.
   edge. A scrim of the theme's colour lies over it: 60% in the light theme and 45% in the dark one,
   or the deployer's `dim` in both. `blur` is a CSS filter on that layer, drawn once.
 - **Cards stay translucent over an image.** A few tokens differ there: the dark card is its plain
-  look at 60% instead of white at 6%, the pills and the dark bars' track are their plain look made
-  opaque, light `--status-up` is a shade darker and dark `--text-muted` a shade lighter. The plain
-  page keeps its own tokens.
+  colour at 52% instead of white at 6%, the pills and the dark bars' track are their plain look
+  made opaque, and light `--status-up` is a shade darker. The plain page keeps its own tokens.
+- **Over an image, the top bar's strip fades out below the pills**, so its edge shows no line
+  across the wallpaper.
 - **Porch guarantees contrast on its own wallpaper**, checked by `TestWallpaperContrast` on the
   files. With the deployer's image, or a changed `blur` or `dim`, contrast is the deployer's.
 - **A column is never narrower than a widget tile showing three large figures** above a phone.
@@ -220,10 +221,14 @@ Icons:
   `data-theme` is set before the stylesheet applies.
 - **The tokens over an image depend on the order of page.css.** The light block over an image comes
   before the dark blocks, which set its tokens again, so in the dark theme they win.
-- **`TestWallpaperContrast` measures areas of 4 × 4 of the wallpaper's pixels**, the size of a
-  widget's bar on a wide window, at every offset. Single pixels would hold text to a star smaller
-  than its stroke. A warning is checked on a tile at rest: under the pointer, the stronger tint
-  leaves no room on any image darker than the page's colour.
+- **`TestWallpaperContrast` measures areas of 4 × 4 of the wallpaper's pixels**, at every offset.
+  A widget's bar, 5 px tall, covers at least that while the image is drawn at most 1.25 times its
+  size, max(width / 2560, height / 1600). Windows wider than about 3200 px at 16:10, or very tall
+  portrait windows, draw it larger, and the bound is lenient there. Single pixels would hold text
+  to a star smaller than its stroke.
+- **Over an image, a warning is checked on a tile at rest.** Under the pointer, the stronger tint
+  puts the warning's glyph (and, in the light theme, its bar) below 3:1 against its circle and
+  track on any ground darker than the page's colour. Text on a hovered tile still passes.
 - **The wallpaper's files are made by `web/wallpaper/make.mjs`.** A new file needs the contrast
   test again.
 - **Icons are never loaded lazily** (`TestPageIconsAreNeverLoadedLazily`), nor the background's
