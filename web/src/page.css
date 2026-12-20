@@ -60,8 +60,6 @@
 :root {
   color-scheme: light;
   --bg: #eef0f4;
-  --glow-1: rgb(120 110 200 / 0.18);
-  --glow-2: rgb(110 160 210 / 0.2);
   --card: rgb(255 255 255 / 0.66);
   --card-edge: rgb(15 20 30 / 0.08);
   --card-highlight: rgb(255 255 255 / 0.9);
@@ -96,8 +94,6 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg: #0b0c10;
-    --glow-1: rgb(80 70 140 / 0.35);
-    --glow-2: rgb(120 140 180 / 0.3);
     --card: rgb(255 255 255 / 0.06);
     --card-edge: rgb(255 255 255 / 0.1);
     --card-highlight: rgb(255 255 255 / 0.16);
@@ -124,8 +120,6 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #0b0c10;
-  --glow-1: rgb(80 70 140 / 0.35);
-  --glow-2: rgb(120 140 180 / 0.3);
   --card: rgb(255 255 255 / 0.06);
   --card-edge: rgb(255 255 255 / 0.1);
   --card-highlight: rgb(255 255 255 / 0.16);
@@ -170,30 +164,6 @@ body {
   background: var(--bg);
 }
 
-/* The glow in two corners, on a fixed layer so scrolling does not repaint it. As tall as the
-   largest viewport, so it also reaches behind Safari's toolbars. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0 0 auto;
-  height: 100lvh;
-  z-index: -1;
-  background:
-    radial-gradient(900px 500px at 85% 110%, var(--glow-2), transparent 70%),
-    radial-gradient(700px 400px at 0% 0%, var(--glow-1), transparent 70%);
-}
-
-/* iOS Safari clips fixed layers to the area between its bars and paints the bars one flat colour,
-   the page's background. There the glow fades out towards both bars, so it meets them without an
-   edge. */
-@supports (-webkit-touch-callout: none) {
-  body::before {
-    inset: 0;
-    height: auto;
-    mask-image: linear-gradient(transparent, #000 64px, #000 calc(100% - 64px), transparent);
-  }
-}
-
 a {
   color: inherit;
 }
@@ -223,22 +193,6 @@ a {
     calc(-1 * var(--gutter-left));
   background: color-mix(in srgb, var(--bg) 72%, transparent);
   backdrop-filter: blur(24px);
-}
-/* At the page's top the strip would cut the glow with an edge: it fades in over the 1.75rem the
-   bar moves before it sticks. Hidden unless the animation runs, because a page that doesn't scroll
-   has no scroll timeline. Without scroll timelines it always shows. */
-@supports (animation-timeline: scroll()) {
-  .top-bar::before {
-    opacity: 0;
-    animation: top-bar-strip linear both;
-    animation-timeline: scroll();
-    animation-range: 0rem 1.75rem;
-  }
-}
-@keyframes top-bar-strip {
-  to {
-    opacity: 1;
-  }
 }
 
 /*
