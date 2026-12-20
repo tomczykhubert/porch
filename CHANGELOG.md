@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.2](https://github.com/tomczykhubert/porch/compare/v0.3.1...v0.3.2) (2026-12-20)
+
+
+### Features
+
+* **search:** a preview of the chosen result beside the palette's results ([#282](https://github.com/tomczykhubert/porch/issues/282)) ([d16311f](https://github.com/tomczykhubert/porch/commit/d16311f44d9da3281eb0f9aa7af40bdc3011978d))
+* **ui:** a plain page background instead of the corner glow ([#280](https://github.com/tomczykhubert/porch/issues/280)) ([b961601](https://github.com/tomczykhubert/porch/commit/b961601306aa1ffd7ac9dcb1dc2c40de095fc23c))
+* **ui:** a wallpaper behind the page, or the deployer's own image ([#283](https://github.com/tomczykhubert/porch/issues/283)) ([d770102](https://github.com/tomczykhubert/porch/commit/d7701024e504cadbb7e503040ce7c59cadf2de7f))
+
 ## [0.3.1](https://github.com/tomczykhubert/porch/compare/v0.3.0...v0.3.1) (2026-12-19)
 
 
