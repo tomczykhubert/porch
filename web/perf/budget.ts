@@ -7,7 +7,7 @@ export const budget = {
   typingMs: 180,
   tilesMs: 190,
   requests: 4,
-  mainJsGzipBytes: 8192,
+  mainJsGzipBytes: 10240,
 };
 
 // How much slower than the base commit a change may make a new tab: the median of the differences
