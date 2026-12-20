@@ -25,6 +25,18 @@ replace what the viewer typed.
 - **Enter takes the best match of all groups**, and of two equal matches the one in the higher
   group. So "home" opens the app Home Assistant, not the tab "Smart home", and "ro" the site
   Router, not the app Navidrome.
+- **A preview pane shows the chosen row** beside the results, one widget tile column wide, so an
+  app's figures are its tile's. It shows from the two-column breakpoint and 34em of height, and
+  the palette has that width from the moment it opens. Below, the pane isn't built at all. Every
+  kind fills the same slots (head, meta, body, address, actions), and a slot it has nothing for
+  stays empty, so nothing moves while arrowing. Its actions repeat Enter and Ctrl/⌘+Enter and
+  are links outside the Tab order. A pointer moving mostly rightwards keeps the chosen row, so
+  it can cross other rows on its way to the pane.
+- **The pane makes no request.** It copies its tile's status and figures and follows the tile
+  itself with a `MutationObserver`, so it says what the tile says whichever answer comes first.
+  Its server-side additions, an app's tab, group and tile keys, come from the viewer's own page.
+- **The pane is not announced.** An arrow key reads only the row, and the pane is a labelled
+  section to read with the virtual cursor.
 
 Accepted trade-off: a word like `readme.md` also offers "Visit URL", with the web search still
 below it.
@@ -44,6 +56,12 @@ Rejected:
   tabs the viewer sees, and the boot data is the one index every result comes from.
 - Matching a tab's fragment as its address: typing "tab" would find every tab.
 - Fetching the engine's favicon: it would report every page view to the engine.
+- The pane below the results: it takes room from the results on every window. No pane for typed
+  rows: it would come and go while arrowing.
+- A live region or `aria-describedby` for the pane: every arrow key would read it.
+- Tab stops in the pane: a focused link can't take typing, and the input has both keys.
+- Copies of the tile's elements that `widgets.ts` and `status.ts` update themselves: the warning
+  is on the tile, so the copy's glyph and words disagreed when the figures came after the status.
 
 ## Traps
 

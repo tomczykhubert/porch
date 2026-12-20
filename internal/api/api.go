@@ -38,6 +38,14 @@ type SearchItem struct {
 	IconDarkURL string `json:"iconDarkUrl,omitempty"`
 	Initial     string `json:"initial"`
 	Color       string `json:"color"`
+	// Tab is the fragment of an app's tab ("#tab-home") when there is a tab bar, and Group the name
+	// of its group: the preview pane says where the app is.
+	Tab   string `json:"tab,omitempty"`
+	Group string `json:"group,omitempty"`
+	// WidgetKey and StatusKey are those of the app's tile on the page, whose figures and status the
+	// preview pane shows.
+	WidgetKey string `json:"widgetKey,omitempty"`
+	StatusKey string `json:"statusKey,omitempty"`
 }
 
 type WebSearch struct {

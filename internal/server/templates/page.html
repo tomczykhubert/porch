@@ -189,26 +189,41 @@
       <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input type="text" role="combobox" aria-label="{{.Label}}" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
     </label>
-    <div class="palette-results" id="search-results" role="listbox" aria-label="{{.Label}}" hidden>
-      <div class="palette-group" role="group" aria-label="{{.Visit}}" data-kind="url" hidden>
-        <div class="palette-rows"></div>
+    <div class="palette-body">
+      <div class="palette-results" id="search-results" role="listbox" aria-label="{{.Label}}" hidden>
+        <div class="palette-group" role="group" aria-label="{{.Visit}}" data-kind="url" hidden>
+          <div class="palette-rows"></div>
+        </div>
+        <div class="palette-group" role="group" aria-labelledby="search-group-tab" data-kind="tab" hidden>
+          <h2 id="search-group-tab">{{.Tabs}}</h2>
+          <div class="palette-rows"></div>
+        </div>
+        <div class="palette-group" role="group" aria-labelledby="search-group-app" data-kind="app" hidden>
+          <h2 id="search-group-app">{{.Apps}}</h2>
+          <div class="palette-rows"></div>
+        </div>
+        <div class="palette-group" role="group" aria-labelledby="search-group-site" data-kind="site" hidden>
+          <h2 id="search-group-site">{{.Sites}}</h2>
+          <div class="palette-rows"></div>
+        </div>
+        <div class="palette-group" role="group" aria-labelledby="search-group-web" data-kind="web" hidden>
+          <h2 id="search-group-web">{{.Web}}</h2>
+          <div class="palette-rows"></div>
+        </div>
       </div>
-      <div class="palette-group" role="group" aria-labelledby="search-group-tab" data-kind="tab" hidden>
-        <h2 id="search-group-tab">{{.Tabs}}</h2>
-        <div class="palette-rows"></div>
-      </div>
-      <div class="palette-group" role="group" aria-labelledby="search-group-app" data-kind="app" hidden>
-        <h2 id="search-group-app">{{.Apps}}</h2>
-        <div class="palette-rows"></div>
-      </div>
-      <div class="palette-group" role="group" aria-labelledby="search-group-site" data-kind="site" hidden>
-        <h2 id="search-group-site">{{.Sites}}</h2>
-        <div class="palette-rows"></div>
-      </div>
-      <div class="palette-group" role="group" aria-labelledby="search-group-web" data-kind="web" hidden>
-        <h2 id="search-group-web">{{.Web}}</h2>
-        <div class="palette-rows"></div>
-      </div>
+      {{- /* The chosen row, filled by the client. Every kind has every slot, so nothing moves between
+             rows. Not a live region: an arrow key announces only the row. The keys are aria-hidden:
+             the input has them. */}}
+      <section class="palette-preview" aria-label="{{.Preview.Label}}" hidden>
+        <div class="preview-head"><span class="preview-icon"></span><span class="preview-text"><span class="preview-name"></span><span class="preview-description"></span></span></div>
+        <div class="preview-meta"><span class="preview-status"></span><span class="preview-place"></span></div>
+        <div class="preview-body"></div>
+        <div class="preview-address"></div>
+        <div class="preview-actions">
+          <a class="preview-action preview-open" tabindex="-1"><span class="preview-label"><span class="preview-open-word">{{.Preview.Open}}</span><span class="preview-show-word">{{.Preview.Show}}</span></span> <kbd aria-hidden="true">↵</kbd></a>
+          <a class="preview-action preview-new-tab" tabindex="-1" target="_blank" rel="noopener"><span class="preview-label">{{.Preview.NewTab}}</span> <kbd aria-hidden="true">{{.Preview.Ctrl}} ↵</kbd></a>
+        </div>
+      </section>
     </div>
   </div>
   <svg class="sprite" aria-hidden="true">

@@ -66,6 +66,18 @@ export interface SearchItem {
   iconDarkUrl?: string;
   initial: string;
   color: string;
+  /**
+   * Tab is the fragment of an app's tab ("#tab-home") when there is a tab bar, and Group the name
+   * of its group: the preview pane says where the app is.
+   */
+  tab?: string;
+  group?: string;
+  /**
+   * WidgetKey and StatusKey are those of the app's tile on the page, whose figures and status the
+   * preview pane shows.
+   */
+  widgetKey?: string;
+  statusKey?: string;
 }
 export interface WebSearch {
   /**
