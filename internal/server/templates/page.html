@@ -238,6 +238,8 @@
       </div>
       <span class="palette-hint" id="search-hint">{{.Hint}}</span>
     </div>
+    {{- /* The pressed group in what the input's focus reads, set before the palette opens. */}}
+    <span class="visually-hidden" id="search-chosen"></span>
     <span class="palette-announce visually-hidden" aria-live="polite" data-words="{{.Chosen}}" data-all="{{.AllChosen}}"></span>
     {{- end}}
     <div class="palette-body">

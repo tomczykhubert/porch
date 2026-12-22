@@ -23,7 +23,7 @@ const announced = (page: Page) => palette(page).locator("[aria-live=polite]");
 const groupNames = (page: Page, group: string) =>
   palette(page).getByRole("group", { name: group }).locator(".palette-name");
 
-test("the chips are All, each group in page order, and Other, with All pressed", async ({
+test("the chips are All, each group in page order, and Other apps, with All pressed", async ({
   page,
 }) => {
   await page.keyboard.press("/");
@@ -34,7 +34,7 @@ test("the chips are All, each group in page order, and Other, with All pressed",
     "Own apps",
     "Cellar",
     "Storage",
-    "Other",
+    "Other apps",
   ]);
   await expect(pressed(page)).toHaveText("All");
 });
@@ -48,7 +48,7 @@ test("Tab and Shift+Tab step through the chips, and the focus stays in the input
   await expect(input(page)).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Shift+Tab");
-  await expect(pressed(page)).toHaveText("Other");
+  await expect(pressed(page)).toHaveText("Other apps");
   await expect(input(page)).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(pressed(page)).toHaveText("All");
@@ -191,7 +191,7 @@ test("on a phone the chips scroll sideways inside the palette", async ({ page })
   const scroller = palette(page).locator(".palette-chips");
   await expect(scroller).toHaveCSS("overflow-x", "auto");
   await page.keyboard.press("Shift+Tab");
-  await expect(pressed(page)).toHaveText("Other");
+  await expect(pressed(page)).toHaveText("Other apps");
   // Clear of the fade over the row's last 2rem.
   const inside = async () => {
     const box = await scroller.boundingBox();

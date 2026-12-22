@@ -296,8 +296,8 @@ type searchView struct {
 }
 
 // filterWords are the group filter's: the chips' name, the chip that keeps every item, the one
-// that keeps the apps off the page, the hint, and what is announced when a group's chip is
-// pressed, with {group} for its label, or All.
+// that keeps the apps off the page (named as the Other apps entry), the hint, and what is
+// announced when a group's chip is pressed, with {group} for its label, or All.
 type filterWords struct {
 	Label, All, Other, Hint, Chosen, AllChosen string
 }
@@ -323,7 +323,7 @@ func newSearchView(locale string, items []api.SearchItem) searchView {
 		Filter: filterWords{
 			Label:     i18n.T(locale, "search.filter"),
 			All:       i18n.T(locale, "search.filter_all"),
-			Other:     i18n.T(locale, "search.filter_other"),
+			Other:     i18n.T(locale, "other_apps.title"),
 			Hint:      i18n.T(locale, "search.filter_hint"),
 			Chosen:    i18n.T(locale, "search.filter_chosen"),
 			AllChosen: i18n.T(locale, "search.filter_all_chosen"),

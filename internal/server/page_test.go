@@ -763,11 +763,11 @@ func TestPageHasNoInlineStyleElementsOrEventHandlers(t *testing.T) {
 	}
 }
 
-// The client adds the Other chip, for the apps off the page, with the word the page gives it.
+// The client adds the Other chip, for the apps off the page, named as the Other apps entry.
 func TestPaletteNamesTheOtherChipInTheViewersLocale(t *testing.T) {
 	for _, tc := range []struct{ locale, want string }{
-		{"en", `data-other="Other"`},
-		{"pl", `data-other="Pozostałe"`},
+		{"en", `data-other="Other apps"`},
+		{"pl", `data-other="Pozostałe aplikacje"`},
 	} {
 		t.Run(tc.locale, func(t *testing.T) {
 			if body := renderPage(t, twoTabs+"locale: "+tc.locale+"\n"); !strings.Contains(body, tc.want) {

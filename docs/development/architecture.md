@@ -64,7 +64,7 @@ browser ◀── HTML page + boot data as JSON ◀── page handler ◀──
    search index, the labels the client sets, the last weather reading and the viewer's opaque id.
 6. `main.ts` mounts each part of the page from the boot data. `mountPalette` returns what other
    parts may open the palette for (`Palette`): the Other apps entry (`otherapps.ts`) opens it on
-   the apps off the page, with the group filter's Other chip pressed.
+   the apps off the page, with the group filter's "Other apps" chip pressed.
 
 ## The config package
 

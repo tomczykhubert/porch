@@ -335,12 +335,14 @@ func checkPaletteChips(t *testing.T, theme string, tk map[string]string, grounds
 
 // checkPreviewPane checks the preview pane on the palette's grounds: the copy of a tile's figures,
 // bars and warning (checkWidgetWarning), and the rest of a widget's menu, whose labels are muted
-// text and whose values are figures.
+// text and whose values are figures, past a threshold in the warning colour.
 func checkPreviewPane(t *testing.T, theme string, tk map[string]string, grounds []ground) {
 	t.Helper()
 	checkWidgetWarning(t, theme+", the preview pane", tk, grounds)
 	for _, palette := range grounds {
-		for _, fg := range []struct{ what, token string }{{"a menu's label", "text-muted"}, {"a menu's figure", "figure"}} {
+		for _, fg := range []struct{ what, token string }{
+			{"a menu's label", "text-muted"}, {"a menu's figure", "figure"}, {"a menu's warning figure", "warn"},
+		} {
 			if r := worstContrast(parseColor(t, tk[fg.token]), palette); r < 4.5 {
 				t.Errorf("%s: %s on %s contrast %.2f:1, want at least 4.5:1", theme, fg.what, palette.name, r)
 			}

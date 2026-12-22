@@ -53,12 +53,13 @@ export function mountPalette(
 
   // Cleared on opening, not on closing: Chromium sends "close" late when typing follows Esc at
   // once, after the palette is open again, so clearing then would drop the new text. showModal
-  // focuses the input, the dialog's first focusable element. The chip is pressed once the dialog
-  // shows, so its row can scroll to it. `chip` is its index, All's by default.
+  // focuses the input, the dialog's first focusable element, which reads the chip pressed before.
+  // `chip` is its index, All's by default.
   const open = (browsing: boolean, chip = 0) => {
     input.value = "";
-    dialog.showModal();
     filter.reset(chip);
+    dialog.showModal();
+    filter.showPressed(); // the row scrolls only once it shows
     if (browsing) showResults();
     else list.show([], ""); // the character that opened it follows at once
   };
@@ -121,15 +122,18 @@ function paletteChips(
 /** The group filter as the palette uses it: the pressed chip, and what an opening resets. */
 interface Filter {
   chip(): Chip;
-  /** Presses chip `index`, All by default, announced unless it is All, and shows the hint. */
+  /** Presses chip `index`, All by default, silently but described, and shows the hint. */
   reset(index?: number): void;
+  /** Scrolls the pressed chip into view, once the palette shows. */
+  showPressed(): void;
   showHint(shown: boolean): void;
 }
 
 /**
  * The chips under the input (docs/development/decisions/search.md): Tab and Shift+Tab in the
- * input, or a click, press one, and the live region announces it once. With one group there is
- * no group to choose, so the row stays hidden and Tab does what it does.
+ * input, or a click, press one, and the live region announces it once. A group other than All
+ * also describes the input, so an opening on it says so. With one group there is no group to
+ * choose, so the row stays hidden and Tab does what it does.
  */
 function mountFilter(
   dialog: HTMLDialogElement,
@@ -140,27 +144,34 @@ function mountFilter(
   const row = dialog.querySelector<HTMLElement>(".palette-filter");
   const hint = row?.querySelector<HTMLElement>(".palette-hint");
   const live = dialog.querySelector<HTMLElement>(".palette-announce");
+  const described = dialog.querySelector<HTMLElement>("#search-chosen");
   const everything = chips[0] ?? { label: "", keeps: () => true };
-  if (!row || !hint || !live || chips.length < 3) {
-    return { chip: () => everything, reset() {}, showHint() {} };
+  if (!row || !hint || !live || !described || chips.length < 3) {
+    return { chip: () => everything, reset() {}, showPressed() {}, showHint() {} };
   }
   let pressed = 0;
-  const announce = (index: number) => {
+  const words = (index: number) => {
     const label = chips[index]?.label ?? "";
     // A function, so a "$" in the group's name is not a replacement pattern.
-    const words = (live.dataset.words ?? "").replace("{group}", () => label);
-    live.textContent = index === 0 ? (live.dataset.all ?? "") : words;
+    return index === 0
+      ? (live.dataset.all ?? "")
+      : (live.dataset.words ?? "").replace("{group}", () => label);
+  };
+  const press = (index: number) => {
+    pressed = index;
+    pressChip(buttons, index);
+    described.textContent = index === 0 ? "" : words(index);
   };
   const choose = (index: number) => {
     if (index === pressed) return;
-    pressed = index;
-    pressChip(buttons, index);
-    announce(index);
+    press(index);
+    live.textContent = words(index);
     changed();
   };
   const buttons = chipButtons(row, chips, choose);
   // The hint shows only where the pointer is fine (page.css), so it describes the input only there.
-  if (matchMedia("(pointer: fine)").matches) input.setAttribute("aria-describedby", hint.id);
+  const fine = matchMedia("(pointer: fine)").matches;
+  input.setAttribute("aria-describedby", fine ? `${described.id} ${hint.id}` : described.id);
   input.addEventListener("keydown", (e) => {
     if (!dialog.open || e.key !== "Tab" || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) {
       return;
@@ -172,12 +183,11 @@ function mountFilter(
   return {
     chip: () => chips[pressed] ?? everything,
     reset(index = 0) {
-      pressed = index;
-      pressChip(buttons, index);
+      press(index);
       live.textContent = ""; // so the next choice is a change, even of the same words
-      if (index !== 0) announce(index);
       hint.hidden = false;
     },
+    showPressed: () => scrollToChip(buttons, pressed),
     showHint: (shown) => {
       hint.hidden = !shown;
     },
@@ -208,6 +218,11 @@ function pressChip(buttons: HTMLButtonElement[], index: number): void {
   buttons.forEach((b, i) => {
     b.setAttribute("aria-pressed", String(i === index));
   });
+  scrollToChip(buttons, index);
+}
+
+/** Scrolls the chip into view where the row scrolls; All, back to the row's start. */
+function scrollToChip(buttons: HTMLButtonElement[], index: number): void {
   const button = buttons[index];
   if (index === 0) button?.parentElement?.scrollTo({ left: 0 });
   else button?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -308,7 +323,8 @@ class ResultList {
       this.choose(this.chosen + (e.key === "ArrowDown" ? 1 : -1));
     } else if (e.key === "Enter" && !e.isComposing) {
       const row = this.rows[this.chosen];
-      if (!row) return;
+      // A row without an address (linkable) opens nothing: "" would reload the page.
+      if (!row?.hasAttribute("href")) return;
       e.preventDefault();
       if (e.metaKey || e.ctrlKey) window.open(row.href, "_blank", "noopener");
       else this.open(row);
