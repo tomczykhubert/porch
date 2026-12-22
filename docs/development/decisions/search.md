@@ -55,8 +55,9 @@ replace what the viewer typed.
 - **A hint, "Tab changes group", follows the chips** while the field is empty, where the pointer
   is fine. It is not in the index, and gone once there is a query.
 - **A preview pane shows the chosen row** beside the results, one widget tile column wide, so an
-  app's figures are its tile's. It shows from the two-column breakpoint and 34em of height, and
-  the palette has that width from the moment it opens. Below, the pane isn't built at all. Every
+  app's figures are its tile's. It shows from the two-column breakpoint and 36.5em of height,
+  where it fits whole under the input and the chips, and the palette has that width from the
+  moment it opens. Below, the pane isn't built at all. Every
   kind fills the same slots (head, meta, body, menu, address, actions), and a slot it has nothing for
   stays empty, so nothing moves while arrowing. Its actions repeat Enter and Ctrl/⌘+Enter and
   are links outside the Tab order. A pointer moving mostly rightwards keeps the chosen row, so
@@ -70,9 +71,11 @@ replace what the viewer typed.
   ([widgets](widgets.md)).
 - **Below the tile's figures, the rest of its widget's menu**, asked for once the pane rests on
   the app ([widgets](widgets.md)). Those two are the pane's only requests. The list has a fixed
-  height, four rows of two, and shows only from 44.25em of height, where the pane still fits under
-  the input with it; the pane itself keeps showing from 34em. There the results column is at least
-  30.5rem tall for every query, the pane's height, so the palette keeps its size while typing.
+  height, four rows of two, and shows only from 46.75em of height, where the pane still fits under
+  the input and the chips with it; the pane itself keeps showing from 36.5em. There the results
+  column is at least 30.5rem tall for every query, the pane's height, so the palette keeps its
+  size while typing. Both heights hold the chip row even where it is hidden, so they don't depend
+  on the config's groups.
 - **A hidden app's status comes with the page's.** The page request checks tiles off the page
   too, the search item carries the last known state, and `status.ts` asks `/api/status` every
   minute whenever the viewer has a monitored tile, on the page or off it.
@@ -118,6 +121,8 @@ Rejected:
 - Raising the pane's own breakpoint to fit the list: short laptop windows would lose the pane. A
   list that scrolls or clips: the pane has no Tab stops to scroll it with, and clipping hides
   figures at random.
+- Heights that drop the chip row's room where it is hidden: a media query can't see the row, and
+  the script would have to keep its own copy of each height.
 - Asking for a hidden app's status only when the pane shows it: a second way to ask, and the
   checking dots on every first look.
 - Copies of the tile's elements that `widgets.ts` and `status.ts` update themselves: the warning

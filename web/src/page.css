@@ -1573,7 +1573,7 @@ a.icon-link:hover {
   border-left: 1px solid var(--card-edge);
   container-type: inline-size; /* the figures fit themselves to the pane, as to a tile */
 }
-@media (min-width: 53.125em) and (min-height: 34em) {
+@media (min-width: 53.125em) and (min-height: 36.5em) {
   .palette {
     width: min(63.375rem, calc(100% - 2rem));
   }
@@ -1676,7 +1676,7 @@ a.icon-link:hover {
 .preview-menu {
   display: none;
 }
-@media (min-width: 53.125em) and (min-height: 44.25em) {
+@media (min-width: 53.125em) and (min-height: 46.75em) {
   .preview-menu {
     display: flex;
     flex-direction: column;
