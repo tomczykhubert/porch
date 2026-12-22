@@ -33,6 +33,26 @@ replace what the viewer typed.
   field, from `/` pressed outside a field (the key is not typed), and from the "All apps" button
   in the top bar. Typing anywhere on the page still opens the palette searching. Emptying the
   field browses again.
+- **Chips under the input filter by group**: "All", then one per section of apps, in the same
+  order. Tab and Shift+Tab in the input step through them and go round, so the input stays the
+  dialog's only focus stop; the arrows still move through the rows and Enter is unchanged. A click
+  presses a chip too, without taking the focus. A group's chip lists that group's apps alone, with
+  no tabs and no sites, while typing and while browsing; "Visit URL" and the web search stay.
+  Each opening presses "All". With one group, the chips would list what "All" does, so there are
+  none. On a phone they scroll sideways.
+- **The chips are toggle buttons (`aria-pressed`) in a labelled group**, not a radio group: they
+  are not focus stops, so the arrow keys a radio group promises could not reach them. The input
+  can't say which chip Tab pressed, so a polite live region says "Group: Media" once per Tab or
+  click, and is emptied on opening. The input is described by the hint.
+- **The pressed chip is filled, the others only outlined**, so it shows by shape and lightness,
+  not by hue. `TestThemeContrast` and `TestWallpaperContrast` check the labels and the hint
+  (4.5:1), and the outline of a chip at rest and the pressed chip's fill (3:1), on the palette.
+- **Typing a group's name lists its apps.** An app whose group's name, or a word in it, starts
+  with the query matches with the lowest rank, below an address. The query needs three characters
+  or the whole name, so "me" doesn't list every app of Media. So "dom" lists the tab "Dom" and the
+  app Domoticz first, then the apps of the group Dom.
+- **A hint, "Tab changes group", follows the chips** while the field is empty, where the pointer
+  is fine. It is not in the index, and gone once there is a query.
 - **A preview pane shows the chosen row** beside the results, one widget tile column wide, so an
   app's figures are its tile's. It shows from the two-column breakpoint and 34em of height, and
   the palette has that width from the moment it opens. Below, the pane isn't built at all. Every
@@ -68,6 +88,12 @@ Rejected:
 - A page of its own for all apps: it would need a request and a second place to keep in step with
   the palette, which already has the list, the keyboard and the preview.
 - `/` while a field has the focus: it is a character there.
+- A prefix syntax for a group, like `media:`: it must be learnt, and the colon is part of
+  addresses.
+- A second field for the group: one more focus stop, and the query split in two.
+- Chips as Tab stops: Tab would leave the input, and typing with it.
+- Highlighting the group's name in the section's heading for a match by group: the section is
+  already headed by that name.
 - The field's placeholder chosen by width, not by pointer: narrow windows have keyboards, and wide
   tablets don't.
 - An autofocused input: it can steal focus from the address bar, and browsers differ.
@@ -95,5 +121,7 @@ Rejected:
 
 ## Traps
 
-- **No helper text in the palette, and nothing hidden that a viewer could match by accident.** A
-  label listing folded words once matched almost everything.
+- **Nothing hidden that a viewer could match by accident.** A label listing folded words once
+  matched almost everything. The palette had no helper text for that reason; the filter's hint is
+  the one exception, because it is not in the index and shows only while the field is empty, when
+  there is nothing to match.

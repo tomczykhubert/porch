@@ -1,6 +1,7 @@
 import { type AppSection, appSections, browseMatches, groupNames, sectionPlace } from "./browse";
 import { element, icon } from "./elements";
 import type { SearchItem, WebSearch } from "./generated/api";
+import { type Chip, chipMatches, groupChips, stepChip } from "./groupfilter";
 import { REST_MS, type Subject, towardsPane } from "./preview";
 import { mountPreview, type PreviewPane } from "./previewpane";
 import {
@@ -18,7 +19,7 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 /**
  * Wires the search field and the palette (docs/development/decisions/search.md): a click on the
  * field, "/" or the All apps button opens it listing every app (browse mode), and typing or
- * pasting anywhere on the page opens it searching.
+ * pasting anywhere on the page opens it searching. Each opening shows every group.
  */
 export function mountPalette(
   items: SearchItem[],
@@ -36,8 +37,12 @@ export function mountPalette(
   const preview = mountPreview(pane, items, web, labels, (e) => {
     if (!opensElsewhere(e)) close();
   });
-  const list = new ResultList(results, input, web, visitLabel, close, preview, items);
+  const unnamed = results.querySelector<HTMLElement>(".palette-apps")?.dataset.label ?? "";
+  const groups = groupNames(items, unnamed);
+  const list = new ResultList(results, input, web, visitLabel, close, preview, groups, unnamed);
   const browse = browseMatches(items);
+  const all = dialog.querySelector(".palette-chip")?.textContent ?? "";
+  const filter = mountFilter(dialog, input, groupChips(all, groups, unnamed), () => showResults());
   const allApps = document.querySelector<HTMLButtonElement>(".all-apps");
 
   // Cleared on opening, not on closing: Chromium sends "close" late when typing follows Esc at
@@ -45,13 +50,16 @@ export function mountPalette(
   // focuses the input, the dialog's first focusable element.
   const open = (browsing: boolean) => {
     input.value = "";
+    filter.reset();
     if (browsing) list.show(browse, "");
     else list.show([], ""); // the character that opened it follows at once
     dialog.showModal();
   };
   const showResults = () => {
     const query = input.value.trim();
-    list.show(query === "" ? browse : search(items, input.value), query);
+    filter.showHint(query === "");
+    const matches = query === "" ? browse : search(items, input.value);
+    list.show(chipMatches(matches, filter.chip()), query);
   };
   field.addEventListener("click", () => open(true));
   allApps?.addEventListener("click", () => open(true)); // the server renders it only with apps
@@ -80,6 +88,91 @@ export function mountPalette(
   dialog.addEventListener("click", (e) => {
     if (e.target === dialog) dialog.close(); // the backdrop: the box inside fills the dialog
   });
+}
+
+/** The group filter as the palette uses it: the pressed chip, and what an opening resets. */
+interface Filter {
+  chip(): Chip;
+  /** Presses All without announcing it, and shows the hint. */
+  reset(): void;
+  showHint(shown: boolean): void;
+}
+
+/**
+ * The chips under the input (docs/development/decisions/search.md): Tab and Shift+Tab in the
+ * input, or a click, press one, and the live region announces it once. With one chip beside All
+ * there is next to nothing to choose, so the row stays hidden and Tab does what it does.
+ */
+function mountFilter(
+  dialog: HTMLElement,
+  input: HTMLInputElement,
+  chips: Chip[],
+  changed: () => void,
+): Filter {
+  const row = dialog.querySelector<HTMLElement>(".palette-filter");
+  const hint = row?.querySelector<HTMLElement>(".palette-hint");
+  const live = dialog.querySelector<HTMLElement>(".palette-announce");
+  const everything = chips[0] ?? { label: "", keeps: () => true };
+  if (!row || !hint || !live || chips.length < 3) {
+    return { chip: () => everything, reset() {}, showHint() {} };
+  }
+  let pressed = 0;
+  const choose = (index: number) => {
+    if (index === pressed) return;
+    pressed = index;
+    pressChip(buttons, index);
+    live.textContent = (live.dataset.words ?? "").replace("{group}", chips[index]?.label ?? "");
+    changed();
+  };
+  const buttons = chipButtons(row, chips, choose);
+  input.setAttribute("aria-describedby", hint.id);
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab" || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault(); // the input stays the dialog's only focus stop
+    choose(stepChip(pressed, e.shiftKey ? -1 : 1, chips.length));
+  });
+  row.hidden = false;
+  return {
+    chip: () => chips[pressed] ?? everything,
+    reset() {
+      pressed = 0;
+      pressChip(buttons, 0);
+      live.textContent = ""; // so the next choice is a change, even of the same words
+      hint.hidden = false;
+    },
+    showHint: (shown) => {
+      hint.hidden = !shown;
+    },
+  };
+}
+
+/** A button per chip: the template's All, and a copy of it for each group after it. */
+function chipButtons(
+  row: HTMLElement,
+  chips: Chip[],
+  choose: (index: number) => void,
+): HTMLButtonElement[] {
+  const first = row.querySelector<HTMLButtonElement>(".palette-chip");
+  if (!first) return [];
+  const buttons = chips.map((chip, i) => {
+    const button = i === 0 ? first : (first.cloneNode() as HTMLButtonElement);
+    button.textContent = chip.label;
+    button.addEventListener("mousedown", (e) => e.preventDefault()); // the focus stays in the input
+    button.addEventListener("click", () => choose(i));
+    return button;
+  });
+  first.after(...buttons.slice(1));
+  return buttons;
+}
+
+/** Shows which chip is pressed, scrolled into view where the row scrolls. */
+function pressChip(buttons: HTMLButtonElement[], index: number): void {
+  buttons.forEach((b, i) => {
+    b.setAttribute("aria-pressed", String(i === index));
+  });
+  const button = buttons[index];
+  if (index === 0) button?.parentElement?.scrollTo({ left: 0 });
+  else button?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 /** A click that opens a link elsewhere: in a new tab or window, or as a download. */
@@ -113,8 +206,6 @@ class ResultList {
   private subjects: Subject[] = []; // what each row stands for, for the preview pane
   private firstMatch: number | undefined; // the index of the best match's row, if any
   private chosen = 0;
-  private readonly unnamed: string; // the heading of the apps that are in no group
-  private readonly groups: string[]; // the apps' groups, in the page's order
   private best: Match | undefined; // the match Enter takes, whichever group it is in
   private pointer: { x: number; y: number } | undefined; // where it was last seen over these rows
   private resting: ReturnType<typeof setTimeout> | undefined; // chooses the row under the pointer
@@ -126,11 +217,9 @@ class ResultList {
     private readonly visitLabel: string,
     private readonly close: () => void,
     private readonly preview: PreviewPane,
-    items: SearchItem[],
-  ) {
-    this.unnamed = results.querySelector<HTMLElement>(".palette-apps")?.dataset.label ?? "";
-    this.groups = groupNames(items, this.unnamed);
-  }
+    private readonly groups: string[], // the apps' groups, in the page's order
+    private readonly unnamed: string, // the heading of the apps that are in no group
+  ) {}
 
   /**
    * The sections keep the page's order, the apps' groups being the config's. The best match

@@ -7,6 +7,7 @@ export const Rank = {
   InName: 2,
   InDescription: 3,
   InAddress: 4,
+  InGroup: 5,
 } as const;
 export type Rank = (typeof Rank)[keyof typeof Rank];
 
@@ -14,8 +15,11 @@ export type Rank = (typeof Rank)[keyof typeof Rank];
 export interface Match {
   item: SearchItem;
   rank: Rank;
-  /** "address" is the item's address as `shownAddress` gives it. */
-  field: "name" | "description" | "address";
+  /**
+   * "address" is the item's address as `shownAddress` gives it. "group" is an app's group, which
+   * its row does not show, so its range is empty.
+   */
+  field: "name" | "description" | "address" | "group";
   /** The matched part of that text, as indices into it. */
   start: number;
   end: number;
@@ -119,7 +123,22 @@ function matchItem(item: SearchItem, q: string): Match | undefined {
   if (inAddress >= 0) {
     return found(item, Rank.InAddress, "address", address, inAddress, typed.length);
   }
-  return undefined;
+  return item.kind === "app" && inGroup(item.group ?? "", q)
+    ? { item, rank: Rank.InGroup, field: "group", start: 0, end: 0 }
+    : undefined;
+}
+
+/** Below this many characters a group's name matches only whole. */
+const GROUP_MIN = 3;
+
+/**
+ * Whether q starts the group's name or a word in it (docs/development/decisions/search.md), so
+ * typing a group's name lists its apps.
+ */
+function inGroup(group: string, q: string): boolean {
+  const name = fold(group).text;
+  if (q.length < GROUP_MIN && name !== q) return false;
+  return name.startsWith(q) || wordStart(name, q) > 0;
 }
 
 /** Where q starts a word of text after the first; -1 if nowhere. */

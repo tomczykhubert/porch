@@ -46,6 +46,6 @@ export function sectionPlace(names: string[], unnamed: string): (m: Match) => nu
 }
 
 /** The group's name, or the word for an app that is in none. */
-function groupName(item: SearchItem, unnamed: string): string {
+export function groupName(item: SearchItem, unnamed: string): string {
   return item.group || unnamed;
 }
