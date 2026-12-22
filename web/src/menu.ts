@@ -33,6 +33,7 @@ export function menus(): Menus {
       let menu = made.get(key);
       if (!menu) {
         const list = element("dl", "preview-menu-list");
+        list.setAttribute("aria-labelledby", "preview-menu-title"); // its heading in page.html
         const url = `/api/widgets?key=${encodeURIComponent(key)}&menu=1`;
         const refresh = widgetRounds([{ key, draw: (view) => drawMenu(list, view) }], url);
         menu = { list, refresh, asked: -Infinity };

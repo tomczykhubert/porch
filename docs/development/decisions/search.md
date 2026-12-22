@@ -42,7 +42,8 @@ replace what the viewer typed.
 - **Below the tile's figures, the rest of its widget's menu**, asked for once the pane rests on
   the app ([widgets](widgets.md)). Those two are the pane's only requests. The list has a fixed
   height, four rows of two, and shows only from 44.25em of height, where the pane still fits under
-  the input with it; the pane itself keeps showing from 34em.
+  the input with it; the pane itself keeps showing from 34em. There the results column is at least
+  30.5rem tall for every query, the pane's height, so the palette keeps its size while typing.
 - **A hidden app's status comes with the page's.** The page request checks tiles off the page
   too, the search item carries the last known state, and `status.ts` asks `/api/status` every
   minute whenever the viewer has a monitored tile, on the page or off it.

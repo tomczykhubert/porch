@@ -2,13 +2,16 @@ package widgets
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/tomczykhubert/porch/internal/config"
 )
@@ -209,5 +212,70 @@ func TestMenuOfAWidgetWithFixedFiguresOrAWholeMenuOnItsTileIsNone(t *testing.T) 
 		if _, ok := NewMenu(cw); ok {
 			t.Errorf("%s: a menu", name)
 		}
+	}
+}
+
+// A tile shows one figure of its type's menu: the list leaves it out and holds at most what the
+// preview pane shows, four rows of two, the first in the menu's order.
+func TestMoreFieldsLeaveOutTheTilesAndFitThePane(t *testing.T) {
+	const fit = 8
+	for _, typ := range config.WidgetTypes {
+		menu := menuWidget(typ, "http://app").MoreFields() // no fields: up to fit of the whole menu
+		if len(menu) == 0 {
+			continue
+		}
+		cw := menuWidget(typ, "http://app", menu[0])
+		more := cw.MoreFields()
+		if slices.Contains(more, menu[0]) || len(more) > fit {
+			t.Errorf("%s with fields [%s]: %v, want neither the tile's figure nor more than %d", typ, menu[0], more, fit)
+		}
+	}
+	jellyfin := menuWidget("jellyfin", "http://app", "playing").MoreFields()
+	want := []string{"paused", "movies", "series", "episodes", "albums", "songs", "books", "music_videos"}
+	if !slices.Equal(jellyfin, want) {
+		t.Errorf("jellyfin with fields [playing]: %v, want the first eight of the rest, %v", jellyfin, want)
+	}
+}
+
+// heldTransport answers nothing until released.
+type heldTransport struct{ release chan struct{} }
+
+func (h heldTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	<-h.release
+	return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody, Header: http.Header{}, Request: req}, nil
+}
+
+func TestSharedAnswerWaiterReturnsWhenItsContextEnds(t *testing.T) {
+	held := heldTransport{release: make(chan struct{})}
+	defer close(held.release)
+	client := withSharedAnswers(&http.Client{Transport: held})
+	first, _ := http.NewRequest(http.MethodGet, "http://app/a", nil)
+	go func() { _, _ = client.Do(first) }()
+	for { // wait until the first request is the one being sent
+		shared := client.Transport.(*sharedAnswers)
+		shared.mu.Lock()
+		n := len(shared.calls)
+		shared.mu.Unlock()
+		if n == 1 {
+			break
+		}
+		runtime.Gosched()
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	waiter, _ := http.NewRequestWithContext(ctx, http.MethodGet, "http://app/a", nil)
+	done := make(chan error, 1)
+	go func() {
+		_, err := client.Do(waiter)
+		done <- err
+	}()
+	time.Sleep(50 * time.Millisecond) // the waiter reaches the shared call before its context ends
+	cancel()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Errorf("the waiter: %v, want its context's end", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the waiter still waits after its context ended")
 	}
 }

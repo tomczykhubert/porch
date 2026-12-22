@@ -4,7 +4,10 @@ import (
 	"bytes"
 	"context"
 	"io"
+	"maps"
 	"net/http"
+	"slices"
+	"strings"
 	"sync"
 
 	"github.com/tomczykhubert/porch/internal/config"
@@ -52,6 +55,7 @@ func (m restOfMenu) Fetch(ctx context.Context, client *http.Client, secrets map[
 	return out, nil
 }
 
+// Placeholder is the Widget interface's; the server reads only the tiles' placeholders.
 func (m restOfMenu) Placeholder() []Field {
 	var out []Field
 	for _, w := range m {
@@ -60,9 +64,8 @@ func (m restOfMenu) Placeholder() []Field {
 	return out
 }
 
-// withSharedAnswers copies client so that alike requests through it (method, address and body) get
-// one answer: the first is sent, the others wait for it. Only for the figures of one widget, which
-// send the same headers.
+// withSharedAnswers copies client so that alike requests through it (method, address, headers and
+// body) get one answer: the first is sent, the others wait for it.
 func withSharedAnswers(client *http.Client) *http.Client {
 	c := *client
 	next := c.Transport
@@ -134,11 +137,17 @@ func (c *sharedCall) send(next http.RoundTripper, req *http.Request) {
 	c.body, c.err = io.ReadAll(io.LimitReader(res.Body, maxAnswer+1))
 }
 
-// requestKey is false for a body that can't be read twice: such a request is not shared.
+// requestKey is false for a body that can't be read twice: such a request is not shared. It names
+// the headers too, so requests alike but for their credentials are never shared; it stays in memory
+// for one fetch and is never logged.
 func requestKey(req *http.Request) (string, bool) {
-	key := req.Method + " " + req.URL.String()
+	var key strings.Builder
+	key.WriteString(req.Method + " " + req.URL.String() + "\n")
+	for _, name := range slices.Sorted(maps.Keys(req.Header)) {
+		key.WriteString(name + ": " + strings.Join(req.Header[name], ", ") + "\n")
+	}
 	if req.Body == nil || req.Body == http.NoBody {
-		return key, true
+		return key.String(), true
 	}
 	if req.GetBody == nil {
 		return "", false
@@ -149,5 +158,5 @@ func requestKey(req *http.Request) (string, bool) {
 	}
 	defer body.Close()
 	b, err := io.ReadAll(body)
-	return key + "\n" + string(b), err == nil
+	return key.String() + "\n" + string(b), err == nil
 }

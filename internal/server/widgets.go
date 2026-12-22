@@ -105,16 +105,17 @@ func (s *Widgets) answer(ctx context.Context, asked []tileWidget, menu bool, loc
 	if s == nil {
 		return out
 	}
-	store, ttl := s.store, widgetTTL
+	store, ttl, failure := s.store, widgetTTL, widgetFailure{slog.LevelWarn, "widget not refreshed"}
 	if menu {
-		store, ttl = s.menus, menuTTL
+		// Info: a figure off the defaults may fail on every fetch where the app's version lacks it.
+		store, ttl, failure = s.menus, menuTTL, widgetFailure{slog.LevelInfo, "the rest of the widget's menu not refreshed"}
 	}
 	// Every widget is judged as of one instant, taken before the fetches start. Judged after
 	// another widget's wait, figures that passed the TTL meanwhile would be "pending" with no fetch.
 	now := store.Now()
 	entries := make([]live.Entry[[]widgets.Field], len(asked))
 	for i, tw := range asked {
-		entries[i] = s.start(store, tw)
+		entries[i] = s.start(store, tw, failure)
 	}
 	ctx, cancel := context.WithTimeout(ctx, s.wait)
 	defer cancel()
@@ -172,16 +173,18 @@ func (s *Widgets) usableWidgets(cfg *config.Config) []tileWidget {
 	return out
 }
 
-func (s *Widgets) start(store *live.Store[[]widgets.Field], tw tileWidget) live.Entry[[]widgets.Field] {
+// widgetFailure is how a failed fetch is logged.
+type widgetFailure struct {
+	level slog.Level
+	msg   string
+}
+
+func (s *Widgets) start(store *live.Store[[]widgets.Field], tw tileWidget, failure widgetFailure) live.Entry[[]widgets.Field] {
 	return store.Get(tw.key, func(ctx context.Context) ([]widgets.Field, error) {
 		fields, err := s.fetch(ctx, tw.widget, tw.config)
 		// Once per streak of failures: the operator learns why without a line every minute.
 		if err != nil && !store.Peek(tw.key).Failed {
-			msg := "widget not refreshed"
-			if store == s.menus {
-				msg = "the rest of the widget's menu not refreshed"
-			}
-			s.logger.Warn(msg, "tile", tw.tile, "type", tw.config.Type, "err", err)
+			s.logger.Log(ctx, failure.level, failure.msg, "tile", tw.tile, "type", tw.config.Type, "err", err)
 		}
 		return fields, err
 	})

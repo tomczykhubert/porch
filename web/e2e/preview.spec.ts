@@ -568,6 +568,7 @@ test.describe("the rest of a widget's menu", () => {
       await expect(rows(page).locator("dt")).toHaveText(labels, { timeout: 10_000 });
       await expect(rows(page).locator(".preview-menu-value")).toHaveText(values);
       await expect(menu(page).locator(".preview-menu-title")).toBeVisible();
+      await expect(menu(page).locator("dl")).toHaveAccessibleName("More figures");
       const key = await page.evaluate(
         (name) =>
           JSON.parse(document.getElementById("porch-boot")?.textContent ?? "{}").search.find(
@@ -592,6 +593,69 @@ test.describe("the rest of a widget's menu", () => {
     await expect(menu(page).locator(".preview-menu-title")).toBeHidden();
     expect(await slotBoxes(page)).toBe(withMenu);
   });
+
+  // Every locale's labels, each beside the widest figures the server writes, in the page's face
+  // and in a wide fallback: a label wraps or is hyphenated, and never runs into its figure or
+  // pushes it out of the row.
+  for (const font of ["", "Verdana, 'DejaVu Sans', sans-serif"]) {
+    test(`no label runs into its figure in any locale, in ${font || "the page's face"}`, async ({
+      page,
+    }) => {
+      await page.goto("/");
+      await page.keyboard.type("requests");
+      await expect(rows(page)).toHaveCount(3, { timeout: 10_000 });
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      const problems: string[] = [];
+      for (const [locale, forms] of Object.entries(LOCALES)) {
+        const say = (key: string) => forms[key] ?? "";
+        const labels = Object.entries(forms)
+          .filter(([key]) => /^widget\.\w+\.\w+$/.test(key) && !key.endsWith("_warn"))
+          .map(([, label]) => label.replace("{n}", "88"));
+        const figures = [
+          ["888", say("number.thousand")],
+          ["-888", say("number.million") + say("currency.PLN")],
+          ["-9999", say("unit.kcal")],
+          ["888", say("size.mib") + say("rate.per_second")],
+          ["999", say("age.days")],
+        ];
+        const found = await page.evaluate(
+          ({ font, labels, figures, locale }) => {
+            document.documentElement.lang = locale; // hyphenation follows the page's language
+            const row = document.querySelector<HTMLElement>(".preview-menu-row");
+            const label = row?.querySelector<HTMLElement>(".preview-menu-label");
+            const value = row?.querySelector<HTMLElement>(".preview-menu-value");
+            const unit = value?.querySelector(".widget-unit");
+            if (!row || !label || !value?.firstChild || !unit) return ["no row"];
+            row.style.fontFamily = font;
+            const out: string[] = [];
+            for (const text of labels) {
+              for (const [figure, scale] of figures) {
+                label.textContent = text;
+                (value.firstChild as Text).data = figure ?? "";
+                unit.textContent = scale ?? "";
+                // The drawn text, not the boxes: a word too long for its column spills out of its box.
+                const [l, v] = [label, value].map((el) => {
+                  const range = document.createRange();
+                  range.selectNodeContents(el);
+                  return range.getBoundingClientRect();
+                });
+                if (
+                  (l as DOMRect).right > (v as DOMRect).left ||
+                  (v as DOMRect).right > row.getBoundingClientRect().right + 0.5
+                ) {
+                  out.push(`"${text}" beside "${figure}${scale}"`);
+                }
+              }
+            }
+            return out;
+          },
+          { font, labels, figures, locale },
+        );
+        problems.push(...found.map((p) => `${locale}: ${p}`));
+      }
+      expect(problems).toEqual([]);
+    });
+  }
 
   // On the page's own clock, paused, so the pane rests only when the test lets time pass.
   test("arrowing through apps asks for none of them, and nothing moves when the list comes", async ({

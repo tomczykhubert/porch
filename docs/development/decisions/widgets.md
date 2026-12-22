@@ -39,7 +39,8 @@ each widget's figures in [`docs/widgets/`](../../widgets/README.md).
   widget's menu that its tile doesn't show, in the menu's order, as label and value in two
   columns. The pane asks for them with `/api/widgets?key=K&menu=1`, by the same key, rules and
   timing as a widget off the page, whether its tile is on the page or not. They are kept apart
-  from the tile's, for longer (the server's `menuTTL`), as they are seen only there.
+  from the tile's, for longer (the server's `menuTTL`), as they are seen only there. The list holds
+  eight, the first in the menu's order: the app is never asked for a figure nobody would see.
 - **The rest of the menu is tolerant.** Each of its figures is fetched as a tile showing it alone
   would be, sharing requests, and one that fails is left out of the list, never shown as 0: these
   are the figures that are not defaults because some installations can't answer them. The tile's
