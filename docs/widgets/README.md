@@ -58,6 +58,9 @@ tabs:
   with no data, and the log names what is missing. A name, once offered, keeps working: a rename
   keeps the old name as an alias, with a warning in the log, for at least one release.
 - When a figure shows as a warning is fixed for each widget, and its page says when.
+- The search palette's preview pane lists the widget's other figures, those on its `fields` menu
+  that the tile doesn't show, on a window tall enough. A figure there that the app's version does
+  not answer is left out of the list, and the tile is not affected.
 - If the app fails, the last figures stay for 5 minutes; after that, and when there were never any,
   the tile says it has no data. An answer larger than 1 MiB counts as a failure.
 - Figures are fetched only while someone looks, at most every 30 seconds per widget. Older figures

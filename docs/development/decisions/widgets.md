@@ -35,6 +35,15 @@ each widget's figures in [`docs/widgets/`](../../widgets/README.md).
   arrow through hidden apps asks for none of them. The key is looked up among the viewer's own widgets, so
   another audience's key, or another person's, is not found. The search item carries the
   widget's placeholder labels, so the pane doesn't move when the figures come.
+- **The preview pane lists the rest of the menu**, below the tile's figures: the figures of the
+  widget's menu that its tile doesn't show, in the menu's order, as label and value in two
+  columns. The pane asks for them with `/api/widgets?key=K&menu=1`, by the same key, rules and
+  timing as a widget off the page, whether its tile is on the page or not. They are kept apart
+  from the tile's, for longer (the server's `menuTTL`), as they are seen only there.
+- **The rest of the menu is tolerant.** Each of its figures is fetched as a tile showing it alone
+  would be, sharing requests, and one that fails is left out of the list, never shown as 0: these
+  are the figures that are not defaults because some installations can't answer them. The tile's
+  own figures stay strict. When every figure fails, the list is empty and the log says why once.
 - **Personal widgets are a property of the type**, not a config key.
 - **A widget's key** is a digest of what it fetches and shows, with secret references but never
   values. `audiences` stay out, so viewers share one fetch. A personal tile's person goes in.
@@ -62,6 +71,12 @@ Rejected:
   looks at, for a pane that is seldom open.
 - Off-page figures only from the store, with no fetch: the pane would show nothing for a widget
   no page has asked for lately.
+- The rest of the menu fetched with the tile's figures: requests for every tile, every minute, for
+  a pane that is seldom open, and a tile failing for a figure it doesn't show.
+- A tolerant reading written into each widget: a second way to read every app, where fetching each
+  figure on its own keeps one.
+- The rest of the menu as a grid of small figures: the labels, which name what a figure counts,
+  were cut in a quarter of the pane's width.
 - A `personal: true` config key: an author could leave it out.
 - One tile for all viewers, each with their own key: a key per viewer, and no data for anyone
   without one.

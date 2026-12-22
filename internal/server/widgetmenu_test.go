@@ -74,9 +74,9 @@ func TestMenuAnswersTheRestOfTheMenuAloneWithoutAFigureTheAppCannotAnswer(t *tes
 		if got := answer[key]; code != http.StatusOK || len(answer) != 1 || got.State != "ok" || strings.Join(labelsOf(got.Fields), " ") != want {
 			t.Errorf("on the page %v: menu=1: %d %+v, want %q", page, code, answer, want)
 		}
-		_, tile := askWidgetByKey(t, srv, key, "alice", "admins")
+		askWidgetByKey(t, srv, key, "alice", "admins")
 		w.store.Settle()
-		_, tile = askWidgetByKey(t, srv, key, "alice", "admins")
+		_, tile := askWidgetByKey(t, srv, key, "alice", "admins")
 		if got := labelsOf(tile[key].Fields); strings.Join(got, " ") != "dokumenty nadawcy tagi" {
 			t.Errorf("on the page %v: the tile's figures %v, want its own three", page, got)
 		}

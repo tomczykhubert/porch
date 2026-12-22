@@ -38,9 +38,12 @@ func sureAnswers(household string) map[string]string {
 	}
 }
 
+// seerr-old answers as Overseerr does, without the completed count Seerr added in 3.0 (made by hand
+// from the recording).
 var seerrFiles = map[string]map[string]string{
 	"seerr":      {"/api/v1/request/count": "request-count.json", "/api/v1/issue/count": "issue-count.json"},
 	"seerr-busy": {"/api/v1/request/count": "request-count-pending.json", "/api/v1/issue/count": "issue-count-open.json"},
+	"seerr-old":  {"/api/v1/request/count": "request-count-overseerr.json", "/api/v1/issue/count": "issue-count.json"},
 }
 
 // servarrFiles maps a variant to its app's folder in the test data and to the answer of each API

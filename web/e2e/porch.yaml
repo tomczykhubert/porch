@@ -166,6 +166,18 @@ tabs:
             page: false
             widget:
               { type: immich, url: "http://127.0.0.1:18090/full", api_key: { env: E2E_IMMICH_KEY } }
+          # The rest of its menu only in the preview pane (preview.spec.ts): an Overseerr, which has
+          # no completed count.
+          - name: Wishlist
+            url: "https://wishlist.example.com"
+            monitor: false
+            page: false
+            widget:
+              {
+                type: seerr,
+                url: "http://127.0.0.1:18090/seerr-old",
+                api_key: { env: E2E_SEERR_KEY },
+              }
   - name: Shelf
     groups:
       - name: Storage

@@ -24,9 +24,9 @@ func NewMenu(w config.Widget) (Widget, bool) {
 	return m, len(m) > 0
 }
 
-// restOfMenu fetches each figure as a tile showing it alone would, so it lists a figure exactly when such
-// a tile would show it: one that some installations can't answer is left out, never shown as 0.
-// Each widget keeps its one strict reading of its app, instead of a second, tolerant one. The
+// restOfMenu fetches each figure as a tile showing it alone would, so it lists a figure exactly when
+// such a tile would show it: one that some installations can't answer is left out, never shown as
+// 0. Each widget keeps its one strict reading of its app, instead of a second, tolerant one. The
 // figures share their answers, so a request that several of them need is made once.
 type restOfMenu []Widget
 

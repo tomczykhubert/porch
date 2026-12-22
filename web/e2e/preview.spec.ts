@@ -118,7 +118,15 @@ test.describe("on the page", () => {
   test("nothing in the pane moves from one kind of row to another", async ({ page }) => {
     await page.keyboard.type("x");
     const boxes: string[] = [];
-    for (const query of ["hyperv", "notes", "wiki", "market", "news.example.com/x", "polka"]) {
+    for (const query of [
+      "hyperv",
+      "requests",
+      "notes",
+      "wiki",
+      "market",
+      "news.example.com/x",
+      "polka",
+    ]) {
       await input(page).fill(query);
       await expect(slot(page, "name")).not.toBeEmpty();
       boxes.push(await slotBoxes(page));
@@ -518,6 +526,141 @@ test.describe("an app off the page", () => {
     expect(cached).not.toContain("3527");
   });
 });
+
+// The rest of a widget's menu, below its tile's figures (docs/development/decisions/widgets.md):
+// Requests (e2e/porch.yaml) is on the page and shows pending, completed and issues; Wishlist is off
+// the page, shows the defaults and reads an Overseerr, which has no completed count.
+test.describe("the rest of a widget's menu", () => {
+  const menu = (page: Page) => slot(page, "menu");
+  const rows = (page: Page) => menu(page).locator(".preview-menu-row");
+  const menuAsks = (asked: string[]) => asked.filter((search) => search.endsWith("&menu=1"));
+
+  for (const { what, query, name, labels, values } of [
+    {
+      what: "an app on the page",
+      query: "requests",
+      name: "Requests",
+      labels: ["processing", "approved", "requests"],
+      values: ["6", "6", "30"],
+    },
+    {
+      what: "an app off the page, leaving out what its app can't answer,",
+      query: "wishlist",
+      name: "Wishlist",
+      labels: ["approved", "requests"],
+      values: ["6", "28"],
+    },
+  ]) {
+    test(`${what} lists the rest, asked for only once the pane shows the app`, async ({ page }) => {
+      const asked: string[] = [];
+      page.on("request", (r) => {
+        const url = new URL(r.url());
+        if (url.pathname === "/api/widgets") asked.push(url.search);
+      });
+      await page.goto("/");
+      await expect(page.locator(".widget[data-widget-state=ok]").first()).toBeVisible({
+        timeout: 10_000,
+      });
+      expect(menuAsks(asked)).toEqual([]);
+
+      await page.keyboard.type(query);
+      await expect(slot(page, "name")).toHaveText(name);
+      await expect(rows(page).locator("dt")).toHaveText(labels, { timeout: 10_000 });
+      await expect(rows(page).locator(".preview-menu-value")).toHaveText(values);
+      await expect(menu(page).locator(".preview-menu-title")).toBeVisible();
+      const key = await page.evaluate(
+        (name) =>
+          JSON.parse(document.getElementById("porch-boot")?.textContent ?? "{}").search.find(
+            (item: { name: string }) => item.name === name,
+          ).widgetKey,
+        name,
+      );
+      expect(new Set(menuAsks(asked))).toEqual(new Set([`?key=${key}&menu=1`]));
+      // Its tile's figures stay the tile's own.
+      await expect(slot(page, "body").locator(".widget-figure")).toHaveCount(3);
+    });
+  }
+
+  test("an app without more figures leaves the room empty, so nothing moves", async ({ page }) => {
+    await page.goto("/");
+    await page.keyboard.type("requests");
+    await expect(rows(page)).toHaveCount(3, { timeout: 10_000 });
+    const withMenu = await slotBoxes(page);
+    await input(page).fill("hyperv"); // Proxmox's figures are fixed
+    await expect(slot(page, "name")).toHaveText("Hypervisor cluster");
+    await expect(rows(page)).toHaveCount(0);
+    await expect(menu(page).locator(".preview-menu-title")).toBeHidden();
+    expect(await slotBoxes(page)).toBe(withMenu);
+  });
+
+  // On the page's own clock, paused, so the pane rests only when the test lets time pass.
+  test("arrowing through apps asks for none of them, and nothing moves when the list comes", async ({
+    page,
+  }) => {
+    const REST_MS = 150;
+    const asked: string[] = [];
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(/\/api\/widgets\?key=.*&menu=1$/, async (route) => {
+      asked.push(route.request().url());
+      await held;
+      await route.continue().catch(() => {});
+    });
+    await page.clock.install();
+    await page.goto("/");
+    await page.clock.pauseAt(Date.now() + 10_000);
+    await page.keyboard.type("st"); // Requests and Wishlist among others
+    const passed = new Set<string>();
+    const boxes = new Set<string>();
+    for (let i = 0; i < 6; i++) {
+      passed.add((await chosen(page).textContent()) ?? "");
+      boxes.add(await slotBoxes(page));
+      await page.keyboard.press("ArrowDown");
+    }
+    expect([...passed]).toEqual(expect.arrayContaining(["Requests", "Wishlist"]));
+    expect(asked).toEqual([]);
+    await input(page).fill("requests");
+    await page.clock.runFor(REST_MS);
+    await expect.poll(() => asked.length).toBe(1);
+    boxes.add(await slotBoxes(page));
+    release();
+    await expect(rows(page)).toHaveCount(3);
+    boxes.add(await slotBoxes(page));
+    expect([...boxes]).toHaveLength(1);
+  });
+});
+
+// The rest of the menu shows from 44.25em of height, where the pane still fits with it.
+for (const { height, shown } of [
+  { height: 708, shown: true },
+  { height: 707, shown: false },
+]) {
+  test(`at 850 × ${height} px the rest of a widget's menu is ${shown ? "shown" : "neither shown nor asked for"}`, async ({
+    page,
+  }) => {
+    const asked: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().endsWith("&menu=1")) asked.push(r.url());
+    });
+    await page.setViewportSize({ width: 850, height });
+    await page.goto("/");
+    await page.keyboard.type("requests");
+    await expect(pane(page)).toBeVisible();
+    if (shown) {
+      await expect(slot(page, "menu").locator(".preview-menu-row")).toHaveCount(3, {
+        timeout: 10_000,
+      });
+      const [panel, preview] = [await box(palette(page)), await box(pane(page))];
+      expect(preview.y + preview.height).toBeLessThanOrEqual(panel.y + panel.height);
+    } else {
+      await expect(slot(page, "menu")).toBeHidden();
+      await page.waitForTimeout(500);
+      expect(asked).toEqual([]);
+    }
+  });
+}
 
 // A stand-in for a tile off the page is built in the client, apart from the page's template: the
 // pane must show it as it shows the same tile on the page.

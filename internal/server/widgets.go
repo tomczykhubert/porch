@@ -179,7 +179,7 @@ func (s *Widgets) start(store *live.Store[[]widgets.Field], tw tileWidget) live.
 		if err != nil && !store.Peek(tw.key).Failed {
 			msg := "widget not refreshed"
 			if store == s.menus {
-				msg = "none of the widget's further figures refreshed, for the preview pane"
+				msg = "the rest of the widget's menu not refreshed"
 			}
 			s.logger.Warn(msg, "tile", tw.tile, "type", tw.config.Type, "err", err)
 		}

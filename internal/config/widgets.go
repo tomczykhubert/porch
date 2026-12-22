@@ -535,27 +535,32 @@ func (w Widget) Personal() bool {
 	return false
 }
 
-// MoreFields lists the figures of the widget's menu that its tile doesn't show, in the order of the
-// fields key's enum tag: the preview pane lists them below the tile's. nil for a type whose figures
-// are fixed, or a tile that shows the whole menu.
+// MoreFields lists the figures of the widget's menu that its tile doesn't show, in the menu's
+// order: the preview pane lists them below the tile's. nil for a type whose figures are fixed, or a
+// tile that shows the whole menu.
 func (w Widget) MoreFields() []string {
 	var more []string
+	for _, name := range w.menu() {
+		if !slices.Contains(w.Fields(), name) {
+			more = append(more, name)
+		}
+	}
+	return more
+}
+
+// menu is the enum tag of the type's fields key; nil for a type without the key.
+func (w Widget) menu() []string {
 	for _, c := range widgetConfigs {
 		if c.name != w.Type {
 			continue
 		}
 		for _, f := range fieldsOf(reflect.TypeOf(c.config)) {
-			if f.name != "fields" {
-				continue
-			}
-			for _, name := range f.enum {
-				if !slices.Contains(w.Fields(), name) {
-					more = append(more, name)
-				}
+			if f.name == "fields" {
+				return f.enum
 			}
 		}
 	}
-	return more
+	return nil
 }
 
 // KeyOptions lists the keys besides fields that change what the widget fetches or shows, as

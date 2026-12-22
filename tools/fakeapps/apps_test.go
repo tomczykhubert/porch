@@ -88,6 +88,7 @@ func TestFakeSeerr(t *testing.T) {
 		{"the recorded issue counts", "/seerr/api/v1/issue/count", "test-key", 200, "open", "0"},
 		{"pending requests", "/seerr-busy/api/v1/request/count", "test-key", 200, "pending", "2"},
 		{"an open issue", "/seerr-busy/api/v1/issue/count", "test-key", 200, "open", "1"},
+		{"no completed count, as Overseerr", "/seerr-old/api/v1/request/count", "test-key", 200, "completed", ""},
 		{"a wrong key, refused as Seerr does", "/seerr/api/v1/request/count", "wrong", 403, "", ""},
 		{"an unknown path", "/seerr/api/v1/status", "test-key", 404, "", ""},
 	} {
