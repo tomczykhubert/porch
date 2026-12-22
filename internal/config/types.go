@@ -232,6 +232,68 @@ func (Monitor) jsonSchema() map[string]any {
 	}
 }
 
+// otherAppsKey is the key of the item in a group's tiles that places the Other apps entry, and
+// otherAppsDoc its description in the schema and the reference.
+const (
+	otherAppsKey = "other_apps"
+	otherAppsDoc = "Instead of a tile's keys: the place of the Other apps entry, which shows the apps with page: false as icons with names. The item has no other key, and the file has one at most."
+)
+
+// An item with the key other_apps is the entry, whatever else it holds, so a key beside it is
+// reported as out of place rather than the entry as a tile without a name.
+func (t *Tile) unmarshalNode(d *decoder, n *yaml.Node, path string) {
+	entry := mappingValue(n, otherAppsKey)
+	if entry == nil {
+		d.decodeStruct(reflect.ValueOf(t).Elem(), n, path)
+		return
+	}
+	t.OtherApps = true
+	d.checkDuplicateKeys(n, path)
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		if key := n.Content[i]; key.Value != otherAppsKey {
+			d.errorf(key, path, "unknown key %q: the other_apps item has no other key; a tile is an item of its own", key.Value)
+		}
+	}
+	p := join(path, otherAppsKey)
+	d.nodes[p] = entry
+	if entry.Kind != yaml.MappingNode || len(entry.Content) > 0 {
+		d.errorf(entry, p, "expected {}, got %s", describe(entry))
+	}
+}
+
+// mappingValue is the value of key in a mapping node; nil when n is no mapping or lacks the key.
+func mappingValue(n *yaml.Node, key string) *yaml.Node {
+	if n.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		if n.Content[i].Value == key {
+			return resolveAlias(n.Content[i+1])
+		}
+	}
+	return nil
+}
+
+func (Tile) jsonSchema() map[string]any {
+	// The entry's branch is built by hand, so its doc is added here, as schemaFor does.
+	entry := map[string]any{
+		"type":                 "object",
+		"additionalProperties": false,
+		"description":          otherAppsDoc,
+	}
+	return map[string]any{
+		"oneOf": []any{
+			objectSchema(reflect.TypeOf(Tile{})),
+			map[string]any{
+				"type":                 "object",
+				"properties":           map[string]any{otherAppsKey: entry},
+				"required":             []string{otherAppsKey},
+				"additionalProperties": false,
+			},
+		},
+	}
+}
+
 // AudienceList is who an item is for. An entry is a name, or names a viewer must all be in; a
 // viewer passes when they match one entry.
 type AudienceList [][]string
@@ -370,7 +432,7 @@ func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 		d.errorf(n, path, "expected a mapping with a type, got %s", describe(n))
 		return
 	}
-	t := widgetTypeNode(n)
+	t := mappingValue(n, "type")
 	if t == nil {
 		d.errorf(n, path, "missing required key %q", "type")
 		return
@@ -420,15 +482,6 @@ func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 		d.errorf(t, join(path, "type"), "unknown widget type %q%s; one of: %s",
 			w.Type, didYouMean(w.Type, WidgetTypes), strings.Join(WidgetTypes, ", "))
 	}
-}
-
-func widgetTypeNode(n *yaml.Node) *yaml.Node {
-	for i := 0; i+1 < len(n.Content); i += 2 {
-		if n.Content[i].Value == "type" {
-			return resolveAlias(n.Content[i+1])
-		}
-	}
-	return nil
 }
 
 func (Widget) jsonSchema() map[string]any {

@@ -139,6 +139,10 @@ func (r *reference) table(path string, t reflect.Type) {
 		}
 		r.line("| `%s` | %s | %s | %s |", f.name, cell(r.typeLabel(path, f, ft)), cell(defaultCell(f, ft)), cell(desc))
 	}
+	// The Other apps entry is an item of the tiles' list without a tile's keys (Tile.unmarshalNode).
+	if t == reflect.TypeOf(Tile{}) {
+		r.line("| `%s` | `{}` | — | %s |", otherAppsKey, cell(otherAppsDoc))
+	}
 	r.line("")
 }
 

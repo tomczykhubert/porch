@@ -78,6 +78,8 @@ func TestSchemaAgreesWithParser(t *testing.T) {
 		"URL scheme":            "version: 1\nsites: [{ name: A, url: a.example }]\n",
 		"required name":         "version: 1\nsites: [{ url: https://a.example }]\n",
 		"monitor shape":         "version: 1\ntabs: [{ name: H, groups: [{ tiles: [{ name: A, url: https://a.example, monitor: [x] }] }] }]\n",
+		"other_apps with a key": "version: 1\ntabs: [{ name: H, groups: [{ tiles: [{ other_apps: { rows: 2 } }] }] }]\n",
+		"other_apps and a name": "version: 1\ntabs: [{ name: H, groups: [{ tiles: [{ other_apps: {}, name: A }] }] }]\n",
 		"widget type":           "version: 1\ntabs: [{ name: H, groups: [{ tiles: [{ name: A, url: https://a.example, widget: { url: x } }] }] }]\n",
 		"audience name":         "version: 1\naudiences: { Admins: { groups: [a] } }\n",
 		"audience of neither":   "version: 1\naudiences: { admin: {} }\n",

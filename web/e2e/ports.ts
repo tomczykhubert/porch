@@ -20,14 +20,16 @@ export const BASE = readBase(process.env.PORCH_TEST_PORTS);
 
 // tabPages are one Porch per tab count, without a proxy (e2e/tabs.spec.ts, configs
 // e2e/tabs/porch-<count>.yaml), and backgroundPages one per form of the background key
-// (e2e/background.spec.ts, configs e2e/backgrounds/porch-<form>.yaml); fakeApps are the apps the
-// widgets read (tools/fakeapps).
+// (e2e/background.spec.ts, configs e2e/backgrounds/porch-<form>.yaml), otherAppsPage one with many
+// apps off the page (e2e/otherapps.spec.ts, config e2e/otherapps/porch.yaml); fakeApps are the apps
+// the widgets read (tools/fakeapps).
 export const E2E = {
   standIn: BASE,
   loginPage: BASE + 1,
   porch: BASE + 80,
   tabPages: { 3: BASE + 81, 8: BASE + 82, 50: BASE + 83 },
   backgroundPages: { plain: BASE + 84, image: BASE + 85, pair: BASE + 86 },
+  otherAppsPage: BASE + 87,
   fakeApps: BASE + 90,
 };
 

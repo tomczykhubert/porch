@@ -191,6 +191,7 @@ type audienceLevel struct {
 func (d *decoder) validateItems(c *Config, audiences []string) {
 	tabs := map[string]string{} // slug -> path of the tab that has it
 	personal := &personalTiles{audiences: c.Audiences, secrets: map[string]secretUse{}}
+	otherApps := "" // the path of the other_apps item
 	for ti, tab := range c.Tabs {
 		tp := fmt.Sprintf("tabs[%d]", ti)
 		d.checkTabName(tp, tab.Name, tabs)
@@ -200,7 +201,15 @@ func (d *decoder) validateItems(c *Config, audiences []string) {
 			groupLevel := audienceLevel{gp + ".audiences", g.Audiences, d.checkAudiences(gp+".audiences", g.Audiences, audiences)}
 			above := []audienceLevel{tabLevel, groupLevel}
 			for i, t := range g.Tiles {
-				d.validateTile(fmt.Sprintf("%s.tiles[%d]", gp, i), t, audiences, above, personal)
+				p := fmt.Sprintf("%s.tiles[%d]", gp, i)
+				switch {
+				case t.OtherApps && otherApps != "":
+					d.at(p, "a second other_apps item; the entry has one place, %s", otherApps)
+				case t.OtherApps:
+					otherApps = p
+				default:
+					d.validateTile(p, t, audiences, above, personal)
+				}
 			}
 			d.validateLinks(gp+".links", g.Links, audiences)
 		}

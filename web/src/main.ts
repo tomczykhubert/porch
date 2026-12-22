@@ -1,5 +1,6 @@
 import { BOOT_ELEMENT_ID, parseBootData } from "./boot";
 import { mountClock } from "./clock";
+import { mountOtherApps } from "./otherapps";
 import { mountPalette } from "./palette";
 import { mountServiceWorker } from "./serviceworker";
 import { mountSessionCheck } from "./sessioncheck";
@@ -18,6 +19,7 @@ if (boot.weather) showWeather(boot.weather, boot.locale);
 mountWeather(boot.locale);
 mountStatus(boot.labels ?? {}, boot.search ?? []);
 mountWidgets(boot.labels ?? {});
-mountPalette(boot.search ?? [], boot.webSearch, boot.labels ?? {});
+const palette = mountPalette(boot.search ?? [], boot.webSearch, boot.labels ?? {});
+mountOtherApps(boot.labels?.["other_apps.show_more"] ?? "", palette.showHiddenApps);
 mountServiceWorker(boot.serviceWorker);
 mountSessionCheck(boot.user);

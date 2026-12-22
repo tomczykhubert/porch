@@ -416,8 +416,9 @@ func schemaMenus(t *testing.T) map[string]schemaMenu {
 		return out
 	}
 	menus := map[string]schemaMenu{}
-	widgets := at(config.Schema(), "properties", "tabs", "items", "properties", "groups", "items",
-		"properties", "tiles", "items", "properties", "widget", "oneOf")
+	item := at(config.Schema(), "properties", "tabs", "items", "properties", "groups", "items",
+		"properties", "tiles", "items", "oneOf").([]any)
+	widgets := at(item[0], "properties", "widget", "oneOf") // the first branch is a tile, the other the Other apps entry
 	for _, w := range widgets.([]any) {
 		props := at(w, "properties").(map[string]any)
 		if fields, ok := props["fields"]; ok {

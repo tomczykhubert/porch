@@ -82,7 +82,10 @@
       {{- if .Tiles}}
       <ul class="bento">
       {{- range .Tiles}}
-        <li{{if or .Widget .Lone}} class="row-wide"{{end}}>
+      {{- if .OtherApps}}
+        <li class="other-apps-cell">{{template "other-apps" .OtherApps}}</li>
+      {{- else}}
+        <li{{with .CellClass}} class="{{.}}"{{end}}>
           <a class="tile card{{if .Widget}} tile-widget{{else if .Lone}} tile-lone{{end}}" href="{{.URL}}" style="--tile-color: {{.Color}}">
             {{- /* A widget tile without a status has the warning glyph alone (aria-hidden: the
                    figure's words say it). */}}
@@ -119,6 +122,7 @@
           </a>
         </li>
       {{- end}}
+      {{- end}}
       </ul>
       {{- end}}
       {{- if .Links}}
@@ -145,6 +149,24 @@
 {{- if .Icon.DarkURL}}<img class="light-only" src="{{.Icon.URL}}" alt="" width="16" height="16"><img class="dark-only" src="{{.Icon.DarkURL}}" alt="" width="16" height="16"> {{else if .Icon.URL}}<img src="{{.Icon.URL}}" alt="" width="16" height="16"> {{end -}}
 {{.Name}}</a>
 {{- end}}
+{{- end}}
+{{- /* The Other apps entry: every app off the page, as a link. CSS clips the list to two rows until
+       the script trims it to what fits and shows "+N" in the last place, so nothing moves; without
+       the script every app shows. */}}
+{{- define "other-apps"}}
+<section class="card other-apps" aria-labelledby="other-apps-title">
+  <h3 id="other-apps-title">{{.Title}}</h3>
+  <ul class="other-apps-list">
+  {{- range .Apps}}
+    <li><a class="other-app" href="{{.URL}}" style="--tile-color: {{.Color}}">
+      {{- if .Icon.DarkURL}}<img class="other-app-icon other-app-logo light-only" src="{{.Icon.URL}}" alt="" width="40" height="40"><img class="other-app-icon other-app-logo dark-only" src="{{.Icon.DarkURL}}" alt="" width="40" height="40">
+      {{- else if .Icon.URL}}<img class="other-app-icon other-app-logo" src="{{.Icon.URL}}" alt="" width="40" height="40">
+      {{- else}}<span class="other-app-icon other-app-initial" aria-hidden="true">{{.Initial}}</span>{{end -}}
+      <span class="other-app-name">{{.Name}}</span></a></li>
+  {{- end}}
+    <li class="other-apps-more" hidden><button class="other-app" type="button" aria-haspopup="dialog" aria-controls="search"><span class="other-app-icon other-app-count"></span><span class="other-app-name">{{.More}}</span></button></li>
+  </ul>
+</section>
 {{- end}}
 {{- /* An iconView's file, or its pair, of which page.css hides the other theme's. */}}
 {{- define "images"}}
