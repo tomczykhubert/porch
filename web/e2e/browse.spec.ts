@@ -42,6 +42,7 @@ test("the All apps button browses", async ({ page }) => {
 });
 
 test("the apps are in sections by group, merged by name, then the sites", async ({ page }) => {
+  // Vault is kept off the page (page: false): browsing lists it all the same.
   await allApps(page).click();
   const names = await headings(page).allTextContents();
   expect(names.slice(0, 2)).toEqual(["Media", "Apps"]);
@@ -53,6 +54,7 @@ test("the apps are in sections by group, merged by name, then the sites", async 
     "Films",
     "Photos",
     "Music",
+    "Vault",
     "Wiki",
     "Code",
     "Repo",
