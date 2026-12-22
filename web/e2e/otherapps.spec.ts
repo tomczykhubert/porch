@@ -30,7 +30,9 @@ test("the entry shows two rows of apps and +N for the rest", async ({ page }) =>
   await expect(more(page)).toBeVisible();
   const shown = await shownApps(page);
   expect(shown[0]).toBe("Audiobooks"); // page order: the entry's own tab first
-  await expect(more(page)).toHaveAccessibleName(`Show ${HIDDEN - shown.length} more apps`);
+  await expect(more(page)).toHaveAccessibleName(
+    `${HIDDEN - shown.length} more: show the other apps`,
+  );
   await expect(more(page)).toContainText(`+${HIDDEN - shown.length}`);
   expect(await rows(entry(page).locator("li:visible"))).toBe(2);
 });

@@ -159,8 +159,8 @@
   <ul class="other-apps-list">
   {{- range .Apps}}
     <li><a class="other-app" href="{{.URL}}" style="--tile-color: {{.Color}}">
-      {{- if .Icon.DarkURL}}<img class="other-app-icon other-app-logo light-only" src="{{.Icon.URL}}" alt="" width="40" height="40"><img class="other-app-icon other-app-logo dark-only" src="{{.Icon.DarkURL}}" alt="" width="40" height="40">
-      {{- else if .Icon.URL}}<img class="other-app-icon other-app-logo" src="{{.Icon.URL}}" alt="" width="40" height="40">
+      {{- if .Icon.DarkURL}}<img class="other-app-icon other-app-logo light-only" src="{{.Icon.URL}}" alt="" width="40" height="40" loading="lazy"><img class="other-app-icon other-app-logo dark-only" src="{{.Icon.DarkURL}}" alt="" width="40" height="40" loading="lazy">
+      {{- else if .Icon.URL}}<img class="other-app-icon other-app-logo" src="{{.Icon.URL}}" alt="" width="40" height="40" loading="lazy">
       {{- else}}<span class="other-app-icon other-app-initial" aria-hidden="true">{{.Initial}}</span>{{end -}}
       <span class="other-app-name">{{.Name}}</span></a></li>
   {{- end}}

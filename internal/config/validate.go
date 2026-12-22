@@ -204,7 +204,7 @@ func (d *decoder) validateItems(c *Config, audiences []string) {
 				p := fmt.Sprintf("%s.tiles[%d]", gp, i)
 				switch {
 				case t.OtherApps && otherApps != "":
-					d.at(p, "a second other_apps item; the entry has one place, %s", otherApps)
+					d.at(p, "a second other_apps item; a file has one (first at line %d)", d.nodeFor(otherApps).Line)
 				case t.OtherApps:
 					otherApps = p
 				default:

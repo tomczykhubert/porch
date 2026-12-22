@@ -240,38 +240,74 @@ const (
 )
 
 // An item with the key other_apps is the entry, whatever else it holds, so a key beside it is
-// reported as out of place rather than the entry as a tile without a name.
+// reported as out of place rather than the entry as a tile without a name. The entry written
+// without its colon, or with its key misspelt, is told as such, not as a tile missing its keys.
 func (t *Tile) unmarshalNode(d *decoder, n *yaml.Node, path string) {
-	entry := mappingValue(n, otherAppsKey)
-	if entry == nil {
+	_, entry := mappingEntry(n, otherAppsKey)
+	switch typo := otherAppsTypo(n); {
+	case n.Kind == yaml.ScalarNode && n.Value == otherAppsKey:
+		d.errorf(n, path, "expected a mapping, got %q; write other_apps: {}", n.Value)
+	case typo != nil:
+		d.errorf(typo, path, "unknown key %q%s", typo.Value, didYouMean(typo.Value, []string{otherAppsKey}))
+	case entry != nil:
+		t.OtherApps = true
+		d.decodeOtherApps(n, entry, path)
+	default:
 		d.decodeStruct(reflect.ValueOf(t).Elem(), n, path)
-		return
 	}
-	t.OtherApps = true
-	d.checkDuplicateKeys(n, path)
-	for i := 0; i+1 < len(n.Content); i += 2 {
-		if key := n.Content[i]; key.Value != otherAppsKey {
+}
+
+// otherAppsTypo is the key of an item that holds one key, closer to other_apps than to any key of
+// a tile; nil for any other item.
+func otherAppsTypo(n *yaml.Node) *yaml.Node {
+	if n.Kind != yaml.MappingNode || len(n.Content) != 2 || n.Content[0].Value == otherAppsKey {
+		return nil
+	}
+	keys := append(fieldNames(fieldsOf(reflect.TypeOf(Tile{}))), otherAppsKey)
+	if suggest(n.Content[0].Value, keys) != otherAppsKey {
+		return nil
+	}
+	return n.Content[0]
+}
+
+func (d *decoder) decodeOtherApps(item, entry *yaml.Node, path string) {
+	d.checkDuplicateKeys(item, path)
+	for i := 0; i+1 < len(item.Content); i += 2 {
+		if key := item.Content[i]; key.Value != otherAppsKey {
 			d.errorf(key, path, "unknown key %q: the other_apps item has no other key; a tile is an item of its own", key.Value)
 		}
 	}
 	p := join(path, otherAppsKey)
 	d.nodes[p] = entry
-	if entry.Kind != yaml.MappingNode || len(entry.Content) > 0 {
+	switch {
+	case entry.Kind == yaml.MappingNode && len(entry.Content) > 0:
+		d.errorf(entry.Content[0], p, "unknown key %q: other_apps takes no keys", entry.Content[0].Value)
+	case entry.Kind != yaml.MappingNode:
 		d.errorf(entry, p, "expected {}, got %s", describe(entry))
 	}
 }
 
-// mappingValue is the value of key in a mapping node; nil when n is no mapping or lacks the key.
-func mappingValue(n *yaml.Node, key string) *yaml.Node {
+// mappingEntry is the key and the value of key in a mapping node; nil when n is no mapping or
+// lacks the key.
+func mappingEntry(n *yaml.Node, key string) (k, v *yaml.Node) {
 	if n.Kind != yaml.MappingNode {
-		return nil
+		return nil, nil
 	}
 	for i := 0; i+1 < len(n.Content); i += 2 {
 		if n.Content[i].Value == key {
-			return resolveAlias(n.Content[i+1])
+			return n.Content[i], resolveAlias(n.Content[i+1])
 		}
 	}
-	return nil
+	return nil, nil
+}
+
+// An item of a group's links with the key other_apps is the entry in the wrong list.
+func (l *Link) unmarshalNode(d *decoder, n *yaml.Node, path string) {
+	if key, _ := mappingEntry(n, otherAppsKey); key != nil {
+		d.errorf(key, path, "the other_apps item belongs in the group's tiles, not in its links")
+		return
+	}
+	d.decodeStruct(reflect.ValueOf(l).Elem(), n, path)
 }
 
 func (Tile) jsonSchema() map[string]any {
@@ -432,7 +468,7 @@ func (w *Widget) unmarshalNode(d *decoder, n *yaml.Node, path string) {
 		d.errorf(n, path, "expected a mapping with a type, got %s", describe(n))
 		return
 	}
-	t := mappingValue(n, "type")
+	_, t := mappingEntry(n, "type")
 	if t == nil {
 		d.errorf(n, path, "missing required key %q", "type")
 		return

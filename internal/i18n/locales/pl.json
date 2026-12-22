@@ -26,7 +26,7 @@
   "tabs.menu": "Pozostałe zakładki",
   "other_apps.title": "Pozostałe aplikacje",
   "other_apps.more": "więcej",
-  "other_apps.show_more": "Pokaż więcej aplikacji: {n}",
+  "other_apps.show_more": "{n} więcej: pokaż pozostałe aplikacje",
   "status.up": "Działa",
   "status.down": "Nie odpowiada",
   "status.up_attention": "Działa, wymaga uwagi",

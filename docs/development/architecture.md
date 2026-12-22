@@ -60,9 +60,8 @@ browser ◀── HTML page + boot data as JSON ◀── page handler ◀──
 5. `newPageView` (`internal/server/page.go`) turns that copy into what the page shows, and the
    template renders it as plain HTML, so the page works before and without any script.
    `placeInGrid` (`internal/server/grid.go`) marks the cells that widen so no row of a group's
-   grid has a hole. The page
-   also embeds `api.BootData` as JSON for the client: the viewer's search index, the labels the
-   client sets, the last weather reading and the viewer's opaque id.
+   grid has a hole. The page also embeds `api.BootData` as JSON for the client: the viewer's
+   search index, the labels the client sets, the last weather reading and the viewer's opaque id.
 
 ## The config package
 

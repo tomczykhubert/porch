@@ -41,15 +41,19 @@ func TestGridFollowsTheFigureWidth(t *testing.T) {
 	}
 	// The tile before the Other apps entry widens at a column count (placeInGrid) only while the
 	// grid has that many columns and a widget tile takes one.
-	columns := map[int]string{
-		2: fmt.Sprintf("%vem < width < %vem", two, three),
-		3: fmt.Sprintf("%vem <= width < %vem", three, four),
-		4: fmt.Sprintf("width >= %vem", four),
+	columns := map[int][]string{ // the media queries around the rule, outermost first
+		2: {fmt.Sprintf("not all and (max-width: %vem)", two), fmt.Sprintf("not all and (min-width: %vem)", three)},
+		3: {fmt.Sprintf("(min-width: %vem)", three), fmt.Sprintf("not all and (min-width: %vem)", four)},
+		4: {fmt.Sprintf("(min-width: %vem)", four)},
 	}
 	for _, n := range fillColumns {
-		rule := fmt.Sprintf(`@media \(%s\) \{\s*\.bento > \.fill-%d \{`, regexp.QuoteMeta(columns[n]), n)
+		rule := ""
+		for _, q := range columns[n] {
+			rule += `@media ` + regexp.QuoteMeta(q) + ` \{\s*`
+		}
+		rule += fmt.Sprintf(`\.bento > \.fill-%d \{`, n)
 		if !regexp.MustCompile(rule).MatchString(css) {
-			t.Errorf("page.css has no fill-%d rule for (%s) (from --figure-min %vrem)", n, columns[n], figure)
+			t.Errorf("page.css has no fill-%d rule within %q (from --figure-min %vrem)", n, columns[n], figure)
 		}
 	}
 }

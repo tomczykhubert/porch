@@ -25,7 +25,7 @@ export function mountOtherApps(label: string, showHiddenApps: () => void): void 
   const count = more?.querySelector(".other-app-count");
   if (!list || !more || !button || !count) return;
   const apps = [...list.children].filter((li) => li !== more) as HTMLElement[];
-  button.addEventListener("click", showHiddenApps);
+  button.addEventListener("click", () => showHiddenApps()); // the click's event is no argument of it
   // The observer is called after layout and before paint, so reading the columns costs no extra
   // layout and the page never shows a list that does not fit. A hidden tab's list has no width.
   new ResizeObserver(([entry]) => {

@@ -174,8 +174,8 @@ The page and widget tiles:
 - A flag on a group or a tab: hiding every tile already hides the group, and a second place to say
   so could disagree with the tiles.
 - The Other apps entry under all groups: it looked detached from the grid. A fixed place, first or
-  last in a group: the deployer knows where it fits. Holes left for the grid to fill with
-  `grid-auto-flow: dense`, below.
+  last in a group: the deployer knows where it fits. Narrowing the entry to one column where one
+  is left: the number of icons would change with the width.
 - A glow in the page's corners: Safari 26 cuts fixed layers at its bars and paints the bars flat,
   which leaves an edge, and the plain page looks calmer.
 - Opaque glass cards over the wallpaper: the dark cards turned almost black and the tiles' tints
@@ -261,4 +261,6 @@ Icons:
   test again.
 - **Icons are never loaded lazily** (`TestPageIconsAreNeverLoadedLazily`), nor the background's
   images (`TestPageBackground`). Lazy images paint after the first paint, and the hidden file of a
-  pair never loads, so a theme switch would need a request and fail offline.
+  pair never loads, so a theme switch would need a request and fail offline. The Other apps
+  entry's icons are lazy: most are trimmed, and the Service Worker stores every icon the page
+  links, lazy or not.

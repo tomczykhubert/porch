@@ -512,7 +512,8 @@ tabs:
 }
 
 // An icon is drawn in the page's first frame; loading="lazy" would paint it after the first paint
-// (docs/development/decisions/ui.md), so no icon <img> may carry a loading attribute.
+// (docs/development/decisions/ui.md), so no icon <img> may carry a loading attribute. The Other apps
+// entry's icons are the exception: most of them are trimmed, and lazy ones aren't fetched on load.
 func TestPageIconsAreNeverLoadedLazily(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "photos.svg"), []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), 0o644); err != nil {
@@ -524,6 +525,8 @@ tabs:
     groups:
       - tiles:
           - { name: Photos, url: "https://photos.example.com", icon: photos.svg }
+          - other_apps: {}
+          - { name: Films, url: "https://films.example.com", icon: photos.svg, page: false }
         links:
           - { name: Repo, url: "https://git.example.com", icon: photos.svg }
           - { name: Docs, url: "https://docs.example.com", icon: photos.svg, icon_only: true }
@@ -536,10 +539,12 @@ tabs:
 	tests := []struct {
 		name string
 		tag  *regexp.Regexp
+		lazy bool
 	}{
-		{"tile", regexp.MustCompile(`(<img[^>]*tile-logo[^>]*>)`)},
-		{"link with a name", regexp.MustCompile(`<a href="https://git\.example\.com">\s*(<img[^>]*>)`)},
-		{"icon-only link", regexp.MustCompile(`<a class="icon-link" href="https://docs\.example\.com"[^>]*>\s*(<img[^>]*>)`)},
+		{"tile", regexp.MustCompile(`(<img[^>]*tile-logo[^>]*>)`), false},
+		{"link with a name", regexp.MustCompile(`<a href="https://git\.example\.com">\s*(<img[^>]*>)`), false},
+		{"icon-only link", regexp.MustCompile(`<a class="icon-link" href="https://docs\.example\.com"[^>]*>\s*(<img[^>]*>)`), false},
+		{"app in the Other apps entry", regexp.MustCompile(`(<img[^>]*other-app-logo[^>]*>)`), true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -547,8 +552,8 @@ tabs:
 			if m == nil {
 				t.Fatalf("page has no %s icon:\n%s", tc.name, body)
 			}
-			if strings.Contains(m[1], "loading=") {
-				t.Errorf("icon is loaded lazily: %s", m[1])
+			if lazy := strings.Contains(m[1], `loading="lazy"`); lazy != tc.lazy || !lazy && strings.Contains(m[1], "loading=") {
+				t.Errorf("icon loaded lazily = %v, want %v: %s", lazy, tc.lazy, m[1])
 			}
 		})
 	}

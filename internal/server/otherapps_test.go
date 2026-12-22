@@ -36,6 +36,41 @@ func TestOtherAppsEntryNeverHoldsAnotherAudiencesApp(t *testing.T) {
 	}
 }
 
+func TestOtherAppsEntryShowsAPersonalAppToItsPersonAlone(t *testing.T) {
+	const src = `version: 1
+auth:
+  mode: forward
+  headers: { user: Remote-User }
+  trusted_proxies: [127.0.0.1]
+audiences:
+  alice: { users: [alice] }
+  bob: { users: [bob] }
+tabs:
+  - name: Home
+    groups:
+      - tiles:
+          - { name: Photos, url: "https://photos.example.com" }
+          - other_apps: {}
+          - { name: Shared, url: "https://shared.example.com", page: false }
+          - { name: Diary, url: "https://diary.example.com", page: false, audiences: [alice] }
+`
+	for _, tc := range []struct {
+		who  string
+		want []string
+	}{
+		{"alice", []string{"Shared", "Diary"}},
+		{"bob", []string{"Shared"}},
+	} {
+		_, page := requestAs(t, src, "/", map[string]string{"Remote-User": tc.who})
+		if got := otherApps(t, page); !slices.Equal(got, tc.want) {
+			t.Errorf("%s's entry lists %v, want %v", tc.who, got, tc.want)
+		}
+		if tc.who == "bob" && strings.Contains(page, "diary.example.com") {
+			t.Error("bob's page holds alice's personal app")
+		}
+	}
+}
+
 func TestOtherAppsEntryIsPlacedWhereTheListSaysWithLinksAndNoStatus(t *testing.T) {
 	_, page := requestAs(t, otherAppsConfig, "/", asBob)
 	html := withoutBootData(page)
@@ -59,7 +94,7 @@ func TestOtherAppsEntryIsPlacedWhereTheListSaysWithLinksAndNoStatus(t *testing.T
 	if strings.Contains(section, "data-status-key") || strings.Contains(section, "data-widget-key") {
 		t.Error("the entry shows a status or figures")
 	}
-	if bootData(t, page).Labels["other_apps.show_more"] != "Show {n} more apps" {
+	if bootData(t, page).Labels["other_apps.show_more"] != "{n} more: show the other apps" {
 		t.Error("the boot data lacks the name of +N")
 	}
 }

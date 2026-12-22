@@ -26,7 +26,7 @@
   "tabs.menu": "More tabs",
   "other_apps.title": "Other apps",
   "other_apps.more": "more",
-  "other_apps.show_more": "Show {n} more apps",
+  "other_apps.show_more": "{n} more: show the other apps",
   "status.up": "Up",
   "status.down": "Down",
   "status.up_attention": "Up, needs attention",
