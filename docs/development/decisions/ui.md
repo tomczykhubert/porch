@@ -53,11 +53,12 @@ version.
 
 ### The top bar
 
-- **The top bar is the search field, the tabs, the "All apps" button and the theme switch**, with no links of its own. A
-  link people should see goes in a group's `links`, and one reached by typing in `sites`.
+- **The top bar is the search field, the tabs, the "All apps" button and the theme switch**, with
+  no links of its own. A link people should see goes in a group's `links`, and one reached by
+  typing in `sites`.
 - **It is one row at every width.** Above 40em the search field keeps at least `max(16rem, 25%)`
   and takes whatever room the tabs leave. On a phone the search field is at the bottom, the tabs on
-  the left and the theme switch on the right.
+  the left and the theme switch on the right, and there is no "All apps" button.
 - **Tabs that don't fit go into a "More" menu.** The bar shows as many tabs as fit, from the first,
   then More with the number of the others. A tab on the bar is at most 12rem wide.
 - **Which tabs are on the bar depends only on the width**, never on the current tab, which isn't
@@ -70,8 +71,10 @@ version.
 - **The menu is a disclosure**, a button and a list of links, not an ARIA menu. Escape and a click
   or focus outside close it.
 - **"All apps" opens the palette listing every app** (docs/development/decisions/search.md). It
-  sits after the tabs: an icon alone below 64em, with its label from there. The server renders
-  it hidden, and the script shows it, since it does nothing without the script.
+  sits after the tabs: an icon alone below 64em, with its label from there, and not shown on a
+  phone, where a tap on the search field browses and the button would push tabs into More. The
+  server renders it only when the viewer has an app or a site to list, so the tab bar fits once.
+  CSS hides it without the script, which it needs.
 - **The bar stays at the top while the page scrolls under it** (`position: sticky`), on a blurred
   strip of the page's colour from the window's top edge to below the pills, side to side.
 - **A change of tab shows the page from its top**, with or without the script: the panels' scroll
@@ -119,6 +122,8 @@ The top bar:
 - Fitting such links in a menu of their own, or in one shared with the tabs: a second group, an
   order and icons in a menu, for what search already does. Icons alone on a phone: the name is
   lost, and the icons still take the tabs' width.
+- The "All apps" button inside the search field: the field is a placeholder to type in, and a
+  click on it already browses, so the button would only add a second target in one pill.
 - A sideways-scrolling tab bar: nothing shows that it scrolls, and finding a tab is slower than in
   a menu.
 - A tab count in the config: it hides tabs where there is room.

@@ -301,14 +301,7 @@ for (const width of [390, 1280]) {
     await scrollToEnd(page);
     expect(await topBarProblemsScrolled(page)).toEqual([]);
 
-    // On a phone the All apps button leaves room for Home alone: the other tabs are in the menu.
-    const onBar = page.locator(".tab-links > a[href='#tab-media']");
-    if (await onBar.isVisible()) {
-      await onBar.click();
-    } else {
-      await page.locator(".tab-more").click();
-      await page.locator(".tab-menu a[href='#tab-media']").click();
-    }
+    await page.locator(".tab-links > a[href='#tab-media']").click();
     await expect(page.locator("#tab-media")).toBeVisible();
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     expect(await mainTop(page)).toBe(atRest);

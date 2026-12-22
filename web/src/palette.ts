@@ -54,16 +54,12 @@ export function mountPalette(
     list.show(query === "" ? browse : search(items, input.value), query);
   };
   field.addEventListener("click", () => open(true));
-  // The button needs the script, so it is hidden until here, and where there is nothing to browse.
-  if (allApps && browse.length > 0) {
-    allApps.hidden = false;
-    allApps.addEventListener("click", () => open(true));
-  }
+  allApps?.addEventListener("click", () => open(true)); // the server renders it only with apps
   document.addEventListener("keydown", (e) => {
     if (dialog.open || !startsTyping(e, input)) return;
     if (e.key === "/") {
-      e.preventDefault(); // it opens the palette; it is not typed
-      open(true);
+      e.preventDefault(); // it opens the palette; it is not typed, and holding it opens it once
+      if (!e.repeat) open(true);
       return;
     }
     // Opening during the keydown moves the focus to the input before the character is inserted,
@@ -285,7 +281,8 @@ class ResultList {
     const index = this.rows.length;
     const a = element("a", "palette-row");
     a.id = `search-result-${index}`;
-    a.href = url;
+    // Only the addresses the server gives and the user types: a web address or a tab's fragment.
+    if (/^(https?:\/\/|#)/i.test(url)) a.href = url;
     a.tabIndex = -1;
     a.setAttribute("role", "option");
     a.addEventListener("mousemove", (e) => this.pointAt(index, e));

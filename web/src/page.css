@@ -545,10 +545,11 @@ a.icon-link:hover {
   }
 }
 
-/* The theme switch: the icon shows the current theme. */
 /*
  * The All apps button (docs/development/decisions/ui.md#the-top-bar) opens the palette in browse
  * mode. Below 64em it is the icon alone, 3rem square, and the label is its accessible name only.
+ * On a phone it is not shown: a tap on the search field browses, and the button would push tabs
+ * into the More menu.
  */
 .all-apps {
   flex: none;
@@ -569,9 +570,6 @@ a.icon-link:hover {
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-}
-.all-apps[hidden] {
-  display: none; /* the display above would win over the browser's rule for [hidden] */
 }
 .all-apps:hover {
   color: var(--text);
@@ -605,6 +603,13 @@ a.icon-link:hover {
   }
 }
 
+@media (max-width: 40em) {
+  .all-apps {
+    display: none;
+  }
+}
+
+/* The theme switch: the icon shows the current theme. */
 .theme-switch {
   flex: none;
   display: grid;
@@ -1772,5 +1777,8 @@ a.icon-link:hover {
   }
   .tab-links {
     overflow-x: auto;
+  }
+  .all-apps {
+    display: none; /* it needs the script */
   }
 }

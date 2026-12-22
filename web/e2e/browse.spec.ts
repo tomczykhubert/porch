@@ -113,6 +113,38 @@ test("the button is an icon of 3rem below 64em and a labelled pill from there", 
   expect(pill?.height).toBe(48);
 });
 
+test("the icon-only button has its name as a tooltip, and a phone has no button", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 800, height: 800 });
+  await expect(allApps(page)).toHaveAttribute("title", "All apps");
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(allApps(page)).toBeHidden();
+  await page.locator(".search-field").click(); // a tap on the field browses there
+  await expectBrowsing(page);
+});
+
+test("Ctrl or ⌘ with / is left to the browser", async ({ page }) => {
+  await page.keyboard.press("ControlOrMeta+/");
+  await expect(palette(page)).toBeHidden();
+});
+
+test("/ in the open palette is typed", async ({ page }) => {
+  await page.keyboard.press("/");
+  await page.keyboard.type("a/b");
+  await expect(input(page)).toHaveValue("a/b");
+});
+
+test("Escape after opening from the button returns the focus to it", async ({ page }) => {
+  // Focused and pressed, as a keyboard does: Safari does not focus a button that is clicked.
+  await allApps(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(palette(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(palette(page)).toBeHidden();
+  await expect(allApps(page)).toBeFocused();
+});
+
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 

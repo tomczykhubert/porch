@@ -172,7 +172,7 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 	}
 	v.Boot.Search = newSearchItems(v, cfg.Sites, icon)
 	v.Boot.WebSearch = newWebSearch(cfg.Search, cfg.Locale, icon)
-	v.Search = newSearchView(cfg.Locale)
+	v.Search = newSearchView(cfg.Locale, v.Boot.Search)
 	return v
 }
 
@@ -262,6 +262,7 @@ type searchView struct {
 	Web          string
 	Visit        string // names the group of the row that visits a typed address
 	AllApps      string // the top bar's button that opens the palette listing every app
+	HasApps      bool   // whether there is anything to list: the button is there only then
 	Preview      previewWords
 }
 
@@ -271,7 +272,7 @@ type previewWords struct {
 	Label, Open, Show, NewTab, Ctrl, More string
 }
 
-func newSearchView(locale string) searchView {
+func newSearchView(locale string, items []api.SearchItem) searchView {
 	return searchView{
 		Label:        i18n.T(locale, "search.label"),
 		KeyboardHint: i18n.T(locale, "search.hint_keyboard"),
@@ -282,6 +283,7 @@ func newSearchView(locale string) searchView {
 		Web:          i18n.T(locale, "search.group_web"),
 		Visit:        i18n.T(locale, "search.visit"),
 		AllApps:      i18n.T(locale, "search.all_apps"),
+		HasApps:      slices.ContainsFunc(items, func(i api.SearchItem) bool { return i.Kind != "tab" }),
 		Preview: previewWords{
 			Label:  i18n.T(locale, "preview.label"),
 			Open:   i18n.T(locale, "preview.open"),
