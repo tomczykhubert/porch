@@ -38,15 +38,16 @@ replace what the viewer typed.
   dialog's only focus stop; the arrows still move through the rows and Enter is unchanged. A click
   presses a chip too, without taking the focus. A group's chip lists that group's apps alone, with
   no tabs and no sites, while typing and while browsing; "Visit URL" and the web search stay.
-  Each opening presses "All". With one group, the chips would list what "All" does, so there are
-  none. On a phone they scroll sideways.
+  Each opening presses "All". With one group there is no group to choose, so there are none. The
+  row scrolls sideways when the chips don't fit, and its end fades out.
 - **The chips are toggle buttons (`aria-pressed`) in a labelled group**, not a radio group: they
   are not focus stops, so the arrow keys a radio group promises could not reach them. The input
-  can't say which chip Tab pressed, so a polite live region says "Group: Media" once per Tab or
-  click, and is emptied on opening. The input is described by the hint.
+  can't say which chip Tab pressed, so a polite live region says "Group: Media", or "All groups",
+  once per Tab or click, and is emptied on opening. Where the hint shows, it describes the input.
 - **The pressed chip is filled, the others only outlined**, so it shows by shape and lightness,
-  not by hue. `TestThemeContrast` and `TestWallpaperContrast` check the labels and the hint
-  (4.5:1), and the outline of a chip at rest and the pressed chip's fill (3:1), on the palette.
+  not by hue, and in forced colours it takes the highlight colours. `TestThemeContrast` and
+  `TestWallpaperContrast` check the labels and the hint (4.5:1), and the outline of a chip at rest
+  and the pressed chip's fill (3:1), on the palette over the page and over tinted tiles.
 - **Typing a group's name lists its apps.** An app whose group's name, or a word in it, starts
   with the query matches with the lowest rank, below an address. The query needs three characters
   or the whole name, so "me" doesn't list every app of Media. So "dom" lists the tab "Dom" and the
@@ -78,8 +79,11 @@ replace what the viewer typed.
 - **The pane is not announced.** An arrow key reads only the row, and the pane is a labelled
   section to read with the virtual cursor.
 
-Accepted trade-off: a word like `readme.md` also offers "Visit URL", with the web search still
-below it.
+Accepted trade-offs:
+
+- A word like `readme.md` also offers "Visit URL", with the web search still below it.
+- A group's name typed for a web search, with no item matching otherwise, opens the group's first
+  app on Enter instead of searching. The three characters a match by group needs keep this rare.
 
 Rejected:
 

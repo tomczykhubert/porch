@@ -43,6 +43,7 @@
   "search.filter_all": "Wszystkie",
   "search.filter_hint": "Tab zmienia grupę",
   "search.filter_chosen": "Grupa: {group}",
+  "search.filter_all_chosen": "Wszystkie grupy",
   "preview.label": "Podgląd",
   "preview.open": "Otwórz",
   "preview.show": "Pokaż",

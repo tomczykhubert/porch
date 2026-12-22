@@ -174,10 +174,10 @@ test.describe("on the page", () => {
       (await row.getAttribute("id")) ?? "",
     );
     await expect(slot(page, "name")).toHaveText("Photos");
+    const live = "[aria-live]:not(.palette-announce), [role=status], [role=alert]";
+    await expect(page.locator(live)).toHaveCount(0);
     // The group filter's live region speaks only when a chip is pressed.
-    await expect(page.locator("[aria-live]:not(:empty), [role=status], [role=alert]")).toHaveCount(
-      0,
-    );
+    await expect(palette(page).locator(".palette-announce")).toHaveText("");
     await expect(row).not.toHaveAttribute("aria-describedby");
   });
 

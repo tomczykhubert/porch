@@ -84,7 +84,10 @@ export function mountPalette(
     showResults();
   });
   input.addEventListener("input", showResults);
-  input.addEventListener("keydown", (e) => list.onKey(e));
+  // WebKit leaves the focus in the closed palette's input right after Esc.
+  input.addEventListener("keydown", (e) => {
+    if (dialog.open) list.onKey(e);
+  });
   dialog.addEventListener("click", (e) => {
     if (e.target === dialog) dialog.close(); // the backdrop: the box inside fills the dialog
   });
@@ -100,11 +103,11 @@ interface Filter {
 
 /**
  * The chips under the input (docs/development/decisions/search.md): Tab and Shift+Tab in the
- * input, or a click, press one, and the live region announces it once. With one chip beside All
- * there is next to nothing to choose, so the row stays hidden and Tab does what it does.
+ * input, or a click, press one, and the live region announces it once. With one group there is
+ * no group to choose, so the row stays hidden and Tab does what it does.
  */
 function mountFilter(
-  dialog: HTMLElement,
+  dialog: HTMLDialogElement,
   input: HTMLInputElement,
   chips: Chip[],
   changed: () => void,
@@ -121,13 +124,19 @@ function mountFilter(
     if (index === pressed) return;
     pressed = index;
     pressChip(buttons, index);
-    live.textContent = (live.dataset.words ?? "").replace("{group}", chips[index]?.label ?? "");
+    const label = chips[index]?.label ?? "";
+    // A function, so a "$" in the group's name is not a replacement pattern.
+    const words = (live.dataset.words ?? "").replace("{group}", () => label);
+    live.textContent = index === 0 ? (live.dataset.all ?? "") : words;
     changed();
   };
   const buttons = chipButtons(row, chips, choose);
-  input.setAttribute("aria-describedby", hint.id);
+  // The hint shows only where the pointer is fine (page.css), so it describes the input only there.
+  if (matchMedia("(pointer: fine)").matches) input.setAttribute("aria-describedby", hint.id);
   input.addEventListener("keydown", (e) => {
-    if (e.key !== "Tab" || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (!dialog.open || e.key !== "Tab" || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) {
+      return;
+    }
     e.preventDefault(); // the input stays the dialog's only focus stop
     choose(stepChip(pressed, e.shiftKey ? -1 : 1, chips.length));
   });

@@ -100,7 +100,36 @@ test("a chosen group is announced politely, once per choice", async ({ page }) =
   await page.keyboard.press("Tab");
   await expect(announced(page)).toHaveText("Group: Media");
   await chips(page).filter({ hasText: "All" }).click();
-  await expect(announced(page)).toHaveText("Group: All");
+  await expect(announced(page)).toHaveText("All groups");
+});
+
+// Safari leaves the focus in the closed palette's input after Esc, so its keys still arrive there.
+// Playwright's WebKit does not, so the key is sent to the input itself. It returns whether the
+// palette took the key from the browser.
+const keyOnClosedInput = async (page: Page, key: string) => {
+  await page.keyboard.press("/");
+  await page.keyboard.press("Escape");
+  await expect(palette(page)).toBeHidden();
+  return input(page).evaluate((el, key) => {
+    const e = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+    el.dispatchEvent(e);
+    return e.defaultPrevented;
+  }, key);
+};
+
+test("after Esc, Tab is the browser's: it presses no chip and announces nothing", async ({
+  page,
+}) => {
+  expect(await keyOnClosedInput(page, "Tab")).toBe(false);
+  // By class: the closed dialog's chips are not in the accessibility tree.
+  await expect(palette(page).locator('.palette-chip[aria-pressed="true"]')).toHaveText("All");
+  await expect(announced(page)).toHaveText("");
+});
+
+test("after Esc, Enter opens nothing", async ({ page }) => {
+  expect(await keyOnClosedInput(page, "Enter")).toBe(false);
+  await expect(page).toHaveURL("/");
+  await expect(palette(page)).toBeHidden();
 });
 
 test("typing a group's name lists its apps", async ({ page }) => {
@@ -144,10 +173,12 @@ test("on a phone the chips scroll sideways inside the palette", async ({ page })
   await expect(scroller).toHaveCSS("overflow-x", "auto");
   await page.keyboard.press("Shift+Tab");
   await expect(pressed(page)).toHaveText("Own apps");
+  // Clear of the fade over the row's last 2rem.
   const inside = async () => {
     const box = await scroller.boundingBox();
     const chip = await pressed(page).boundingBox();
-    return !!box && !!chip && chip.x >= box.x - 1 && chip.x + chip.width <= box.x + box.width + 1;
+    const clear = box && box.x + box.width - 32;
+    return !!box && !!chip && !!clear && chip.x >= box.x - 1 && chip.x + chip.width <= clear + 1;
   };
   await expect.poll(inside).toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);

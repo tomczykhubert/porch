@@ -215,7 +215,7 @@
       </div>
       <span class="palette-hint" id="search-hint">{{.Hint}}</span>
     </div>
-    <span class="palette-announce visually-hidden" aria-live="polite" data-words="{{.Chosen}}"></span>
+    <span class="palette-announce visually-hidden" aria-live="polite" data-words="{{.Chosen}}" data-all="{{.AllChosen}}"></span>
     {{- end}}
     <div class="palette-body">
       <div class="palette-results" id="search-results" role="listbox" aria-label="{{.Label}}" hidden>
