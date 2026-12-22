@@ -1,6 +1,7 @@
 package server
 
 import (
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -128,7 +129,7 @@ func TestOtherAppsEntryChangesNoTileAndIsNoSearchItem(t *testing.T) {
 	without := mustConfig(t, offPageConfig)
 	a := newPageView(with, "v1", func(string) string { return "" }, nil, nil)
 	b := newPageView(without, "v1", func(string) string { return "" }, nil, nil)
-	if !slices.Equal(a.Boot.Search, b.Boot.Search) {
+	if !reflect.DeepEqual(a.Boot.Search, b.Boot.Search) {
 		t.Errorf("search items with the entry:\n %+v\nwithout:\n %+v", a.Boot.Search, b.Boot.Search)
 	}
 	if got, want := a.Tabs[0].Groups[0].Tiles[0].Color, b.Tabs[0].Groups[0].Tiles[0].Color; got != want {

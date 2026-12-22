@@ -97,7 +97,7 @@ export function mountPalette(
   dialog.addEventListener("click", (e) => {
     if (e.target === dialog) dialog.close(); // the backdrop: the box inside fills the dialog
   });
-  return { showHiddenApps: open };
+  return { showHiddenApps: () => open(true) };
 }
 
 /** The group filter as the palette uses it: the pressed chip, and what an opening resets. */
