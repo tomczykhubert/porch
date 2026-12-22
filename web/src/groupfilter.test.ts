@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { browseMatches, groupNames } from "./browse";
 import type { SearchItem } from "./generated/api";
-import { chipMatches, groupChips, stepChip } from "./groupfilter";
+import { type Chip, chipMatches, groupChips, stepChip } from "./groupfilter";
 import { search } from "./search";
 
 const item = (name: string, kind = "app", group = ""): SearchItem => ({
@@ -37,6 +37,34 @@ describe("groupChips", () => {
 
   it("is All alone when there are no apps", () => {
     expect(groupChips("All", groupNames([item("Shop", "site")], "Apps"), "Apps")).toHaveLength(1);
+  });
+});
+
+describe("the Other chip", () => {
+  const hidden = { ...item("Vault", "app", "Media"), offPage: true };
+  const withHidden = [...items, hidden];
+  const other = groupChips("All", groupNames(withHidden, "Apps"), "Apps", "Other");
+
+  it("comes last, after the groups", () => {
+    expect(other.map((c) => c.label)).toEqual(["All", "Media", "House", "Apps", "Other"]);
+  });
+
+  it("keeps the apps off the page alone, which their group's chip keeps too", () => {
+    const keeps = (label: string) =>
+      chipMatches(browseMatches(withHidden), other.find((c) => c.label === label) as Chip).map(
+        (m) => m.item.name,
+      );
+    expect(keeps("Other")).toEqual(["Vault"]);
+    expect(keeps("Media")).toEqual(["Films", "Radio", "Vault"]);
+  });
+
+  it("is left out without its label", () => {
+    expect(chips.map((c) => c.label)).not.toContain("Other");
+  });
+
+  it("is reached by Tab from the last group, and by Shift+Tab from All", () => {
+    expect(stepChip(3, 1, other.length)).toBe(4);
+    expect(stepChip(0, -1, other.length)).toBe(4);
   });
 });
 

@@ -55,6 +55,9 @@ version.
 - **The server renders every app of the entry; the script only trims.** CSS clips the list to
   two rows until the script keeps what fits and puts "+N" in the last place, so nothing moves.
   Without the script every app shows.
+- **"+N" opens the palette browsing, with the Other chip pressed**
+  ([search](search.md#decision)): every app off the page is listed there, those the entry shows
+  too, so the list is whole and in one order. Tab still steps to the other chips.
 - **The page sends a strict Content-Security-Policy** (a header on `/`): everything from its own
   origin, and no script but `main.js` and the theme script, allowed by its hash. Tile colours stay
   `style` attributes (`style-src-attr`): they are free values from the config, and an attribute
@@ -176,6 +179,9 @@ The page and widget tiles:
 - The Other apps entry under all groups: it looked detached from the grid. A fixed place, first or
   last in a group: the deployer knows where it fits. Narrowing the entry to one column where one
   is left: the number of icons would change with the width.
+- "+N" unfolding the entry in place: the grid's rows below would move, and the palette already
+  lists, finds and previews apps. "+N" listing only the apps the entry leaves out: the list would
+  change with the window's width.
 - A glow in the page's corners: Safari 26 cuts fixed layers at its bars and paints the bars flat,
   which leaves an edge, and the plain page looks calmer.
 - Opaque glass cards over the wallpaper: the dark cards turned almost black and the tiles' tints

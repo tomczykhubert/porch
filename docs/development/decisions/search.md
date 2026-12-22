@@ -34,16 +34,20 @@ replace what the viewer typed.
   in the top bar. Typing anywhere on the page still opens the palette searching. Emptying the
   field browses again.
 - **Chips under the input filter by group**: "All", then one per section of apps, in the same
-  order. Tab and Shift+Tab in the input step through them and go round, so the input stays the
-  dialog's only focus stop; the arrows still move through the rows and Enter is unchanged. A click
-  presses a chip too, without taking the focus. A group's chip lists that group's apps alone, with
-  no tabs and no sites, while typing and while browsing; "Visit URL" and the web search stay.
-  Each opening presses "All". With one group there is no group to choose, so there are none. The
-  row scrolls sideways when the chips don't fit, and its end fades out.
+  order, then "Other" for the apps off the page (`page: false`) when the viewer has any. Tab and
+  Shift+Tab in the input step through them and go round, so the input stays the dialog's only
+  focus stop; the arrows still move through the rows and Enter is unchanged. A click presses a
+  chip too, without taking the focus. A group's chip lists that group's apps alone, those off the
+  page included, with no tabs and no sites, while typing and while browsing; "Visit URL" and the
+  web search stay.
+  Each opening presses "All", but the Other apps entry's "+N", which presses "Other"
+  ([UI](ui.md#the-page)). With one group and no app off the page there is nothing to choose, so
+  there are no chips. The row scrolls sideways when the chips don't fit, and its end fades out.
 - **The chips are toggle buttons (`aria-pressed`) in a labelled group**, not a radio group: they
   are not focus stops, so the arrow keys a radio group promises could not reach them. The input
   can't say which chip Tab pressed, so a polite live region says "Group: Media", or "All groups",
-  once per Tab or click, and is emptied on opening. Where the hint shows, it describes the input.
+  once per Tab or click, and is emptied on opening; "+N" has it say "Group: Other". Where the
+  hint shows, it describes the input.
 - **The pressed chip is filled, the others only outlined**, so it shows by shape and lightness,
   not by hue, and in forced colours it takes the highlight colours. `TestThemeContrast` and
   `TestWallpaperContrast` check the labels and the hint (4.5:1), and the outline of a chip at rest
@@ -99,6 +103,8 @@ Rejected:
   addresses.
 - A second field for the group: one more focus stop, and the query split in two.
 - Chips as Tab stops: Tab would leave the input, and typing with it.
+- Leaving the apps off the page out of their group's chip: a group's chip would list fewer apps
+  than its section under "All".
 - Highlighting the group's name in the section's heading for a match by group: the section is
   already headed by that name.
 - The field's placeholder chosen by width, not by pointer: narrow windows have keyboards, and wide

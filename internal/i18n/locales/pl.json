@@ -44,6 +44,7 @@
   "search.all_apps": "Wszystkie aplikacje",
   "search.filter": "Grupa",
   "search.filter_all": "Wszystkie",
+  "search.filter_other": "Pozostałe",
   "search.filter_hint": "Tab zmienia grupę",
   "search.filter_chosen": "Grupa: {group}",
   "search.filter_all_chosen": "Wszystkie grupy",

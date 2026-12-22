@@ -124,7 +124,7 @@ tabs:
 - The entry shows every app with `page: false` the viewer may see, from all tabs, in the order of
   the file: an icon and a name each, without status or figures. It is two columns wide, the row on
   a phone, and holds two rows of apps. When more are hidden than fit, the last place is "+N",
-  which opens the palette.
+  which opens the palette on all of them.
 - It sits where it is in the list. When it does not fit in what is left of a row, the tile before
   it widens, so the grid keeps no hole.
 - A file has one entry at most. With no app off the page for the viewer, the entry is not shown,
