@@ -339,6 +339,7 @@ Apps shown as tiles.
 | `icon` | [icon](#icons) | — | Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme. Drawn whole on the tile, without a background; a square image fits best. Example: `photos.svg` |
 | `color` | string | — | Tint of the tile, '#rgb' or '#rrggbb' (quote it: a bare # starts a YAML comment). Example: `"#4250af"` |
 | `audiences` | [audiences](#audiences) | — | Only these audiences see the tile. Default: everyone. Example: `[admin]` |
+| `page` | boolean | `true` | Show the tile on the page. false keeps it off the page, and search still finds it. A group or a tab with nothing left on the page (no tile and no link) is not shown. |
 | `monitor` | `false` or [`tabs[].groups[].tiles[].monitor`](#tabsgroupstilesmonitor) | — | Status check. Default: probe 'url' (any answer below 500 is up). false turns it off; {url: ...} probes another address. |
 | `widget` | [widget](#widgets) | — | Live numbers from the app. 'type' selects the widget; ca and skip_tls_verify are the same on every type, audiences on every type but a personal one, whose tile is for one person (docs/widgets/README.md, Personal widgets); the other keys depend on the type. |
 

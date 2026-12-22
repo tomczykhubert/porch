@@ -72,7 +72,7 @@ func (s *Widgets) forConfig(ctx context.Context, cfg *config.Config) map[string]
 	// Every widget is judged as of one instant, taken before the fetches start. Judged after
 	// another widget's wait, figures that passed the TTL meanwhile would be "pending" with no fetch.
 	now := s.store.Now()
-	shown := s.usableWidgets(cfg)
+	shown := slices.DeleteFunc(s.usableWidgets(cfg), func(tw tileWidget) bool { return tw.off })
 	entries := make([]live.Entry[[]widgets.Field], len(shown))
 	for i, tw := range shown {
 		entries[i] = s.start(tw)
@@ -106,6 +106,7 @@ func (s *Widgets) placeholders(cfg *config.Config) map[string][]api.WidgetField 
 
 type tileWidget struct {
 	key, tile string
+	off       bool // its tile is off the page: nobody sees its figures there
 	widget    widgets.Widget
 	config    config.Widget
 }
@@ -124,7 +125,7 @@ func (s *Widgets) usableWidgets(cfg *config.Config) []tileWidget {
 				}
 				key := widgetKey(cfg, tab.Name, g.Name, t)
 				if w, ok := widgets.New(*t.Widget); ok && s.usable(key, t.Name, *t.Widget) {
-					out = append(out, tileWidget{key: key, tile: t.Name, widget: w, config: *t.Widget})
+					out = append(out, tileWidget{key: key, tile: t.Name, off: !t.Page, widget: w, config: *t.Widget})
 				}
 			}
 		}

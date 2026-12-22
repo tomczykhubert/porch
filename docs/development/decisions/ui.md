@@ -36,6 +36,12 @@ version.
   made opaque, and light `--status-up` is a shade darker. The plain page keeps its own tokens.
 - **Over an image, the top bar's strip fades out below the pills**, so its edge shows no line
   across the wallpaper.
+- **A tile with `page: false` is left out of the page and kept in the search index.** A group
+  with no tile and no link on the page is not rendered, header included, and a tab with no group
+  left leaves the tab bar, the More menu and the tab results. Such a tab's address (`#tab-name`)
+  names no panel, so it shows the first tab like any unknown fragment, and its apps are found
+  with their group only. The grid counts the tiles on the page alone, so a hidden tile is no
+  partner in a row. Its figures are not fetched for the page; its status is still checked.
 - **Porch guarantees contrast on its own wallpaper**, checked by `TestWallpaperContrast` on the
   files. With the deployer's image, or a changed `blur` or `dim`, contrast is the deployer's.
 - **A column is never narrower than a widget tile showing three large figures** above a phone.
@@ -102,6 +108,11 @@ version.
   in one theme gets a file per theme, never a filter.
 
 ## Rejected
+
+The page:
+
+- A flag on a group or a tab: hiding every tile already hides the group, and a second place to say
+  so could disagree with the tiles.
 
 The top bar:
 

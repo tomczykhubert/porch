@@ -194,7 +194,7 @@ func TestSearchItemSaysWhereAnAppIsAndWhichTileItIs(t *testing.T) {
 	sites := []config.Site{{Name: "Shop", URL: "https://shop.example.com"}}
 	for _, c := range cases {
 		var got []api.SearchItem
-		for _, it := range newSearchItems(pageView{Tabs: c.tabs}, sites, func(string) string { return "" }) {
+		for _, it := range newSearchItems(pageView{Tabs: c.tabs, Index: c.tabs}, sites, func(string) string { return "" }) {
 			got = append(got, api.SearchItem{Name: it.Name, Tab: it.Tab, Group: it.Group, StatusKey: it.StatusKey, WidgetKey: it.WidgetKey})
 		}
 		if !reflect.DeepEqual(got, c.want) {
