@@ -205,8 +205,8 @@ func newGroupView(cfg *config.Config, tab string, g config.Group, icon iconURL, 
 		return key, ok
 	}
 	// A tile off the page takes no place in the grid, so it does not make a partner or a lone tile.
-	onPage := slices.DeleteFunc(slices.Clone(g.Tiles), func(t config.Tile) bool { return !t.Page })
-	lone := loneTiles(onPage, func(t config.Tile) bool { _, ok := shown(t); return ok })
+	placedTiles := slices.DeleteFunc(slices.Clone(g.Tiles), func(t config.Tile) bool { return !t.Page })
+	lone := loneTiles(placedTiles, func(t config.Tile) bool { _, ok := shown(t); return ok })
 	placed := 0
 	for i, tile := range g.Tiles {
 		tv := newTileView(tile, colors[i], icon)

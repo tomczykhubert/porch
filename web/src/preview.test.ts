@@ -122,6 +122,16 @@ describe("appsOn", () => {
     const home = items[0] as SearchItem;
     expect(appsOn(home, items).map((a) => a.name)).toEqual(["Photos", "Wiki", "Films"]);
   });
+
+  it("leaves out an app that is off the page", () => {
+    const home = items[0] as SearchItem;
+    const hidden = { ...app("Vault"), tab: home.url, group: "Cellar", offPage: true };
+    expect(appsOn(home, [...items, hidden]).map((a) => a.name)).toEqual([
+      "Photos",
+      "Wiki",
+      "Films",
+    ]);
+  });
 });
 
 describe("tabIcons", () => {

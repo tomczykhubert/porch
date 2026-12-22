@@ -66,9 +66,9 @@ function groupsOn(tab: SearchItem, items: SearchItem[]): string[] {
   return [...new Set(names)].filter((name) => name);
 }
 
-/** The apps on a tab, in page order. */
+/** The apps of a tab that are on the page, in page order. */
 export function appsOn(tab: SearchItem, items: SearchItem[]): SearchItem[] {
-  return items.filter((i) => i.kind === "app" && i.tab === tab.url);
+  return items.filter((i) => i.kind === "app" && i.tab === tab.url && !i.offPage);
 }
 
 /** "Home › Media"; the tab or the group alone when the other has no name; "" for a site. */

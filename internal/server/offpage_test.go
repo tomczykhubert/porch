@@ -71,6 +71,26 @@ func withoutBootData(page string) string {
 	return page[:start] + page[end:]
 }
 
+func searchItem(t *testing.T, page, name string) api.SearchItem {
+	t.Helper()
+	for _, it := range bootData(t, page).Search {
+		if it.Name == name {
+			return it
+		}
+	}
+	t.Fatalf("search has no %q", name)
+	return api.SearchItem{}
+}
+
+func TestSearchMarksTilesOffThePage(t *testing.T) {
+	_, page := requestAs(t, offPageConfig, "/", asBob)
+	for name, want := range map[string]bool{"Photos": false, "Wiki": false, "Films": true, "Old": true, "Hypervisor": false} {
+		if got := searchItem(t, page, name).OffPage; got != want {
+			t.Errorf("%s: OffPage is %v, want %v", name, got, want)
+		}
+	}
+}
+
 func TestSearchStillFindsTilesOffThePage(t *testing.T) {
 	_, page := requestAs(t, offPageConfig, "/", asBob)
 	var got []api.SearchItem
@@ -154,7 +174,7 @@ func TestWidgetsOfTilesOffThePageAreNotFetched(t *testing.T) {
 	if strings.Contains(page, "data-widget-key") {
 		t.Error("the page shows a widget that is off the page")
 	}
-	if key := bootData(t, page).Search[0].WidgetKey; key == "" {
+	if key := searchItem(t, page, "Photos").WidgetKey; key == "" {
 		t.Error("the tile's search item lost its widget key")
 	}
 }

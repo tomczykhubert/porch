@@ -46,7 +46,7 @@ func appendTileItems(items []api.SearchItem, g groupView, tab string) []api.Sear
 		item := api.SearchItem{
 			Kind: "app", Name: t.Name, Description: t.Description, URL: t.URL,
 			IconURL: t.Icon.URL, IconDarkURL: t.Icon.DarkURL, Initial: t.Initial, Color: t.Color,
-			Tab: tab, Group: g.Name, StatusKey: t.StatusKey,
+			Tab: tab, Group: g.Name, StatusKey: t.StatusKey, OffPage: t.Off,
 		}
 		if t.Widget != nil {
 			item.WidgetKey = t.Widget.Key
