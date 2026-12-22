@@ -50,6 +50,9 @@ func appendTileItems(items []api.SearchItem, g groupView, tab string) []api.Sear
 		}
 		if t.Widget != nil {
 			item.WidgetKey = t.Widget.Key
+			if t.Off {
+				item.WidgetPlaceholder = t.Widget.Fields
+			}
 		}
 		items = append(items, item)
 	}

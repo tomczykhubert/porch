@@ -1,10 +1,11 @@
 import { element, icon } from "./elements";
 import type { SearchItem, WebSearch } from "./generated/api";
-import { appsOn, type PreviewText, previewText, type Subject, tabIcons } from "./preview";
+import { appsOn, comesTo, type PreviewText, previewText, type Subject, tabIcons } from "./preview";
+import { standIns } from "./standin";
 
 // The palette's preview pane (docs/development/decisions/search.md): the chosen row, beside the
-// results on a wide window. It makes no request: an app's status and figures are copies of its
-// tile's, which status.ts and widgets.ts keep current.
+// results on a wide window. An app's status and figures are copies of its tile's, which status.ts
+// and widgets.ts keep current; an app off the page has a stand-in of its tile (standin.ts).
 
 /** Where page.css shows the pane. Elsewhere it is not filled at all. */
 const WIDE = "(min-width: 53.125em) and (min-height: 34em)";
@@ -27,22 +28,26 @@ export function mountPreview(
   pane: HTMLElement,
   items: SearchItem[],
   web: WebSearch,
-  visitLabel: string,
+  labels: Record<string, string>,
   showTab: (e: MouseEvent) => void,
 ): PreviewPane {
   const wide = matchMedia(WIDE);
+  const visitLabel = labels["search.visit"] ?? "";
+  const standIn = standIns(labels);
   let last: Chosen | undefined;
   let tile: Element | undefined;
   // The copies follow the tile itself, not the scripts that change it, so they match it whichever
   // answer comes first, the status or the figures.
   const follow = new MutationObserver(() => tile && mirror(pane, tile));
   const show = (chosen: Chosen | undefined) => {
+    const before = last?.subject;
     last = chosen;
     follow.disconnect();
     pane.hidden = !(chosen && wide.matches);
     if (!chosen || pane.hidden) return;
     fill(pane, chosen, previewText(chosen.subject, items, web, visitLabel), items);
-    tile = chosen.subject.kind === "item" ? tileOf(chosen.subject.item) : undefined;
+    const item = chosen.subject.kind === "item" ? chosen.subject.item : undefined;
+    tile = item && (item.offPage ? standIn(item, comesTo(before, item)) : tileOf(item));
     if (!tile) return;
     mirror(pane, tile);
     follow.observe(tile, { subtree: true, childList: true, attributes: true });

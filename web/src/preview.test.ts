@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SearchItem, WebSearch } from "./generated/api";
-import { appsOn, previewText, type Subject, tabIcons, towardsPane } from "./preview";
+import { appsOn, comesTo, previewText, type Subject, tabIcons, towardsPane } from "./preview";
 
 const app = (name: string, more: Partial<SearchItem> = {}): SearchItem => ({
   kind: "app",
@@ -144,6 +144,18 @@ describe("tabIcons", () => {
   ])("$apps apps take $shown icons and +$more", (c) => {
     const icons = tabIcons(apps(c.apps), 18);
     expect([icons.shown.length, icons.more]).toEqual([c.shown, c.more]);
+  });
+});
+
+describe("comesTo", () => {
+  const photos = named("Photos");
+  it.each<{ what: string; before: Subject | undefined; want: boolean }>([
+    { what: "from nothing chosen (the palette just opened)", before: undefined, want: true },
+    { what: "from another app", before: named("Films"), want: true },
+    { what: "from the web search", before: { kind: "web", query: "pho" }, want: true },
+    { what: "from itself, as a key is typed", before: photos, want: false },
+  ])("comes to an app $what: $want", ({ before, want }) => {
+    expect(comesTo(before, (photos as { item: SearchItem }).item)).toBe(want);
   });
 });
 

@@ -52,19 +52,33 @@ func NewWidgets(src config.SecretSource, logger *slog.Logger) *Widgets {
 	}
 }
 
+// widgetsHandler answers the widgets on the viewer's page. With ?key= it answers the one widget of
+// that key, on the page or off it, for the preview pane; a key outside the viewer's widgets is not
+// found.
 func widgetsHandler(s *Widgets) scopedHandler {
 	return func(w http.ResponseWriter, r *http.Request, visible *config.Config) {
-		w.Header().Set("Content-Type", "application/json")
 		// Personal figures, fresh only for a moment: never kept in the browser's cache.
 		w.Header().Set("Cache-Control", "no-store")
-		_ = json.NewEncoder(w).Encode(s.forConfig(r.Context(), visible))
+		asked := s.usableWidgets(visible)
+		if r.URL.Query().Has("key") {
+			key := r.URL.Query().Get("key")
+			asked = slices.DeleteFunc(asked, func(tw tileWidget) bool { return tw.key != key })
+			if len(asked) == 0 {
+				http.NotFound(w, r)
+				return
+			}
+		} else {
+			asked = slices.DeleteFunc(asked, func(tw tileWidget) bool { return tw.off })
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(s.answer(r.Context(), asked, visible.Locale))
 	}
 }
 
-// forConfig starts the fetches that are due and gives them up to s.wait, all together, so an app
+// answer starts the fetches that are due and gives them up to s.wait, all together, so an app
 // that answers quickly has its figures in this answer, not in the client's next ask (RETRY_MS,
 // web/src/widgetstate.ts).
-func (s *Widgets) forConfig(ctx context.Context, cfg *config.Config) map[string]api.Widget {
+func (s *Widgets) answer(ctx context.Context, asked []tileWidget, locale string) map[string]api.Widget {
 	out := map[string]api.Widget{}
 	if s == nil {
 		return out
@@ -72,18 +86,17 @@ func (s *Widgets) forConfig(ctx context.Context, cfg *config.Config) map[string]
 	// Every widget is judged as of one instant, taken before the fetches start. Judged after
 	// another widget's wait, figures that passed the TTL meanwhile would be "pending" with no fetch.
 	now := s.store.Now()
-	shown := slices.DeleteFunc(s.usableWidgets(cfg), func(tw tileWidget) bool { return tw.off })
-	entries := make([]live.Entry[[]widgets.Field], len(shown))
-	for i, tw := range shown {
+	entries := make([]live.Entry[[]widgets.Field], len(asked))
+	for i, tw := range asked {
 		entries[i] = s.start(tw)
 	}
 	ctx, cancel := context.WithTimeout(ctx, s.wait)
 	defer cancel()
-	for i, tw := range shown {
+	for i, tw := range asked {
 		if widgetState(entries[i], now) == "pending" {
 			entries[i] = s.store.Await(ctx, tw.key)
 		}
-		out[tw.key] = widgetAnswer(entries[i], now, cfg.Locale)
+		out[tw.key] = widgetAnswer(entries[i], now, locale)
 	}
 	return out
 }

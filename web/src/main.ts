@@ -16,7 +16,7 @@ mountThemeSwitch();
 mountClock(boot.locale);
 if (boot.weather) showWeather(boot.weather, boot.locale);
 mountWeather(boot.locale);
-mountStatus(boot.labels ?? {});
+mountStatus(boot.labels ?? {}, boot.search ?? []);
 mountWidgets(boot.labels ?? {});
 mountPalette(boot.search ?? [], boot.webSearch, boot.labels ?? {});
 mountServiceWorker(boot.serviceWorker);

@@ -29,6 +29,11 @@ each widget's figures in [`docs/widgets/`](../../widgets/README.md).
 - **Only fresh figures.** `/api/widgets` sends figures younger than the store's TTL. Otherwise it
   starts a fetch, waits briefly, and answers "pending". Figures a page received long ago give way
   to the placeholder as soon as a refresh starts.
+- **A widget off the page is fetched only for the preview pane.** `/api/widgets` leaves out the
+  widgets of `page: false` tiles. The pane asks `/api/widgets?key=K` when it comes to such an
+  app, one round with the usual retries. The key is looked up among the viewer's own widgets, so
+  another audience's key, or another person's, is not found. The search item carries the
+  widget's placeholder labels, so the pane doesn't move when the figures come.
 - **Personal widgets are a property of the type**, not a config key.
 - **A widget's key** is a digest of what it fetches and shows, with secret references but never
   values. `audiences` stay out, so viewers share one fetch. A personal tile's person goes in.
@@ -52,6 +57,10 @@ Rejected:
 - Figures in the cached page, or sent marked as old: possibly days old, and personal figures left
   for the next user.
 - Fetches started by the page request: a cached page makes no request.
+- Fetching the widgets off the page with the page's own, every minute: requests to apps nobody
+  looks at, for a pane that is seldom open.
+- Off-page figures only from the store, with no fetch: the pane would show nothing for a widget
+  no page has asked for lately.
 - A `personal: true` config key: an author could leave it out.
 - One tile for all viewers, each with their own key: a key per viewer, and no data for anyone
   without one.

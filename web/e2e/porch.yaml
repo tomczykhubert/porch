@@ -147,6 +147,13 @@ tabs:
       - name: Cellar
         tiles:
           - { name: Wine, url: "https://wine.example.com", monitor: false, page: false }
+          # Its figures and status only in the preview pane (preview.spec.ts); its app is down.
+          - name: Gallery
+            url: "https://gallery.example.com"
+            monitor: { url: "http://127.0.0.1:18090/down/" }
+            page: false
+            widget:
+              { type: immich, url: "http://127.0.0.1:18090/ok", api_key: { env: E2E_IMMICH_KEY } }
   - name: Shelf
     groups:
       - name: Storage

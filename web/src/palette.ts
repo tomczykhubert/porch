@@ -33,7 +33,7 @@ export function mountPalette(
   if (!dialog || !input || !results || !pane || !field) return;
   const visitLabel = labels["search.visit"] ?? "";
   const close = () => dialog.close();
-  const preview = mountPreview(pane, items, web, visitLabel, (e) => {
+  const preview = mountPreview(pane, items, web, labels, (e) => {
     if (!opensElsewhere(e)) close();
   });
   const list = new ResultList(results, input, web, visitLabel, close, preview);

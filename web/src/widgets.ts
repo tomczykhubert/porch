@@ -22,44 +22,11 @@ export function barWidth(share: number): string {
   return `${(share * 100).toFixed(2)}%`;
 }
 
+/** pageshow is for the back-forward cache: Safari may send neither focus nor visibilitychange then. */
 export function mountWidgets(labels: Record<string, string>): void {
-  if (!document.querySelector("[data-widget-key]")) return;
-  startWidgetRefresh((views) => {
-    for (const el of document.querySelectorAll<HTMLElement>("[data-widget-key]")) {
-      const view = views.get(el.dataset.widgetKey ?? "");
-      if (view) renderWidget(el, view, labels);
-    }
-  });
-}
-
-/**
- * One round at a time: a round asked for during another is dropped, as that one is fresh. pageshow
- * is for the back-forward cache: Safari may send neither focus nor visibilitychange then.
- */
-function startWidgetRefresh(onViews: (views: ReadonlyMap<string, WidgetView>) => void) {
-  const views = new Map<string, WidgetView>();
-  for (const el of document.querySelectorAll<HTMLElement>("[data-widget-key]")) {
-    views.set(el.dataset.widgetKey ?? "", { state: "pending" });
-  }
-  const update = (next: (shown: WidgetView, key: string, now: number) => WidgetView) => {
-    const now = Date.now();
-    for (const [key, shown] of views) views.set(key, next(shown, key, now));
-    onViews(views);
-  };
-  let busy = false;
-  const refresh = async () => {
-    if (busy) return;
-    busy = true;
-    try {
-      update((shown, _key, now) => atRoundStart(shown, now));
-      await round(askWidgets, (answer) =>
-        update((shown, key, now) => nextView(shown, answer, key, now)),
-      );
-    } finally {
-      busy = false;
-    }
-  };
-
+  const tiles = [...document.querySelectorAll<HTMLElement>("[data-widget-key]")];
+  if (tiles.length === 0) return;
+  const refresh = widgetRounds(tiles, "/api/widgets", labels);
   void refresh();
   setInterval(() => {
     if (!document.hidden) void refresh();
@@ -70,6 +37,47 @@ function startWidgetRefresh(onViews: (views: ReadonlyMap<string, WidgetView>) =>
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) void refresh();
   });
+}
+
+/**
+ * The figures of a widget whose tile is off the page, drawn into the preview pane's stand-in of it
+ * (standin.ts): asked for that widget alone, one round each time the pane shows it.
+ */
+export function offPageWidget(el: HTMLElement, labels: Record<string, string>): () => void {
+  const url = `/api/widgets?key=${encodeURIComponent(el.dataset.widgetKey ?? "")}`;
+  const refresh = widgetRounds([el], url, labels);
+  return () => void refresh();
+}
+
+/** One round at a time: a round asked for during another is dropped, as that one is fresh. */
+function widgetRounds(
+  els: HTMLElement[],
+  url: string,
+  labels: Record<string, string>,
+): () => Promise<void> {
+  const views = new Map<HTMLElement, WidgetView>(els.map((el) => [el, { state: "pending" }]));
+  const update = (next: (shown: WidgetView, key: string, now: number) => WidgetView) => {
+    const now = Date.now();
+    for (const [el, shown] of views) {
+      const view = next(shown, el.dataset.widgetKey ?? "", now);
+      views.set(el, view);
+      renderWidget(el, view, labels);
+    }
+  };
+  let busy = false;
+  return async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      update((shown, _key, now) => atRoundStart(shown, now));
+      await round(
+        (signal) => askWidgets(url, signal),
+        (answer) => update((shown, key, now) => nextView(shown, answer, key, now)),
+      );
+    } finally {
+      busy = false;
+    }
+  };
 }
 
 /**
@@ -105,10 +113,10 @@ export async function round(
  * Does not follow redirects: a redirect is the proxy's login, and leaving for it is the session
  * check's decision alone.
  */
-async function askWidgets(signal: AbortSignal): Promise<Answer> {
+async function askWidgets(url: string, signal: AbortSignal): Promise<Answer> {
   let response: Response;
   try {
-    response = await fetch("/api/widgets", { redirect: "manual", cache: "no-store", signal });
+    response = await fetch(url, { redirect: "manual", cache: "no-store", signal });
   } catch {
     return signal.aborted ? { kind: "timeout" } : { kind: "network-error" };
   }
@@ -155,7 +163,7 @@ function showTileWarning(el: HTMLElement, warn: boolean, labels: Record<string, 
 }
 
 /** One figure, built like the server's markup in templates/page.html. */
-function figure(f: WidgetField): HTMLElement {
+export function figure(f: WidgetField): HTMLElement {
   const el = span(f.warn ? "widget-figure widget-warn" : "widget-figure");
   const value = span("widget-value", f.value);
   value.append(span("widget-unit", f.unit));

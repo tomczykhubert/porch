@@ -87,6 +87,14 @@ export function tabIcons(apps: SearchItem[], cells: number): { shown: SearchItem
 }
 
 /**
+ * Whether the pane comes to an app, rather than staying on it while keys are typed: an app off the
+ * page asks for its figures only then.
+ */
+export function comesTo(before: Subject | undefined, item: SearchItem): boolean {
+  return before?.kind !== "item" || before.item !== item;
+}
+
+/**
  * Whether the pointer moves mostly rightwards, towards the pane. On its way it may cross other
  * rows, which must not change the row the pane shows.
  */

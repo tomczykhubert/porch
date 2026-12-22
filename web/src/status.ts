@@ -1,4 +1,4 @@
-import type { Statuses } from "./generated/api";
+import type { SearchItem, Statuses } from "./generated/api";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -6,8 +6,21 @@ const REFRESH_MS = 60_000;
 /** The first refresh waits for the checks the page request started on the server. */
 const FIRST_REFRESH_MS = 2_000;
 
-export function showStatuses(statuses: Statuses, labels: Record<string, string>): void {
-  for (const dot of document.querySelectorAll<HTMLElement>("[data-status-key]")) {
+/** The last answer of /api/status, and the stand-ins of tiles off the page that it also goes to. */
+let latest: Statuses = {};
+const standIns: ParentNode[] = [];
+
+/**
+ * Keeps the status in a stand-in of a tile that is off the page current too: the preview pane
+ * shows it (standin.ts).
+ */
+export function followStatuses(standIn: ParentNode, labels: Record<string, string>): void {
+  standIns.push(standIn);
+  showStatuses(latest, labels, standIn);
+}
+
+function showStatuses(statuses: Statuses, labels: Record<string, string>, root: ParentNode): void {
+  for (const dot of root.querySelectorAll<HTMLElement>("[data-status-key]")) {
     const state = statuses[dot.dataset.statusKey ?? ""];
     if (!state) continue;
     dot.dataset.status = state;
@@ -47,8 +60,9 @@ function showGlyph(dot: HTMLElement, state: string): void {
   svg.replaceChildren(use);
 }
 
-export function mountStatus(labels: Record<string, string>): void {
-  if (!document.querySelector("[data-status-key]")) return;
+/** Every monitored tile has its search item, those off the page too, whose status the pane shows. */
+export function mountStatus(labels: Record<string, string>, items: SearchItem[]): void {
+  if (!items.some((item) => item.statusKey)) return;
   // One request at a time: a restore sends visibilitychange and pageshow together.
   let busy = false;
   const refresh = async () => {
@@ -56,7 +70,10 @@ export function mountStatus(labels: Record<string, string>): void {
     busy = true;
     try {
       const res = await fetch("/api/status", { redirect: "manual" });
-      if (res.ok) showStatuses((await res.json()) as Statuses, labels);
+      if (res.ok) {
+        latest = (await res.json()) as Statuses;
+        for (const root of [document, ...standIns]) showStatuses(latest, labels, root);
+      }
     } catch {
       // Offline: keep what is shown.
     } finally {
