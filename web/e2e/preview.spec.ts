@@ -467,7 +467,13 @@ test.describe("an app off the page", () => {
           (item: { name: string }) => item.name === "Gallery",
         ).widgetKey,
     );
-    expect(new Set(keyed())).toEqual(new Set([`?key=${key}`]));
+    const asks = keyed().length;
+    expect(keyed()).toEqual(Array(asks).fill(`?key=${key}`));
+    // A key that keeps Gallery chosen asks for nothing more.
+    await page.keyboard.press("Backspace");
+    await expect(chosen(page)).toHaveText("Gallery");
+    await page.waitForTimeout(500);
+    expect(keyed()).toHaveLength(asks);
     const html = await (await request.get("/")).text();
     expect(html).toContain('"name":"Gallery"');
     expect(html).not.toContain("3527");
@@ -512,6 +518,50 @@ test.describe("an app off the page", () => {
     expect(cached).not.toContain("3527");
   });
 });
+
+// A stand-in for a tile off the page is built in the client, apart from the page's template: the
+// pane must show it as it shows the same tile on the page.
+for (const { what, hidden, twin, status } of [
+  { what: "a plain tile with a status", hidden: "Inbox", twin: "Mail", status: "Up" },
+  {
+    what: "a widget tile without a status, past its threshold",
+    hidden: "Attic",
+    twin: "Archive",
+    status: "Needs attention",
+  },
+]) {
+  test(`${what}, off the page, shows in the pane as on the page`, async ({ page }) => {
+    await page.goto("/");
+    await page.keyboard.type(twin.toLowerCase());
+    await expect(chosen(page)).toHaveText(twin);
+    await expect(slot(page, "status")).toHaveText(status, { timeout: 10_000 });
+    const onPage = await paneShape(page);
+    await input(page).fill(hidden.toLowerCase());
+    await expect(chosen(page)).toHaveText(hidden);
+    await expect(slot(page, "status")).toHaveText(status, { timeout: 10_000 });
+    await expect.poll(() => paneShape(page)).toBe(onPage);
+  });
+}
+
+/** The pane's status and body as a viewer meets them: elements, classes, attributes and text. */
+async function paneShape(page: Page): Promise<string> {
+  return pane(page).evaluate((el) => {
+    const shape = (node: Element): string => {
+      const attributes = [...node.attributes]
+        .filter((a) => a.name !== "class")
+        .map((a) => `${a.name}="${a.value}"`)
+        .sort();
+      const inside = [...node.childNodes]
+        .map((c) => (c instanceof Element ? shape(c) : (c.textContent ?? "").trim()))
+        .join("");
+      return `<${node.localName} ${[...node.classList].sort().join(".")} ${attributes.join(" ")}>${inside}</>`;
+    };
+    const parts = [".preview-status", ".preview-body"].map((s) => el.querySelector(s));
+    return [el.classList.contains("tile-warn"), ...parts.map((p) => (p ? shape(p) : ""))].join(
+      "\n",
+    );
+  });
+}
 
 /** The pane's status says the tile's words, and shows the same glyph. */
 async function expectPaneLikeTile(

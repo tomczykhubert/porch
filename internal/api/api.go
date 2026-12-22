@@ -49,6 +49,9 @@ type SearchItem struct {
 	// shows.
 	WidgetKey string `json:"widgetKey,omitempty"`
 	StatusKey string `json:"statusKey,omitempty"`
+	// Status is set only for a monitored tile off the page: its last known state (up, down,
+	// unknown), as a tile on the page carries it in its markup.
+	Status string `json:"status,omitempty"`
 	// WidgetPlaceholder is set only for a widget tile off the page, which the pane cannot copy: its
 	// last known labels with dashes for the values, never figures.
 	WidgetPlaceholder []WidgetField `json:"widgetPlaceholder,omitempty"`

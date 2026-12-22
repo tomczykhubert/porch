@@ -30,8 +30,9 @@ each widget's figures in [`docs/widgets/`](../../widgets/README.md).
   starts a fetch, waits briefly, and answers "pending". Figures a page received long ago give way
   to the placeholder as soon as a refresh starts.
 - **A widget off the page is fetched only for the preview pane.** `/api/widgets` leaves out the
-  widgets of `page: false` tiles. The pane asks `/api/widgets?key=K` when it comes to such an
-  app, one round with the usual retries. The key is looked up among the viewer's own widgets, so
+  widgets of `page: false` tiles. The pane asks `/api/widgets?key=K` once it rests on such an
+  app for a moment, then as a tile does: every minute and when the page is seen again. Holding an
+  arrow through hidden apps asks for none of them. The key is looked up among the viewer's own widgets, so
   another audience's key, or another person's, is not found. The search item carries the
   widget's placeholder labels, so the pane doesn't move when the figures come.
 - **Personal widgets are a property of the type**, not a config key.

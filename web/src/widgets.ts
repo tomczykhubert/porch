@@ -15,7 +15,7 @@ import {
 // Worker's copy, carries only placeholders; the figures come from /api/widgets, formatted on the
 // server. widgetstate.ts decides what each answer means.
 
-const REFRESH_MS = 60_000;
+export const REFRESH_MS = 60_000;
 
 /** The width of a bar, as a CSS percentage. */
 export function barWidth(share: number): string {

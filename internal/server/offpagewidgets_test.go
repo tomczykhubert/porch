@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"cmp"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -162,5 +163,20 @@ func TestPageHasTheStatusGlyphsWhenOnlyATileOffThePageIsMonitored(t *testing.T) 
 	t.Cleanup(srv.Close)
 	if page := askAs(t, srv, "/", "", ""); !strings.Contains(page, `id="status-up"`) {
 		t.Error("the page lacks the status glyphs")
+	}
+}
+
+// The preview pane shows a hidden app's last known status at once, as the page shows a tile's;
+// a tile on the page carries it in its own markup.
+func TestSearchItemOfATileOffThePageCarriesItsLastKnownStatus(t *testing.T) {
+	const src = "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - { name: A, url: \"https://a.example.com\" }\n          - { name: B, url: \"https://b.example.com\", page: false }\n"
+	states := map[string]status.State{"https://a.example.com": status.Down, "https://b.example.com": status.Down}
+	v := newPageView(mustConfig(t, src), "v1", func(string) string { return "" }, states, nil)
+	got := map[string]string{}
+	for _, it := range v.Boot.Search {
+		got[it.Name] = it.Status
+	}
+	if want := map[string]string{"A": "", "B": "down"}; !maps.Equal(got, want) {
+		t.Errorf("statuses of the search items: %v, want %v", got, want)
 	}
 }

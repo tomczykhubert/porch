@@ -39,6 +39,9 @@ replace what the viewer typed.
   An app off the page has a stand-in tile outside the document, which `status.ts` keeps with the
   last statuses and `widgets.ts` fills by asking for that widget alone
   ([widgets](widgets.md)). That is the pane's only request.
+- **A hidden app's status comes with the page's.** The page request checks tiles off the page
+  too, the search item carries the last known state, and `status.ts` asks `/api/status` every
+  minute whenever the viewer has a monitored tile, on the page or off it.
 - **The pane is not announced.** An arrow key reads only the row, and the pane is a labelled
   section to read with the virtual cursor.
 
@@ -64,6 +67,8 @@ Rejected:
   rows: it would come and go while arrowing.
 - A live region or `aria-describedby` for the pane: every arrow key would read it.
 - Tab stops in the pane: a focused link can't take typing, and the input has both keys.
+- Asking for a hidden app's status only when the pane shows it: a second way to ask, and the
+  checking dots on every first look.
 - Copies of the tile's elements that `widgets.ts` and `status.ts` update themselves: the warning
   is on the tile, so the copy's glyph and words disagreed when the figures came after the status.
 

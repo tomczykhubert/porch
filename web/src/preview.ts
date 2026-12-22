@@ -87,12 +87,10 @@ export function tabIcons(apps: SearchItem[], cells: number): { shown: SearchItem
 }
 
 /**
- * Whether the pane comes to an app, rather than staying on it while keys are typed: an app off the
- * page asks for its figures only then.
+ * How long a pointer that stopped on its way to the pane waits before choosing the row under it.
+ * The pane waits as long on an app off the page before asking for its figures.
  */
-export function comesTo(before: Subject | undefined, item: SearchItem): boolean {
-  return before?.kind !== "item" || before.item !== item;
-}
+export const REST_MS = 150;
 
 /**
  * Whether the pointer moves mostly rightwards, towards the pane. On its way it may cross other

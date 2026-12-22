@@ -1,6 +1,6 @@
 import { element, icon } from "./elements";
 import type { SearchItem, WebSearch } from "./generated/api";
-import { type Subject, towardsPane } from "./preview";
+import { REST_MS, type Subject, towardsPane } from "./preview";
 import { mountPreview, type PreviewPane } from "./previewpane";
 import {
   bestMatch,
@@ -13,8 +13,6 @@ import {
 } from "./search";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-/** How long a pointer that stopped on its way to the pane waits before choosing the row under it. */
-const REST_MS = 150;
 
 /**
  * Wires the search field and the palette (docs/development/decisions/search.md): a click on the

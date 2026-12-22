@@ -50,7 +50,7 @@ export function statusWordsKey(state: string, pastThreshold: boolean): string {
  * Never draws the "checking" dots: once checked, a tile is never "unknown" again (the server keeps
  * the last result).
  */
-function showGlyph(dot: HTMLElement, state: string): void {
+export function showGlyph(dot: HTMLElement, state: string): void {
   const svg = dot.querySelector("svg:not(.status-warn)");
   if (!svg || state === "unknown") return;
   const use = document.createElementNS(SVG_NS, "use");
