@@ -225,18 +225,18 @@ test("a click with a modifier key in the menu does not send the focus to More la
 });
 
 // WebKit's Tab key skips links and buttons unless the user changed a setting: there the focus is
-// moved by script to the theme switch, where Tab goes.
+// moved by script to the All apps button, where Tab goes.
 test("Tab past the last tab in the menu closes it", async ({ page, browserName }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page, pageOf(50));
   const menu = page.locator(".tab-menu");
-  const themeSwitch = page.locator(".theme-switch");
+  const nextStop = page.locator(".all-apps");
   await page.locator(".tab-more").click();
   await expect(menu).toBeVisible();
   await menu.locator("li:not([hidden]) a").last().focus();
-  if (browserName === "webkit") await themeSwitch.focus();
+  if (browserName === "webkit") await nextStop.focus();
   else await page.keyboard.press("Tab");
-  await expect(themeSwitch).toBeFocused();
+  await expect(nextStop).toBeFocused();
   await expect(menu).toBeHidden();
 });
 
@@ -301,7 +301,14 @@ for (const width of [390, 1280]) {
     await scrollToEnd(page);
     expect(await topBarProblemsScrolled(page)).toEqual([]);
 
-    await page.locator(".tab-links > a[href='#tab-media']").click();
+    // On a phone the All apps button leaves room for Home alone: the other tabs are in the menu.
+    const onBar = page.locator(".tab-links > a[href='#tab-media']");
+    if (await onBar.isVisible()) {
+      await onBar.click();
+    } else {
+      await page.locator(".tab-more").click();
+      await page.locator(".tab-menu a[href='#tab-media']").click();
+    }
     await expect(page.locator("#tab-media")).toBeVisible();
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     expect(await mainTop(page)).toBe(atRest);
