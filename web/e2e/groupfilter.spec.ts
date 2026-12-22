@@ -25,7 +25,7 @@ const groupNames = (page: Page, group: string) =>
 
 test("the chips are All and each group, in page order, with All pressed", async ({ page }) => {
   await page.keyboard.press("/");
-  await expect(chips(page)).toHaveText(["All", "Media", "Apps", "Own apps"]);
+  await expect(chips(page)).toHaveText(["All", "Media", "Apps", "Own apps", "Cellar", "Storage"]);
   await expect(pressed(page)).toHaveText("All");
 });
 
@@ -38,7 +38,7 @@ test("Tab and Shift+Tab step through the chips, and the focus stays in the input
   await expect(input(page)).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Shift+Tab");
-  await expect(pressed(page)).toHaveText("Own apps");
+  await expect(pressed(page)).toHaveText("Storage");
   await expect(input(page)).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(pressed(page)).toHaveText("All");
@@ -54,6 +54,7 @@ test("a group's chip lists its apps alone, and the arrows and Enter still work",
     "Films",
     "Photos",
     "Music",
+    "Vault",
     "Wiki",
     "Code",
     "Repo",
@@ -90,7 +91,14 @@ test("each opening shows every group again", async ({ page }) => {
   await expect(palette(page)).toBeHidden();
   await page.keyboard.press("/");
   await expect(pressed(page)).toHaveText("All");
-  await expect(headings(page)).toHaveText(["Media", "Apps", "Own apps", "Sites"]);
+  await expect(headings(page)).toHaveText([
+    "Media",
+    "Apps",
+    "Own apps",
+    "Cellar",
+    "Storage",
+    "Sites",
+  ]);
   await expect(announced(page)).toHaveText("");
 });
 
@@ -139,6 +147,7 @@ test("typing a group's name lists its apps", async ({ page }) => {
     "Films",
     "Photos",
     "Music",
+    "Vault",
     "Wiki",
     "Code",
     "Repo",
@@ -172,7 +181,7 @@ test("on a phone the chips scroll sideways inside the palette", async ({ page })
   const scroller = palette(page).locator(".palette-chips");
   await expect(scroller).toHaveCSS("overflow-x", "auto");
   await page.keyboard.press("Shift+Tab");
-  await expect(pressed(page)).toHaveText("Own apps");
+  await expect(pressed(page)).toHaveText("Storage");
   // Clear of the fade over the row's last 2rem.
   const inside = async () => {
     const box = await scroller.boundingBox();
