@@ -59,6 +59,12 @@ type Widget interface {
 
 // New returns the widget for a config entry; ok is false for a type this build does not know.
 func New(w config.Widget) (Widget, bool) {
+	return newWidget(w, w.Fields())
+}
+
+// newWidget is the widget showing the figures shown, names from its menu; a type whose figures are
+// fixed ignores them.
+func newWidget(w config.Widget, shown []string) (Widget, bool) {
 	switch {
 	case w.Immich != nil:
 		return immich{url: string(w.Immich.URL)}, true
@@ -67,33 +73,33 @@ func New(w config.Widget) (Widget, bool) {
 	case w.AdGuard != nil:
 		return adguard{url: string(w.AdGuard.URL)}, true
 	case w.Alertmanager != nil:
-		return alertmanager{url: string(w.Alertmanager.URL), filter: w.Alertmanager.Filter, shown: w.Alertmanager.Fields}, true
+		return alertmanager{url: string(w.Alertmanager.URL), filter: w.Alertmanager.Filter, shown: shown}, true
 	case w.PBS != nil:
-		return newPBS(*w.PBS), true
+		return newPBS(*w.PBS, shown), true
 	case w.Backrest != nil:
-		return backrest{url: string(w.Backrest.URL), shown: w.Backrest.Fields}, true
+		return backrest{url: string(w.Backrest.URL), shown: shown}, true
 	case w.Jellyfin != nil:
-		return jellyfin{url: string(w.Jellyfin.URL), shown: w.Jellyfin.Fields}, true
+		return jellyfin{url: string(w.Jellyfin.URL), shown: shown}, true
 	case w.Seerr != nil:
-		return recipeWidget{recipe: seerr, url: string(w.Seerr.URL), shown: w.Seerr.Fields}, true
+		return recipeWidget{recipe: seerr, url: string(w.Seerr.URL), shown: shown}, true
 	case w.Sonarr != nil:
-		return recipeWidget{recipe: sonarr, url: string(w.Sonarr.URL), shown: w.Sonarr.Fields}, true
+		return recipeWidget{recipe: sonarr, url: string(w.Sonarr.URL), shown: shown}, true
 	case w.Radarr != nil:
-		return recipeWidget{recipe: radarr, url: string(w.Radarr.URL), shown: w.Radarr.Fields}, true
+		return recipeWidget{recipe: radarr, url: string(w.Radarr.URL), shown: shown}, true
 	case w.Bazarr != nil:
-		return recipeWidget{recipe: bazarr, url: string(w.Bazarr.URL), shown: w.Bazarr.Fields}, true
+		return recipeWidget{recipe: bazarr, url: string(w.Bazarr.URL), shown: shown}, true
 	case w.Paperless != nil:
-		return recipeWidget{recipe: paperless, url: string(w.Paperless.URL), shown: w.Paperless.Fields}, true
+		return recipeWidget{recipe: paperless, url: string(w.Paperless.URL), shown: shown}, true
 	case w.Cleanuparr != nil:
-		return recipeWidget{recipe: cleanuparr, url: string(w.Cleanuparr.URL), shown: w.Cleanuparr.Fields}, true
+		return recipeWidget{recipe: cleanuparr, url: string(w.Cleanuparr.URL), shown: shown}, true
 	case w.QBittorrent != nil:
-		return recipeWidget{recipe: qbittorrent, url: string(w.QBittorrent.URL), shown: w.QBittorrent.Fields}, true
+		return recipeWidget{recipe: qbittorrent, url: string(w.QBittorrent.URL), shown: shown}, true
 	case w.Aurral != nil:
-		return recipeWidget{recipe: aurral, url: string(w.Aurral.URL), shown: w.Aurral.Fields}, true
+		return recipeWidget{recipe: aurral, url: string(w.Aurral.URL), shown: shown}, true
 	case w.SparkyFitness != nil:
-		return recipeWidget{recipe: sparkyfitness, url: string(w.SparkyFitness.URL), shown: w.SparkyFitness.Fields}, true
+		return recipeWidget{recipe: sparkyfitness, url: string(w.SparkyFitness.URL), shown: shown}, true
 	case w.Sure != nil:
-		return sure{url: string(w.Sure.URL), shown: w.Sure.Fields}, true
+		return sure{url: string(w.Sure.URL), shown: shown}, true
 	}
 	return nil, false
 }

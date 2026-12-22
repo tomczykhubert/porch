@@ -208,8 +208,8 @@ func currencyText(code, locale string) string {
 }
 
 // widgetAnswer carries figures only when they are fresh.
-func widgetAnswer(e live.Entry[[]widgets.Field], now time.Time, locale string) api.Widget {
-	out := api.Widget{State: widgetState(e, now)}
+func widgetAnswer(e live.Entry[[]widgets.Field], now time.Time, ttl time.Duration, locale string) api.Widget {
+	out := api.Widget{State: widgetState(e, now, ttl)}
 	if out.State == "ok" {
 		for _, f := range e.Value {
 			out.Fields = append(out.Fields, formatField(f, now, locale))
@@ -218,12 +218,12 @@ func widgetAnswer(e live.Entry[[]widgets.Field], now time.Time, locale string) a
 	return out
 }
 
-// widgetState never shows figures older than the TTL, so a page opened after a break never shows
-// old figures as current. Only after a failure are the last good ones kept, for staleAfter.
-func widgetState(e live.Entry[[]widgets.Field], now time.Time) string {
+// widgetState never shows figures older than the store's ttl, so a page opened after a break never
+// shows old figures as current. Only after a failure are the last good ones kept, for staleAfter.
+func widgetState(e live.Entry[[]widgets.Field], now time.Time, ttl time.Duration) string {
 	age := now.Sub(e.At)
 	switch {
-	case e.Has && age < widgetTTL:
+	case e.Has && age < ttl:
 		return "ok"
 	case e.Failed && e.Has && age <= staleAfter:
 		return "ok"

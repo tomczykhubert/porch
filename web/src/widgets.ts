@@ -5,6 +5,7 @@ import {
   atRoundStart,
   nextView,
   pastThreshold,
+  REFRESH_MS,
   RETRY_MS,
   ROUND_TIMEOUT_MS,
   roundStep,
@@ -15,8 +16,6 @@ import {
 // Worker's copy, carries only placeholders; the figures come from /api/widgets, formatted on the
 // server. widgetstate.ts decides what each answer means.
 
-export const REFRESH_MS = 60_000;
-
 /** The width of a bar, as a CSS percentage. */
 export function barWidth(share: number): string {
   return `${(share * 100).toFixed(2)}%`;
@@ -26,7 +25,10 @@ export function barWidth(share: number): string {
 export function mountWidgets(labels: Record<string, string>): void {
   const tiles = [...document.querySelectorAll<HTMLElement>("[data-widget-key]")];
   if (tiles.length === 0) return;
-  const refresh = widgetRounds(tiles, "/api/widgets", labels);
+  const refresh = widgetRounds(
+    tiles.map((el) => drawnInto(el, labels)),
+    "/api/widgets",
+  );
   void refresh();
   setInterval(() => {
     if (!document.hidden) void refresh();
@@ -45,23 +47,29 @@ export function mountWidgets(labels: Record<string, string>): void {
  */
 export function offPageWidget(el: HTMLElement, labels: Record<string, string>): () => void {
   const url = `/api/widgets?key=${encodeURIComponent(el.dataset.widgetKey ?? "")}`;
-  const refresh = widgetRounds([el], url, labels);
+  const refresh = widgetRounds([drawnInto(el, labels)], url);
   return () => void refresh();
 }
 
+/** What one round's answers are drawn into: a widget's figures, by its key. */
+export interface WidgetTarget {
+  key: string;
+  draw(view: WidgetView): void;
+}
+
+function drawnInto(el: HTMLElement, labels: Record<string, string>): WidgetTarget {
+  return { key: el.dataset.widgetKey ?? "", draw: (view) => renderWidget(el, view, labels) };
+}
+
 /** One round at a time: a round asked for during another is dropped, as that one is fresh. */
-function widgetRounds(
-  els: HTMLElement[],
-  url: string,
-  labels: Record<string, string>,
-): () => Promise<void> {
-  const views = new Map<HTMLElement, WidgetView>(els.map((el) => [el, { state: "pending" }]));
+export function widgetRounds(targets: WidgetTarget[], url: string): () => Promise<void> {
+  const views = new Map<WidgetTarget, WidgetView>(targets.map((t) => [t, { state: "pending" }]));
   const update = (next: (shown: WidgetView, key: string, now: number) => WidgetView) => {
     const now = Date.now();
-    for (const [el, shown] of views) {
-      const view = next(shown, el.dataset.widgetKey ?? "", now);
-      views.set(el, view);
-      renderWidget(el, view, labels);
+    for (const [target, shown] of views) {
+      const view = next(shown, target.key, now);
+      views.set(target, view);
+      target.draw(view);
     }
   };
   let busy = false;

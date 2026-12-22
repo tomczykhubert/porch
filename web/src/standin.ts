@@ -1,7 +1,8 @@
 import { element } from "./elements";
 import type { SearchItem } from "./generated/api";
 import { followStatuses, showGlyph, showStatusWords } from "./status";
-import { figure, offPageWidget, REFRESH_MS } from "./widgets";
+import { figure, offPageWidget } from "./widgets";
+import { askDue } from "./widgetstate";
 
 // Stand-ins for tiles that are off the page (config key page: false), so the preview pane copies
 // one as it copies a tile on the page. A stand-in is built like a tile of templates/page.html but
@@ -41,7 +42,7 @@ export function standIns(labels: Record<string, string>): StandIns {
       const standIn = made.get(item);
       if (!standIn?.refresh) return;
       const now = Date.now();
-      if (!always && now - standIn.asked < REFRESH_MS) return;
+      if (!askDue(standIn.asked, now, always)) return;
       standIn.asked = now;
       standIn.refresh();
     },
