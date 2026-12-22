@@ -53,7 +53,7 @@ version.
 
 ### The top bar
 
-- **The top bar is the search field, the tabs and the theme switch**, with no links of its own. A
+- **The top bar is the search field, the tabs, the "All apps" button and the theme switch**, with no links of its own. A
   link people should see goes in a group's `links`, and one reached by typing in `sites`.
 - **It is one row at every width.** Above 40em the search field keeps at least `max(16rem, 25%)`
   and takes whatever room the tabs leave. On a phone the search field is at the bottom, the tabs on
@@ -69,6 +69,9 @@ version.
   JavaScript the bar scrolls sideways.
 - **The menu is a disclosure**, a button and a list of links, not an ARIA menu. Escape and a click
   or focus outside close it.
+- **"All apps" opens the palette listing every app** (docs/development/decisions/search.md). It
+  sits after the tabs: an icon alone below 64em, with its label from there. The server renders
+  it hidden, and the script shows it, since it does nothing without the script.
 - **The bar stays at the top while the page scrolls under it** (`position: sticky`), on a blurred
   strip of the page's colour from the window's top edge to below the pills, side to side.
 - **A change of tab shows the page from its top**, with or without the script: the panels' scroll

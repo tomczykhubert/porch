@@ -1,3 +1,4 @@
+import { type AppSection, appSections, browseMatches, groupNames, sectionPlace } from "./browse";
 import { element, icon } from "./elements";
 import type { SearchItem, WebSearch } from "./generated/api";
 import { REST_MS, type Subject, towardsPane } from "./preview";
@@ -16,7 +17,8 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 
 /**
  * Wires the search field and the palette (docs/development/decisions/search.md): a click on the
- * field, or typing or pasting anywhere on the page, opens the palette.
+ * field, "/" or the All apps button opens it listing every app (browse mode), and typing or
+ * pasting anywhere on the page opens it searching.
  */
 export function mountPalette(
   items: SearchItem[],
@@ -34,29 +36,46 @@ export function mountPalette(
   const preview = mountPreview(pane, items, web, labels, (e) => {
     if (!opensElsewhere(e)) close();
   });
-  const list = new ResultList(results, input, web, visitLabel, close, preview);
+  const list = new ResultList(results, input, web, visitLabel, close, preview, items);
+  const browse = browseMatches(items);
+  const allApps = document.querySelector<HTMLButtonElement>(".all-apps");
 
   // Cleared on opening, not on closing: Chromium sends "close" late when typing follows Esc at
   // once, after the palette is open again, so clearing then would drop the new text. showModal
   // focuses the input, the dialog's first focusable element.
-  const open = () => {
+  const open = (browsing: boolean) => {
     input.value = "";
-    list.show([], "");
+    if (browsing) list.show(browse, "");
+    else list.show([], ""); // the character that opened it follows at once
     dialog.showModal();
   };
-  const showResults = () => list.show(search(items, input.value), input.value.trim());
-  field.addEventListener("click", open);
+  const showResults = () => {
+    const query = input.value.trim();
+    list.show(query === "" ? browse : search(items, input.value), query);
+  };
+  field.addEventListener("click", () => open(true));
+  // The button needs the script, so it is hidden until here, and where there is nothing to browse.
+  if (allApps && browse.length > 0) {
+    allApps.hidden = false;
+    allApps.addEventListener("click", () => open(true));
+  }
   document.addEventListener("keydown", (e) => {
+    if (dialog.open || !startsTyping(e, input)) return;
+    if (e.key === "/") {
+      e.preventDefault(); // it opens the palette; it is not typed
+      open(true);
+      return;
+    }
     // Opening during the keydown moves the focus to the input before the character is inserted,
     // so the browser types it there (the event is not cancelled).
-    if (!dialog.open && startsTyping(e, input)) open();
+    open(false);
   });
   document.addEventListener("paste", (e) => {
     if (dialog.open || !outsideField(e.target, input)) return;
     const query = pastedQuery(e.clipboardData?.getData("text/plain") ?? "");
     if (query === "") return;
     e.preventDefault();
-    open();
+    open(false);
     input.value = query; // the cursor goes to the end
     showResults();
   });
@@ -98,6 +117,8 @@ class ResultList {
   private subjects: Subject[] = []; // what each row stands for, for the preview pane
   private firstMatch: number | undefined; // the index of the best match's row, if any
   private chosen = 0;
+  private readonly unnamed: string; // the heading of the apps that are in no group
+  private readonly groups: string[]; // the apps' groups, in the page's order
   private best: Match | undefined; // the match Enter takes, whichever group it is in
   private pointer: { x: number; y: number } | undefined; // where it was last seen over these rows
   private resting: ReturnType<typeof setTimeout> | undefined; // chooses the row under the pointer
@@ -109,12 +130,16 @@ class ResultList {
     private readonly visitLabel: string,
     private readonly close: () => void,
     private readonly preview: PreviewPane,
-  ) {}
+    items: SearchItem[],
+  ) {
+    this.unnamed = results.querySelector<HTMLElement>(".palette-apps")?.dataset.label ?? "";
+    this.groups = groupNames(items, this.unnamed);
+  }
 
   /**
-   * The groups keep the page's order. The best match (`bestMatch`) is chosen even below another
-   * group or the typed address, so a half-typed host never opens a wrong address; with no match,
-   * the first row is.
+   * The sections keep the page's order, the apps' groups being the config's. The best match
+   * (`bestMatch`) is chosen even below another section or the typed address, so a half-typed host
+   * never opens a wrong address; with no match, the first row is.
    */
   show(matches: Match[], query: string): void {
     const address = typedAddress(query);
@@ -124,15 +149,16 @@ class ResultList {
     // Where the pointer was over the old rows says nothing about its way over the new ones.
     this.pointer = undefined;
     clearTimeout(this.resting);
-    const groups = [...this.results.querySelectorAll<HTMLElement>(".palette-group")];
-    this.best = bestMatch(
-      matches,
-      groups.map((g) => g.dataset.kind ?? ""),
-    );
-    for (const group of groups) {
-      const rows = this.groupRows(group.dataset.kind, matches, query, address);
-      group.hidden = rows.length === 0;
-      group.querySelector(".palette-rows")?.replaceChildren(...rows);
+    this.best = bestMatch(matches, sectionPlace(this.groups, this.unnamed));
+    for (const part of this.results.children as HTMLCollectionOf<HTMLElement>) {
+      if (part.classList.contains("palette-apps")) {
+        const sections = appSections(matches, this.groups, this.unnamed);
+        part.replaceChildren(...sections.map((s, i) => this.appGroup(s, i)));
+        continue;
+      }
+      const rows = this.groupRows(part.dataset.kind, matches, query, address);
+      part.hidden = rows.length === 0;
+      part.querySelector(".palette-rows")?.replaceChildren(...rows);
     }
     this.results.hidden = this.rows.length === 0;
     this.input.setAttribute("aria-expanded", String(!this.results.hidden));
@@ -174,6 +200,19 @@ class ResultList {
     this.input.setAttribute("aria-activedescendant", row.id);
     row.scrollIntoView({ block: "nearest" });
     this.preview.show({ subject, row });
+  }
+
+  /** The rows of one config group, under its name. */
+  private appGroup(section: AppSection, index: number): HTMLElement {
+    const group = element("div", "palette-group");
+    const heading = element("h2", undefined, section.name);
+    heading.id = `search-group-app-${index}`;
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-labelledby", heading.id);
+    const rows = element("div", "palette-rows");
+    rows.append(...section.matches.map((m) => this.matchRow(m)));
+    group.append(heading, rows);
+    return group;
   }
 
   private groupRows(
@@ -287,7 +326,7 @@ function glyph(symbol: string): SVGSVGElement {
 /** The matched part, if given, goes in a <mark>. */
 function text(className: string, value: string, hit?: Match): HTMLElement {
   const span = element("span", className);
-  if (!hit) {
+  if (!hit || hit.start === hit.end) {
     span.textContent = value;
     return span;
   }

@@ -3,6 +3,7 @@ import type { SearchItem } from "./generated/api";
 import {
   bestMatch,
   fold,
+  type Match,
   pastedQuery,
   Rank,
   search,
@@ -107,6 +108,7 @@ describe("search for tabs", () => {
 
 describe("bestMatch", () => {
   const kinds = ["tab", "app", "site"];
+  const place = (m: Match) => kinds.indexOf(m.item.kind);
   const items = [
     item("Smart home", "#tab-smart-home", "", "tab"),
     item("Media", "#tab-media", "", "tab"),
@@ -115,7 +117,7 @@ describe("bestMatch", () => {
     item("Shop home", "https://shop.example.com", "", "site"),
   ];
   const best = (query: string) => {
-    const m = bestMatch(search(items, query), kinds);
+    const m = bestMatch(search(items, query), place);
     return m && `${m.item.kind} ${m.item.name}`;
   };
 

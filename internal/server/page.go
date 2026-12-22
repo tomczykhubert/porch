@@ -261,6 +261,7 @@ type searchView struct {
 	Sites        string
 	Web          string
 	Visit        string // names the group of the row that visits a typed address
+	AllApps      string // the top bar's button that opens the palette listing every app
 	Preview      previewWords
 }
 
@@ -280,6 +281,7 @@ func newSearchView(locale string) searchView {
 		Sites:        i18n.T(locale, "search.group_sites"),
 		Web:          i18n.T(locale, "search.group_web"),
 		Visit:        i18n.T(locale, "search.visit"),
+		AllApps:      i18n.T(locale, "search.all_apps"),
 		Preview: previewWords{
 			Label:  i18n.T(locale, "preview.label"),
 			Open:   i18n.T(locale, "preview.open"),

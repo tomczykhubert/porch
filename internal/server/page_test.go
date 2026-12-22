@@ -234,6 +234,21 @@ func TestPageWithOneTabHasNoTabLinks(t *testing.T) {
 	}
 }
 
+// The All apps button needs the script, so the server renders it hidden.
+func TestPageRendersTheAllAppsButtonHidden(t *testing.T) {
+	body := renderPage(t, oneTab)
+	button := regexp.MustCompile(`<button class="all-apps"[^>]*>`).FindString(body)
+	if button == "" {
+		t.Fatal("the top bar lacks the All apps button")
+	}
+	if !strings.Contains(button, " hidden") {
+		t.Errorf("the button is not hidden: %s", button)
+	}
+	if !strings.Contains(body, `<span class="all-apps-label">All apps</span>`) {
+		t.Error("the button lacks its label")
+	}
+}
+
 func TestPageEscapesConfigText(t *testing.T) {
 	body := renderPage(t, htmlInNames)
 	for _, bad := range []string{"<b>Tab</b>", "<script>alert(1)</script>"} {

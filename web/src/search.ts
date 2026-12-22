@@ -34,11 +34,11 @@ export function search(items: SearchItem[], query: string): Match[] {
 }
 
 /**
- * The match Enter takes: the best rank, and among equal ranks the one whose kind comes first in
- * `kinds` (the order of the palette's groups), so a tab still beats an app of the same name.
+ * The match Enter takes: the best rank, and among equal ranks the one whose section comes first
+ * (`place` is its index among the palette's sections), so a tab still beats an app of the same
+ * name, and an app of an earlier group one of a later group.
  */
-export function bestMatch(matches: Match[], kinds: string[]): Match | undefined {
-  const place = (m: Match) => kinds.indexOf(m.item.kind);
+export function bestMatch(matches: Match[], place: (m: Match) => number): Match | undefined {
   let best: Match | undefined;
   for (const m of matches) {
     if (!best || m.rank < best.rank || (m.rank === best.rank && place(m) < place(best))) best = m;
