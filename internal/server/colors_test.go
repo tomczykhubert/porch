@@ -158,6 +158,7 @@ func TestThemeContrast(t *testing.T) {
 		card := checkText(t, theme+" theme", tk, page)
 		grounds := append([]ground{page, card}, append(tintedCards(t, tk, card, "tint"), tintedCards(t, tk, card, "tint-hover")...)...)
 		checkWidgetWarning(t, theme+" theme", tk, grounds)
+		checkPaletteChips(t, theme+" theme", tk, append([]ground{page, card}, tintedCards(t, tk, card, "tint")...))
 	}
 }
 
@@ -183,6 +184,7 @@ func TestWallpaperContrast(t *testing.T) {
 		page := ground{"the page over " + file, over(scrim, pixels.dark), over(scrim, pixels.light)}
 		card := checkText(t, theme+" theme", tk, page.widenedTo(bg))
 		checkWidgetWarning(t, theme+" theme", tk, append([]ground{card}, tintedCards(t, tk, card, "tint")...))
+		checkPaletteChips(t, theme+" theme", tk, append([]ground{page.widenedTo(bg), card}, tintedCards(t, tk, card, "tint")...))
 	}
 }
 
@@ -293,6 +295,29 @@ func checkText(t *testing.T, theme string, tk map[string]string, page ground) gr
 		check("muted text", color("text-muted"), back, 4.5)
 	}
 	return card
+}
+
+// checkPaletteChips checks the group filter on the palette, a card over the dimmed backdrop over
+// each ground the palette can cover (the page, a card, a tinted tile): the chips' labels and the
+// hint; the edge of a chip at rest, the one thing that draws it; and the pressed chip's fill, so
+// the pressed one shows by lightness, not hue (docs/development/decisions/search.md). The
+// palette's saturate() is left out.
+func checkPaletteChips(t *testing.T, theme string, tk map[string]string, grounds []ground) {
+	t.Helper()
+	color := func(name string) rgba { return parseColor(t, tk[name]) }
+	check := func(what string, fg rgba, back ground, want float64) {
+		if r := worstContrast(fg, back); r < want {
+			t.Errorf("%s: %s on %s contrast %.2f:1, want at least %.1f:1", theme, what, back.name, r, want)
+		}
+	}
+	for _, g := range grounds {
+		palette := g.under("the backdrop", color("backdrop")).under("the palette over "+g.name, color("card"))
+		check("a chip's label", color("text"), palette, 4.5)
+		check("a chip's label under the pointer", color("text"), palette.under(palette.name, color("row-chosen")), 4.5)
+		check("the hint", color("text-muted"), palette, 4.5)
+		check("a chip's edge", color("chip-edge"), palette, 3)
+		check("the pressed chip", color("pill-active"), palette, 3)
+	}
 }
 
 // ground is what an element may be drawn on: every colour from dark to light, channel by channel.

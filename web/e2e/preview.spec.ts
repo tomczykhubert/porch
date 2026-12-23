@@ -174,7 +174,10 @@ test.describe("on the page", () => {
       (await row.getAttribute("id")) ?? "",
     );
     await expect(slot(page, "name")).toHaveText("Photos");
-    await expect(page.locator("[aria-live], [role=status], [role=alert]")).toHaveCount(0);
+    const live = "[aria-live]:not(.palette-announce), [role=status], [role=alert]";
+    await expect(page.locator(live)).toHaveCount(0);
+    // The group filter's live region speaks only when a chip is pressed.
+    await expect(palette(page).locator(".palette-announce")).toHaveText("");
     await expect(row).not.toHaveAttribute("aria-describedby");
   });
 
@@ -312,11 +315,12 @@ test.describe("on a page with tabs", () => {
   });
 });
 
-// The pane shows from the two-column breakpoint (53.125em) and 34em of height.
+// The pane shows from the two-column breakpoint (53.125em) and 36.5em of height, where it fits
+// under the input and the chips whole.
 for (const { width, height, shown } of [
-  { width: 850, height: 544, shown: true },
-  { width: 849, height: 544, shown: false },
-  { width: 850, height: 543, shown: false },
+  { width: 850, height: 584, shown: true },
+  { width: 849, height: 584, shown: false },
+  { width: 850, height: 583, shown: false },
   { width: 390, height: 800, shown: false },
 ]) {
   test(`at ${width} × ${height} px the pane is ${shown ? "shown" : "neither shown nor filled"}`, async ({
@@ -329,8 +333,8 @@ for (const { width, height, shown } of [
     if (shown) {
       await expect(pane(page)).toBeVisible();
       await expect(slot(page, "name")).toHaveText("Films");
-      const [panel, preview] = [await box(palette(page)), await box(pane(page))];
-      expect(preview.y + preview.height).toBeLessThanOrEqual(panel.y + panel.height);
+      await expect(palette(page).locator(".palette-filter")).toBeVisible();
+      await expectWhole(page);
     } else {
       await expect(pane(page)).toBeHidden();
       await expect(slot(page, "name")).toBeEmpty();
@@ -531,6 +535,7 @@ test.describe("an app off the page", () => {
 // Requests (e2e/porch.yaml) is on the page and shows pending, completed and issues; Wishlist is off
 // the page, shows the defaults and reads an Overseerr, which has no completed count.
 test.describe("the rest of a widget's menu", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
   const menu = (page: Page) => slot(page, "menu");
   const rows = (page: Page) => menu(page).locator(".preview-menu-row");
   const menuAsks = (asked: string[]) => asked.filter((search) => search.endsWith("&menu=1"));
@@ -696,10 +701,11 @@ test.describe("the rest of a widget's menu", () => {
   });
 });
 
-// The rest of the menu shows from 44.25em of height, where the pane still fits with it.
+// The rest of the menu shows from 46.75em of height, where the pane still fits with it under the
+// input and the chips.
 for (const { height, shown } of [
-  { height: 708, shown: true },
-  { height: 707, shown: false },
+  { height: 748, shown: true },
+  { height: 747, shown: false },
 ]) {
   test(`at 850 × ${height} px the rest of a widget's menu is ${shown ? "shown" : "neither shown nor asked for"}`, async ({
     page,
@@ -716,8 +722,8 @@ for (const { height, shown } of [
       await expect(slot(page, "menu").locator(".preview-menu-row")).toHaveCount(3, {
         timeout: 10_000,
       });
-      const [panel, preview] = [await box(palette(page)), await box(pane(page))];
-      expect(preview.y + preview.height).toBeLessThanOrEqual(panel.y + panel.height);
+      await expect(palette(page).locator(".palette-filter")).toBeVisible();
+      await expectWhole(page);
     } else {
       await expect(slot(page, "menu")).toBeHidden();
       await page.waitForTimeout(500);
@@ -831,6 +837,13 @@ async function slotBoxes(page: Page): Promise<string> {
     });
     return parts.join(" ");
   });
+}
+
+/** The pane fits in the palette, and none of its slots is squeezed to make it fit. */
+async function expectWhole(page: Page): Promise<void> {
+  const [panel, preview] = [await box(palette(page)), await box(pane(page))];
+  expect(preview.y + preview.height).toBeLessThanOrEqual(panel.y + panel.height);
+  expect((await box(slot(page, "head"))).height).toBe(68); // its 4.25rem
 }
 
 async function box(

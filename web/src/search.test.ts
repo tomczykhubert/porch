@@ -106,6 +106,61 @@ describe("search for tabs", () => {
   );
 });
 
+describe("search by group", () => {
+  const inGroup = (name: string, group: string, kind = "app"): SearchItem => ({
+    ...item(name, `https://${name.toLowerCase()}.example.com`, "", kind),
+    group,
+  });
+  const items = [
+    inGroup("Dom", "", "tab"),
+    inGroup("Lights", "Dom"),
+    inGroup("Heating", "Dom"),
+    inGroup("Domoticz", "Server"),
+    inGroup("Grafana", "Home server"),
+    inGroup("Tuner", "TV"),
+    inGroup("Shop", "", "site"),
+  ];
+  const ranked = (query: string) => search(items, query).map((m) => [m.item.name, m.rank]);
+
+  it("lists a group's apps below every other match, the tab and an app's name first", () => {
+    expect(ranked("dom")).toEqual([
+      ["Dom", Rank.NamePrefix],
+      ["Domoticz", Rank.NamePrefix],
+      ["Lights", Rank.InGroup],
+      ["Heating", Rank.InGroup],
+    ]);
+  });
+
+  it("keeps the tie rule: the tab wins over an app of the same rank", () => {
+    const place = (m: Match) => ["tab", "app", "site"].indexOf(m.item.kind);
+    expect(bestMatch(search(items, "dom"), place)?.item.kind).toBe("tab");
+  });
+
+  it("matches the start of a word in the group's name, folded", () => {
+    expect(ranked("SERV")).toEqual([
+      ["Domoticz", Rank.InGroup],
+      ["Grafana", Rank.InGroup],
+    ]);
+    expect(names([inGroup("Lampa", "Światło")], "swiat")).toEqual(["Lampa"]);
+  });
+
+  it("needs three characters, or the group's whole name", () => {
+    expect(names(items, "do")).toEqual(["Dom", "Domoticz"]);
+    expect(names(items, "tv")).toEqual(["Tuner"]);
+    expect(names(items, "ser")).toEqual(["Domoticz", "Grafana"]);
+  });
+
+  it("does not match inside a word, nor a site", () => {
+    expect(names(items, "erver")).toEqual([]);
+    expect(names([inGroup("Shop", "Stores", "site")], "stores")).toEqual([]);
+  });
+
+  it("highlights nothing in the row", () => {
+    const m = search(items, "dom").find((m) => m.field === "group");
+    expect([m?.start, m?.end]).toEqual([0, 0]);
+  });
+});
+
 describe("bestMatch", () => {
   const kinds = ["tab", "app", "site"];
   const place = (m: Match) => kinds.indexOf(m.item.kind);

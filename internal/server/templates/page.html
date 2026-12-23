@@ -206,6 +206,17 @@
       <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input type="text" role="combobox" aria-label="{{.Label}}" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
     </label>
+    {{- /* The group filter: the client adds a chip per group after All and shows the row. The chips
+           are not focus stops; Tab in the input steps through them. */}}
+    {{- with .Filter}}
+    <div class="palette-filter" hidden>
+      <div class="palette-chips" role="group" aria-label="{{.Label}}">
+        <button class="palette-chip" type="button" tabindex="-1" aria-pressed="true">{{.All}}</button>
+      </div>
+      <span class="palette-hint" id="search-hint">{{.Hint}}</span>
+    </div>
+    <span class="palette-announce visually-hidden" aria-live="polite" data-words="{{.Chosen}}" data-all="{{.AllChosen}}"></span>
+    {{- end}}
     <div class="palette-body">
       <div class="palette-results" id="search-results" role="listbox" aria-label="{{.Label}}" hidden>
         <div class="palette-group" role="group" aria-label="{{.Visit}}" data-kind="url" hidden>

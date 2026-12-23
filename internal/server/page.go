@@ -263,7 +263,14 @@ type searchView struct {
 	Visit        string // names the group of the row that visits a typed address
 	AllApps      string // the top bar's button that opens the palette listing every app
 	HasApps      bool   // whether there is anything to list: the button is there only then
+	Filter       filterWords
 	Preview      previewWords
+}
+
+// filterWords are the group filter's: the chips' name, the chip that keeps every item, the hint,
+// and what is announced when a group's chip is pressed, with {group} for its label, or All.
+type filterWords struct {
+	Label, All, Hint, Chosen, AllChosen string
 }
 
 // previewWords are the preview pane's name, its actions' words and the heading of a widget's
@@ -284,6 +291,13 @@ func newSearchView(locale string, items []api.SearchItem) searchView {
 		Visit:        i18n.T(locale, "search.visit"),
 		AllApps:      i18n.T(locale, "search.all_apps"),
 		HasApps:      slices.ContainsFunc(items, func(i api.SearchItem) bool { return i.Kind != "tab" }),
+		Filter: filterWords{
+			Label:     i18n.T(locale, "search.filter"),
+			All:       i18n.T(locale, "search.filter_all"),
+			Hint:      i18n.T(locale, "search.filter_hint"),
+			Chosen:    i18n.T(locale, "search.filter_chosen"),
+			AllChosen: i18n.T(locale, "search.filter_all_chosen"),
+		},
 		Preview: previewWords{
 			Label:  i18n.T(locale, "preview.label"),
 			Open:   i18n.T(locale, "preview.open"),

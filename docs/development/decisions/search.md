@@ -33,9 +33,31 @@ replace what the viewer typed.
   field, from `/` pressed outside a field (the key is not typed), and from the "All apps" button
   in the top bar. Typing anywhere on the page still opens the palette searching. Emptying the
   field browses again.
+- **Chips under the input filter by group**: "All", then one per section of apps, in the same
+  order. Tab and Shift+Tab in the input step through them and go round, so the input stays the
+  dialog's only focus stop; the arrows still move through the rows and Enter is unchanged. A click
+  presses a chip too, without taking the focus. A group's chip lists that group's apps alone, with
+  no tabs and no sites, while typing and while browsing; "Visit URL" and the web search stay.
+  Each opening presses "All". With one group there is no group to choose, so there are none. The
+  row scrolls sideways when the chips don't fit, and its end fades out.
+- **The chips are toggle buttons (`aria-pressed`) in a labelled group**, not a radio group: they
+  are not focus stops, so the arrow keys a radio group promises could not reach them. The input
+  can't say which chip Tab pressed, so a polite live region says "Group: Media", or "All groups",
+  once per Tab or click, and is emptied on opening. Where the hint shows, it describes the input.
+- **The pressed chip is filled, the others only outlined**, so it shows by shape and lightness,
+  not by hue, and in forced colours it takes the highlight colours. `TestThemeContrast` and
+  `TestWallpaperContrast` check the labels and the hint (4.5:1), and the outline of a chip at rest
+  and the pressed chip's fill (3:1), on the palette over the page and over tinted tiles.
+- **Typing a group's name lists its apps.** An app whose group's name, or a word in it, starts
+  with the query matches with the lowest rank, below an address. The query needs three characters
+  or the whole name, so "me" doesn't list every app of Media. So "dom" lists the tab "Dom" and the
+  app Domoticz first, then the apps of the group Dom.
+- **A hint, "Tab changes group", follows the chips** while the field is empty, where the pointer
+  is fine. It is not in the index, and gone once there is a query.
 - **A preview pane shows the chosen row** beside the results, one widget tile column wide, so an
-  app's figures are its tile's. It shows from the two-column breakpoint and 34em of height, and
-  the palette has that width from the moment it opens. Below, the pane isn't built at all. Every
+  app's figures are its tile's. It shows from the two-column breakpoint and 36.5em of height,
+  where it fits whole under the input and the chips, and the palette has that width from the
+  moment it opens. Below, the pane isn't built at all. Every
   kind fills the same slots (head, meta, body, menu, address, actions), and a slot it has nothing for
   stays empty, so nothing moves while arrowing. Its actions repeat Enter and Ctrl/⌘+Enter and
   are links outside the Tab order. A pointer moving mostly rightwards keeps the chosen row, so
@@ -49,17 +71,22 @@ replace what the viewer typed.
   ([widgets](widgets.md)).
 - **Below the tile's figures, the rest of its widget's menu**, asked for once the pane rests on
   the app ([widgets](widgets.md)). Those two are the pane's only requests. The list has a fixed
-  height, four rows of two, and shows only from 44.25em of height, where the pane still fits under
-  the input with it; the pane itself keeps showing from 34em. There the results column is at least
-  30.5rem tall for every query, the pane's height, so the palette keeps its size while typing.
+  height, four rows of two, and shows only from 46.75em of height, where the pane still fits under
+  the input and the chips with it; the pane itself keeps showing from 36.5em. There the results
+  column is at least 30.5rem tall for every query, the pane's height, so the palette keeps its
+  size while typing. Both heights hold the chip row even where it is hidden, so they don't depend
+  on the config's groups.
 - **A hidden app's status comes with the page's.** The page request checks tiles off the page
   too, the search item carries the last known state, and `status.ts` asks `/api/status` every
   minute whenever the viewer has a monitored tile, on the page or off it.
 - **The pane is not announced.** An arrow key reads only the row, and the pane is a labelled
   section to read with the virtual cursor.
 
-Accepted trade-off: a word like `readme.md` also offers "Visit URL", with the web search still
-below it.
+Accepted trade-offs:
+
+- A word like `readme.md` also offers "Visit URL", with the web search still below it.
+- A group's name typed for a web search, with no item matching otherwise, opens the group's first
+  app on Enter instead of searching. The three characters a match by group needs keep this rare.
 
 Rejected:
 
@@ -68,6 +95,12 @@ Rejected:
 - A page of its own for all apps: it would need a request and a second place to keep in step with
   the palette, which already has the list, the keyboard and the preview.
 - `/` while a field has the focus: it is a character there.
+- A prefix syntax for a group, like `media:`: it must be learnt, and the colon is part of
+  addresses.
+- A second field for the group: one more focus stop, and the query split in two.
+- Chips as Tab stops: Tab would leave the input, and typing with it.
+- Highlighting the group's name in the section's heading for a match by group: the section is
+  already headed by that name.
 - The field's placeholder chosen by width, not by pointer: narrow windows have keyboards, and wide
   tablets don't.
 - An autofocused input: it can steal focus from the address bar, and browsers differ.
@@ -88,6 +121,8 @@ Rejected:
 - Raising the pane's own breakpoint to fit the list: short laptop windows would lose the pane. A
   list that scrolls or clips: the pane has no Tab stops to scroll it with, and clipping hides
   figures at random.
+- Heights that drop the chip row's room where it is hidden: a media query can't see the row, and
+  the script would have to keep its own copy of each height.
 - Asking for a hidden app's status only when the pane shows it: a second way to ask, and the
   checking dots on every first look.
 - Copies of the tile's elements that `widgets.ts` and `status.ts` update themselves: the warning
@@ -95,5 +130,7 @@ Rejected:
 
 ## Traps
 
-- **No helper text in the palette, and nothing hidden that a viewer could match by accident.** A
-  label listing folded words once matched almost everything.
+- **Nothing hidden that a viewer could match by accident.** A label listing folded words once
+  matched almost everything. The palette had no helper text for that reason; the filter's hint is
+  the one exception, because it is not in the index and shows only while the field is empty, when
+  there is nothing to match.
