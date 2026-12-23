@@ -112,6 +112,21 @@ describe("previewText", () => {
         address: "duckduckgo.com",
       },
     },
+    {
+      what: "a suggested qualifier: as it is typed, and what it keeps",
+      subject: {
+        kind: "filter",
+        suggestion: { key: "group", value: "Smart home", completes: true },
+        description: "Apps in this group",
+      },
+      want: {
+        kind: "filter",
+        name: 'group:"Smart home"',
+        description: "Apps in this group",
+        place: "",
+        address: "",
+      },
+    },
   ] as const)("$what", ({ subject, want }) => {
     expect(previewText(subject as Subject, items, web, "Visit URL")).toEqual(want);
   });

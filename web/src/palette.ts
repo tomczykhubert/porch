@@ -1,31 +1,38 @@
-import { type AppSection, appSections, browseMatches, groupNames, sectionPlace } from "./browse";
+import { type AppSection, appSections, groupNames, sectionPlace } from "./browse";
 import { element, icon } from "./elements";
 import type { SearchItem, WebSearch } from "./generated/api";
-import { type Chip, chipMatches, groupChips, stepChip } from "./groupfilter";
 import { REST_MS, type Subject, towardsPane } from "./preview";
 import { mountPreview, type PreviewPane } from "./previewpane";
+import {
+  accept,
+  type Listing,
+  listing,
+  type QueryContext,
+  qualifierText,
+  type Suggestion,
+} from "./query";
 import {
   bestMatch,
   type Match,
   pastedQuery,
-  search,
   shownAddress,
   typedAddress,
   webSearchURL,
 } from "./search";
+import { statusOf } from "./status";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 /** What other parts of the page open the palette for. */
 export interface Palette {
-  /** Opens the palette on the apps off the page, Other pressed: the Other apps entry's "+N". */
-  showHiddenApps(): void;
+  /** Opens the palette with this text in the field: the Other apps entry's "+N" gives is:hidden. */
+  open(query: string): void;
 }
 
 /**
  * Wires the search field and the palette (docs/development/decisions/search.md): a click on the
- * field or "/" opens it listing every app (browse mode), and typing or
- * pasting anywhere on the page opens it searching. Each of those openings shows every group.
+ * field or "/" opens it listing every app (browse mode), and typing or pasting anywhere on the page
+ * opens it searching. Qualifiers in the field keep only some apps, and suggestions complete them.
  */
 export function mountPalette(
   items: SearchItem[],
@@ -36,59 +43,41 @@ export function mountPalette(
   const input = dialog?.querySelector<HTMLInputElement>("input");
   const results = dialog?.querySelector<HTMLElement>(".palette-results");
   const pane = dialog?.querySelector<HTMLElement>(".palette-preview");
+  const empty = dialog?.querySelector<HTMLElement>(".palette-empty");
   const field = document.querySelector<HTMLButtonElement>(".search-field");
-  if (!dialog || !input || !results || !pane || !field) return { showHiddenApps: () => {} };
-  const visitLabel = labels["search.visit"] ?? "";
+  if (!dialog || !input || !results || !pane || !empty || !field) return { open: () => {} };
   const close = () => dialog.close();
   const preview = mountPreview(pane, items, web, labels, (e) => {
     if (!opensElsewhere(e)) close();
   });
   const unnamed = results.querySelector<HTMLElement>(".palette-apps")?.dataset.label ?? "";
   const groups = groupNames(items, unnamed);
-  const list = new ResultList(results, input, web, visitLabel, close, preview, groups, unnamed);
-  const browse = browseMatches(items);
-  const { chips, other } = paletteChips(dialog, items, groups, unnamed);
-  const filter = mountFilter(dialog, input, chips, () => showResults());
-
+  const list = new ResultList(
+    results,
+    input,
+    preview,
+    { web, labels, groups, unnamed },
+    {
+      close,
+      accept: (s) => typing.accept(s),
+    },
+  );
+  const typing = mountTyping(dialog, input, empty, list, queryContext(items, groups, unnamed));
   // Cleared on opening, not on closing: Chromium sends "close" late when typing follows Esc at
-  // once, after the palette is open again, so clearing then would drop the new text. showModal
-  // focuses the input, the dialog's first focusable element, which reads the chip pressed before.
-  // `chip` is its index, All's by default.
-  const open = (browsing: boolean, chip = 0) => {
+  // once, after the palette is open again, so clearing then would drop the new text. Without a
+  // query the character that opened it follows at once. A query is set once the input shows:
+  // WebKit puts the caret at the start of a value set before.
+  const open = (query?: string) => {
     input.value = "";
-    filter.reset(chip);
     dialog.showModal();
-    filter.showPressed(); // the row scrolls only once it shows
-    if (browsing) showResults();
-    else list.show([], ""); // the character that opened it follows at once
-  };
-  const showResults = () => {
-    const query = input.value.trim();
-    const matches = query === "" ? browse : search(items, input.value);
-    list.show(chipMatches(matches, filter.chip()), query);
-  };
-  field.addEventListener("click", () => open(true));
-  document.addEventListener("keydown", (e) => {
-    if (dialog.open || !startsTyping(e, input)) return;
-    if (e.key === "/") {
-      e.preventDefault(); // it opens the palette; it is not typed, and holding it opens it once
-      if (!e.repeat) open(true);
+    if (query === undefined) {
+      typing.clear();
       return;
     }
-    // Opening during the keydown moves the focus to the input before the character is inserted,
-    // so the browser types it there (the event is not cancelled).
-    open(false);
-  });
-  document.addEventListener("paste", (e) => {
-    if (dialog.open || !outsideField(e.target, input)) return;
-    const query = pastedQuery(e.clipboardData?.getData("text/plain") ?? "");
-    if (query === "") return;
-    e.preventDefault();
-    open(false);
-    input.value = query; // the cursor goes to the end
-    showResults();
-  });
-  input.addEventListener("input", showResults);
+    input.value = query; // the caret goes to the end
+    typing.refresh();
+  };
+  mountOpenings(dialog, input, field, open);
   // WebKit leaves the focus in the closed palette's input right after Esc.
   input.addEventListener("keydown", (e) => {
     if (dialog.open) list.onKey(e);
@@ -96,128 +85,92 @@ export function mountPalette(
   dialog.addEventListener("click", (e) => {
     if (e.target === dialog) dialog.close(); // the backdrop: the box inside fills the dialog
   });
-  return { showHiddenApps: () => open(true, other) };
+  return { open };
 }
+
+/** What the qualifiers are checked against: the tabs come from the tab results. */
+function queryContext(items: SearchItem[], groups: string[], unnamed: string): QueryContext {
+  const tabs = new Map(items.filter((i) => i.kind === "tab").map((i) => [i.url, i.name]));
+  return { items, tabs, groups, unnamed, statusOf };
+}
+
+/** The list for the field as it is typed in, and accepting a suggestion. */
+interface Typing {
+  refresh(): void;
+  /** An empty list, for the character that is about to be typed. */
+  clear(): void;
+  accept(suggestion: Suggestion): void;
+}
+
+const NOTHING: Listing = { matches: [], typed: "", suggestions: [], none: false };
 
 /**
- * The group filter's chips, with Other last when an app is off the page. `other` is the index of
- * the chip "+N" presses: Other's, or All's without it.
+ * Shows the list for the field's text and caret, again when either changes: the suggestions are
+ * for the word at the caret, which also moves without an input event (an arrow, a tap, a drag). A
+ * suggestion is accepted at the caret the rows were made for.
  */
-function paletteChips(
-  dialog: HTMLDialogElement,
-  items: SearchItem[],
-  groups: string[],
-  unnamed: string,
-): { chips: Chip[]; other: number } {
-  const all = dialog.querySelector(".palette-chip")?.textContent ?? "";
-  const word = dialog.querySelector<HTMLElement>(".palette-chips")?.dataset.other;
-  const offPage = items.some((item) => item.offPage);
-  const chips = groupChips(all, groups, unnamed, offPage ? word : undefined);
-  return { chips, other: offPage ? chips.length - 1 : 0 };
-}
-
-/** The group filter as the palette uses it: the pressed chip, and what an opening resets. */
-interface Filter {
-  chip(): Chip;
-  /** Presses chip `index`, All by default, silently but described. */
-  reset(index?: number): void;
-  /** Scrolls the pressed chip into view, once the palette shows. */
-  showPressed(): void;
-}
-
-/**
- * The chips under the input (docs/development/decisions/search.md): Tab and Shift+Tab in the
- * input, or a click, press one, and the live region announces it once. A group other than All
- * also describes the input, so an opening on it says so. With one group there is no group to
- * choose, so the row stays hidden and Tab does what it does.
- */
-function mountFilter(
+function mountTyping(
   dialog: HTMLDialogElement,
   input: HTMLInputElement,
-  chips: Chip[],
-  changed: () => void,
-): Filter {
-  const row = dialog.querySelector<HTMLElement>(".palette-filter");
-  const hint = row?.querySelector<HTMLElement>(".palette-hint");
-  const live = dialog.querySelector<HTMLElement>(".palette-announce");
-  const described = dialog.querySelector<HTMLElement>("#search-chosen");
-  const everything = chips[0] ?? { label: "", keeps: () => true };
-  if (!row || !hint || !live || !described || chips.length < 3) {
-    return { chip: () => everything, reset() {}, showPressed() {} };
-  }
-  let pressed = 0;
-  const words = (index: number) => {
-    const label = chips[index]?.label ?? "";
-    // A function, so a "$" in the group's name is not a replacement pattern.
-    return index === 0
-      ? (live.dataset.all ?? "")
-      : (live.dataset.words ?? "").replace("{group}", () => label);
+  empty: HTMLElement,
+  list: ResultList,
+  ctx: QueryContext,
+): Typing {
+  let caret = 0;
+  const show = (shown: Listing) => {
+    list.show(shown);
+    const words = shown.none ? (empty.dataset.words ?? "") : "";
+    if (empty.textContent !== words) empty.textContent = words; // announced once
   };
-  const press = (index: number) => {
-    pressed = index;
-    pressChip(buttons, index);
-    described.textContent = index === 0 ? "" : words(index);
+  const refresh = () => {
+    caret = input.selectionStart ?? input.value.length;
+    show(listing(input.value, caret, ctx));
   };
-  const choose = (index: number) => {
-    if (index === pressed) return;
-    press(index);
-    live.textContent = words(index);
-    changed();
+  input.addEventListener("input", () => {
+    if (dialog.open) refresh();
+  });
+  document.addEventListener("selectionchange", () => {
+    const moved = document.activeElement === input && input.selectionStart !== caret;
+    if (dialog.open && moved) refresh();
+  });
+  return {
+    refresh,
+    clear: () => show(NOTHING),
+    accept(suggestion) {
+      const next = accept(input.value, caret, suggestion);
+      input.value = next.value;
+      input.setSelectionRange(next.caret, next.caret);
+      refresh();
+    },
   };
-  const buttons = chipButtons(row, chips, choose);
-  // The hint shows only where the pointer is fine (page.css), so it describes the input only there.
-  const fine = matchMedia("(pointer: fine)").matches;
-  input.setAttribute("aria-describedby", fine ? `${described.id} ${hint.id}` : described.id);
-  input.addEventListener("keydown", (e) => {
-    if (!dialog.open || e.key !== "Tab" || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) {
+}
+
+/** A click on the search field or "/" opens the palette browsing; typing or pasting, searching. */
+function mountOpenings(
+  dialog: HTMLDialogElement,
+  input: HTMLInputElement,
+  field: HTMLButtonElement,
+  open: (query?: string) => void,
+): void {
+  field.addEventListener("click", () => open(""));
+  document.addEventListener("keydown", (e) => {
+    if (dialog.open || !startsTyping(e, input)) return;
+    if (e.key === "/") {
+      e.preventDefault(); // it opens the palette; it is not typed, and holding it opens it once
+      if (!e.repeat) open("");
       return;
     }
-    e.preventDefault(); // the input stays the dialog's only focus stop
-    choose(stepChip(pressed, e.shiftKey ? -1 : 1, chips.length));
+    // Opening during the keydown moves the focus to the input before the character is inserted,
+    // so the browser types it there (the event is not cancelled).
+    open();
   });
-  row.hidden = false;
-  return {
-    chip: () => chips[pressed] ?? everything,
-    reset(index = 0) {
-      press(index);
-      live.textContent = ""; // so the next choice is a change, even of the same words
-    },
-    showPressed: () => scrollToChip(buttons, pressed),
-  };
-}
-
-/** A button per chip: the template's All, and a copy of it for each group after it. */
-function chipButtons(
-  row: HTMLElement,
-  chips: Chip[],
-  choose: (index: number) => void,
-): HTMLButtonElement[] {
-  const first = row.querySelector<HTMLButtonElement>(".palette-chip");
-  if (!first) return [];
-  const buttons = chips.map((chip, i) => {
-    const button = i === 0 ? first : (first.cloneNode() as HTMLButtonElement);
-    button.textContent = chip.label;
-    button.addEventListener("mousedown", (e) => e.preventDefault()); // the focus stays in the input
-    button.addEventListener("click", () => choose(i));
-    return button;
+  document.addEventListener("paste", (e) => {
+    if (dialog.open || !outsideField(e.target, input)) return;
+    const query = pastedQuery(e.clipboardData?.getData("text/plain") ?? "");
+    if (query === "") return;
+    e.preventDefault();
+    open(query);
   });
-  first.after(...buttons.slice(1));
-  return buttons;
-}
-
-/** Shows which chip is pressed, scrolled into view where the row scrolls. */
-function pressChip(buttons: HTMLButtonElement[], index: number): void {
-  buttons.forEach((b, i) => {
-    b.setAttribute("aria-pressed", String(i === index));
-  });
-  scrollToChip(buttons, index);
-}
-
-/** Scrolls the chip into view where the row scrolls; All, back to the row's start. */
-function scrollToChip(buttons: HTMLButtonElement[], index: number): void {
-  const button = buttons[index];
-  if (index === 0) button?.parentElement?.scrollTo({ left: 0 });
-  else button?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 /**
@@ -259,9 +212,25 @@ function outsideField(t: EventTarget | null, paletteInput: HTMLInputElement): bo
   );
 }
 
-/** The palette's results: the rows of each group, the chosen row, and opening it. */
+/** What the rows show beyond the page: the web search, the labels, and the apps' groups. */
+interface RowSources {
+  web: WebSearch;
+  labels: Record<string, string>;
+  groups: string[]; // in the page's order
+  unnamed: string; // the heading of the apps that are in no group
+}
+
+/** What the list asks of the palette. */
+interface ListActions {
+  close(): void;
+  accept(suggestion: Suggestion): void;
+}
+
+/** The palette's results: the rows of each group, the chosen row, and opening or accepting it. */
 class ResultList {
   private rows: HTMLAnchorElement[] = [];
+  private suggestions: Suggestion[] = [];
+  private whole: Suggestion | undefined; // the value already typed whole, which Tab accepts
   private subjects: Subject[] = []; // what each row stands for, for the preview pane
   private firstMatch: number | undefined; // the index of the best match's row, if any
   private chosen = 0;
@@ -272,47 +241,62 @@ class ResultList {
   constructor(
     private readonly results: HTMLElement,
     private readonly input: HTMLInputElement,
-    private readonly web: WebSearch,
-    private readonly visitLabel: string,
-    private readonly close: () => void,
     private readonly preview: PreviewPane,
-    private readonly groups: string[], // the apps' groups, in the page's order
-    private readonly unnamed: string, // the heading of the apps that are in no group
+    private readonly sources: RowSources,
+    private readonly actions: ListActions,
   ) {}
 
   /**
    * The sections keep the page's order, the apps' groups being the config's. The best match
    * (`bestMatch`) is chosen even below another section or the typed address, so a half-typed host
-   * never opens a wrong address; with no match, the first row is.
+   * never opens a wrong address; with no match, the first row after the suggestions is. A
+   * suggestion that completes a value is chosen instead, so Enter completes it.
    */
-  show(matches: Match[], query: string): void {
-    const address = typedAddress(query);
+  show({ matches, typed, suggestions, whole }: Listing): void {
+    const { groups, unnamed } = this.sources;
+    const address = typedAddress(typed);
+    this.suggestions = suggestions;
+    this.whole = whole;
     this.rows = [];
     this.subjects = [];
     this.firstMatch = undefined;
     // Where the pointer was over the old rows says nothing about its way over the new ones.
     this.pointer = undefined;
     clearTimeout(this.resting);
-    this.best = bestMatch(matches, sectionPlace(this.groups, this.unnamed));
+    this.best = bestMatch(matches, sectionPlace(groups, unnamed));
     for (const part of this.results.children as HTMLCollectionOf<HTMLElement>) {
       if (part.classList.contains("palette-apps")) {
-        const sections = appSections(matches, this.groups, this.unnamed);
+        const sections = appSections(matches, groups, unnamed);
         part.replaceChildren(...sections.map((s, i) => this.appGroup(s, i)));
         continue;
       }
-      const rows = this.groupRows(part.dataset.kind, matches, query, address);
+      const rows = this.groupRows(part, matches, typed, address);
       part.hidden = rows.length === 0;
       part.querySelector(".palette-rows")?.replaceChildren(...rows);
     }
     this.results.hidden = this.rows.length === 0;
     this.input.setAttribute("aria-expanded", String(!this.results.hidden));
-    this.choose(this.firstMatch ?? 0);
+    // The suggestions are the first rows.
+    const after = this.rows.length > suggestions.length ? suggestions.length : 0;
+    this.choose(suggestions[0]?.completes ? 0 : (this.firstMatch ?? after));
   }
 
   onKey(e: KeyboardEvent): void {
+    const subject = this.subjects[this.chosen];
+    const suggestion = subject?.kind === "filter" ? subject.suggestion : undefined;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault(); // the caret stays where it is
       this.choose(this.chosen + (e.key === "ArrowDown" ? 1 : -1));
+    } else if (e.key === "Tab" && !(e.shiftKey || e.altKey || e.ctrlKey || e.metaKey)) {
+      // The chosen suggestion, else the value typed whole, else the first; with none, Tab is the
+      // browser's. Held down, it accepts once.
+      const taken = suggestion ?? this.whole ?? this.suggestions[0];
+      if (!taken || e.isComposing) return;
+      e.preventDefault();
+      if (!e.repeat) this.actions.accept(taken);
+    } else if (e.key === "Enter" && suggestion && !e.isComposing) {
+      e.preventDefault();
+      this.actions.accept(suggestion);
     } else if (e.key === "Enter" && !e.isComposing) {
       const row = this.rows[this.chosen];
       // A row without an address (linkable) opens nothing: "" would reload the page.
@@ -326,7 +310,7 @@ class ResultList {
   /** Opens a row in this tab; a tab is shown as a click on it does, and the palette gives way. */
   private open(row: HTMLAnchorElement): void {
     window.location.assign(row.href);
-    if (row.dataset.kind === "tab") this.close();
+    if (row.dataset.kind === "tab") this.actions.close();
   }
 
   private choose(index: number): void {
@@ -360,13 +344,17 @@ class ResultList {
     return group;
   }
 
+  /** The rows of one of the template's groups, by its kind. */
   private groupRows(
-    kind: string | undefined,
+    part: HTMLElement,
     matches: Match[],
     query: string,
     address: string | undefined,
   ): HTMLAnchorElement[] {
+    const kind = part.dataset.kind;
     switch (kind) {
+      case "filter":
+        return this.suggestions.map((s) => this.filterRow(s, part.dataset.key ?? ""));
       case "url":
         return address === undefined ? [] : [this.urlRow(address)];
       case "web":
@@ -392,19 +380,45 @@ class ResultList {
     row.dataset.kind = "tab";
     // The link itself switches the tab; a click that opens it elsewhere keeps the palette.
     row.addEventListener("click", (e) => {
-      if (!opensElsewhere(e)) this.close();
+      if (!opensElsewhere(e)) this.actions.close();
     });
+    return row;
+  }
+
+  /**
+   * A suggestion, with the key that accepts it (`tabKey`) where page.css shows it. A click accepts
+   * it too.
+   */
+  private filterRow(suggestion: Suggestion, tabKey: string): HTMLAnchorElement {
+    const words = suggestion.key === "is" ? suggestion.value : suggestion.key;
+    const description = this.sources.labels[`search.qualifier_${words}`] ?? "";
+    const subject: Subject = { kind: "filter", suggestion, description };
+    const key = element("kbd", "palette-key", tabKey);
+    key.setAttribute("aria-hidden", "true");
+    const name = text("palette-name", qualifierText(suggestion));
+    const row = this.row(
+      "",
+      subject,
+      glyph("search-filter"),
+      name,
+      text("palette-detail", description),
+      key,
+    );
+    row.addEventListener("mousedown", (e) => e.preventDefault()); // the focus stays in the input
+    row.addEventListener("click", () => this.actions.accept(suggestion));
     return row;
   }
 
   private urlRow(address: string): HTMLAnchorElement {
     const subject: Subject = { kind: "url", address };
-    return this.typedRow(address, subject, [glyph("search-url")], address, this.visitLabel);
+    const label = this.sources.labels["search.visit"] ?? "";
+    return this.typedRow(address, subject, [glyph("search-url")], address, label);
   }
 
   private webRow(query: string): HTMLAnchorElement {
-    const url = webSearchURL(this.web.url, query);
-    return this.typedRow(url, { kind: "web", query }, icon(this.web), query, this.web.label);
+    const { web } = this.sources;
+    const url = webSearchURL(web.url, query);
+    return this.typedRow(url, { kind: "web", query }, icon(web), query, web.label);
   }
 
   /** The typed text beside a fixed label; the text gives way to the label. */

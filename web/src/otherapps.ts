@@ -16,16 +16,16 @@ export function fitApps(apps: number, places: number): { shown: number; more: nu
 
 /**
  * Fits the entry's apps to its width, again whenever the width changes. `label` names "+N", with
- * {n} for N; `showHiddenApps` is what "+N" does.
+ * {n} for N; `openPalette` opens the palette on the apps off the page, as "+N" does.
  */
-export function mountOtherApps(label: string, showHiddenApps: () => void): void {
+export function mountOtherApps(label: string, openPalette: () => void): void {
   const list = document.querySelector<HTMLElement>(".other-apps-list");
   const more = list?.querySelector<HTMLElement>(".other-apps-more");
   const button = more?.querySelector("button");
   const count = more?.querySelector(".other-app-count");
   if (!list || !more || !button || !count) return;
   const apps = [...list.children].filter((li) => li !== more) as HTMLElement[];
-  button.addEventListener("click", () => showHiddenApps()); // the click's event is no argument of it
+  button.addEventListener("click", () => openPalette()); // the click's event is no argument of it
   // The observer is called after layout and before paint, so reading the columns costs no extra
   // layout and the page never shows a list that does not fit. A hidden tab's list has no width.
   new ResizeObserver(([entry]) => {

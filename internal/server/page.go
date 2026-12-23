@@ -169,6 +169,11 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 			// A widget tile's lone warning glyph, for the preview pane's tiles off the page.
 			"status.attention": i18n.T(cfg.Locale, "status.attention"),
 			"search.visit":     i18n.T(cfg.Locale, "search.visit"),
+			// What each suggested qualifier keeps, for its row and the preview pane.
+			"search.qualifier_hidden": i18n.T(cfg.Locale, "search.qualifier_hidden"),
+			"search.qualifier_down":   i18n.T(cfg.Locale, "search.qualifier_down"),
+			"search.qualifier_group":  i18n.T(cfg.Locale, "search.qualifier_group"),
+			"search.qualifier_tab":    i18n.T(cfg.Locale, "search.qualifier_tab"),
 			// The widgets' words when they have no figures: the client decides which applies.
 			"widget.unavailable": i18n.T(cfg.Locale, "widget.unavailable"),
 			"widget.offline":     i18n.T(cfg.Locale, "widget.offline"),
@@ -289,15 +294,10 @@ type searchView struct {
 	Sites        string
 	Web          string
 	Visit        string // names the group of the row that visits a typed address
-	Filter       filterWords
+	Filters      string // heads the suggested qualifiers
+	TabKey       string // names the key that accepts a suggestion
+	NoMatch      string // says that the qualifiers keep no app
 	Preview      previewWords
-}
-
-// filterWords are the group filter's: the chips' name, the chip that keeps every item, the one
-// that keeps the apps off the page (named as the Other apps entry), the hint, and what is
-// announced when a group's chip is pressed, with {group} for its label, or All.
-type filterWords struct {
-	Label, All, Other, Hint, Chosen, AllChosen string
 }
 
 // previewWords are the preview pane's name, its actions' words and the heading of a widget's
@@ -316,14 +316,9 @@ func newSearchView(locale string) searchView {
 		Sites:        i18n.T(locale, "search.group_sites"),
 		Web:          i18n.T(locale, "search.group_web"),
 		Visit:        i18n.T(locale, "search.visit"),
-		Filter: filterWords{
-			Label:     i18n.T(locale, "search.filter"),
-			All:       i18n.T(locale, "search.filter_all"),
-			Other:     i18n.T(locale, "other_apps.title"),
-			Hint:      i18n.T(locale, "search.filter_hint"),
-			Chosen:    i18n.T(locale, "search.filter_chosen"),
-			AllChosen: i18n.T(locale, "search.filter_all_chosen"),
-		},
+		Filters:      i18n.T(locale, "search.group_filters"),
+		TabKey:       i18n.T(locale, "search.tab_key"),
+		NoMatch:      i18n.T(locale, "search.no_match"),
 		Preview: previewWords{
 			Label:  i18n.T(locale, "preview.label"),
 			Open:   i18n.T(locale, "preview.open"),

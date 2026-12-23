@@ -1,18 +1,23 @@
 import type { SearchItem, WebSearch } from "./generated/api";
+import { qualifierText, type Suggestion } from "./query";
 import { shownAddress } from "./search";
 
 // What the palette's preview pane says about the chosen row (docs/development/decisions/search.md),
 // from the boot data alone. previewpane.ts draws it.
 
-/** The chosen row: a found item, a typed address to visit, or the web search for the typed text. */
+/**
+ * The chosen row: a found item, a typed address to visit, the web search for the typed text, or a
+ * suggested qualifier with what it keeps.
+ */
 export type Subject =
   | { kind: "item"; item: SearchItem }
   | { kind: "url"; address: string }
-  | { kind: "web"; query: string };
+  | { kind: "web"; query: string }
+  | { kind: "filter"; suggestion: Suggestion; description: string };
 
 /** The pane's text slots. Every kind has each one, empty when it has nothing for it. */
 export interface PreviewText {
-  kind: "app" | "site" | "tab" | "url" | "web";
+  kind: "app" | "site" | "tab" | "url" | "web" | "filter";
   name: string;
   description: string;
   place: string;
@@ -28,6 +33,10 @@ export function previewText(
   const none = { place: "", address: "" };
   if (subject.kind === "url") {
     return { kind: "url", name: hostOf(subject.address), description: visitLabel, ...none };
+  }
+  if (subject.kind === "filter") {
+    const { suggestion, description } = subject;
+    return { kind: "filter", name: qualifierText(suggestion), description, ...none };
   }
   if (subject.kind === "web") {
     return {

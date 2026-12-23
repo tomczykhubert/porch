@@ -58,9 +58,9 @@ version.
 - **The server renders every app of the entry; the script only trims.** CSS clips the list to
   two rows until the script keeps what fits and puts "+N" in the last place, so nothing moves.
   Without the script every app shows.
-- **"+N" opens the palette browsing, with the "Other apps" chip pressed**
-  ([search](search.md#decision)): every app off the page is listed there, those the entry shows
-  too, so the list is whole and in one order. Tab still steps to the other chips.
+- **"+N" opens the palette on `is:hidden`** ([search](search.md#decision)): every app off the page
+  is listed there, those the entry shows too, so the list is whole and in one order. The qualifier
+  is plain text in the field, to change or remove.
 - **The page sends a strict Content-Security-Policy** (a header on `/`): everything from its own
   origin, and no script but `main.js` and the theme script, allowed by its hash. Tile colours stay
   `style` attributes (`style-src-attr`): they are free values from the config, and an attribute
