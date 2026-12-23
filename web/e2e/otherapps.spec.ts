@@ -192,7 +192,8 @@ for (const [width, fill, widens] of [
       .locator(":scope > li:not(.other-apps-cell)")
       .first();
     await tile.evaluate((el, name) => el.classList.add(name), fill);
-    const column = await tile.evaluate((el) => getComputedStyle(el).gridColumnEnd);
+    // grid-column: span 2 sets the start; the end stays auto.
+    const column = await tile.evaluate((el) => getComputedStyle(el).gridColumnStart);
     expect(column === "span 2").toBe(widens);
   });
 }
