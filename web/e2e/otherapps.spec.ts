@@ -175,6 +175,30 @@ test("on a phone the entry takes the row", async ({ page }) => {
   expect(await rows(entry(page).locator("li:visible"))).toBe(2);
 });
 
+for (const width of [2200, 2600]) {
+  test(`every row of the group with the entry is full but the last, ${width} px wide`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(PAGE);
+    await expect(more(page)).toBeVisible();
+    const grid = page.locator(".bento", { has: entry(page) });
+    const gridBox = await grid.boundingBox();
+    const cells = await grid.locator(":scope > *").evaluateAll((els) =>
+      els.map((el) => {
+        const box = el.getBoundingClientRect();
+        return { top: Math.round(box.top), right: box.right };
+      }),
+    );
+    const lastTop = Math.max(...cells.map((c) => c.top));
+    for (const top of new Set(cells.map((c) => c.top))) {
+      if (top === lastTop) continue;
+      const right = Math.max(...cells.filter((c) => c.top === top).map((c) => c.right));
+      expect(right).toBeCloseTo((gridBox?.x ?? 0) + (gridBox?.width ?? 0), 0);
+    }
+  });
+}
+
 test("without the script every app off the page shows as a link", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();

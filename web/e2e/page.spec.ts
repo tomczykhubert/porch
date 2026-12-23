@@ -47,3 +47,36 @@ for (const [typed, name, url] of [
     await expect(page).toHaveURL(url);
   });
 }
+
+// Columns follow the window: three, four, five, six, and no more than six.
+for (const [width, columns] of [
+  [1280, 3],
+  [1800, 4],
+  [2200, 5],
+  [2600, 6],
+  [3440, 6],
+] as const) {
+  test(`the grid has ${columns} columns, ${width} px wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const count = await page
+      .locator(".bento")
+      .first()
+      .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+    expect(count).toBe(columns);
+  });
+}
+
+test("above six columns the grid and the top bar stop growing and stay centred", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 3440, height: 900 });
+  const grid = await page.locator(".bento").first().boundingBox();
+  const bar = await page.locator(".top-bar").boundingBox();
+  for (const box of [grid, bar]) {
+    expect(box?.width).toBeGreaterThan(2700);
+    expect(box?.width).toBeLessThanOrEqual(2714);
+    const left = box?.x ?? 0;
+    const right = 3440 - left - (box?.width ?? 0);
+    expect(Math.abs(left - right)).toBeLessThanOrEqual(10); // a classic scrollbar's width
+  }
+});
