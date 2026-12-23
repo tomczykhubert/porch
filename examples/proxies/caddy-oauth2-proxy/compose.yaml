@@ -42,7 +42,7 @@ services:
         ipv4_address: 10.254.44.3 # fixed too, so it can never take Caddy's address
 
   porch:
-    image: ghcr.io/tomczykhubert/porch:0.3
+    image: ghcr.io/tomczykhubert/porch:0.4
     restart: unless-stopped
     # No `ports:`: Porch is reached only through Caddy, over the network they share.
     volumes:
