@@ -91,11 +91,11 @@ test("+N opens the palette on Other apps, listing them alone, in page order, and
   await expect(rowNames(page)).toHaveCount(HIDDEN);
 });
 
-test("the All apps button opens the palette on All, and so does an opening after +N", async ({
+test("a click on the search field opens the palette on All, and so does an opening after +N", async ({
   page,
 }) => {
   await page.goto(PAGE);
-  await page.getByRole("button", { name: "All apps" }).click();
+  await page.locator(".search-field").click();
   await expect(pressed(page)).toHaveText("All");
   await expect(rowNames(page).first()).toHaveText("Photos");
   await page.keyboard.press("Escape");

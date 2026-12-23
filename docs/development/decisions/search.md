@@ -30,10 +30,9 @@ replace what the viewer typed.
 - **An empty field browses.** The palette lists every app and site the viewer may see, from the
   index already on the page, in the same sections and with the first row chosen and shown in the
   pane. Tabs are not listed: the tab bar is one click away. It opens from a click on the search
-  field, from `/` pressed outside a field (the key is not typed), and from the "All apps" button
-  in the top bar. The button shows the `/` key beside its label where the pointer is fine, so
-  the shortcut is learned where it is used. Typing anywhere on the page still opens the palette
-  searching. Emptying the field browses again.
+  field and from `/` pressed outside a field (the key is not typed). The field shows the `/` key
+  at its end where the pointer is fine, so the shortcut is learned where it is used. Typing
+  anywhere on the page still opens the palette searching. Emptying the field browses again.
 - **Chips under the input filter by group**: "All", then one per section of apps, in the same
   order, then "Other apps" for the apps off the page (`page: false`) when the viewer has any,
   named as the Other apps entry ([UI](ui.md#the-page)). Tab and

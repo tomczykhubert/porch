@@ -24,7 +24,7 @@ export interface Palette {
 
 /**
  * Wires the search field and the palette (docs/development/decisions/search.md): a click on the
- * field, "/" or the All apps button opens it listing every app (browse mode), and typing or
+ * field or "/" opens it listing every app (browse mode), and typing or
  * pasting anywhere on the page opens it searching. Each of those openings shows every group.
  */
 export function mountPalette(
@@ -49,7 +49,6 @@ export function mountPalette(
   const browse = browseMatches(items);
   const { chips, other } = paletteChips(dialog, items, groups, unnamed);
   const filter = mountFilter(dialog, input, chips, () => showResults());
-  const allApps = document.querySelector<HTMLButtonElement>(".all-apps");
 
   // Cleared on opening, not on closing: Chromium sends "close" late when typing follows Esc at
   // once, after the palette is open again, so clearing then would drop the new text. showModal
@@ -69,7 +68,6 @@ export function mountPalette(
     list.show(chipMatches(matches, filter.chip()), query);
   };
   field.addEventListener("click", () => open(true));
-  allApps?.addEventListener("click", () => open(true)); // the server renders it only with apps
   document.addEventListener("keydown", (e) => {
     if (dialog.open || !startsTyping(e, input)) return;
     if (e.key === "/") {

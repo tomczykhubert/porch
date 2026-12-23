@@ -225,18 +225,18 @@ test("a click with a modifier key in the menu does not send the focus to More la
 });
 
 // WebKit's Tab key skips links and buttons unless the user changed a setting: there the focus is
-// moved by script to the All apps button, where Tab goes.
+// moved by script to the theme switch, where Tab goes.
 test("Tab past the last tab in the menu closes it", async ({ page, browserName }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page, pageOf(50));
   const menu = page.locator(".tab-menu");
-  const nextStop = page.locator(".all-apps");
+  const themeSwitch = page.locator(".theme-switch");
   await page.locator(".tab-more").click();
   await expect(menu).toBeVisible();
   await menu.locator("li:not([hidden]) a").last().focus();
-  if (browserName === "webkit") await nextStop.focus();
+  if (browserName === "webkit") await themeSwitch.focus();
   else await page.keyboard.press("Tab");
-  await expect(nextStop).toBeFocused();
+  await expect(themeSwitch).toBeFocused();
   await expect(menu).toBeHidden();
 });
 
