@@ -12,8 +12,8 @@ replace what the viewer typed.
   for a request.
 - **Folding.** Text is decomposed with NFD and stripped of its diacritic marks. Then one table,
   shared by all locales, handles the letters NFD doesn't decompose (`ł → l`, `ß → ss`).
-- **The typed text is never rewritten.** Matching ignores diacritics, but the web search gets the
-  text exactly as typed.
+- **The typed text is never rewritten**, except by accepting a suggested qualifier. Matching
+  ignores diacritics, but the web search gets the text exactly as typed.
 - **Visit URL** is the first row when the query looks like an address. If an item also matches,
   the item is selected, so a half-typed host never opens the wrong address.
 - **Pasting starts a search like typing.** Pasting on the page, outside a field, opens the palette
@@ -39,37 +39,42 @@ replace what the viewer typed.
   stay text; the keywords are English in every locale. `group:` with no value is already a
   qualifier, so the address and web rows don't flicker while the value is typed.
 - **A value is folded like the search**, and matches the names it equals, else every name it
-  starts or starts a word in. A value with spaces goes in quotes (`group:"Smart home"`); an
+  starts or starts a word in. A value with spaces goes in quotes (`group:"Smart home"`). The
+  quote closes only before whitespace or the end, so a `"` inside a name stays in it, and an
   unclosed quote runs to the end. Groups of the same name on different tabs are one, as in the
   sections.
 - **Qualifiers keep apps only**, never tabs or sites, and every one must keep the app, the same key
   twice too. The rest of the text is searched among the apps kept; with no text they are browsed,
   in sections. The list then has no "Visit URL" and no web search.
-- **An unknown value keeps nothing**, and a visible `role="status"` element outside the list says
-  "No apps match". It is in the page from the start, empty and without room, so its words are
-  read when they appear.
+- **An unknown value keeps nothing**, and when nothing is suggested either, a visible
+  `role="status"` element outside the list says "No apps match". It is in the page from the start,
+  empty and without room, so its words are read when they appear, and they are set only when they
+  change, so they are read once.
 - **Suggestions are rows of a "Filters" section** at the top of the list, for the word that ends at
   the caret: `is:hidden` and `is:down` from "is", `group:` from "gr", `tab:` from "ta", and after
   the colon the values, in page order. None that would keep no app with the other qualifiers (no
   `tab:` without a tab bar, no `is:down` while no app is down), and none already typed whole.
-- **Tab accepts the chosen suggestion, or the first**; with none, Tab is the browser's. Enter or a
-  click on a suggestion accepts it too, and the focus stays in the input. A keyword inserts
-  `group:` so its values follow; a value or an `is:` qualifier comes with a space after it. Before
-  the colon the best app stays chosen, so Enter still opens it; after the colon, until the value is
-  whole, the first suggestion is, so Enter completes it. Where the pointer is fine, the row Tab
-  takes shows the `Tab` key. In the preview pane a suggestion shows its words and what it keeps,
+- **Tab accepts the chosen suggestion**, else a value already typed whole (`group:media` becomes
+  `group:Media `), else the first suggestion; with none, Tab is the browser's. Enter or a click on
+  a suggestion accepts it too, and the focus stays in the input. A suggestion replaces the word
+  the rows were made for, at the caret as it was then. A keyword inserts `group:` so its values
+  follow; a value or an `is:` qualifier comes with a space after it. Before the colon the best app
+  stays chosen, so Enter still opens it, and with no app the first row after the suggestions, so
+  "tab" typed for the web still searches it; after the colon, until the value is whole, the first
+  suggestion is, so Enter completes it. Where the pointer is fine, the chosen suggestion shows the
+  `Tab` key. In the preview pane a suggestion shows its words and what it keeps,
   without actions.
 - **Typing a group's name lists its apps.** An app whose group's name, or a word in it, starts
   with the query matches with the lowest rank, below an address. The query needs three characters
   or the whole name, so "me" doesn't list every app of Media. So "dom" lists the tab "Dom" and the
   app Domoticz first, then the apps of the group Dom.
 - **A preview pane shows the chosen row** beside the results, one widget tile column wide, so an
-  app's figures are its tile's. It shows from the two-column breakpoint and 34em of height,
-  where it fits whole under the input, and the palette has that width from the moment it opens. Below, the pane isn't built at all. Every
-  kind fills the same slots (head, meta, body, menu, address, actions), and a slot it has nothing for
-  stays empty, so nothing moves while arrowing. Its actions repeat Enter and Ctrl/⌘+Enter and
-  are links outside the Tab order. A pointer moving mostly rightwards keeps the chosen row, so
-  it can cross other rows on its way to the pane.
+  app's figures are its tile's. It shows from the two-column breakpoint and 34em of height, where
+  it fits whole under the input, and the palette has that width from the moment it opens. Below,
+  the pane isn't built at all. Every kind fills the same slots (head, meta, body, menu, address,
+  actions), and a slot it has nothing for stays empty, so nothing moves while arrowing. Its
+  actions repeat Enter and Ctrl/⌘+Enter and are links outside the Tab order. A pointer moving
+  mostly rightwards keeps the chosen row, so it can cross other rows on its way to the pane.
 - **The pane copies the app's tile.** It copies its status and figures and follows the tile
   itself with a `MutationObserver`, so it says what the tile says whichever answer comes first.
   Its server-side additions, an app's tab, group and tile keys, come from the viewer's index, which also holds the tiles that are off the page

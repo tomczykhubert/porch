@@ -227,7 +227,8 @@
     <p class="palette-empty" role="status" data-words="{{.NoMatch}}"></p>
     <div class="palette-body">
       <div class="palette-results" id="search-results" role="listbox" aria-label="{{.Label}}" hidden>
-        <div class="palette-group" role="group" aria-labelledby="search-group-filter" data-kind="filter" hidden>
+        {{- /* The client adds a row per suggested qualifier, with the key that accepts it. */}}
+        <div class="palette-group" role="group" aria-labelledby="search-group-filter" data-kind="filter" data-key="{{.TabKey}}" hidden>
           <h2 id="search-group-filter">{{.Filters}}</h2>
           <div class="palette-rows"></div>
         </div>

@@ -4,6 +4,7 @@ import type { SearchItem } from "./generated/api";
 import {
   accept,
   keeps,
+  listing,
   parseQuery,
   type QueryContext,
   qualifierText,
@@ -59,6 +60,9 @@ describe("parseQuery", () => {
     ['group:"Smart home" lights', "lights", [["group", "Smart home"]]],
     ['group:"Smart ho', "", [["group", "Smart ho"]]],
     ["tab:80", "", [["tab", "80"]]],
+    ['group:"a"is:down', "", [["group", 'a"is:down']]],
+    ['group:"Dad"s apps" films', "films", [["group", 'Dad"s apps']]],
+    ['group:"a" "b"', '"b"', [["group", "a"]]],
     [
       "group:media group:radio",
       "",
@@ -171,11 +175,54 @@ describe("suggest", () => {
   });
 });
 
+describe("listing", () => {
+  const names = (value: string) =>
+    listing(value, value.length, context()).matches.map((m) => m.item.name);
+
+  it.each([
+    ["films", ["Films"]],
+    ["", ["Films", "Lights", "Notes", "Vault", "Radio", "Wine", "Śpiwór", "Shop"]],
+    ["is:hidden", ["Vault"]],
+    ["lig tab:dom", ["Lights"]],
+  ])("%j lists %j", (value, want) => {
+    expect(names(value)).toEqual(want);
+  });
+
+  it.each([
+    ["localhost:3000", "localhost:3000"],
+    ["group:media localhost:3000", ""],
+  ])("%j offers the typed rows for %j", (value, typed) => {
+    expect(listing(value, value.length, context()).typed).toBe(typed);
+  });
+
+  it.each([
+    ["group:nothing", true],
+    ["group:", false],
+    ["is:hidden gr", false], // nothing kept, but a suggestion
+    ["nothing", false], // no qualifier: the web search is still offered
+  ])("%j says that no app matches: %s", (value, none) => {
+    expect(listing(value, value.length, context()).none).toBe(none);
+  });
+
+  it.each([
+    ["group:media", "group:Media"],
+    ["tab:DOM", "tab:Dom"],
+    ["is:hidden", "is:hidden"],
+    ["group:me", undefined],
+    ["media", undefined],
+  ])("at the end of %j, Tab without a chosen row would accept %j", (value, want) => {
+    const whole = listing(value, value.length, context()).whole;
+    expect(whole && qualifierText(whole)).toBe(want);
+  });
+});
+
 describe("accept", () => {
   const group: Suggestion = { key: "group", completes: false };
   const media: Suggestion = { key: "group", value: "Media", completes: true };
   const smart: Suggestion = { key: "group", value: "Smart home", completes: true };
   const hidden: Suggestion = { key: "is", value: "hidden", completes: false };
+  const dad: Suggestion = { key: "group", value: 'Dad"s apps', completes: true };
+  const quoted: Suggestion = { key: "group", value: '"Quoted', completes: true };
 
   it.each([
     ["gr", 2, group, "group:", 6],
@@ -186,7 +233,17 @@ describe("accept", () => {
     ['group:"sm', 9, smart, 'group:"Smart home" ', 19],
     ["is", 2, hidden, "is:hidden ", 10],
     ["", 0, hidden, "is:hidden ", 10],
+    ["group:da", 8, dad, 'group:"Dad"s apps" ', 19],
+    ["group:qu", 8, quoted, 'group:""Quoted" ', 16],
   ])("%j with the caret at %d becomes %j, the caret at %d", (value, caret, s, want, wantCaret) => {
     expect(accept(value, caret, s)).toEqual({ value: want, caret: wantCaret });
   });
+
+  it.each(['Dad"s apps', '"Quoted', "Smart home"])(
+    "an accepted name with quotes or spaces, %j, reads back whole",
+    (name) => {
+      const accepted = accept("group:", 6, { key: "group", value: name, completes: true });
+      expect(parseQuery(accepted.value).qualifiers.map((q) => q.value)).toEqual([name]);
+    },
+  );
 });

@@ -295,6 +295,7 @@ type searchView struct {
 	Web          string
 	Visit        string // names the group of the row that visits a typed address
 	Filters      string // heads the suggested qualifiers
+	TabKey       string // names the key that accepts a suggestion
 	NoMatch      string // says that the qualifiers keep no app
 	Preview      previewWords
 }
@@ -316,6 +317,7 @@ func newSearchView(locale string) searchView {
 		Web:          i18n.T(locale, "search.group_web"),
 		Visit:        i18n.T(locale, "search.visit"),
 		Filters:      i18n.T(locale, "search.group_filters"),
+		TabKey:       i18n.T(locale, "search.tab_key"),
 		NoMatch:      i18n.T(locale, "search.no_match"),
 		Preview: previewWords{
 			Label:  i18n.T(locale, "preview.label"),

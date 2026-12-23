@@ -742,7 +742,7 @@ func TestPageHasNoInlineStyleElementsOrEventHandlers(t *testing.T) {
 func TestPaletteHasTheQualifiersWordsInTheViewersLocale(t *testing.T) {
 	for _, tc := range []struct{ locale, heading, empty string }{
 		{"en", `<h2 id="search-group-filter">Filters</h2>`, `data-words="No apps match"`},
-		{"pl", `<h2 id="search-group-filter">Filtry</h2>`, `data-words="Żadna aplikacja nie pasuje"`},
+		{"pl", `<h2 id="search-group-filter">Filtry</h2>`, `data-words="Brak pasujących aplikacji"`},
 	} {
 		t.Run(tc.locale, func(t *testing.T) {
 			body := renderPage(t, twoTabs+"locale: "+tc.locale+"\n")

@@ -1,6 +1,6 @@
-import { groupName } from "./browse";
+import { browseMatches, groupName } from "./browse";
 import type { SearchItem } from "./generated/api";
-import { fold, wordStart } from "./search";
+import { fold, type Match, search, wordStart } from "./search";
 
 // Qualifiers (docs/development/decisions/search.md): words such as is:hidden or group:Media typed
 // in the palette's field, which keep only some apps, and the suggestions that complete them. Pure,
@@ -41,6 +41,18 @@ export interface Suggestion {
   completes: boolean;
 }
 
+/** What the palette lists for the field and its caret. */
+export interface Listing {
+  matches: Match[];
+  /** The text the typed rows (Visit URL, the web search) are for: none with a qualifier. */
+  typed: string;
+  suggestions: Suggestion[];
+  /** The value at the caret when it already is a name: Tab accepts it, though no row shows it. */
+  whole?: Suggestion;
+  /** A qualifier keeps no app and nothing is suggested: the palette says so. */
+  none: boolean;
+}
+
 /** The fixed values of is:, in the order they are suggested. */
 const IS_VALUES = ["hidden", "down"];
 
@@ -48,16 +60,38 @@ const IS_VALUES = ["hidden", "down"];
 const KEYWORD_MIN = 2;
 
 /**
- * Words separated by whitespace. A qualifier starts a word, so "localhost:3000" and "https://…"
- * stay text, and a quoted value may hold spaces, up to the closing quote or the end.
+ * Words separated by whitespace. A quoted value may hold spaces, up to a quote followed by
+ * whitespace or the end, or else to the end. So every match ends a word and the next starts one:
+ * a qualifier counts only at a word's start, and "localhost:3000" and "https://…" stay text. (No
+ * lookbehind: Safari before 16.4 can't parse one.)
  */
-const TOKEN = /(?<!\S)(is|group|tab):("[^"]*"?|\S*)|\S+/giu;
+const TOKEN = /(is|group|tab):("(?:[^"]|"(?!\s|$))*(?:"|$)|\S*)|\S+/giu;
 
 interface Token {
   start: number;
   end: number;
   text: string;
   qualifier?: Qualifier;
+}
+
+/**
+ * With a qualifier, the text is searched among the apps kept, or with no text they are browsed,
+ * and there is no typed row.
+ */
+export function listing(value: string, caret: number, ctx: QueryContext): Listing {
+  const query = parseQuery(value);
+  const filtered = query.qualifiers.length > 0;
+  const kept = filtered ? ctx.items.filter(keeps(query, ctx)) : ctx.items;
+  const text = filtered ? query.text : value;
+  const matches = text.trim() === "" ? browseMatches(kept) : search(kept, text);
+  const suggestions = suggest(value, caret, ctx);
+  return {
+    matches,
+    typed: filtered ? "" : value.trim(),
+    suggestions,
+    whole: wholeValue(value, caret, ctx),
+    none: filtered && matches.length === 0 && suggestions.length === 0,
+  };
 }
 
 export function parseQuery(value: string): Query {
@@ -78,8 +112,8 @@ export function keeps(query: Query, ctx: QueryContext): (item: SearchItem) => bo
  */
 export function suggest(value: string, caret: number, ctx: QueryContext): Suggestion[] {
   const all = tokens(value);
-  const token = all.find((t) => t.end === caret);
-  if (!token || /\S/u.test(value[caret] ?? "")) return [];
+  const token = wordAt(all, value, caret);
+  if (!token) return [];
   const others = qualifiersOf(all.filter((t) => t !== token));
   const keepsSome = (key: Key, name: string) =>
     ctx.items.some(keeps({ text: "", qualifiers: [...others, qualifier(key, name)] }, ctx));
@@ -105,7 +139,7 @@ export function accept(
   caret: number,
   suggestion: Suggestion,
 ): { value: string; caret: number } {
-  const start = tokens(value).find((t) => t.end === caret)?.start ?? caret;
+  const start = wordAt(tokens(value), value, caret)?.start ?? caret;
   const head = value.slice(0, start) + qualifierText(suggestion);
   const rest = value.slice(caret);
   if (suggestion.value === undefined) return { value: head + rest, caret: head.length };
@@ -113,10 +147,24 @@ export function accept(
   return { value: head + (/^\s/u.test(rest) ? rest : ` ${rest}`), caret: head.length + 1 };
 }
 
-/** "group:", "is:hidden", or a value with spaces in quotes: group:"Smart home". */
+/** "group:", "is:hidden", or a value with spaces, or a leading quote, in quotes: group:"Smart home". */
 export function qualifierText(suggestion: Suggestion): string {
   const value = suggestion.value ?? "";
-  return `${suggestion.key}:${/\s/u.test(value) ? `"${value}"` : value}`;
+  return `${suggestion.key}:${/^"|\s/u.test(value) ? `"${value}"` : value}`;
+}
+
+/** The value at the caret, when it equals a name: what Tab accepts while no row is chosen. */
+function wholeValue(value: string, caret: number, ctx: QueryContext): Suggestion | undefined {
+  const q = wordAt(tokens(value), value, caret)?.qualifier;
+  if (!q) return undefined;
+  const name = namesOf(q.key, ctx).find((n) => fold(n).text === q.folded);
+  return name === undefined ? undefined : { key: q.key, value: name, completes: false };
+}
+
+/** The word that ends at the caret; none when the caret is inside or before a word. */
+function wordAt(all: Token[], value: string, caret: number): Token | undefined {
+  if (/\S/u.test(value[caret] ?? "")) return undefined;
+  return all.find((t) => t.end === caret);
 }
 
 function tokens(value: string): Token[] {

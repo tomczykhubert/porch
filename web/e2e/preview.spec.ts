@@ -188,7 +188,7 @@ test.describe("on the page", () => {
     await page.keyboard.type("group:");
     await expect(chosen(page)).toHaveText("group:Media");
     await expect(slot(page, "name")).toHaveText("group:Media");
-    await expect(slot(page, "description")).toHaveText("Apps of one group");
+    await expect(slot(page, "description")).toHaveText("Apps in this group");
     await expect(slot(page, "place")).toBeEmpty();
     await expect(slot(page, "address")).toBeEmpty();
     await expect(slot(page, "actions")).toBeHidden();

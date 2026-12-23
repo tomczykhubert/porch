@@ -1554,7 +1554,7 @@ a.icon-link:hover {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* The key that accepts a suggestion, on the one Tab takes: the chosen one, else the first. */
+/* The key that accepts a suggestion, on the chosen one. */
 .palette-key {
   display: none;
   flex: none;
@@ -1564,8 +1564,7 @@ a.icon-link:hover {
   color: var(--text-muted);
 }
 @media (pointer: fine) {
-  .palette-row[aria-selected="true"] .palette-key,
-  [data-kind="filter"]:not(:has([aria-selected="true"])) .palette-row:first-child .palette-key {
+  .palette-row[aria-selected="true"] .palette-key {
     display: block;
   }
 }

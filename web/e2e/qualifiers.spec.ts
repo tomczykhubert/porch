@@ -117,11 +117,19 @@ test("a value that matches nothing says so, once, outside the list", async ({ pa
   await expect(noMatch(page)).toHaveText("");
 });
 
+// Gallery's monitor reports it down (e2e/porch.yaml). The list is drawn as the field changes, so
+// the field is filled again until the palette knows that.
 test("is:down lists the apps whose monitor reports them down", async ({ page }) => {
-  await page.waitForResponse((r) => r.url().endsWith("/api/status"));
   await page.keyboard.press("/");
-  await page.keyboard.type("is");
-  await expect(filters(page)).toHaveText(["is:hidden", "is:down"]);
+  await expect
+    .poll(
+      async () => {
+        await input(page).fill("is");
+        return filters(page).allTextContents();
+      },
+      { timeout: 10_000 },
+    )
+    .toEqual(["is:hidden", "is:down"]);
   await input(page).fill("is:down");
   await expect(groupNames(page, "Cellar")).toHaveText(["Gallery"]);
 });
@@ -129,6 +137,7 @@ test("is:down lists the apps whose monitor reports them down", async ({ page }) 
 test("tab: is suggested with a tab bar, and its values are the tabs", async ({ page }) => {
   await page.keyboard.press("/");
   await page.keyboard.type("ta");
+  await expect(chosen(page)).toHaveText("Tasks"); // the list is drawn
   await expect(palette(page).getByRole("group", { name: "Filters" })).toBeHidden(); // one tab
   await page.goto(`http://127.0.0.1:${E2E.tabPages[3]}/`);
   await page.keyboard.press("/");
@@ -139,6 +148,34 @@ test("tab: is suggested with a tab bar, and its values are the tabs", async ({ p
   await page.keyboard.press("Tab");
   await expect(input(page)).toHaveValue("tab:Server ");
   await expect(palette(page).locator(".palette-row .palette-name")).toHaveText(["Link"]);
+});
+
+test("Tab on a value typed whole accepts it, not a longer name", async ({ page }) => {
+  await page.keyboard.press("/");
+  await page.keyboard.type("group:apps");
+  await expect(filters(page)).toHaveText(['group:"Own apps"']);
+  await expect(chosen(page)).not.toHaveText(/^group:/);
+  await page.keyboard.press("Tab");
+  await expect(input(page)).toHaveValue("group:Apps ");
+  await expect(input(page)).toBeFocused();
+});
+
+test("with no app found, Enter takes the first row after the suggestions", async ({ page }) => {
+  await page.keyboard.press("/");
+  await page.keyboard.type("tab");
+  await expect(chosen(page)).toHaveText("tab"); // the web search
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("https://search.example.com/?q=tab");
+});
+
+test("the suggestions follow the caret", async ({ page }) => {
+  await page.keyboard.press("/");
+  await page.keyboard.type("gr films");
+  await expect(palette(page).getByRole("group", { name: "Filters" })).toBeHidden();
+  for (let i = 0; i < "films".length + 1; i++) await page.keyboard.press("ArrowLeft");
+  await expect(filters(page)).toHaveText(["group:"]);
+  await page.keyboard.press("Tab");
+  await expect(input(page)).toHaveValue("group: films");
 });
 
 /** Whether the palette took the key from the browser, sent to the input itself. */

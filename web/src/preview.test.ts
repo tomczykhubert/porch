@@ -117,12 +117,12 @@ describe("previewText", () => {
       subject: {
         kind: "filter",
         suggestion: { key: "group", value: "Smart home", completes: true },
-        description: "Apps of one group",
+        description: "Apps in this group",
       },
       want: {
         kind: "filter",
         name: 'group:"Smart home"',
-        description: "Apps of one group",
+        description: "Apps in this group",
         place: "",
         address: "",
       },
