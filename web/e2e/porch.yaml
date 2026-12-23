@@ -48,6 +48,7 @@ tabs:
               icon: { light: for-light.svg, dark: for-dark.svg },
               monitor: false,
             }
+          - { name: Vault, url: "https://vault.example.com", monitor: false, page: false }
         links:
           - {
               name: Wiki,
@@ -141,6 +142,16 @@ tabs:
               type: sparkyfitness
               url: "http://127.0.0.1:18090/sparkyfitness-empty"
               api_key: { env: E2E_FITNESS_KEY_BOB }
+
+      # Off the page and still found by search (page.spec.ts): a group and a tab with nothing left.
+      - name: Cellar
+        tiles:
+          - { name: Wine, url: "https://wine.example.com", monitor: false, page: false }
+  - name: Shelf
+    groups:
+      - name: Storage
+        tiles:
+          - { name: Boxes, url: "https://boxes.example.com", monitor: false, page: false }
 
 sites:
   - { name: Shop, description: marketplace, url: "https://shop.example.com", icon: shop.svg }

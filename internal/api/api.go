@@ -42,6 +42,9 @@ type SearchItem struct {
 	// of its group: the preview pane says where the app is.
 	Tab   string `json:"tab,omitempty"`
 	Group string `json:"group,omitempty"`
+	// OffPage marks an app whose tile is off the page (config key page: false): search finds it,
+	// but a tab's preview does not list it.
+	OffPage bool `json:"offPage,omitempty"`
 	// WidgetKey and StatusKey are those of the app's tile on the page, whose figures and status the
 	// preview pane shows.
 	WidgetKey string `json:"widgetKey,omitempty"`

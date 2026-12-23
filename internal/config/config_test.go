@@ -104,6 +104,14 @@ func TestDefaults(t *testing.T) {
 	}
 }
 
+func TestTileIsOnThePageUnlessItSaysOtherwise(t *testing.T) {
+	c := mustParse(t, "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - { name: A, url: \"https://a.example\" }\n          - { name: B, url: \"https://b.example\", page: false }\n")
+	tiles := c.Tabs[0].Groups[0].Tiles
+	if !tiles[0].Page || tiles[1].Page {
+		t.Errorf("page of A and B: %v and %v, want true and false", tiles[0].Page, tiles[1].Page)
+	}
+}
+
 // YAML gives the boolean tag to true, True, TRUE and the false forms; yes, no, on and off stay
 // text, so they are errors.
 func TestBooleanKeysAcceptEveryYAMLSpelling(t *testing.T) {
@@ -116,6 +124,7 @@ func TestBooleanKeysAcceptEveryYAMLSpelling(t *testing.T) {
 		{"theme_switch", "version: 1\ntheme_switch: %s\n", func(c *Config) bool { return c.ThemeSwitch }},
 		{"service_worker", "version: 1\nservice_worker: %s\n", func(c *Config) bool { return c.ServiceWorker }},
 		{"monitor", fmt.Sprintf(tile, "monitor: %s"), func(c *Config) bool { return !c.Tabs[0].Groups[0].Tiles[0].Monitor.Disabled }},
+		{"page", fmt.Sprintf(tile, "page: %s"), func(c *Config) bool { return c.Tabs[0].Groups[0].Tiles[0].Page }},
 		{"icon_only", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - links:\n          - { name: Docs, url: \"https://docs.example.com\", icon: docs.svg, icon_only: %s }\n",
 			func(c *Config) bool { return c.Tabs[0].Groups[0].Links[0].IconOnly }},
 		{"skip_tls_verify", strings.Replace(widgetTileSrc(t, "immich", "https://app.example", "skip_tls_verify: VALUE"), "VALUE", "%s", 1),
@@ -265,6 +274,8 @@ func TestErrors(t *testing.T) {
 			[]Error{{5, 11, "sites[0].icon", `"../secret.svg" is not an icon file name (a name like app.svg in the icons directory; svg, png, webp, jpg, jpeg or ico)`}}},
 		{"bad colour", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            color: blue\n",
 			[]Error{{8, 20, "tabs[0].groups[0].tiles[0].color", `"blue" is not a colour; use '#rgb' or '#rrggbb' in quotes`}}},
+		{"page of the wrong type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            page: maybe\n",
+			[]Error{{8, 19, "tabs[0].groups[0].tiles[0].page", "expected true or false, got \"maybe\""}}},
 		{"monitor of the wrong shape", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            monitor: [x]\n",
 			[]Error{{8, 22, "tabs[0].groups[0].tiles[0].monitor", "expected false or { url: ... }, got a list"}}},
 		{"widget without type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { url: https://a.example }\n",

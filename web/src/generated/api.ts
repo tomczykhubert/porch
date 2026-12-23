@@ -73,6 +73,11 @@ export interface SearchItem {
   tab?: string;
   group?: string;
   /**
+   * OffPage marks an app whose tile is off the page (config key page: false): search finds it,
+   * but a tab's preview does not list it.
+   */
+  offPage?: boolean;
+  /**
    * WidgetKey and StatusKey are those of the app's tile on the page, whose figures and status the
    * preview pane shows.
    */

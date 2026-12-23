@@ -1,12 +1,15 @@
 package server
 
 import (
+	"slices"
+
 	"github.com/tomczykhubert/porch/internal/api"
 	"github.com/tomczykhubert/porch/internal/config"
 )
 
-// newSearchItems lists what search finds, in page order. v and sites come from a config already
-// limited to the viewer's audiences, so the list never holds another audience's entries.
+// newSearchItems lists what search finds, in page order, tiles off the page included. v and sites
+// come from a config already limited to the viewer's audiences, so the list never holds another
+// audience's entries.
 func newSearchItems(v pageView, sites []config.Site, icon iconURL) []api.SearchItem {
 	items := []api.SearchItem{} // [] in JSON, not null, when there is nothing to find
 	// One tab has no tab bar to switch with, nor to name where an app is.
@@ -16,9 +19,10 @@ func newSearchItems(v pageView, sites []config.Site, icon iconURL) []api.SearchI
 			items = append(items, api.SearchItem{Kind: "tab", Name: tab.Name, URL: "#" + tab.ID})
 		}
 	}
-	for _, tab := range v.Tabs {
+	for _, tab := range v.Index {
+		// A tab that left the tab bar (nothing of it is on the page) is no place to point at.
 		fragment := ""
-		if tabBar {
+		if tabBar && slices.ContainsFunc(v.Tabs, func(t tabView) bool { return t.ID == tab.ID }) {
 			fragment = "#" + tab.ID
 		}
 		for _, g := range tab.Groups {
@@ -42,7 +46,7 @@ func appendTileItems(items []api.SearchItem, g groupView, tab string) []api.Sear
 		item := api.SearchItem{
 			Kind: "app", Name: t.Name, Description: t.Description, URL: t.URL,
 			IconURL: t.Icon.URL, IconDarkURL: t.Icon.DarkURL, Initial: t.Initial, Color: t.Color,
-			Tab: tab, Group: g.Name, StatusKey: t.StatusKey,
+			Tab: tab, Group: g.Name, StatusKey: t.StatusKey, OffPage: t.Off,
 		}
 		if t.Widget != nil {
 			item.WidgetKey = t.Widget.Key

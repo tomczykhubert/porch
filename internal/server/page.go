@@ -23,8 +23,9 @@ type pageView struct {
 	ThemeSwitch     *themeSwitchView // nil when the config hides the switch
 	HasWeather      bool             // the config has a place
 	HasStatusGlyphs bool             // some tile has a status label or a widget (its warning glyph)
-	Tabs            []tabView
-	TabWords        tabWords // the More button's and its menu's words
+	Tabs            []tabView        // what the page shows: nothing that is off the page
+	Index           []tabView        // every tab, group and tile of the viewer, those off the page too: what search finds
+	TabWords        tabWords         // the More button's and its menu's words
 	Search          searchView
 	CSSURL          string // versioned (assetIndex.URL)
 	JSURL           string
@@ -90,6 +91,7 @@ type tileView struct {
 	Color       string      // from the config, else one of Porch's palette picked by the name
 	Widget      *widgetView // nil when the tile has no widget (or its secrets cannot be read)
 	Lone        bool        // no partner in its row where widget tiles take the row: spans it there
+	Off         bool        // config key page: false; in the search index only
 }
 
 // widgetView holds placeholders only: the page never carries figures, the client asks for them.
@@ -154,16 +156,41 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 	for _, t := range cfg.Tabs {
 		tab := tabView{ID: "tab-" + config.Slug(t.Name), Name: t.Name}
 		for _, g := range t.Groups {
-			group := newGroupView(cfg, t.Name, g, icon, states, widgets)
-			v.HasStatusGlyphs = v.HasStatusGlyphs || slices.ContainsFunc(group.Tiles, func(tv tileView) bool { return tv.StatusKey != "" || tv.Widget != nil })
-			tab.Groups = append(tab.Groups, group)
+			tab.Groups = append(tab.Groups, newGroupView(cfg, t.Name, g, icon, states, widgets))
 		}
-		v.Tabs = append(v.Tabs, tab)
+		v.Index = append(v.Index, tab)
+	}
+	v.Tabs = onPage(v.Index)
+	for _, tab := range v.Tabs {
+		for _, g := range tab.Groups {
+			v.HasStatusGlyphs = v.HasStatusGlyphs || slices.ContainsFunc(g.Tiles, func(tv tileView) bool { return tv.StatusKey != "" || tv.Widget != nil })
+		}
 	}
 	v.Boot.Search = newSearchItems(v, cfg.Sites, icon)
 	v.Boot.WebSearch = newWebSearch(cfg.Search, cfg.Locale, icon)
 	v.Search = newSearchView(cfg.Locale)
 	return v
+}
+
+// onPage leaves out the tiles that are off the page, then the groups and tabs with nothing left:
+// no tile and no link. A tab that goes has no place on the tab bar, and its address (#tab-name)
+// shows the first tab, as any address that names no tab does.
+func onPage(index []tabView) []tabView {
+	var tabs []tabView
+	for _, t := range index {
+		var groups []groupView
+		for _, g := range t.Groups {
+			g.Tiles = slices.DeleteFunc(slices.Clone(g.Tiles), func(tv tileView) bool { return tv.Off })
+			if len(g.Tiles)+len(g.Links) > 0 {
+				groups = append(groups, g)
+			}
+		}
+		if len(groups) > 0 {
+			t.Groups = groups
+			tabs = append(tabs, t)
+		}
+	}
+	return tabs
 }
 
 func newGroupView(cfg *config.Config, tab string, g config.Group, icon iconURL, states map[string]status.State, widgets map[string][]api.WidgetField) groupView {
@@ -177,9 +204,13 @@ func newGroupView(cfg *config.Config, tab string, g config.Group, icon iconURL, 
 		_, ok := widgets[key]
 		return key, ok
 	}
-	lone := loneTiles(g.Tiles, func(t config.Tile) bool { _, ok := shown(t); return ok })
+	// A tile off the page takes no place in the grid, so it does not make a partner or a lone tile.
+	placedTiles := slices.DeleteFunc(slices.Clone(g.Tiles), func(t config.Tile) bool { return !t.Page })
+	lone := loneTiles(placedTiles, func(t config.Tile) bool { _, ok := shown(t); return ok })
+	placed := 0
 	for i, tile := range g.Tiles {
 		tv := newTileView(tile, colors[i], icon)
+		tv.Off = !tile.Page
 		if u := monitorURL(tile); u != "" && states != nil {
 			st := cmp.Or(states[u], status.Unknown)
 			tv.StatusKey, tv.Status, tv.StatusLabel = status.Key(u), string(st), i18n.T(cfg.Locale, "status."+string(st))
@@ -191,7 +222,10 @@ func newGroupView(cfg *config.Config, tab string, g config.Group, icon iconURL, 
 				tv.StatusLabel = i18n.T(cfg.Locale, "status.attention")
 			}
 		}
-		tv.Lone = lone[i]
+		if tile.Page {
+			tv.Lone = lone[placed]
+			placed++
+		}
 		group.Tiles = append(group.Tiles, tv)
 	}
 	return group

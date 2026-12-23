@@ -40,6 +40,12 @@ version.
   files. With the deployer's image, or a changed `blur` or `dim`, contrast is the deployer's.
 - **A column is never narrower than a widget tile showing three large figures** above a phone.
   Every breakpoint follows from that width, `--figure-min`.
+- **A tile with `page: false` is left out of the page and kept in the search index.** A group
+  with no tile and no link on the page is not rendered, header included, and a tab with no group
+  left leaves the tab bar, the More menu and the tab results. Such a tab's address (`#tab-name`)
+  names no panel, so it shows the first tab like any unknown fragment, and its apps are found
+  with their group only. The grid counts the tiles on the page alone, so a hidden tile is no
+  partner in a row. Its figures are not fetched for the page; its status is still checked.
 - **The page sends a strict Content-Security-Policy** (a header on `/`): everything from its own
   origin, and no script but `main.js` and the theme script, allowed by its hash. Tile colours stay
   `style` attributes (`style-src-attr`): they are free values from the config, and an attribute
@@ -148,6 +154,8 @@ The policy:
 
 The page and widget tiles:
 
+- A flag on a group or a tab: hiding every tile already hides the group, and a second place to say
+  so could disagree with the tiles.
 - A glow in the page's corners: Safari 26 cuts fixed layers at its bars and paints the bars flat,
   which leaves an edge, and the plain page looks calmer.
 - Opaque glass cards over the wallpaper: the dark cards turned almost black and the tiles' tints
