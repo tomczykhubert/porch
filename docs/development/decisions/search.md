@@ -22,9 +22,17 @@ replace what the viewer typed.
   but never by their fragment. The server adds one item per tab the viewer sees, with the tab's
   fragment as its address, and none when there is one tab (no tab bar). Enter or a click follows
   that fragment, as a click on the tab does, and closes the palette.
-- **Enter takes the best match of all groups**, and of two equal matches the one in the higher
-  group. So "home" opens the app Home Assistant, not the tab "Smart home", and "ro" the site
-  Router, not the app Navidrome.
+- **Apps are in sections by the config's groups**, in the order the page first shows them. Groups
+  of the same name on different tabs are one section, and apps in no group go under "Apps".
+- **Enter takes the best match of all sections**, and of two equal matches the one in the higher
+  section: tabs, then the groups, then sites. So "home" opens the app Home Assistant, not the tab
+  "Smart home", and "ro" the site Router, not the app Navidrome.
+- **An empty field browses.** The palette lists every app and site the viewer may see, from the
+  index already on the page, in the same sections and with the first row chosen and shown in the
+  pane. Tabs are not listed: the tab bar is one click away. It opens from a click on the search
+  field, from `/` pressed outside a field (the key is not typed), and from the "All apps" button
+  in the top bar. Typing anywhere on the page still opens the palette searching. Emptying the
+  field browses again.
 - **A preview pane shows the chosen row** beside the results, one widget tile column wide, so an
   app's figures are its tile's. It shows from the two-column breakpoint and 34em of height, and
   the palette has that width from the moment it opens. Below, the pane isn't built at all. Every
@@ -55,6 +63,11 @@ below it.
 
 Rejected:
 
+- Tabs in the browse list: they are already on the bar, and one more section would push the apps
+  down.
+- A page of its own for all apps: it would need a request and a second place to keep in step with
+  the palette, which already has the list, the keyboard and the preview.
+- `/` while a field has the focus: it is a character there.
 - The field's placeholder chosen by width, not by pointer: narrow windows have keyboards, and wide
   tablets don't.
 - An autofocused input: it can steal focus from the address bar, and browsers differ.

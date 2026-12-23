@@ -30,12 +30,12 @@ test("typing goes on in the palette and chooses the best match", async ({ page }
   await expect(chosen(page)).toHaveText("Photos");
 });
 
-test("a click on the field opens the palette empty, with no list", async ({ page }) => {
+test("a click on the field opens the palette empty, listing every app", async ({ page }) => {
   await page.locator(".search-field").click();
   await expect(palette(page)).toBeVisible();
   await expect(input(page)).toBeFocused();
   await expect(input(page)).toHaveValue("");
-  await expect(palette(page).locator(".palette-results")).toBeHidden();
+  await expect(palette(page).locator(".palette-results")).toBeVisible();
 });
 
 test("↓ and ↑ choose a row, Enter opens it in this tab", async ({ page }) => {

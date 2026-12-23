@@ -545,6 +545,70 @@ a.icon-link:hover {
   }
 }
 
+/*
+ * The All apps button (docs/development/decisions/ui.md#the-top-bar) opens the palette in browse
+ * mode. Below 64em it is the icon alone, 3rem square, and the label is its accessible name only.
+ * On a phone it is not shown: a tap on the search field browses, and the button would push tabs
+ * into the More menu.
+ */
+.all-apps {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  box-sizing: border-box;
+  min-width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid var(--card-edge);
+  background: var(--pill);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.all-apps:hover {
+  color: var(--text);
+}
+.all-apps-icon {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.all-apps-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (min-width: 64em) {
+  .all-apps {
+    padding: 0 1.125rem 0 0.875rem;
+  }
+  .all-apps-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+}
+
+@media (max-width: 40em) {
+  .all-apps {
+    display: none;
+  }
+}
+
 /* The theme switch: the icon shows the current theme. */
 .theme-switch {
   flex: none;
@@ -800,6 +864,7 @@ a.icon-link:hover {
 /* Keyboard focus: the accent colour, on everything that can be focused. */
 .tile:focus-visible,
 .search-field:focus-visible,
+.all-apps:focus-visible,
 .theme-switch:focus-visible,
 .tab-links a:focus-visible,
 .tab-more:focus-visible,
@@ -1315,6 +1380,10 @@ a.icon-link:hover {
   padding: 0.625rem;
   border-top: 1px solid var(--card-edge);
 }
+/* The groups of the apps are added inside; the box itself takes no place. */
+.palette-apps {
+  display: contents;
+}
 .palette-group h2 {
   margin: 0;
   padding: 0.625rem 0.75rem 0.25rem;
@@ -1708,5 +1777,8 @@ a.icon-link:hover {
   }
   .tab-links {
     overflow-x: auto;
+  }
+  .all-apps {
+    display: none; /* it needs the script */
   }
 }
