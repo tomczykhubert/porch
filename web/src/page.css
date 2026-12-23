@@ -1065,6 +1065,8 @@ a.icon-link:hover {
  * search field is at the bottom, it stands at the end of the tab.
  */
 .other-apps {
+  /* What the button is drawn on, and the ring of its icons, which has to match it. */
+  --ground: color-mix(in srgb, var(--bg) 85%, transparent);
   --ring: var(--bg);
   display: inline-flex;
   align-items: center;
@@ -1075,7 +1077,7 @@ a.icon-link:hover {
   padding: 0.25rem 0.75rem 0.25rem 0.5rem;
   border: 1px solid var(--card-edge);
   border-radius: 24px;
-  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  background: var(--ground);
   backdrop-filter: blur(24px);
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
   color: var(--text);
@@ -1089,8 +1091,12 @@ a.icon-link:hover {
 .other-apps[hidden] {
   display: none;
 }
+/* As the tabs and the menu: no lift, a 6% wash of the text colour. */
 .other-apps:hover {
-  background: color-mix(in srgb, var(--text) 8%, var(--bg));
+  --ring: color-mix(in srgb, var(--text) 6%, var(--bg));
+  color: var(--text);
+  border-color: var(--card-edge-hover);
+  background: color-mix(in srgb, var(--text) 6%, var(--ground));
 }
 .other-apps:focus-visible {
   outline: 2px solid var(--accent);
@@ -1128,6 +1134,11 @@ a.icon-link:hover {
 }
 /* On a computer: in the corner, as far from the right edge as the page's content is. */
 @media not all and (max-width: 40em) {
+  /* A focused link scrolls to above the button's band, so it is never fully under it (WCAG 2.4.11).
+     On every tab, not only those with a button: the extra margin costs nothing where there is none. */
+  html {
+    scroll-padding-bottom: 6rem;
+  }
   .other-apps {
     position: fixed;
     right: var(--gutter-right);
@@ -1137,6 +1148,17 @@ a.icon-link:hover {
   body:has(.tab:target > .other-apps),
   body:not(:has(.tab:target)):has(.tabs > .tab:first-child > .other-apps) {
     padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* On a phone it never outgrows the screen: in a long language, or with a large count or text, its
+   words wrap and the icons take a line of their own. */
+@media (max-width: 40em) {
+  .other-apps {
+    flex-wrap: wrap;
+    max-width: 100%;
+    white-space: normal;
+    text-align: left;
   }
 }
 
@@ -1830,7 +1852,7 @@ a.icon-link:hover {
   }
 }
 
-/* Without the script a widget tile is a plain tile, not a placeholder forever, the tabs that do
+/* Without the script a widget tile is a plain tile, not a placeholder forever, and the tabs that do
    not fit scroll in the bar. Last in the file so it wins over the rules above. */
 @media (scripting: none) {
   .widget {
@@ -1841,5 +1863,14 @@ a.icon-link:hover {
   }
   .search-key {
     display: none; /* it needs the script */
+  }
+}
+
+/* Without the script the Other apps button never shows, so the page keeps no room for it. Same
+   selectors as the room above, and later, so they win; a phone keeps its room for the search field. */
+@media (scripting: none) and (not (max-width: 40em)) {
+  body:has(.tab:target > .other-apps),
+  body:not(:has(.tab:target)):has(.tabs > .tab:first-child > .other-apps) {
+    padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
   }
 }

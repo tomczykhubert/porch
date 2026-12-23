@@ -48,10 +48,11 @@ version.
   breakpoint (a rule per count, and wide screens stop at the last).
 - **A tile with `page: false` is left out of the page and kept in the search index.** A group
   with no tile and no link on the page is not rendered, header included, and a tab with no group
-  left leaves the tab bar, the More menu and the tab results, unless it has an Other apps button. Such a tab's
-  address (`#tab-name`) names no panel, so it shows the first tab like any unknown fragment, and
-  its apps are found with their group only. The grid counts the tiles on the page alone, so a hidden tile is no
-  partner in a row. Its figures are not fetched for the page; its status is still checked.
+  left leaves the tab bar, the More menu and the tab results, unless it has an Other apps button.
+  Such a tab's address (`#tab-name`) names no panel, so it shows the first tab like any unknown
+  fragment, and its apps are found with their group only. The grid counts the tiles on the page
+  alone, so a hidden tile is no partner in a row. Its figures are not fetched for the page; its
+  status is still checked.
 - **A tab's Other apps button is one compact button, not a section of the page.** `other_apps:
   true` on a tab shows a stack of up to four icons of the tab's apps with `page: false`, of the
   viewer's audiences only, then "Other apps", their number and a chevron. Any tab can have one,

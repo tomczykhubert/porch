@@ -1,5 +1,6 @@
-# The Other apps button's test page (web/e2e/otherapps.spec.ts): many apps off the page on Home, a
-# tab of nothing but its button on Shelf, and one with an app off the page and no button on Work.
+# The Other apps button's test page (web/e2e/otherapps.spec.ts): six apps off the page on Home, a tab
+# of nothing but its button on Shelf, one with an app off the page and no button on Work, and Desk,
+# which has enough tiles to scroll and links to the end.
 version: 1
 auth:
   mode: none
@@ -21,30 +22,6 @@ tabs:
           - { name: Dashboards, url: "https://dashboards.example.com", monitor: false, page: false }
           - { name: Editor, url: "https://editor.example.com", monitor: false, page: false }
           - { name: Feeds, url: "https://feeds.example.com", monitor: false, page: false }
-          - { name: Git, url: "https://git.example.com", monitor: false, page: false }
-          - { name: Hub, url: "https://hub.example.com", monitor: false, page: false }
-          - { name: Inventory, url: "https://inventory.example.com", monitor: false, page: false }
-          - { name: Jobs, url: "https://jobs.example.com", monitor: false, page: false }
-          - { name: Kanban, url: "https://kanban.example.com", monitor: false, page: false }
-          - { name: Ledger, url: "https://ledger.example.com", monitor: false, page: false }
-          - { name: Mail, url: "https://mail.example.com", monitor: false, page: false }
-          - { name: Notes, url: "https://notes.example.com", monitor: false, page: false }
-          - { name: Office, url: "https://office.example.com", monitor: false, page: false }
-          - { name: Passwords, url: "https://passwords.example.com", monitor: false, page: false }
-          - { name: Queue, url: "https://queue.example.com", monitor: false, page: false }
-          - { name: Recipes, url: "https://recipes.example.com", monitor: false, page: false }
-          - { name: Sync, url: "https://sync.example.com", monitor: false, page: false }
-          - { name: Torrents, url: "https://torrents.example.com", monitor: false, page: false }
-          - { name: Uptime, url: "https://uptime.example.com", monitor: false, page: false }
-          - { name: Vault, url: "https://vault.example.com", monitor: false, page: false }
-          - { name: Wiki, url: "https://wiki.example.com", monitor: false, page: false }
-          - { name: Zigbee, url: "https://zigbee.example.com", monitor: false, page: false }
-          - { name: Archive, url: "https://archive.example.com", monitor: false, page: false }
-          - { name: Bookmarks, url: "https://bookmarks.example.com", monitor: false, page: false }
-          - { name: Chat, url: "https://chat.example.com", monitor: false, page: false }
-          - { name: Drive, url: "https://drive.example.com", monitor: false, page: false }
-          - { name: Exports, url: "https://exports.example.com", monitor: false, page: false }
-          - { name: Fonts, url: "https://fonts.example.com", monitor: false, page: false }
   - name: Shelf
     other_apps: true
     groups:
@@ -58,3 +35,17 @@ tabs:
       - tiles:
           - { name: Tasks, url: "https://tasks.example.com", monitor: false }
           - { name: Slides, url: "https://slides.example.com", monitor: false, page: false }
+  - name: Desk
+    other_apps: true
+    groups:
+      - tiles:
+          - { name: Desk1, url: "https://desk1.example.com", monitor: false }
+          - { name: Desk2, url: "https://desk2.example.com", monitor: false }
+          - { name: Desk3, url: "https://desk3.example.com", monitor: false }
+          - { name: Desk4, url: "https://desk4.example.com", monitor: false }
+          - { name: Desk5, url: "https://desk5.example.com", monitor: false }
+          - { name: Desk6, url: "https://desk6.example.com", monitor: false }
+          - { name: Desk7, url: "https://desk7.example.com", monitor: false }
+          - { name: Desk8, url: "https://desk8.example.com", monitor: false }
+          - { name: Desk9, url: "https://desk9.example.com", monitor: false }
+          - { name: Shred, url: "https://shred.example.com", monitor: false, page: false }

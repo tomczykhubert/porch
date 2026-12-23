@@ -61,9 +61,9 @@ browser ◀── HTML page + boot data as JSON ◀── page handler ◀──
    template renders it as plain HTML, so the page works before and without any script.
    `placeInGrid` (`internal/server/grid.go`) marks the plain tile that has no partner where widget
    tiles take the row, so no row of a group's grid has a hole. A tab with `other_apps: true` gets an
-   Other apps button for its apps off the page (`newOtherAppsView`). The page also embeds `api.BootData` as JSON for
-   the client: the viewer's search index, the labels the client sets, the last weather reading and
-   the viewer's opaque id.
+   Other apps button for its apps off the page (`newOtherAppsView`). The page also embeds
+   `api.BootData` as JSON for the client: the viewer's search index, the labels the client sets,
+   the last weather reading and the viewer's opaque id.
 6. `main.ts` mounts each part of the page from the boot data. `mountPalette` returns what other
    parts may open the palette for (`Palette`): the Other apps button (`otherapps.ts`) opens it on
    the tab's apps off the page, with `is:hidden tab:<name>` in the field (`query.ts`).

@@ -54,6 +54,10 @@ export default defineConfig({
       url: `http://127.0.0.1:${E2E.otherAppsPage}/healthz`,
     },
     {
+      command: `exec ../bin/porch -listen 127.0.0.1:${E2E.otherAppsPlPage} -config e2e/otherapps/porch-pl.yaml`,
+      url: `http://127.0.0.1:${E2E.otherAppsPlPage}/healthz`,
+    },
+    {
       // It answers 401 without a key, which is ready.
       command: `../bin/fakeapps -listen 127.0.0.1:${E2E.fakeApps} -dir ../internal/widgets/testdata -key test-key`,
       url: `http://127.0.0.1:${E2E.fakeApps}/ok/api/server/statistics`,

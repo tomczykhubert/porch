@@ -2,11 +2,13 @@ import type { Locator, Page } from "@playwright/test";
 import { E2E } from "./ports";
 import { expect, test } from "./test";
 
-// A tab's Other apps button (e2e/otherapps/porch.yaml): 30 apps off the page on Home, three on
-// Shelf, a tab of nothing but its button, and one on Work, which has no button.
+// A tab's Other apps button (e2e/otherapps/porch.yaml): six apps off the page on Home, three on
+// Shelf (a tab of nothing but its button), one on Work, which has no button, and one on Desk, a tab
+// with rows enough to scroll. The Polish page has a hundred.
 
 const PAGE = `http://127.0.0.1:${E2E.otherAppsPage}/`;
-const HIDDEN = 30;
+const PL_PAGE = `http://127.0.0.1:${E2E.otherAppsPlPage}/`;
+const HIDDEN = 6;
 
 const button = (page: Page, tab = "home") => page.locator(`#tab-${tab} .other-apps`);
 const tile = (page: Page, name: string) => page.locator(".tile", { hasText: name });
@@ -66,13 +68,23 @@ test("on a computer it stays in the window's bottom right corner, even as the pa
   await page.goto(PAGE);
   await expect(button(page)).toBeVisible();
   expect(await button(page).evaluate((el) => getComputedStyle(el).position)).toBe("fixed");
+  // The window's size without a scroll bar's; the gutter is 4vw up to 56 px, and 1.5rem is 24 px.
   const at = async () => {
     const box = await boxOf(button(page));
-    return { right: 1440 - (box.x + box.width), bottom: 400 - (box.y + box.height) };
+    const size = await page.evaluate(() => ({
+      width: document.documentElement.clientWidth,
+      height: window.innerHeight,
+    }));
+    return { right: size.width - (box.x + box.width), bottom: size.height - (box.y + box.height) };
   };
-  expect(await at()).toEqual({ right: 56, bottom: 24 }); // the page's gutter, and 1.5rem
+  const expectCorner = async () => {
+    const corner = await at();
+    expect(corner.right).toBeCloseTo(56, 0);
+    expect(corner.bottom).toBeCloseTo(24, 0);
+  };
+  await expectCorner();
   await scrollToEnd(page);
-  expect(await at()).toEqual({ right: 56, bottom: 24 });
+  await expectCorner();
 });
 
 test("at the end of the page the button covers none of the last row", async ({ page }) => {
@@ -91,12 +103,60 @@ test("the page leaves room for the button only on a tab that has one", async ({ 
   await page.setViewportSize({ width: 1440, height: 900 });
   const padding = () =>
     page.evaluate(() => Number.parseFloat(getComputedStyle(document.body).paddingBottom));
-  await page.goto(PAGE);
-  const withButton = await padding();
   await page.goto(`${PAGE}#tab-work`);
   const without = await padding();
-  expect(withButton).toBeGreaterThan(without);
-  await expect(page.locator(".other-apps:visible")).toHaveCount(0);
+  // The first tab by default, by its own address, by an address that names no tab, and another tab.
+  for (const hash of ["", "#tab-home", "#nope", "#tab-shelf", "#tab-desk"]) {
+    await page.goto(`${PAGE}${hash}`);
+    await page.reload(); // a change of the fragment alone is not a new page
+    expect(await padding(), `with ${hash || "no fragment"}`).toBeGreaterThan(without);
+  }
+});
+
+test("at the end of a tab that is not the first the button covers none of the last row", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 400 });
+  await page.goto(`${PAGE}#tab-desk`);
+  await expect(button(page, "desk")).toBeVisible();
+  await scrollToEnd(page);
+  const last = await boxOf(tile(page, "Desk9"));
+  const box = await boxOf(button(page, "desk"));
+  expect(overlaps(last, box)).toBe(false);
+  expect(last.y + last.height).toBeLessThanOrEqual(box.y);
+});
+
+test("a focused link is never left under the button", async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 1440, height: 500 });
+  await page.goto(`${PAGE}#tab-desk`);
+  await expect(button(page, "desk")).toBeVisible();
+  // A small link at the foot of the page, at the right, where the button stands in the corner.
+  await page.evaluate(() => {
+    const a = document.createElement("a");
+    a.id = "corner-link";
+    a.href = "#";
+    a.textContent = "x";
+    a.style.cssText = `position: absolute; right: 56px; width: 64px; height: 64px;
+      top: ${document.documentElement.scrollHeight - 160}px`;
+    // Before the button in the page, so the button is drawn over it.
+    document.querySelector("#tab-desk .other-apps")?.before(a);
+    // Scrolled until the link's top just shows at the window's foot, so focusing it scrolls only a
+    // little, to the nearest edge, where the button's band is.
+    window.scrollTo(0, a.getBoundingClientRect().top + window.scrollY - innerHeight + 20);
+  });
+  // The link comes just before the button in the tab order.
+  await button(page, "desk").evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }));
+  // Safari moves to links with Option-Tab unless its setting says otherwise.
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Shift+Tab" : "Shift+Tab");
+  await expect(page.locator("#corner-link")).toBeFocused();
+  const covered = await page.evaluate(() => {
+    const link = document.getElementById("corner-link") as HTMLElement;
+    const box = link.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    return { onTop: hit === link, bottom: box.bottom, height: innerHeight };
+  });
+  expect(covered.bottom).toBeLessThanOrEqual(covered.height);
+  expect(covered.onTop).toBe(true);
 });
 
 for (const width of [390, 320]) {
@@ -119,6 +179,32 @@ for (const width of [390, 320]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );
+  });
+}
+
+for (const width of [320, 390]) {
+  test(`in Polish, with a large count and large text, it wraps on a phone (${width} px) and the page does not scroll sideways`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto(PL_PAGE);
+    const pl = page.locator(".other-apps");
+    await expect(pl).toBeVisible();
+    await expect(pl).toHaveAccessibleName("Pozostałe aplikacje 100");
+    const fits = async () => {
+      const box = await boxOf(pl);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+    };
+    await fits();
+    // Text at twice the size, as a reader may set it.
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "200%";
+    });
+    await fits();
   });
 }
 
@@ -230,8 +316,13 @@ test("without the script the button is not shown", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto(PAGE);
-  await expect(page.locator(".other-apps")).toHaveCount(2); // in the page, for the script
+  await expect(page.locator(".other-apps")).toHaveCount(3); // in the page, for the script
   await expect(button(page)).toBeHidden();
   expect(await button(page).evaluate((el) => getComputedStyle(el).display)).toBe("none");
+  // No room is kept for what never shows.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  expect(
+    await page.evaluate(() => Number.parseFloat(getComputedStyle(document.body).paddingBottom)),
+  ).toBe(40);
   await context.close();
 });

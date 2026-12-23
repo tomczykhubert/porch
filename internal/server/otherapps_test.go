@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// offPageConfig with the Other apps button on every tab.
+// otherAppsConfig is offPageConfig with the Other apps button on every tab.
 var otherAppsConfig = strings.NewReplacer(
 	"  - name: Home\n", "  - name: Home\n    other_apps: true\n",
 	"  - name: Shelf\n", "  - name: Shelf\n    other_apps: true\n",
@@ -131,6 +131,21 @@ func TestOtherAppsButtonIsHiddenForTheScriptAndNamedByItsWords(t *testing.T) {
 			t.Errorf("the id %q is used twice", m[1])
 		}
 		seen[m[1]] = true
+	}
+}
+
+// The button is the last thing in its tab, so the keyboard reaches it after the tab's content.
+func TestOtherAppsButtonComesAfterTheTabsGroups(t *testing.T) {
+	_, page := requestAs(t, otherAppsConfig, "/", asBob)
+	html := withoutBootData(page)
+	home := html[strings.Index(html, `<section class="tab" id="tab-home"`):strings.Index(html, `<section class="tab" id="tab-shelf"`)]
+	wiki := strings.Index(home, "https://wiki.example.com") // the last link of the last group of Home
+	button := strings.Index(home, `<button class="other-apps"`)
+	if wiki < 0 || button < wiki {
+		t.Fatalf("the button is not after the groups (the last link at %d, the button at %d)", wiki, button)
+	}
+	if strings.Contains(home[button:], "<section") || strings.Contains(home[button:], "<a ") {
+		t.Error("something follows the button in its tab")
 	}
 }
 

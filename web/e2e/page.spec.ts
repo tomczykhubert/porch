@@ -2,8 +2,8 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./test";
 
 // Tiles with `page: false` (e2e/porch.yaml): off the page, still found by search. Their group
-// (Cellar) has nothing else on the page, so it is not shown; their tab (Shelf) has the Other apps button, so it is,
-// with that alone.
+// (Cellar) has nothing else on the page, so it is not shown; their tab (Shelf) has the Other apps
+// button, so it is, with that alone.
 
 test.beforeEach(async ({ context, page }) => {
   await context.route(/^https:\/\/\w+\.example\.com\//, (route) =>
