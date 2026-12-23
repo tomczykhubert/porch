@@ -65,7 +65,6 @@ export function mountPalette(
   };
   const showResults = () => {
     const query = input.value.trim();
-    filter.showHint(query === "");
     const matches = query === "" ? browse : search(items, input.value);
     list.show(chipMatches(matches, filter.chip()), query);
   };
@@ -122,11 +121,10 @@ function paletteChips(
 /** The group filter as the palette uses it: the pressed chip, and what an opening resets. */
 interface Filter {
   chip(): Chip;
-  /** Presses chip `index`, All by default, silently but described, and shows the hint. */
+  /** Presses chip `index`, All by default, silently but described. */
   reset(index?: number): void;
   /** Scrolls the pressed chip into view, once the palette shows. */
   showPressed(): void;
-  showHint(shown: boolean): void;
 }
 
 /**
@@ -147,7 +145,7 @@ function mountFilter(
   const described = dialog.querySelector<HTMLElement>("#search-chosen");
   const everything = chips[0] ?? { label: "", keeps: () => true };
   if (!row || !hint || !live || !described || chips.length < 3) {
-    return { chip: () => everything, reset() {}, showPressed() {}, showHint() {} };
+    return { chip: () => everything, reset() {}, showPressed() {} };
   }
   let pressed = 0;
   const words = (index: number) => {
@@ -185,12 +183,8 @@ function mountFilter(
     reset(index = 0) {
       press(index);
       live.textContent = ""; // so the next choice is a change, even of the same words
-      hint.hidden = false;
     },
     showPressed: () => scrollToChip(buttons, pressed),
-    showHint: (shown) => {
-      hint.hidden = !shown;
-    },
   };
 }
 

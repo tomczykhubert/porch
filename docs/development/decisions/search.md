@@ -31,8 +31,9 @@ replace what the viewer typed.
   index already on the page, in the same sections and with the first row chosen and shown in the
   pane. Tabs are not listed: the tab bar is one click away. It opens from a click on the search
   field, from `/` pressed outside a field (the key is not typed), and from the "All apps" button
-  in the top bar. Typing anywhere on the page still opens the palette searching. Emptying the
-  field browses again.
+  in the top bar. The button shows the `/` key beside its label where the pointer is fine, so
+  the shortcut is learned where it is used. Typing anywhere on the page still opens the palette
+  searching. Emptying the field browses again.
 - **Chips under the input filter by group**: "All", then one per section of apps, in the same
   order, then "Other apps" for the apps off the page (`page: false`) when the viewer has any,
   named as the Other apps entry ([UI](ui.md#the-page)). Tab and
@@ -59,8 +60,10 @@ replace what the viewer typed.
   with the query matches with the lowest rank, below an address. The query needs three characters
   or the whole name, so "me" doesn't list every app of Media. So "dom" lists the tab "Dom" and the
   app Domoticz first, then the apps of the group Dom.
-- **A hint, "Tab changes group", follows the chips** while the field is empty, where the pointer
-  is fine. It is not in the index, and gone once there is a query.
+- **A hint, "Tab changes group", follows the chips** where the pointer is fine, also while
+  typing: the palette most often opens with a typed character, and Tab steps through the groups
+  then too. It is not in the index. Rejected: showing it only while the field is empty, which
+  hid it on the usual way in.
 - **A preview pane shows the chosen row** beside the results, one widget tile column wide, so an
   app's figures are its tile's. It shows from the two-column breakpoint and 36.5em of height,
   where it fits whole under the input and the chips, and the palette has that width from the
@@ -143,5 +146,4 @@ Rejected:
 
 - **Nothing hidden that a viewer could match by accident.** A label listing folded words once
   matched almost everything. The palette had no helper text for that reason; the filter's hint is
-  the one exception, because it is not in the index and shows only while the field is empty, when
-  there is nothing to match.
+  the one exception, because it is not in the index.

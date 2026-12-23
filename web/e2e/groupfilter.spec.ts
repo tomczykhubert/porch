@@ -165,14 +165,15 @@ test("typing a group's name lists its apps", async ({ page }) => {
   await expect(groupNames(page, "Media").locator("mark")).toHaveCount(0);
 });
 
-test("the hint shows while the field is empty and describes the input", async ({ page }) => {
+test("the hint shows while typing too and describes the input", async ({ page }) => {
   await page.keyboard.press("/");
   await expect(hint(page)).toHaveText("Tab changes group");
   await expect(hint(page)).toBeVisible();
   await expect(input(page)).toHaveAccessibleDescription("Tab changes group");
   await page.keyboard.type("f");
-  await expect(hint(page)).toBeHidden();
-  await page.keyboard.press("Backspace");
+  await expect(hint(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.keyboard.type("f"); // typing on the page opens the palette with a query
   await expect(hint(page)).toBeVisible();
 });
 
