@@ -11,9 +11,9 @@ import { REFRESH_MS } from "./widgetstate";
 // them, on a window tall enough, the rest of its widget's menu (menu.ts).
 
 /** Where page.css shows the pane. Elsewhere it is not filled at all. */
-const WIDE = "(min-width: 53.125em) and (min-height: 36.5em)";
+const WIDE = "(min-width: 53.125em) and (min-height: 34em)";
 /** Where page.css shows the rest of a widget's menu in the pane. Elsewhere it is not asked for. */
-const TALL = "(min-width: 53.125em) and (min-height: 46.75em)";
+const TALL = "(min-width: 53.125em) and (min-height: 44.25em)";
 /** Two rows of icons at the pane's width. */
 const TAB_ICON_CELLS = 18;
 

@@ -174,11 +174,24 @@ test.describe("on the page", () => {
       (await row.getAttribute("id")) ?? "",
     );
     await expect(slot(page, "name")).toHaveText("Photos");
-    const live = "[aria-live]:not(.palette-announce), [role=status], [role=alert]";
+    const live = "[aria-live], [role=status]:not(.palette-empty), [role=alert]";
     await expect(page.locator(live)).toHaveCount(0);
-    // The group filter's live region speaks only when a chip is pressed.
-    await expect(palette(page).locator(".palette-announce")).toHaveText("");
+    // The palette's own live region speaks only when the qualifiers keep no app.
+    await expect(palette(page).locator(".palette-empty")).toHaveText("");
     await expect(row).not.toHaveAttribute("aria-describedby");
+  });
+
+  test("a suggested qualifier shows as typed, with what it keeps, and no actions", async ({
+    page,
+  }) => {
+    await page.keyboard.press("/");
+    await page.keyboard.type("group:");
+    await expect(chosen(page)).toHaveText("group:Media");
+    await expect(slot(page, "name")).toHaveText("group:Media");
+    await expect(slot(page, "description")).toHaveText("Apps of one group");
+    await expect(slot(page, "place")).toBeEmpty();
+    await expect(slot(page, "address")).toBeEmpty();
+    await expect(slot(page, "actions")).toBeHidden();
   });
 
   // Every locale's words, in the page's face and in a wide fallback, as a system without the
@@ -315,12 +328,12 @@ test.describe("on a page with tabs", () => {
   });
 });
 
-// The pane shows from the two-column breakpoint (53.125em) and 36.5em of height, where it fits
-// under the input and the chips whole.
+// The pane shows from the two-column breakpoint (53.125em) and 34em of height, where it fits under
+// the input whole.
 for (const { width, height, shown } of [
-  { width: 850, height: 584, shown: true },
-  { width: 849, height: 584, shown: false },
-  { width: 850, height: 583, shown: false },
+  { width: 850, height: 544, shown: true },
+  { width: 849, height: 544, shown: false },
+  { width: 850, height: 543, shown: false },
   { width: 390, height: 800, shown: false },
 ]) {
   test(`at ${width} × ${height} px the pane is ${shown ? "shown" : "neither shown nor filled"}`, async ({
@@ -333,7 +346,6 @@ for (const { width, height, shown } of [
     if (shown) {
       await expect(pane(page)).toBeVisible();
       await expect(slot(page, "name")).toHaveText("Films");
-      await expect(palette(page).locator(".palette-filter")).toBeVisible();
       await expectWhole(page);
     } else {
       await expect(pane(page)).toBeHidden();
@@ -725,11 +737,11 @@ test.describe("the rest of a widget's menu", () => {
   });
 });
 
-// The rest of the menu shows from 46.75em of height, where the pane still fits with it under the
-// input and the chips.
+// The rest of the menu shows from 44.25em of height, where the pane still fits with it under the
+// input.
 for (const { height, shown } of [
-  { height: 748, shown: true },
-  { height: 747, shown: false },
+  { height: 708, shown: true },
+  { height: 707, shown: false },
 ]) {
   test(`at 850 × ${height} px the rest of a widget's menu is ${shown ? "shown" : "neither shown nor asked for"}`, async ({
     page,
@@ -746,7 +758,6 @@ for (const { height, shown } of [
       await expect(slot(page, "menu").locator(".preview-menu-row")).toHaveCount(3, {
         timeout: 10_000,
       });
-      await expect(palette(page).locator(".palette-filter")).toBeVisible();
       await expectWhole(page);
     } else {
       await expect(slot(page, "menu")).toBeHidden();

@@ -152,7 +152,7 @@ function inGroup(group: string, q: string): boolean {
 }
 
 /** Where q starts a word of text after the first; -1 if nowhere. */
-function wordStart(text: string, q: string): number {
+export function wordStart(text: string, q: string): number {
   for (let at = text.indexOf(q, 1); at > 0; at = text.indexOf(q, at + 1)) {
     if (!isWordChar(text[at - 1] ?? "")) return at;
   }

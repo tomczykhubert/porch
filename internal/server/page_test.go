@@ -738,15 +738,18 @@ func TestPageHasNoInlineStyleElementsOrEventHandlers(t *testing.T) {
 	}
 }
 
-// The client adds the Other chip, for the apps off the page, named as the Other apps entry.
-func TestPaletteNamesTheOtherChipInTheViewersLocale(t *testing.T) {
-	for _, tc := range []struct{ locale, want string }{
-		{"en", `data-other="Other apps"`},
-		{"pl", `data-other="Pozostałe aplikacje"`},
+// The palette's words for the qualifiers come with the page, in the viewer's locale.
+func TestPaletteHasTheQualifiersWordsInTheViewersLocale(t *testing.T) {
+	for _, tc := range []struct{ locale, heading, empty string }{
+		{"en", `<h2 id="search-group-filter">Filters</h2>`, `data-words="No apps match"`},
+		{"pl", `<h2 id="search-group-filter">Filtry</h2>`, `data-words="Żadna aplikacja nie pasuje"`},
 	} {
 		t.Run(tc.locale, func(t *testing.T) {
-			if body := renderPage(t, twoTabs+"locale: "+tc.locale+"\n"); !strings.Contains(body, tc.want) {
-				t.Errorf("page lacks %s", tc.want)
+			body := renderPage(t, twoTabs+"locale: "+tc.locale+"\n")
+			for _, want := range []string{tc.heading, tc.empty} {
+				if !strings.Contains(body, want) {
+					t.Errorf("page lacks %s", want)
+				}
 			}
 		})
 	}

@@ -307,3 +307,14 @@ test("pasting while the palette is open is left to the browser", async ({ page }
   await paste(page, "hoto");
   await expect(input(page)).toHaveValue("p"); // the synthetic event inserts nothing by itself
 });
+
+test("typing a group's name lists its apps", async ({ page }) => {
+  const media = palette(page).getByRole("group", { name: "Media" }).locator(".palette-name");
+  await page.keyboard.type("media");
+  await expect(palette(page).locator(".palette-group:not([hidden]) h2")).toHaveText([
+    "Media",
+    "Web",
+  ]);
+  await expect(media).toHaveText(["Films", "Photos", "Music", "Vault", "Wiki", "Code", "Repo"]);
+  await expect(media.locator("mark")).toHaveCount(0);
+});
