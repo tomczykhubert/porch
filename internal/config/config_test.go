@@ -112,11 +112,10 @@ func TestTileIsOnThePageUnlessItSaysOtherwise(t *testing.T) {
 	}
 }
 
-func TestOtherAppsItemKeepsItsPlaceAmongTheTiles(t *testing.T) {
-	c := mustParse(t, "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - { name: A, url: \"https://a.example\" }\n          - other_apps: {}\n          - { name: B, url: \"https://b.example\", page: false }\n")
-	tiles := c.Tabs[0].Groups[0].Tiles
-	if len(tiles) != 3 || tiles[0].OtherApps || !tiles[1].OtherApps || tiles[2].OtherApps || tiles[2].Name != "B" {
-		t.Errorf("tiles: %+v, want A, the other_apps item, then B", tiles)
+func TestTabHasADockWhenItSaysSo(t *testing.T) {
+	c := mustParse(t, "version: 1\ntabs:\n  - name: Home\n    other_apps: true\n    groups:\n      - tiles:\n          - { name: A, url: \"https://a.example\", page: false }\n  - name: Work\n    groups:\n      - tiles:\n          - { name: B, url: \"https://b.example\" }\n")
+	if !c.Tabs[0].OtherApps || c.Tabs[1].OtherApps {
+		t.Errorf("other_apps of Home and Work: %v and %v, want true and false", c.Tabs[0].OtherApps, c.Tabs[1].OtherApps)
 	}
 }
 
@@ -284,25 +283,12 @@ func TestErrors(t *testing.T) {
 			[]Error{{8, 20, "tabs[0].groups[0].tiles[0].color", `"blue" is not a colour; use '#rgb' or '#rrggbb' in quotes`}}},
 		{"page of the wrong type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            page: maybe\n",
 			[]Error{{8, 19, "tabs[0].groups[0].tiles[0].page", "expected true or false, got \"maybe\""}}},
-		{"other_apps with a key", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - other_apps: { rows: 2 }\n",
-			[]Error{{6, 27, "tabs[0].groups[0].tiles[0].other_apps", `unknown key "rows": other_apps takes no keys`}}},
-		{"other_apps of no value", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - other_apps:\n",
-			[]Error{{6, 24, "tabs[0].groups[0].tiles[0].other_apps", `expected {}, got ""`}}},
-		{"other_apps without its colon", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - other_apps\n",
-			[]Error{{6, 13, "tabs[0].groups[0].tiles[0]", `expected a mapping, got "other_apps"; write other_apps: {}`}}},
-		{"other_apps misspelt", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - other_app: {}\n",
-			[]Error{{6, 13, "tabs[0].groups[0].tiles[0]", `unknown key "other_app" (did you mean "other_apps"?)`}}},
-		{"other_apps among links", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - links:\n          - other_apps: {}\n",
-			[]Error{{6, 13, "tabs[0].groups[0].links[0]", "the other_apps item belongs in the group's tiles, not in its links"}}},
-		{"other_apps beside a tile's keys", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - other_apps: {}\n            name: A\n            audiences: [admin]\n",
-			[]Error{
-				{7, 13, "tabs[0].groups[0].tiles[0]", `unknown key "name": the other_apps item has no other key; a tile is an item of its own`},
-				{8, 13, "tabs[0].groups[0].tiles[0]", `unknown key "audiences": the other_apps item has no other key; a tile is an item of its own`},
-			}},
-		{"other_apps twice in a list", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - other_apps: {}\n          - { name: A, url: https://a.example }\n          - other_apps: {}\n",
-			[]Error{{8, 13, "tabs[0].groups[0].tiles[2]", "a second other_apps item; a file has one (first at line 6)"}}},
-		{"other_apps on two tabs", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles: [other_apps: {}]\n  - name: Work\n    groups:\n      - tiles:\n          - other_apps: {}\n",
-			[]Error{{9, 13, "tabs[1].groups[0].tiles[0]", "a second other_apps item; a file has one (first at line 5)"}}},
+		{"other_apps item among the tiles", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - other_apps: {}\n",
+			[]Error{{6, 13, "tabs[0].groups[0].tiles[0]", `other_apps is a key of the tab now: remove this item and write "other_apps: true" in the tab "Home"`}}},
+		{"other_apps item in a tab that names itself later", "version: 1\ntabs:\n  - groups:\n      - tiles:\n          - other_apps: {}\n    name: Work\n",
+			[]Error{{5, 13, "tabs[0].groups[0].tiles[0]", `other_apps is a key of the tab now: remove this item and write "other_apps: true" in the tab "Work"`}}},
+		{"other_apps of the wrong type", "version: 1\ntabs:\n  - name: Home\n    other_apps: {}\n",
+			[]Error{{4, 17, "tabs[0].other_apps", "expected true or false, got a mapping (key: value)"}}},
 		{"monitor of the wrong shape", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            monitor: [x]\n",
 			[]Error{{8, 22, "tabs[0].groups[0].tiles[0].monitor", "expected false or { url: ... }, got a list"}}},
 		{"widget without type", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { url: https://a.example }\n",

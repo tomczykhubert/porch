@@ -25,8 +25,7 @@ var tilePalette = []string{
 }
 
 // groupColors picks a palette colour by the tile's name, skipping colours already used in the group
-// while any are left, so neighbours differ (docs/development/decisions/ui.md). The Other apps
-// entry, which is no tile, gets none.
+// while any are left, so neighbours differ (docs/development/decisions/ui.md).
 func groupColors(tiles []config.Tile) []string {
 	colors := make([]string, len(tiles))
 	used := map[string]bool{}
@@ -37,7 +36,7 @@ func groupColors(tiles []config.Tile) []string {
 		}
 	}
 	for i, t := range tiles {
-		if colors[i] == "" && !t.OtherApps {
+		if colors[i] == "" {
 			colors[i] = paletteColor(t.Name, used)
 			used[colors[i]] = true
 		}

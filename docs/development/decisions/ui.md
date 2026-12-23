@@ -38,29 +38,35 @@ version.
   across the wallpaper.
 - **Porch guarantees contrast on its own wallpaper**, checked by `TestWallpaperContrast` on the
   files. With the deployer's image, or a changed `blur` or `dim`, contrast is the deployer's.
-- **A column is never narrower than a widget tile showing three large figures** above a phone.
-  Every breakpoint follows from that width, `--figure-min`. That gives up to six columns, which
-  widen above that, edge to edge. Rejected: stretching four columns (tiles mostly empty); a page
-  of fixed width with margins on very wide screens (space left empty); `repeat(auto-fill)` (the
-  server's `fill-N` and `row-wide` need known column counts).
+- **A column is never narrower than a widget tile showing three large figures** above a phone,
+  and the grid has as many columns as fit, with no upper limit, edge to edge. From the window
+  that holds three such columns the grid is `repeat(auto-fill, minmax(<that width>, 1fr))`; below
+  it, two columns, because the server pairs plain tiles for exactly two (`row-wide`). The width
+  and the breakpoint follow from `--figure-min`. Rejected: stretching four columns (tiles mostly
+  empty); a page of fixed width with margins on very wide screens (space left empty); a fixed
+  count at each breakpoint (a rule per count, and wide screens stop at the last). Once the dock
+  replaced the Other apps entry there was no grid cell that spanned two columns and needed a known
+  count, so `repeat(auto-fill)` is no longer rejected for that reason.
 - **A tile with `page: false` is left out of the page and kept in the search index.** A group
   with no tile and no link on the page is not rendered, header included, and a tab with no group
-  left leaves the tab bar, the More menu and the tab results. Such a tab's address (`#tab-name`)
-  names no panel, so it shows the first tab like any unknown fragment, and its apps are found
-  with their group only. The grid counts the tiles on the page alone, so a hidden tile is no
+  left leaves the tab bar, the More menu and the tab results, unless it has a dock. Such a tab's
+  address (`#tab-name`) names no panel, so it shows the first tab like any unknown fragment, and
+  its apps are found with their group only. The grid counts the tiles on the page alone, so a hidden tile is no
   partner in a row. Its figures are not fetched for the page; its status is still checked.
-- **The Other apps entry is a cell of a group's grid, placed by its order among the tiles.** It
-  is two columns wide at every width, the row on a phone, and holds two rows of apps, which fit one
-  grid row above a phone. Where it would not fit in what is left of a row, the server widens the
-  tile before it at that column count (`fill-N`, valid only at N columns), and at two columns
-  where widget tiles take the row it counts as one of them (`row-wide`). The visual order stays
-  the order of the keyboard.
-- **The server renders every app of the entry; the script only trims.** CSS clips the list to
-  two rows until the script keeps what fits and puts "+N" in the last place, so nothing moves.
-  Without the script every app shows.
-- **"+N" opens the palette on `is:hidden`** ([search](search.md#decision)): every app off the page
-  is listed there, those the entry shows too, so the list is whole and in one order. The qualifier
-  is plain text in the field, to change or remove.
+- **A tab's dock is an element of the tab, after its groups, not a cell of a grid.** `other_apps:
+  true` on a tab shows the tab's apps with `page: false`, of the viewer's audiences only, as icons
+  with names under the title "Other apps", across the tab's width: one row, two on a phone
+  (`--dock-rows`). Any tab can have one. A tab with nothing on the page but its dock stays on the
+  tab bar, so its apps keep their tab for `tab:` and their address.
+- **The server renders every app of the dock; the script only trims.** CSS clips the list to its
+  rows until the script keeps what fits, so nothing moves. The "Show all" button holds its place,
+  hidden, from the first paint. Without the script every app shows and the button does not.
+- **"Show all" is an outlined button at the dock's end, with the number of the tab's apps.** It
+  opens the palette on `is:hidden tab:<name>` (`is:hidden` when the page has one tab)
+  ([search](search.md#decision)): every app of the tab off the page is listed there, those the
+  dock shows too, so the list is whole and in one order. The qualifiers are plain text in the
+  field, to change or remove. Its accessible name has the number as a text, as the translations
+  have no plural forms.
 - **The page sends a strict Content-Security-Policy** (a header on `/`): everything from its own
   origin, and no script but `main.js` and the theme script, allowed by its hash. Tile colours stay
   `style` attributes (`style-src-attr`): they are free values from the config, and an attribute
@@ -173,12 +179,15 @@ The page and widget tiles:
 
 - A flag on a group or a tab: hiding every tile already hides the group, and a second place to say
   so could disagree with the tiles.
-- The Other apps entry under all groups: it looked detached from the grid. A fixed place, first or
-  last in a group: the deployer knows where it fits. Narrowing the entry to one column where one
-  is left: the number of icons would change with the width.
-- "+N" unfolding the entry in place: the grid's rows below would move, and the palette already
-  lists, finds and previews apps. "+N" listing only the apps the entry leaves out: the list would
-  change with the window's width.
+- One Other apps entry for the whole file, placed among a group's tiles: it tied every tab's apps
+  to one group, and a cell that spans two columns needed the server to fill the holes it left at
+  each column count. A card in the grid (it reads as one more app), a section of small tiles
+  (heavy for apps kept off the page) and a lone button (no icons without a click) in place of the
+  dock. A "+N" in the last icon's place: when everything fits there is no way into the palette.
+- "Show all" unfolding the dock in place: the page below would move, and the palette already
+  lists, finds and previews apps. "Show all" listing only the apps the dock leaves out: the list
+  would change with the window's width. Accepting the old `other_apps: {}` item with a warning:
+  two ways to say one thing.
 - A glow in the page's corners: Safari 26 cuts fixed layers at its bars and paints the bars flat,
   which leaves an edge, and the plain page looks calmer.
 - Opaque glass cards over the wallpaper: the dark cards turned almost black and the tiles' tints
@@ -264,6 +273,6 @@ Icons:
   test again.
 - **Icons are never loaded lazily** (`TestPageIconsAreNeverLoadedLazily`), nor the background's
   images (`TestPageBackground`). Lazy images paint after the first paint, and the hidden file of a
-  pair never loads, so a theme switch would need a request and fail offline. The Other apps
-  entry's icons are lazy: most are trimmed, and the Service Worker stores every icon the page
-  links, lazy or not.
+  pair never loads, so a theme switch would need a request and fail offline. The dock's
+  icons are lazy: most are trimmed, and the Service Worker stores every icon the page links, lazy
+  or not.

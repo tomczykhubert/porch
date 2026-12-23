@@ -43,9 +43,6 @@ func newSearchItems(v pageView, sites []config.Site, icon iconURL) []api.SearchI
 // appendTileItems gives each tile's item the keys its elements carry on the page.
 func appendTileItems(items []api.SearchItem, g groupView, tab string) []api.SearchItem {
 	for _, t := range g.Tiles {
-		if t.OtherApps != nil {
-			continue // the entry is no app: its apps are found where they are
-		}
 		item := api.SearchItem{
 			Kind: "app", Name: t.Name, Description: t.Description, URL: t.URL,
 			IconURL: t.Icon.URL, IconDarkURL: t.Icon.DarkURL, Initial: t.Initial, Color: t.Color,

@@ -487,8 +487,8 @@ tabs:
 }
 
 // An icon is drawn in the page's first frame; loading="lazy" would paint it after the first paint
-// (docs/development/decisions/ui.md), so no icon <img> may carry a loading attribute. The Other apps
-// entry's icons are the exception: most of them are trimmed, and lazy ones aren't fetched on load.
+// (docs/development/decisions/ui.md), so no icon <img> may carry a loading attribute. The dock's
+// icons are the exception: most of them are trimmed, and lazy ones aren't fetched on load.
 func TestPageIconsAreNeverLoadedLazily(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "photos.svg"), []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), 0o644); err != nil {
@@ -497,10 +497,10 @@ func TestPageIconsAreNeverLoadedLazily(t *testing.T) {
 	cfg := mustConfig(t, `version: 1
 tabs:
   - name: Home
+    other_apps: true
     groups:
       - tiles:
           - { name: Photos, url: "https://photos.example.com", icon: photos.svg }
-          - other_apps: {}
           - { name: Films, url: "https://films.example.com", icon: photos.svg, page: false }
         links:
           - { name: Repo, url: "https://git.example.com", icon: photos.svg }
@@ -519,7 +519,7 @@ tabs:
 		{"tile", regexp.MustCompile(`(<img[^>]*tile-logo[^>]*>)`), false},
 		{"link with a name", regexp.MustCompile(`<a href="https://git\.example\.com">\s*(<img[^>]*>)`), false},
 		{"icon-only link", regexp.MustCompile(`<a class="icon-link" href="https://docs\.example\.com"[^>]*>\s*(<img[^>]*>)`), false},
-		{"app in the Other apps entry", regexp.MustCompile(`(<img[^>]*other-app-logo[^>]*>)`), true},
+		{"app in the dock", regexp.MustCompile(`(<img[^>]*dock-logo[^>]*>)`), true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

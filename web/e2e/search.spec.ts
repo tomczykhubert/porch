@@ -93,6 +93,7 @@ test("a hidden site is not on the page but is found, under Sites", async ({ page
 });
 
 test("a page with one tab offers no tab results", async ({ page }) => {
+  await page.goto(`http://127.0.0.1:${E2E.backgroundPages.plain}/`); // one tab, Home
   await page.keyboard.type("home");
   await expect(chosen(page)).toHaveText("home"); // the results are drawn: the web search
   await expect(palette(page).getByRole("group", { name: "Tabs" })).toBeHidden();
