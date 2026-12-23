@@ -141,6 +141,8 @@ func TestSearchItemOfAWidgetOffThePageCarriesItsLabelsAlone(t *testing.T) {
 	if !slices.Contains(labels, "zdjęcia") {
 		t.Errorf("the search item's labels %v lack zdjęcia", labels)
 	}
+	// The widget key hashes the stand-in's address, whose port changes, so it can hold "193".
+	page = strings.ReplaceAll(page, key, "")
 	for _, figure := range []string{"3527", "193"} {
 		if strings.Contains(page, figure) {
 			t.Errorf("the page carries the figure %s", figure)
