@@ -4,7 +4,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/tomczykhubert/porch/internal/config"
 	"github.com/tomczykhubert/porch/internal/live"
 	"github.com/tomczykhubert/porch/internal/widgets"
 )
@@ -346,42 +345,6 @@ func TestPlaceholderFieldKeepsTheBarTrack(t *testing.T) {
 	}
 	if count := placeholderField(widgets.Field{Label: "widget.immich.photos", Unit: widgets.Count}, "en"); count.Bar != nil {
 		t.Errorf("count field: %+v, want no bar", count)
-	}
-}
-
-func TestLoneTiles(t *testing.T) {
-	tiles := func(kinds string) []config.Tile {
-		var ts []config.Tile
-		for i, k := range kinds {
-			tile := config.Tile{Name: string(rune('a' + i))}
-			if k == 'W' {
-				tile.Widget = &config.Widget{Type: "immich"}
-			}
-			ts = append(ts, tile)
-		}
-		return ts
-	}
-	hasWidget := func(t config.Tile) bool { return t.Widget != nil }
-	for _, tc := range []struct {
-		kinds string
-		want  []bool
-	}{
-		{"P", []bool{true}},
-		{"PP", []bool{false, false}},
-		{"WPW", []bool{false, true, false}},
-		{"PPPW", []bool{false, false, true, false}},
-		{"PWPPP", []bool{true, false, false, false, true}},
-	} {
-		got := loneTiles(tiles(tc.kinds), hasWidget)
-		if len(got) != len(tc.want) {
-			t.Fatalf("%s: %v, want %v", tc.kinds, got, tc.want)
-		}
-		for i := range got {
-			if got[i] != tc.want[i] {
-				t.Errorf("%s: %v, want %v", tc.kinds, got, tc.want)
-				break
-			}
-		}
 	}
 }
 

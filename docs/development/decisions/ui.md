@@ -46,6 +46,15 @@ version.
   names no panel, so it shows the first tab like any unknown fragment, and its apps are found
   with their group only. The grid counts the tiles on the page alone, so a hidden tile is no
   partner in a row. Its figures are not fetched for the page; its status is still checked.
+- **The Other apps entry is a cell of a group's grid, placed by its order among the tiles.** It
+  is two columns wide at every width, the row on a phone, and holds two rows of apps, which fit one
+  grid row above a phone. Where it would not fit in what is left of a row, the server widens the
+  tile before it at that column count (`fill-N`, valid only at N columns), and at two columns
+  where widget tiles take the row it counts as one of them (`row-wide`). The visual order stays
+  the order of the keyboard.
+- **The server renders every app of the entry; the script only trims.** CSS clips the list to
+  two rows until the script keeps what fits and puts "+N" in the last place, so nothing moves.
+  Without the script every app shows.
 - **The page sends a strict Content-Security-Policy** (a header on `/`): everything from its own
   origin, and no script but `main.js` and the theme script, allowed by its hash. Tile colours stay
   `style` attributes (`style-src-attr`): they are free values from the config, and an attribute
@@ -164,6 +173,9 @@ The page and widget tiles:
 
 - A flag on a group or a tab: hiding every tile already hides the group, and a second place to say
   so could disagree with the tiles.
+- The Other apps entry under all groups: it looked detached from the grid. A fixed place, first or
+  last in a group: the deployer knows where it fits. Narrowing the entry to one column where one
+  is left: the number of icons would change with the width.
 - A glow in the page's corners: Safari 26 cuts fixed layers at its bars and paints the bars flat,
   which leaves an edge, and the plain page looks calmer.
 - Opaque glass cards over the wallpaper: the dark cards turned almost black and the tiles' tints
@@ -249,4 +261,6 @@ Icons:
   test again.
 - **Icons are never loaded lazily** (`TestPageIconsAreNeverLoadedLazily`), nor the background's
   images (`TestPageBackground`). Lazy images paint after the first paint, and the hidden file of a
-  pair never loads, so a theme switch would need a request and fail offline.
+  pair never loads, so a theme switch would need a request and fail offline. The Other apps
+  entry's icons are lazy: most are trimmed, and the Service Worker stores every icon the page
+  links, lazy or not.

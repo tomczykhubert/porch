@@ -76,6 +76,7 @@ tabs:
               url: http://sparkyfitness-server:3010
               api_key: { env: SPARKYFITNESS_KEY_ALICE }
               fields: [eaten, net]
+          - other_apps: {}
 
   - name: Server
     audiences: [admin]

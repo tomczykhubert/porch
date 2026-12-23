@@ -104,6 +104,32 @@ icon: { light: github-black.svg, dark: github-white.svg } # one file per theme
   directory and set `icon: duckduckgo.svg`. Where the set has a file per theme, use a pair as
   above; open both files first, as not every pair in the set follows its naming.
 
+## Apps off the page
+
+A tile with `page: false` stays off the page, and search still finds it. To keep such apps one
+click away, place the Other apps entry among a group's tiles:
+
+```yaml
+tabs:
+  - name: Home
+    groups:
+      - name: Media
+        tiles:
+          - { name: Photos, url: "https://photos.example.com" }
+          - other_apps: {}   # here, two columns wide
+          - { name: Films, url: "https://films.example.com" }
+          - { name: Music, url: "https://music.example.com", page: false }
+```
+
+- The entry shows every app with `page: false` the viewer may see, from all tabs, in the order of
+  the file: an icon and a name each, without status or figures. It is two columns wide, the row on
+  a phone, and holds two rows of apps. When more are hidden than fit, the last place is "+N",
+  which opens the palette.
+- It sits where it is in the list. When it does not fit in what is left of a row, the tile before
+  it widens, so the grid keeps no hole.
+- A file has one entry at most. With no app off the page for the viewer, the entry is not shown,
+  and neither is a group that has nothing else.
+
 ## Page background
 
 Behind the tiles, Porch shows its own wallpaper: hills under a night sky in the dark theme and at
@@ -324,12 +350,12 @@ Groups of tiles in the tab.
 | --- | --- | --- | --- |
 | `name` | string | — | Name of the group. Example: `Media` |
 | `audiences` | [audiences](#audiences) | — | Only these audiences see the group. Default: everyone. Example: `[admin]` |
-| `tiles` | list of [`tabs[].groups[].tiles[]`](#tabsgroupstiles) | — | Apps shown as tiles. |
+| `tiles` | list of [`tabs[].groups[].tiles[]`](#tabsgroupstiles) | — | Apps shown as tiles, in order. An item other_apps: {} among them places the Other apps entry there. |
 | `links` | list of [`tabs[].groups[].links[]`](#tabsgroupslinks) | — | Small shortcuts shown in the group. |
 
 ### `tabs[].groups[].tiles[]`
 
-Apps shown as tiles.
+Apps shown as tiles, in order. An item other_apps: {} among them places the Other apps entry there.
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -342,6 +368,7 @@ Apps shown as tiles.
 | `page` | boolean | `true` | Show the tile on the page. false keeps it off the page, and search still finds it. A group or a tab with nothing left on the page (no tile and no link) is not shown. |
 | `monitor` | `false` or [`tabs[].groups[].tiles[].monitor`](#tabsgroupstilesmonitor) | — | Status check. Default: probe 'url' (any answer below 500 is up). false turns it off; {url: ...} probes another address. |
 | `widget` | [widget](#widgets) | — | Live numbers from the app. 'type' selects the widget; ca and skip_tls_verify are the same on every type, audiences on every type but a personal one, whose tile is for one person (docs/widgets/README.md, Personal widgets); the other keys depend on the type. |
+| `other_apps` | `{}` | — | Instead of a tile's keys: the place of the Other apps entry, which shows the apps with page: false as icons with names. The item has no other key, and the file has one at most. |
 
 ### `tabs[].groups[].tiles[].monitor`
 

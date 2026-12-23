@@ -58,9 +58,10 @@ browser ◀── HTML page + boot data as JSON ◀── page handler ◀──
    who is looking and gives the handler only the copy `Config.ForAudiences` returns. No handler can
    reach the unfiltered config ([auth and audiences](decisions/auth-and-audiences.md)).
 5. `newPageView` (`internal/server/page.go`) turns that copy into what the page shows, and the
-   template renders it as plain HTML, so the page works before and without any script. The page
-   also embeds `api.BootData` as JSON for the client: the viewer's search index, the labels the
-   client sets, the last weather reading and the viewer's opaque id.
+   template renders it as plain HTML, so the page works before and without any script.
+   `placeInGrid` (`internal/server/grid.go`) marks the cells that widen so no row of a group's
+   grid has a hole. The page also embeds `api.BootData` as JSON for the client: the viewer's
+   search index, the labels the client sets, the last weather reading and the viewer's opaque id.
 
 ## The config package
 

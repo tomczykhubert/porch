@@ -48,6 +48,11 @@ export default defineConfig({
       command: `exec ../bin/porch -listen 127.0.0.1:${port} -config e2e/backgrounds/porch-${form}.yaml`,
       url: `http://127.0.0.1:${port}/healthz`,
     })),
+    // A page with many apps off the page, no proxy: the Other apps test opens it directly.
+    {
+      command: `exec ../bin/porch -listen 127.0.0.1:${E2E.otherAppsPage} -config e2e/otherapps/porch.yaml`,
+      url: `http://127.0.0.1:${E2E.otherAppsPage}/healthz`,
+    },
     {
       // It answers 401 without a key, which is ready.
       command: `../bin/fakeapps -listen 127.0.0.1:${E2E.fakeApps} -dir ../internal/widgets/testdata -key test-key`,

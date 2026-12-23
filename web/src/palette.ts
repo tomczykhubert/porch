@@ -16,6 +16,12 @@ import {
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
+/** What other parts of the page open the palette for. */
+export interface Palette {
+  /** Opens the palette for the apps off the page: the Other apps entry's "+N". */
+  showHiddenApps(): void;
+}
+
 /**
  * Wires the search field and the palette (docs/development/decisions/search.md): a click on the
  * field, "/" or the All apps button opens it listing every app (browse mode), and typing or
@@ -25,13 +31,13 @@ export function mountPalette(
   items: SearchItem[],
   web: WebSearch,
   labels: Record<string, string>,
-): void {
+): Palette {
   const dialog = document.querySelector<HTMLDialogElement>("dialog.palette");
   const input = dialog?.querySelector<HTMLInputElement>("input");
   const results = dialog?.querySelector<HTMLElement>(".palette-results");
   const pane = dialog?.querySelector<HTMLElement>(".palette-preview");
   const field = document.querySelector<HTMLButtonElement>(".search-field");
-  if (!dialog || !input || !results || !pane || !field) return;
+  if (!dialog || !input || !results || !pane || !field) return { showHiddenApps: () => {} };
   const visitLabel = labels["search.visit"] ?? "";
   const close = () => dialog.close();
   const preview = mountPreview(pane, items, web, labels, (e) => {
@@ -91,6 +97,7 @@ export function mountPalette(
   dialog.addEventListener("click", (e) => {
     if (e.target === dialog) dialog.close(); // the backdrop: the box inside fills the dialog
   });
+  return { showHiddenApps: () => open(true) };
 }
 
 /** The group filter as the palette uses it: the pressed chip, and what an opening resets. */

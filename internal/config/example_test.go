@@ -113,7 +113,7 @@ func compileOne(t *testing.T, schema map[string]any) *jsonschema.Schema {
 }
 
 func TestSchemaPublishesTheMonitorURLExample(t *testing.T) {
-	tile := schemaFor(reflect.TypeOf(Tile{}))["properties"].(map[string]any)
+	tile := objectSchema(reflect.TypeOf(Tile{}))["properties"].(map[string]any)
 	branches := tile["monitor"].(map[string]any)["oneOf"].([]any)
 	url := branches[1].(map[string]any)["properties"].(map[string]any)["url"].(map[string]any)
 	want := []any{"http://immich:2283/api/server/ping"}

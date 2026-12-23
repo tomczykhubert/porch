@@ -106,12 +106,15 @@ type Tab struct {
 type Group struct {
 	Name      string       `yaml:"name" doc:"Name of the group." example:"Media"`
 	Audiences AudienceList `yaml:"audiences" doc:"Only these audiences see the group. Default: everyone." example:"[admin]"`
-	Tiles     []Tile       `yaml:"tiles" doc:"Apps shown as tiles."`
+	Tiles     []Tile       `yaml:"tiles" doc:"Apps shown as tiles, in order. An item other_apps: {} among them places the Other apps entry there."`
 	Links     []Link       `yaml:"links" doc:"Small shortcuts shown in the group."`
 }
 
-// Tile is an app on the page.
+// Tile is an app on the page, or the place of the Other apps entry (OtherApps), which has no other
+// key.
 type Tile struct {
+	// OtherApps is set by `- other_apps: {}`.
+	OtherApps   bool
 	Name        string       `yaml:"name" required:"true" doc:"Name of the app." example:"Photos"`
 	Description string       `yaml:"description" doc:"Short description, also matched by search." example:"Photo library"`
 	URL         URL          `yaml:"url" required:"true" doc:"Address the tile opens." example:"https://photos.example.com"`

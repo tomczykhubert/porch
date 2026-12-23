@@ -91,7 +91,29 @@ type tileView struct {
 	Color       string      // from the config, else one of Porch's palette picked by the name
 	Widget      *widgetView // nil when the tile has no widget (or its secrets cannot be read)
 	Lone        bool        // no partner in its row where widget tiles take the row: spans it there
+	Fills       []int       // the column counts at which it spans the hole the Other apps entry leaves (placeInGrid)
 	Off         bool        // config key page: false; in the search index only
+	// OtherApps is set on the Other apps entry, a cell of the grid that is no tile: no other field is.
+	OtherApps *otherAppsView
+}
+
+// otherAppsView is the Other apps entry: the viewer's tiles that are off the page, in page order.
+type otherAppsView struct {
+	Title string
+	More  string // the word under "+N", the place that stands for the apps that do not fit
+	Apps  []tileView
+}
+
+// CellClass is the class of the tile's cell in the grid: how many columns it spans, and where.
+func (t tileView) CellClass() string {
+	var classes []string
+	if t.Widget != nil || t.Lone {
+		classes = append(classes, "row-wide")
+	}
+	for _, columns := range t.Fills {
+		classes = append(classes, fmt.Sprintf("fill-%d", columns))
+	}
+	return strings.Join(classes, " ")
 }
 
 // widgetView holds placeholders only: the page never carries figures, the client asks for them.
@@ -150,6 +172,8 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 			// The widgets' words when they have no figures: the client decides which applies.
 			"widget.unavailable": i18n.T(cfg.Locale, "widget.unavailable"),
 			"widget.offline":     i18n.T(cfg.Locale, "widget.offline"),
+			// The name of the Other apps entry's "+N", with {n} for N.
+			"other_apps.show_more": i18n.T(cfg.Locale, "other_apps.show_more"),
 		}},
 		Theme:       cfg.Theme,
 		ThemeSwitch: newThemeSwitchView(cfg),
@@ -163,7 +187,7 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 		}
 		v.Index = append(v.Index, tab)
 	}
-	v.Tabs = onPage(v.Index)
+	v.Tabs = onPage(v.Index, newOtherAppsView(cfg.Locale, v.Index))
 	// The preview pane draws the status of a tile off the page with the same glyphs.
 	for _, tab := range v.Index {
 		for _, g := range tab.Groups {
@@ -176,15 +200,24 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 	return v
 }
 
-// onPage leaves out the tiles that are off the page, then the groups and tabs with nothing left:
-// no tile and no link. A tab that goes has no place on the tab bar, and its address (#tab-name)
-// shows the first tab, as any address that names no tab does.
-func onPage(index []tabView) []tabView {
+// onPage leaves out the tiles that are off the page, the Other apps entry when it has no app, then
+// the groups and tabs with nothing left: no tile, no entry and no link. A tab that goes has no place
+// on the tab bar, and its address (#tab-name) shows the first tab, as any address that names no tab
+// does. What stays is placed in the grid.
+func onPage(index []tabView, otherApps otherAppsView) []tabView {
 	var tabs []tabView
 	for _, t := range index {
 		var groups []groupView
 		for _, g := range t.Groups {
-			g.Tiles = slices.DeleteFunc(slices.Clone(g.Tiles), func(tv tileView) bool { return tv.Off })
+			g.Tiles = slices.DeleteFunc(slices.Clone(g.Tiles), func(tv tileView) bool {
+				return tv.Off || tv.OtherApps != nil && len(otherApps.Apps) == 0
+			})
+			for i := range g.Tiles {
+				if g.Tiles[i].OtherApps != nil {
+					g.Tiles[i].OtherApps = &otherApps
+				}
+			}
+			placeInGrid(g.Tiles)
 			if len(g.Tiles)+len(g.Links) > 0 {
 				groups = append(groups, g)
 			}
@@ -208,11 +241,11 @@ func newGroupView(cfg *config.Config, tab string, g config.Group, icon iconURL, 
 		_, ok := widgets[key]
 		return key, ok
 	}
-	// A tile off the page takes no place in the grid, so it does not make a partner or a lone tile.
-	placedTiles := slices.DeleteFunc(slices.Clone(g.Tiles), func(t config.Tile) bool { return !t.Page })
-	lone := loneTiles(placedTiles, func(t config.Tile) bool { _, ok := shown(t); return ok })
-	placed := 0
 	for i, tile := range g.Tiles {
+		if tile.OtherApps {
+			group.Tiles = append(group.Tiles, tileView{OtherApps: &otherAppsView{}}) // filled by onPage
+			continue
+		}
 		tv := newTileView(tile, colors[i], icon)
 		tv.Off = !tile.Page
 		if u := monitorURL(tile); u != "" && states != nil {
@@ -226,30 +259,25 @@ func newGroupView(cfg *config.Config, tab string, g config.Group, icon iconURL, 
 				tv.StatusLabel = i18n.T(cfg.Locale, "status.attention")
 			}
 		}
-		if tile.Page {
-			tv.Lone = lone[placed]
-			placed++
-		}
 		group.Tiles = append(group.Tiles, tv)
 	}
 	return group
 }
 
-// loneTiles marks the last plain tile of an odd run between widget tiles. Where a widget tile takes
-// the whole row, that tile has no partner: it spans the row instead of leaving a hole.
-func loneTiles(tiles []config.Tile, hasWidget func(config.Tile) bool) []bool {
-	lone := make([]bool, len(tiles))
-	run := 0
-	for i, t := range tiles {
-		if hasWidget(t) {
-			run = 0
-			continue
+// newOtherAppsView gathers the tiles off the page from every tab of the index, which holds only
+// what the viewer may see.
+func newOtherAppsView(locale string, index []tabView) otherAppsView {
+	v := otherAppsView{Title: i18n.T(locale, "other_apps.title"), More: i18n.T(locale, "other_apps.more")}
+	for _, tab := range index {
+		for _, g := range tab.Groups {
+			for _, tv := range g.Tiles {
+				if tv.Off {
+					v.Apps = append(v.Apps, tv)
+				}
+			}
 		}
-		run++
-		last := i == len(tiles)-1 || hasWidget(tiles[i+1])
-		lone[i] = last && run%2 == 1
 	}
-	return lone
+	return v
 }
 
 type searchView struct {
