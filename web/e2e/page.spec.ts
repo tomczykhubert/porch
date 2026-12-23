@@ -65,22 +65,3 @@ for (const [width, columns] of [
     expect(count).toBe(columns);
   });
 }
-
-test("above six columns the grid and the top bar stop growing and stay centred", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 3440, height: 900 });
-  // A classic scrollbar takes its width from the content, so it is the room the page has.
-  const { cw, scrollbar } = await page.evaluate(() => ({
-    cw: document.documentElement.clientWidth,
-    scrollbar: innerWidth - document.documentElement.clientWidth,
-  }));
-  for (const selector of [".bento", ".top-bar"]) {
-    const box = await page.locator(selector).first().boundingBox();
-    const width = box?.width ?? 0;
-    const left = box?.x ?? 0;
-    expect(width).toBeLessThanOrEqual(2714);
-    expect(width).toBeGreaterThanOrEqual(2714 - scrollbar - 1);
-    expect(Math.abs(left - (cw - left - width))).toBeLessThanOrEqual(1);
-  }
-});

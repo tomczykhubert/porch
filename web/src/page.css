@@ -184,21 +184,10 @@ html {
   scroll-padding-top: calc(4.5rem + env(safe-area-inset-top));
 }
 /* The page reaches the screen's edges (viewport-fit=cover); its content keeps clear of a phone's
-   notch, status bar and home indicator. Elsewhere the insets are 0. Above six columns the sides
-   grow so that the content is at most --page-max wide, centred (a classic scrollbar takes from
-   it): 7 x 23.375rem + 6 x 1rem, the width where a seventh column would fit (docs/development/decisions/ui.md). */
+   notch, status bar and home indicator. Elsewhere the insets are 0. */
 body {
-  --page-max: 169.625rem;
-  --gutter-left: max(
-    clamp(16px, 4vw, 56px),
-    env(safe-area-inset-left),
-    calc((100vw - var(--page-max)) / 2)
-  );
-  --gutter-right: max(
-    clamp(16px, 4vw, 56px),
-    env(safe-area-inset-right),
-    calc((100vw - var(--page-max)) / 2)
-  );
+  --gutter-left: max(clamp(16px, 4vw, 56px), env(safe-area-inset-left));
+  --gutter-right: max(clamp(16px, 4vw, 56px), env(safe-area-inset-right));
   margin: 0;
   min-height: 100vh;
   padding: calc(2.5rem + env(safe-area-inset-top)) var(--gutter-right)
@@ -684,7 +673,7 @@ a.icon-link:hover {
  * 2 x 1px. The window W holds n such columns, n - 1 gaps of 1rem, the page's side padding
  * (2 x clamp(16px, 4vw, 56px)) and a classic scrollbar of up to 17 px (Windows, Linux), which a
  * media query counts in W but the page cannot use; each breakpoint is rounded up to the next
- * 0.125em. Above six columns the page stops growing (7 columns + 6 x 16, in body):
+ * 0.125em (above six, the columns widen):
  *   six:   6 columns + 5 x 16 + 2 x 56 + 17
  *   five:  5 columns + 4 x 16 + 2 x 56 + 17
  *   four:  4 columns + 3 x 16 + 2 x 56 + 17
