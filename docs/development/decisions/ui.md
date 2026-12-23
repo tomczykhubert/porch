@@ -41,7 +41,7 @@ version.
 - **A column is never narrower than a widget tile showing three large figures** above a phone.
   Every breakpoint follows from that width, `--figure-min`. That gives up to six columns. Above
   six the page stays at the width where a seventh would fit, centred. Rejected: stretching four
-  columns (tiles of about 600px, mostly empty); seven or more columns (rows hard to scan);
+  columns (tiles mostly empty); seven or more columns (rows hard to scan);
   `repeat(auto-fill)` (the server's `fill-N` and `row-wide` need known column counts).
 - **A tile with `page: false` is left out of the page and kept in the search index.** A group
   with no tile and no link on the page is not rendered, header included, and a tab with no group

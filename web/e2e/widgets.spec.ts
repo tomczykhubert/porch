@@ -26,7 +26,7 @@ async function as(request: APIRequestContext, user: string, groups: string[]): P
 // The windows the sweeps cover, and the step at which they look for a change of layout
 // (layoutBands).
 const NARROWEST = 320;
-const WIDEST = 2880; // past the width where the page stops growing (169.625rem and its sides)
+const WIDEST = 2880; // past the width where the page stops growing (body in page.css)
 const STEP = 8;
 
 // When the page first asks for the statuses after load (status.ts), and how often it asks for them

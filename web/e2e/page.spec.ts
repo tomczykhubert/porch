@@ -70,13 +70,17 @@ test("above six columns the grid and the top bar stop growing and stay centred",
   page,
 }) => {
   await page.setViewportSize({ width: 3440, height: 900 });
-  const grid = await page.locator(".bento").first().boundingBox();
-  const bar = await page.locator(".top-bar").boundingBox();
-  for (const box of [grid, bar]) {
-    expect(box?.width).toBeGreaterThan(2700);
-    expect(box?.width).toBeLessThanOrEqual(2714);
+  // A classic scrollbar takes its width from the content, so it is the room the page has.
+  const { cw, scrollbar } = await page.evaluate(() => ({
+    cw: document.documentElement.clientWidth,
+    scrollbar: innerWidth - document.documentElement.clientWidth,
+  }));
+  for (const selector of [".bento", ".top-bar"]) {
+    const box = await page.locator(selector).first().boundingBox();
+    const width = box?.width ?? 0;
     const left = box?.x ?? 0;
-    const right = 3440 - left - (box?.width ?? 0);
-    expect(Math.abs(left - right)).toBeLessThanOrEqual(10); // a classic scrollbar's width
+    expect(width).toBeLessThanOrEqual(2714);
+    expect(width).toBeGreaterThanOrEqual(2714 - scrollbar - 1);
+    expect(Math.abs(left - (cw - left - width))).toBeLessThanOrEqual(1);
   }
 });

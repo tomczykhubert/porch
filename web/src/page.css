@@ -185,18 +185,19 @@ html {
 }
 /* The page reaches the screen's edges (viewport-fit=cover); its content keeps clear of a phone's
    notch, status bar and home indicator. Elsewhere the insets are 0. Above six columns the sides
-   grow so that the content stays 169.625rem wide, centred: 7 x 23.375rem + 6 x 1rem, the width
-   where a seventh column would fit (docs/development/decisions/ui.md). */
+   grow so that the content is at most --page-max wide, centred (a classic scrollbar takes from
+   it): 7 x 23.375rem + 6 x 1rem, the width where a seventh column would fit (docs/development/decisions/ui.md). */
 body {
+  --page-max: 169.625rem;
   --gutter-left: max(
     clamp(16px, 4vw, 56px),
     env(safe-area-inset-left),
-    calc((100vw - 169.625rem) / 2)
+    calc((100vw - var(--page-max)) / 2)
   );
   --gutter-right: max(
     clamp(16px, 4vw, 56px),
     env(safe-area-inset-right),
-    calc((100vw - 169.625rem) / 2)
+    calc((100vw - var(--page-max)) / 2)
   );
   margin: 0;
   min-height: 100vh;

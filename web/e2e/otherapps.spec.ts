@@ -175,27 +175,25 @@ test("on a phone the entry takes the row", async ({ page }) => {
   expect(await rows(entry(page).locator("li:visible"))).toBe(2);
 });
 
-for (const width of [2200, 2600]) {
-  test(`every row of the group with the entry is full but the last, ${width} px wide`, async ({
-    page,
-  }) => {
+// fill-N widens a tile only at N columns: five from 2063 px, six from 2453 px, four below.
+for (const [width, fill, widens] of [
+  [1800, "fill-5", false],
+  [2200, "fill-4", false],
+  [2200, "fill-5", true],
+  [2200, "fill-6", false],
+  [2600, "fill-5", false],
+  [2600, "fill-6", true],
+] as const) {
+  test(`${fill} ${widens ? "widens" : "leaves"} a tile, ${width} px wide`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(PAGE);
-    await expect(more(page)).toBeVisible();
-    const grid = page.locator(".bento", { has: entry(page) });
-    const gridBox = await grid.boundingBox();
-    const cells = await grid.locator(":scope > *").evaluateAll((els) =>
-      els.map((el) => {
-        const box = el.getBoundingClientRect();
-        return { top: Math.round(box.top), right: box.right };
-      }),
-    );
-    const lastTop = Math.max(...cells.map((c) => c.top));
-    for (const top of new Set(cells.map((c) => c.top))) {
-      if (top === lastTop) continue;
-      const right = Math.max(...cells.filter((c) => c.top === top).map((c) => c.right));
-      expect(right).toBeCloseTo((gridBox?.x ?? 0) + (gridBox?.width ?? 0), 0);
-    }
+    const tile = page
+      .locator(".bento", { has: entry(page) })
+      .locator(":scope > li:not(.other-apps-cell)")
+      .first();
+    await tile.evaluate((el, name) => el.classList.add(name), fill);
+    const column = await tile.evaluate((el) => getComputedStyle(el).gridColumnEnd);
+    expect(column === "span 2").toBe(widens);
   });
 }
 

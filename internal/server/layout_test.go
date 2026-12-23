@@ -23,7 +23,7 @@ func TestGridFollowsTheFigureWidth(t *testing.T) {
 	four := em(4*column + 3*16 + 2*56 + 17)
 	five := em(5*column + 4*16 + 2*56 + 17)
 	six := em(6*column + 5*16 + 2*56 + 17)
-	capWidth := (7*column + 6*16) / 16 // rem: where a seventh column would fit
+	capWidth := math.Floor((7*column+6*16)/16*8) / 8 // rem, down to 0.125rem: where a seventh column would fit
 	three := em((3*column + 2*16 + 17) / 0.92)
 	two := em((2*column + 16 + 17) / 0.92)
 	for _, tc := range []struct {
@@ -35,7 +35,7 @@ func TestGridFollowsTheFigureWidth(t *testing.T) {
 		{"four columns from", `@media \(min-width: ([\d.]+)em\) \{\s*\.bento \{\s*grid-template-columns: repeat\(4,`, four},
 		{"five columns from", `@media \(min-width: ([\d.]+)em\) \{\s*\.bento \{\s*grid-template-columns: repeat\(5,`, five},
 		{"six columns from", `@media \(min-width: ([\d.]+)em\) \{\s*\.bento \{\s*grid-template-columns: repeat\(6,`, six},
-		{"the page's width, in rem, at most", `calc\(\(100vw - ([\d.]+)rem\) / 2\)`, capWidth},
+		{"the page's width, in rem, at most", `--page-max: ([\d.]+)rem;`, capWidth},
 		{"a widget tile across two columns up to", `@media \(max-width: ([\d.]+)em\) \{\s*\.bento > \.row-wide \{`, two},
 		// One column holds a widget tile from there, and the preview pane is that tile's width.
 		{"the preview pane from", `@media \(min-width: ([\d.]+)em\) and \(min-height: [\d.]+em\) \{\s*\.palette \{`, two},
