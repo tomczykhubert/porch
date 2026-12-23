@@ -1,5 +1,5 @@
-# The dock test's page (web/e2e/dock.spec.ts): more apps off the page than a dock holds on Home, a
-# tab of nothing but its dock on Shelf, and one with apps off the page and no dock on Work.
+# The Other apps button's test page (web/e2e/otherapps.spec.ts): many apps off the page on Home, a
+# tab of nothing but its button on Shelf, and one with an app off the page and no button on Work.
 version: 1
 auth:
   mode: none

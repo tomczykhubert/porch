@@ -664,7 +664,7 @@
                       },
                       "page": {
                         "default": true,
-                        "description": "Show the tile on the page. false keeps it off the page, and search still finds it. A group with nothing left on the page (no tile and no link) is not shown, nor is a tab, unless it has a dock (other_apps).",
+                        "description": "Show the tile on the page. false keeps it off the page, and search still finds it. A group with nothing left on the page (no tile and no link) is not shown, nor is a tab, unless it has an Other apps button (other_apps).",
                         "type": "boolean"
                       },
                       "url": {
@@ -3456,7 +3456,7 @@
             "type": "string"
           },
           "other_apps": {
-            "description": "Show a dock at the end of the tab with its apps that have page: false, as icons with names. Those that do not fit are left to a Show all button, which opens them in the palette. A tab with nothing but its dock stays on the tab bar. Default: no dock.",
+            "description": "Show an Other apps button for the tab, with the icons of its apps that have page: false and their number. It stands in the window's bottom right corner on a computer and at the end of the tab on a phone, and opens the apps in the palette. A tab with nothing but its button stays on the tab bar. Default: no button.",
             "type": "boolean"
           }
         },

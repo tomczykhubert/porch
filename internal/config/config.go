@@ -101,7 +101,7 @@ type Tab struct {
 	Name      string       `yaml:"name" required:"true" doc:"Name of the tab. It is also the tab's address on the page (#tab-name), so two tabs need names that differ in more than case and punctuation. A long name is shortened on the tab bar, with the whole name as its tooltip; the More menu shows names whole." example:"Home"`
 	Audiences AudienceList `yaml:"audiences" doc:"Only these audiences see the tab. Default: everyone." example:"[admin]"`
 	Groups    []Group      `yaml:"groups" doc:"Groups of tiles in the tab."`
-	OtherApps bool         `yaml:"other_apps" doc:"Show a dock at the end of the tab with its apps that have page: false, as icons with names. Those that do not fit are left to a Show all button, which opens them in the palette. A tab with nothing but its dock stays on the tab bar. Default: no dock."`
+	OtherApps bool         `yaml:"other_apps" doc:"Show an Other apps button for the tab, with the icons of its apps that have page: false and their number. It stands in the window's bottom right corner on a computer and at the end of the tab on a phone, and opens the apps in the palette. A tab with nothing but its button stays on the tab bar. Default: no button."`
 }
 
 type Group struct {
@@ -119,7 +119,7 @@ type Tile struct {
 	Icon        Icon         `yaml:"icon" doc:"Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme. Drawn whole on the tile, without a background; a square image fits best." example:"photos.svg"`
 	Color       string       `yaml:"color" doc:"Tint of the tile, '#rgb' or '#rrggbb' (quote it: a bare # starts a YAML comment)." example:"\"#4250af\""`
 	Audiences   AudienceList `yaml:"audiences" doc:"Only these audiences see the tile. Default: everyone." example:"[admin]"`
-	Page        bool         `yaml:"page" default:"true" doc:"Show the tile on the page. false keeps it off the page, and search still finds it. A group with nothing left on the page (no tile and no link) is not shown, nor is a tab, unless it has a dock (other_apps)."`
+	Page        bool         `yaml:"page" default:"true" doc:"Show the tile on the page. false keeps it off the page, and search still finds it. A group with nothing left on the page (no tile and no link) is not shown, nor is a tab, unless it has an Other apps button (other_apps)."`
 	Monitor     *Monitor     `yaml:"monitor" doc:"Status check. Default: probe 'url' (any answer below 500 is up). false turns it off; {url: ...} probes another address."`
 	Widget      *Widget      `yaml:"widget" doc:"Live numbers from the app. 'type' selects the widget; ca and skip_tls_verify are the same on every type, audiences on every type but a personal one, whose tile is for one person (docs/widgets/README.md, Personal widgets); the other keys depend on the type."`
 }

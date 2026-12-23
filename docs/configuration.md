@@ -107,7 +107,7 @@ icon: { light: github-black.svg, dark: github-white.svg } # one file per theme
 ## Apps off the page
 
 A tile with `page: false` stays off the page, and search still finds it. To keep a tab's such
-apps one click away, give the tab a dock with `other_apps: true`:
+apps one click away, give the tab an Other apps button with `other_apps: true`:
 
 ```yaml
 tabs:
@@ -120,15 +120,15 @@ tabs:
           - { name: Music, url: "https://music.example.com", page: false }
 ```
 
-- The dock comes after the tab's groups, across the tab's width, titled "Other apps". It shows
-  the tab's apps with `page: false` that the viewer may see, in the order of the file: an icon and
-  a name each, without status or figures. Any tab can have one.
-- It holds one row of apps, two on a phone. Those that do not fit are left to the "Show all"
-  button at its end, which names the number of the tab's apps and opens the palette on them
-  (`is:hidden tab:Home`; `is:hidden` when the page has one tab). Without the script every app
-  shows.
-- With no app off the page for the viewer, the tab has no dock. A tab with nothing on the page but
-  its dock stays on the tab bar.
+- The button shows the icons of the tab's apps with `page: false` that the viewer may see, up to
+  four, in the order of the file, then "Other apps" and the number of the apps. Any tab can have
+  one, and only the current tab's button shows.
+- On a computer it stays in the bottom right corner of the window, and the page leaves room below
+  its last row for it. On a phone it stands at the end of the tab.
+- It opens the palette on the apps (`is:hidden tab:Home`; `is:hidden` when the page has one tab).
+  Without the script it is not shown.
+- With no app off the page for the viewer, the tab has no button. A tab with nothing on the page
+  but its button stays on the tab bar.
 - An `other_apps: {}` item among a group's tiles, which placed the entry in the grid, is an error
   that says where to write the key now: on the tab.
 
@@ -343,7 +343,7 @@ Tabs of the page, each with groups of tiles.
 | `name` | string | **required** | Name of the tab. It is also the tab's address on the page (#tab-name), so two tabs need names that differ in more than case and punctuation. A long name is shortened on the tab bar, with the whole name as its tooltip; the More menu shows names whole. Example: `Home` |
 | `audiences` | [audiences](#audiences) | — | Only these audiences see the tab. Default: everyone. Example: `[admin]` |
 | `groups` | list of [`tabs[].groups[]`](#tabsgroups) | — | Groups of tiles in the tab. |
-| `other_apps` | boolean | — | Show a dock at the end of the tab with its apps that have page: false, as icons with names. Those that do not fit are left to a Show all button, which opens them in the palette. A tab with nothing but its dock stays on the tab bar. Default: no dock. |
+| `other_apps` | boolean | — | Show an Other apps button for the tab, with the icons of its apps that have page: false and their number. It stands in the window's bottom right corner on a computer and at the end of the tab on a phone, and opens the apps in the palette. A tab with nothing but its button stays on the tab bar. Default: no button. |
 
 ### `tabs[].groups[]`
 
@@ -368,7 +368,7 @@ Apps shown as tiles, in order.
 | `icon` | [icon](#icons) | — | Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme. Drawn whole on the tile, without a background; a square image fits best. Example: `photos.svg` |
 | `color` | string | — | Tint of the tile, '#rgb' or '#rrggbb' (quote it: a bare # starts a YAML comment). Example: `"#4250af"` |
 | `audiences` | [audiences](#audiences) | — | Only these audiences see the tile. Default: everyone. Example: `[admin]` |
-| `page` | boolean | `true` | Show the tile on the page. false keeps it off the page, and search still finds it. A group with nothing left on the page (no tile and no link) is not shown, nor is a tab, unless it has a dock (other_apps). |
+| `page` | boolean | `true` | Show the tile on the page. false keeps it off the page, and search still finds it. A group with nothing left on the page (no tile and no link) is not shown, nor is a tab, unless it has an Other apps button (other_apps). |
 | `monitor` | `false` or [`tabs[].groups[].tiles[].monitor`](#tabsgroupstilesmonitor) | — | Status check. Default: probe 'url' (any answer below 500 is up). false turns it off; {url: ...} probes another address. |
 | `widget` | [widget](#widgets) | — | Live numbers from the app. 'type' selects the widget; ca and skip_tls_verify are the same on every type, audiences on every type but a personal one, whose tile is for one person (docs/widgets/README.md, Personal widgets); the other keys depend on the type. |
 

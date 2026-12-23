@@ -64,20 +64,22 @@ func newBackgroundView(b config.Background, icon iconURL, wallpaper iconView) ba
 }
 
 type tabView struct {
-	ID     string // the panel's element id, from the name so links survive reordering (#tab-home)
-	Name   string
-	Groups []groupView
-	Dock   *dockView // the tab's apps that are off the page, after its groups; nil when it has none or no dock
+	ID        string // the panel's element id, from the name so links survive reordering (#tab-home)
+	Name      string
+	Groups    []groupView
+	OtherApps *otherAppsView // the button for the tab's apps that are off the page; nil when it has none or no button
 }
 
-// dockView is a tab's dock: its apps with page: false, of the viewer's audiences, in page order.
-type dockView struct {
-	ID      string // the heading's element id
-	Title   string
-	Apps    []tileView
-	ShowAll string // the button's text; the page writes the count beside it
-	Count   int    // the apps "Show all" lists: the tab's, or the viewer's every one when the page has one tab
-	Tab     string // the tab's name for the palette's tab: qualifier; "" when the page has one tab
+// maxOtherAppsIcons is how many icons the Other apps button stacks.
+const maxOtherAppsIcons = 4
+
+// otherAppsView is a tab's Other apps button: the first icons of its apps with page: false, of the
+// viewer's audiences, in page order, and how many the palette lists.
+type otherAppsView struct {
+	Title string
+	Icons []tileView
+	Count int    // the apps the button lists: the tab's, or the viewer's every one when the page has one tab
+	Tab   string // the tab's name for the palette's tab: qualifier; "" when the page has one tab
 }
 
 type tabWords struct {
@@ -102,7 +104,7 @@ type tileView struct {
 	Color       string      // from the config, else one of Porch's palette picked by the name
 	Widget      *widgetView // nil when the tile has no widget (or its secrets cannot be read)
 	Lone        bool        // no partner in its row where widget tiles take the row: spans it there
-	Off         bool        // config key page: false; in the dock and the search index only
+	Off         bool        // config key page: false; in the Other apps button and the search index only
 }
 
 // CellClass is the class of the tile's cell in the grid: how many columns it spans, where.
@@ -187,7 +189,7 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 			tab.Groups = append(tab.Groups, newGroupView(cfg, t.Name, g, icon, states, widgets))
 		}
 		if t.OtherApps {
-			tab.Dock = newDockView(cfg.Locale, tab)
+			tab.OtherApps = newOtherAppsView(cfg.Locale, tab)
 		}
 		v.Index = append(v.Index, tab)
 	}
@@ -208,7 +210,7 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 }
 
 // onPage leaves out the tiles that are off the page, then the groups and tabs with nothing left:
-// no tile and no link. A tab whose dock holds apps stays, so its apps keep their address. A tab
+// no tile and no link. A tab whose button lists apps stays, so its apps keep their address. A tab
 // that goes has no place on the tab bar, and its address (#tab-name) shows the first tab, as any
 // address that names no tab does. What stays is placed in the grid.
 func onPage(index []tabView) []tabView {
@@ -223,7 +225,7 @@ func onPage(index []tabView) []tabView {
 			}
 		}
 		t.Groups = groups
-		if len(groups) > 0 || t.Dock != nil {
+		if len(groups) > 0 || t.OtherApps != nil {
 			tabs = append(tabs, t)
 		}
 	}
@@ -260,8 +262,8 @@ func newGroupView(cfg *config.Config, tab string, g config.Group, icon iconURL, 
 	return group
 }
 
-// withoutTabQualifier is for a page with no tab bar: its "Show all" is the palette's is:hidden
-// alone, which lists every app the viewer has off the page, in any tab, so that is its count.
+// withoutTabQualifier is for a page with no tab bar: its Other apps button opens the palette's
+// is:hidden alone, which lists every app the viewer has off the page, in any tab, so that is its count.
 func withoutTabQualifier(tabs, index []tabView) []tabView {
 	hidden := 0
 	for _, t := range index {
@@ -270,31 +272,33 @@ func withoutTabQualifier(tabs, index []tabView) []tabView {
 		}
 	}
 	for i := range tabs {
-		if d := tabs[i].Dock; d != nil {
-			dock := *d
-			dock.Tab, dock.Count = "", hidden
-			tabs[i].Dock = &dock
+		if o := tabs[i].OtherApps; o != nil {
+			button := *o
+			button.Tab, button.Count = "", hidden
+			tabs[i].OtherApps = &button
 		}
 	}
 	return tabs
 }
 
-// newDockView gathers the tiles of the tab that are off the page: the tab of the index holds only
-// what the viewer may see. nil when there is none, so a dock with nothing in it is not drawn.
-func newDockView(locale string, tab tabView) *dockView {
-	v := dockView{ID: "dock-" + strings.TrimPrefix(tab.ID, "tab-"), Title: i18n.T(locale, "other_apps.title"), Tab: tab.Name}
+// newOtherAppsView gathers the tiles of the tab that are off the page: the tab of the index holds
+// only what the viewer may see. nil when there is none, so a button for nothing is not drawn.
+func newOtherAppsView(locale string, tab tabView) *otherAppsView {
+	v := otherAppsView{Title: i18n.T(locale, "other_apps.title"), Tab: tab.Name}
 	for _, g := range tab.Groups {
 		for _, tv := range g.Tiles {
-			if tv.Off {
-				v.Apps = append(v.Apps, tv)
+			if !tv.Off {
+				continue
+			}
+			v.Count++
+			if len(v.Icons) < maxOtherAppsIcons {
+				v.Icons = append(v.Icons, tv)
 			}
 		}
 	}
-	if len(v.Apps) == 0 {
+	if v.Count == 0 {
 		return nil
 	}
-	v.ShowAll = i18n.T(locale, "other_apps.show_all")
-	v.Count = len(v.Apps)
 	return &v
 }
 

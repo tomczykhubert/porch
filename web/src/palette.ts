@@ -25,7 +25,7 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 
 /** What other parts of the page open the palette for. */
 export interface Palette {
-  /** Opens the palette with this text in the field: a dock's "Show all" gives is:hidden tab:<name>. */
+  /** Opens the palette with this text in the field: the Other apps button gives is:hidden tab:<name>. */
   open(query: string): void;
 }
 

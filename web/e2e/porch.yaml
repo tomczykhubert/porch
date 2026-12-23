@@ -25,7 +25,7 @@ audiences:
 
 tabs:
   - name: Home
-    other_apps: true # a dock with the apps below that are off the page
+    other_apps: true # the Other apps button for the apps below that are off the page
     groups:
       - name: Media
         tiles:
@@ -180,7 +180,7 @@ tabs:
                 api_key: { env: E2E_SEERR_KEY },
               }
   - name: Shelf
-    other_apps: true # a tab of nothing but its dock
+    other_apps: true # a tab of nothing but its button
     groups:
       - name: Storage
         tiles:
