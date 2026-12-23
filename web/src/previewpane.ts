@@ -1,10 +1,12 @@
 import { element, icon } from "./elements";
 import type { SearchItem, WebSearch } from "./generated/api";
-import { appsOn, type PreviewText, previewText, type Subject, tabIcons } from "./preview";
+import { appsOn, type PreviewText, previewText, REST_MS, type Subject, tabIcons } from "./preview";
+import { type StandIns, standIns } from "./standin";
+import { REFRESH_MS } from "./widgets";
 
 // The palette's preview pane (docs/development/decisions/search.md): the chosen row, beside the
-// results on a wide window. It makes no request: an app's status and figures are copies of its
-// tile's, which status.ts and widgets.ts keep current.
+// results on a wide window. An app's status and figures are copies of its tile's, which status.ts
+// and widgets.ts keep current; an app off the page has a stand-in of its tile (standin.ts).
 
 /** Where page.css shows the pane. Elsewhere it is not filled at all. */
 const WIDE = "(min-width: 53.125em) and (min-height: 34em)";
@@ -27,27 +29,35 @@ export function mountPreview(
   pane: HTMLElement,
   items: SearchItem[],
   web: WebSearch,
-  visitLabel: string,
+  labels: Record<string, string>,
   showTab: (e: MouseEvent) => void,
 ): PreviewPane {
   const wide = matchMedia(WIDE);
+  const visitLabel = labels["search.visit"] ?? "";
+  const standIn = standIns(labels);
   let last: Chosen | undefined;
   let tile: Element | undefined;
+  let resting: ReturnType<typeof setTimeout> | undefined;
   // The copies follow the tile itself, not the scripts that change it, so they match it whichever
   // answer comes first, the status or the figures.
   const follow = new MutationObserver(() => tile && mirror(pane, tile));
   const show = (chosen: Chosen | undefined) => {
     last = chosen;
+    clearTimeout(resting);
     follow.disconnect();
     pane.hidden = !(chosen && wide.matches);
     if (!chosen || pane.hidden) return;
     fill(pane, chosen, previewText(chosen.subject, items, web, visitLabel), items);
-    tile = chosen.subject.kind === "item" ? tileOf(chosen.subject.item) : undefined;
+    const item = chosen.subject.kind === "item" ? chosen.subject.item : undefined;
+    tile = item && (item.offPage ? standIn.tileOf(item) : tileOf(item));
     if (!tile) return;
+    // Once the pane rests on it: an arrow held down through hidden apps asks for none of them.
+    if (item?.offPage) resting = setTimeout(() => standIn.ask(item, false), REST_MS);
     mirror(pane, tile);
     follow.observe(tile, { subtree: true, childList: true, attributes: true });
   };
   wide.addEventListener("change", () => show(last));
+  watchHiddenApp(pane, standIn, () => last);
   if (/Mac|iPhone|iPad/.test(navigator.platform)) {
     slot(pane, ".preview-new-tab kbd").textContent = "⌘↵";
   }
@@ -58,6 +68,29 @@ export function mountPreview(
     a.addEventListener("mousedown", (e) => e.preventDefault()); // the typing stays in the input
   }
   return { show, shown: () => !pane.hidden };
+}
+
+/**
+ * While the pane shows an app off the page, its figures are asked for again as a tile's are: every
+ * REFRESH_MS, and when the page is seen again (pageshow for the back-forward cache).
+ */
+function watchHiddenApp(pane: HTMLElement, standIn: StandIns, chosen: () => Chosen | undefined) {
+  const ask = () => {
+    const subject = chosen()?.subject;
+    const item = subject?.kind === "item" ? subject.item : undefined;
+    // The palette keeps its last row when it closes.
+    const open = !pane.hidden && pane.closest("dialog")?.open;
+    if (item?.offPage && open) standIn.ask(item, true);
+  };
+  setInterval(() => {
+    if (!document.hidden) ask();
+  }, REFRESH_MS);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") ask();
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) ask();
+  });
 }
 
 /** The text, the row's own icon drawn larger, and the body of the kinds that are not tiles. */

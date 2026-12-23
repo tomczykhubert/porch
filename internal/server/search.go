@@ -48,8 +48,14 @@ func appendTileItems(items []api.SearchItem, g groupView, tab string) []api.Sear
 			IconURL: t.Icon.URL, IconDarkURL: t.Icon.DarkURL, Initial: t.Initial, Color: t.Color,
 			Tab: tab, Group: g.Name, StatusKey: t.StatusKey, OffPage: t.Off,
 		}
+		if t.Off {
+			item.Status = t.Status // "" when the tile is not monitored
+		}
 		if t.Widget != nil {
 			item.WidgetKey = t.Widget.Key
+			if t.Off {
+				item.WidgetPlaceholder = t.Widget.Fields
+			}
 		}
 		items = append(items, item)
 	}

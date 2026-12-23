@@ -45,10 +45,16 @@ type SearchItem struct {
 	// OffPage marks an app whose tile is off the page (config key page: false): search finds it,
 	// but a tab's preview does not list it.
 	OffPage bool `json:"offPage,omitempty"`
-	// WidgetKey and StatusKey are those of the app's tile on the page, whose figures and status the
-	// preview pane shows.
+	// WidgetKey and StatusKey are those of the app's tile, whose figures and status the preview pane
+	// shows.
 	WidgetKey string `json:"widgetKey,omitempty"`
 	StatusKey string `json:"statusKey,omitempty"`
+	// Status is set only for a monitored tile off the page: its last known state (up, down,
+	// unknown), as a tile on the page carries it in its markup.
+	Status string `json:"status,omitempty"`
+	// WidgetPlaceholder is set only for a widget tile off the page, which the pane cannot copy: its
+	// last known labels with dashes for the values, never figures.
+	WidgetPlaceholder []WidgetField `json:"widgetPlaceholder,omitempty"`
 }
 
 type WebSearch struct {

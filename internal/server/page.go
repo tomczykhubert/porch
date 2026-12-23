@@ -143,7 +143,9 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 			"status.unknown": i18n.T(cfg.Locale, "status.unknown"),
 			// The words for up while a figure of the tile is past its threshold.
 			"status.up_attention": i18n.T(cfg.Locale, "status.up_attention"),
-			"search.visit":        i18n.T(cfg.Locale, "search.visit"),
+			// A widget tile's lone warning glyph, for the preview pane's tiles off the page.
+			"status.attention": i18n.T(cfg.Locale, "status.attention"),
+			"search.visit":     i18n.T(cfg.Locale, "search.visit"),
 			// The widgets' words when they have no figures: the client decides which applies.
 			"widget.unavailable": i18n.T(cfg.Locale, "widget.unavailable"),
 			"widget.offline":     i18n.T(cfg.Locale, "widget.offline"),
@@ -161,7 +163,8 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 		v.Index = append(v.Index, tab)
 	}
 	v.Tabs = onPage(v.Index)
-	for _, tab := range v.Tabs {
+	// The preview pane draws the status of a tile off the page with the same glyphs.
+	for _, tab := range v.Index {
 		for _, g := range tab.Groups {
 			v.HasStatusGlyphs = v.HasStatusGlyphs || slices.ContainsFunc(g.Tiles, func(tv tileView) bool { return tv.StatusKey != "" || tv.Widget != nil })
 		}

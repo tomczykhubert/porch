@@ -32,10 +32,16 @@ replace what the viewer typed.
   stays empty, so nothing moves while arrowing. Its actions repeat Enter and Ctrl/⌘+Enter and
   are links outside the Tab order. A pointer moving mostly rightwards keeps the chosen row, so
   it can cross other rows on its way to the pane.
-- **The pane makes no request.** It copies its tile's status and figures and follows the tile
+- **The pane copies the app's tile.** It copies its status and figures and follows the tile
   itself with a `MutationObserver`, so it says what the tile says whichever answer comes first.
   Its server-side additions, an app's tab, group and tile keys, come from the viewer's index, which also holds the tiles that are off the page
   ([UI](ui.md#the-page)).
+  An app off the page has a stand-in tile outside the document, which `status.ts` keeps with the
+  last statuses and `widgets.ts` fills by asking for that widget alone
+  ([widgets](widgets.md)). That is the pane's only request.
+- **A hidden app's status comes with the page's.** The page request checks tiles off the page
+  too, the search item carries the last known state, and `status.ts` asks `/api/status` every
+  minute whenever the viewer has a monitored tile, on the page or off it.
 - **The pane is not announced.** An arrow key reads only the row, and the pane is a labelled
   section to read with the virtual cursor.
 
@@ -61,6 +67,8 @@ Rejected:
   rows: it would come and go while arrowing.
 - A live region or `aria-describedby` for the pane: every arrow key would read it.
 - Tab stops in the pane: a focused link can't take typing, and the input has both keys.
+- Asking for a hidden app's status only when the pane shows it: a second way to ask, and the
+  checking dots on every first look.
 - Copies of the tile's elements that `widgets.ts` and `status.ts` update themselves: the warning
   is on the tile, so the copy's glyph and words disagreed when the figures came after the status.
 

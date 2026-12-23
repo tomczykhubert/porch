@@ -87,6 +87,12 @@ export function tabIcons(apps: SearchItem[], cells: number): { shown: SearchItem
 }
 
 /**
+ * How long a pointer that stopped on its way to the pane waits before choosing the row under it.
+ * The pane waits as long on an app off the page before asking for its figures.
+ */
+export const REST_MS = 150;
+
+/**
  * Whether the pointer moves mostly rightwards, towards the pane. On its way it may cross other
  * rows, which must not change the row the pane shows.
  */

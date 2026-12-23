@@ -118,6 +118,9 @@ once, so the proxy sends the browser to its login
 5. The page never carries figures. It renders placeholders with the last known labels, and
    `widgets.ts` asks `GET /api/widgets`, which starts the due fetches, waits briefly and answers by
    key. `widgetstate.ts` decides what each answer means for a tile, and `widgets.ts` draws it.
+6. A tile off the page has no element to draw into. The palette's preview pane builds a stand-in
+   of it (`standin.ts`) and asks `GET /api/widgets?key=K` for that widget alone, through the
+   same rounds. The route looks the key up among the viewer's widgets and answers 404 otherwise.
 
 The rules are in [widgets](decisions/widgets.md), and the steps for a new one in
 [`adding-a-widget.md`](adding-a-widget.md).
@@ -128,7 +131,8 @@ The page shows each monitored tile's last known state, and the page request star
 that are due (`internal/status`, kept in `internal/live`). `status.ts` refreshes the labels from
 `GET /api/status`, which answers by key and never names the checked addresses. On a widget tile
 the same glyph also warns when a figure is past its threshold: `widgets.ts` marks the tile and
-`status.ts` writes the words for both ([UI](decisions/ui.md#tile-status)).
+`status.ts` writes the words for both ([UI](decisions/ui.md#tile-status)). Tiles off the page are
+checked too; `status.ts` keeps the last answer for the preview pane's stand-ins.
 
 The weather takes the same path: the last reading in the boot data, then `GET /api/weather`. The
 clock's time is set by the browser, so a cached page still shows the right time.

@@ -78,11 +78,21 @@ export interface SearchItem {
    */
   offPage?: boolean;
   /**
-   * WidgetKey and StatusKey are those of the app's tile on the page, whose figures and status the
-   * preview pane shows.
+   * WidgetKey and StatusKey are those of the app's tile, whose figures and status the preview pane
+   * shows.
    */
   widgetKey?: string;
   statusKey?: string;
+  /**
+   * Status is set only for a monitored tile off the page: its last known state (up, down,
+   * unknown), as a tile on the page carries it in its markup.
+   */
+  status?: string;
+  /**
+   * WidgetPlaceholder is set only for a widget tile off the page, which the pane cannot copy: its
+   * last known labels with dashes for the values, never figures.
+   */
+  widgetPlaceholder?: WidgetField[];
 }
 export interface WebSearch {
   /**

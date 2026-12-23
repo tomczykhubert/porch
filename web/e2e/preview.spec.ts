@@ -431,6 +431,138 @@ test.describe("with the statuses and figures given by the test", () => {
   });
 });
 
+// Gallery (e2e/porch.yaml) is off the page: its widget reads the same Immich as Library, and its
+// app is down.
+test.describe("an app off the page", () => {
+  test("shows its own figures and status, asked for only when the pane comes to it", async ({
+    page,
+    request,
+  }) => {
+    const asked: string[] = [];
+    page.on("request", (r) => {
+      const url = new URL(r.url());
+      if (url.pathname === "/api/widgets") asked.push(url.search);
+    });
+    await page.goto("/");
+    await expect(page.locator(".tile-name", { hasText: "Gallery" })).toHaveCount(0);
+    await expect(tile(page, "Library").locator(".widget")).toHaveAttribute(
+      "data-widget-state",
+      "ok",
+      { timeout: 10_000 },
+    );
+    const keyed = () => asked.filter((search) => search !== "");
+    expect(keyed()).toEqual([]); // the page's own widgets alone
+
+    await page.keyboard.type("gallery");
+    await expect(slot(page, "name")).toHaveText("Gallery");
+    const widget = slot(page, "body").locator(".widget");
+    await expect(widget).toHaveAttribute("data-widget-state", "ok", { timeout: 10_000 });
+    await expect(widget.locator(".widget-figure")).toHaveText(
+      await tile(page, "Library").locator(".widget-figure").allTextContents(),
+    );
+    await expect(slot(page, "status")).toHaveText("Down");
+    const key = await page.evaluate(
+      () =>
+        JSON.parse(document.getElementById("porch-boot")?.textContent ?? "{}").search.find(
+          (item: { name: string }) => item.name === "Gallery",
+        ).widgetKey,
+    );
+    const asks = keyed().length;
+    expect(keyed()).toEqual(Array(asks).fill(`?key=${key}`));
+    // A key that keeps Gallery chosen asks for nothing more.
+    await page.keyboard.press("Backspace");
+    await expect(chosen(page)).toHaveText("Gallery");
+    await page.waitForTimeout(500);
+    expect(keyed()).toHaveLength(asks);
+    const html = await (await request.get("/")).text();
+    expect(html).toContain('"name":"Gallery"');
+    expect(html).not.toContain("3527");
+  });
+
+  test("holds its widget's labels until the figures come", async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(/\/api\/widgets\?key=/, async (route) => {
+      await held;
+      await route.continue().catch(() => {});
+    });
+    await page.goto("/");
+    await page.keyboard.type("gallery");
+    const widget = slot(page, "body").locator(".widget");
+    await expect(widget).toHaveAttribute("aria-busy", "true");
+    await expect(widget.locator(".widget-label")).toHaveText(["photos", "videos", "disk"]);
+    await expect(widget.locator(".widget-value")).toHaveText(["–", "–", "–%"]);
+    const before = await slotBoxes(page);
+    release();
+    await expect(widget).toHaveAttribute("data-widget-state", "ok");
+    expect(await slotBoxes(page)).toBe(before);
+  });
+
+  test("the cached page carries none of its figures", async ({ page }) => {
+    await page.goto("/");
+    await page.keyboard.type("gallery");
+    await expect(slot(page, "body").locator(".widget-value").first()).toHaveText("3527", {
+      timeout: 10_000,
+    });
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+    await page.reload(); // the worker keeps the page the server answers now, with fresh figures
+    const cached = await page.evaluate(async () => {
+      const name = (await caches.keys()).find((key) => key.startsWith("porch-"));
+      const page =
+        name && (await (await caches.open(name)).match(new URL("/", location.href).href));
+      return page ? page.text() : "";
+    });
+    expect(cached).toContain('"name":"Gallery"');
+    expect(cached).not.toContain("3527");
+  });
+});
+
+// A stand-in for a tile off the page is built in the client, apart from the page's template: the
+// pane must show it as it shows the same tile on the page.
+for (const { what, hidden, twin, status } of [
+  { what: "a plain tile with a status", hidden: "Inbox", twin: "Mail", status: "Up" },
+  {
+    what: "a widget tile without a status, past its threshold",
+    hidden: "Attic",
+    twin: "Archive",
+    status: "Needs attention",
+  },
+]) {
+  test(`${what}, off the page, shows in the pane as on the page`, async ({ page }) => {
+    await page.goto("/");
+    await page.keyboard.type(twin.toLowerCase());
+    await expect(chosen(page)).toHaveText(twin);
+    await expect(slot(page, "status")).toHaveText(status, { timeout: 10_000 });
+    const onPage = await paneShape(page);
+    await input(page).fill(hidden.toLowerCase());
+    await expect(chosen(page)).toHaveText(hidden);
+    await expect(slot(page, "status")).toHaveText(status, { timeout: 10_000 });
+    await expect.poll(() => paneShape(page)).toBe(onPage);
+  });
+}
+
+/** The pane's status and body as a viewer meets them: elements, classes, attributes and text. */
+async function paneShape(page: Page): Promise<string> {
+  return pane(page).evaluate((el) => {
+    const shape = (node: Element): string => {
+      const attributes = [...node.attributes]
+        .filter((a) => a.name !== "class")
+        .map((a) => `${a.name}="${a.value}"`)
+        .sort();
+      const inside = [...node.childNodes]
+        .map((c) => (c instanceof Element ? shape(c) : (c.textContent ?? "").trim()))
+        .join("");
+      return `<${node.localName} ${[...node.classList].sort().join(".")} ${attributes.join(" ")}>${inside}</>`;
+    };
+    const parts = [".preview-status", ".preview-body"].map((s) => el.querySelector(s));
+    return [el.classList.contains("tile-warn"), ...parts.map((p) => (p ? shape(p) : ""))].join(
+      "\n",
+    );
+  });
+}
+
 /** The pane's status says the tile's words, and shows the same glyph. */
 async function expectPaneLikeTile(
   page: Page,
