@@ -64,13 +64,18 @@ export function mountPalette(
   );
   const typing = mountTyping(dialog, input, empty, list, queryContext(items, groups, unnamed));
   // Cleared on opening, not on closing: Chromium sends "close" late when typing follows Esc at
-  // once, after the palette is open again, so clearing then would drop the new text. Setting the
-  // value puts the caret at its end. Without a query the character that opened it follows at once.
+  // once, after the palette is open again, so clearing then would drop the new text. Without a
+  // query the character that opened it follows at once. A query is set once the input shows:
+  // WebKit puts the caret at the start of a value set before.
   const open = (query?: string) => {
-    input.value = query ?? "";
+    input.value = "";
     dialog.showModal();
-    if (query === undefined) typing.clear();
-    else typing.refresh();
+    if (query === undefined) {
+      typing.clear();
+      return;
+    }
+    input.value = query; // the caret goes to the end
+    typing.refresh();
   };
   mountOpenings(dialog, input, field, open);
   // WebKit leaves the focus in the closed palette's input right after Esc.
