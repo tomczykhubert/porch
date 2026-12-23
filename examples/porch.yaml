@@ -213,18 +213,21 @@ tabs:
           - name: Uptime Kuma
             description: Status checks
             url: https://uptime.example.com
+            page: false # off the page: under Other apps and in the palette
             # A documentation address (RFC 5737) where nothing answers: "Checking" until the
             # check times out after 5 seconds, then "Down".
             monitor: { url: "http://192.0.2.1" }
           - name: Immich (old)
             description: Retired photo server
             url: https://old-photos.example.com
+            page: false
             monitor: { url: "http://127.0.0.1:9" } # nothing listens there: "Down"
             icon: immich.svg
             widget: # the fake app fails here: the widget says it has no data
               type: immich
               url: http://127.0.0.1:8090/down
               api_key: { env: IMMICH_API_KEY }
+          - other_apps: {} # the apps with page: false, as icons; "+N" opens them in the palette
         links:
           - name: Cloud backup
             url: https://backup-provider.example.com
