@@ -26,12 +26,16 @@ const (
 	widgetRetry = time.Minute      // after a failed fetch, wait this long before the next
 	// widgetWait is how long /api/widgets gives the fetches it starts before answering "pending".
 	widgetWait = time.Second
+	// menuTTL is widgetTTL for the rest of a widget's menu, which only the preview pane lists: the
+	// pane asks every minute, so an app gets the menu's requests every other minute at most.
+	menuTTL = 2 * time.Minute
 )
 
 // Widgets fetches the widgets' figures only when someone looks, and keeps them in a store all
 // viewers share (docs/development/decisions/widgets.md).
 type Widgets struct {
 	store    *live.Store[[]widgets.Field]
+	menus    *live.Store[[]widgets.Field] // the rest of each widget's menu, by the widget's key
 	client   *http.Client
 	secrets  config.SecretSource
 	logger   *slog.Logger
@@ -45,6 +49,7 @@ type Widgets struct {
 func NewWidgets(src config.SecretSource, logger *slog.Logger) *Widgets {
 	return &Widgets{
 		store:   live.New[[]widgets.Field](widgetTTL, widgetRetry),
+		menus:   live.New[[]widgets.Field](menuTTL, widgetRetry),
 		client:  &http.Client{Timeout: widgets.Timeout},
 		secrets: src,
 		logger:  logger,
@@ -53,50 +58,72 @@ func NewWidgets(src config.SecretSource, logger *slog.Logger) *Widgets {
 }
 
 // widgetsHandler answers the widgets on the viewer's page. With ?key= it answers the one widget of
-// that key, on the page or off it, for the preview pane; a key outside the viewer's widgets is not
-// found.
+// that key, on the page or off it, for the preview pane, and with menu=1 the rest of its menu; a key
+// outside the viewer's widgets, or a widget without more figures, is not found.
 func widgetsHandler(s *Widgets) scopedHandler {
 	return func(w http.ResponseWriter, r *http.Request, visible *config.Config) {
 		// Personal figures, fresh only for a moment: never kept in the browser's cache.
 		w.Header().Set("Cache-Control", "no-store")
 		asked := s.usableWidgets(visible)
-		if r.URL.Query().Has("key") {
-			key := r.URL.Query().Get("key")
-			asked = slices.DeleteFunc(asked, func(tw tileWidget) bool { return tw.key != key })
-			if len(asked) == 0 {
-				http.NotFound(w, r)
-				return
-			}
+		query := r.URL.Query()
+		menu := query.Has("key") && query.Get("menu") == "1"
+		if query.Has("key") {
+			asked = slices.DeleteFunc(asked, func(tw tileWidget) bool { return tw.key != query.Get("key") })
 		} else {
 			asked = slices.DeleteFunc(asked, func(tw tileWidget) bool { return tw.off })
 		}
+		if menu {
+			asked = menusOf(asked)
+		}
+		if query.Has("key") && len(asked) == 0 {
+			http.NotFound(w, r)
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(s.answer(r.Context(), asked, visible.Locale))
+		_ = json.NewEncoder(w).Encode(s.answer(r.Context(), asked, menu, visible.Locale))
 	}
+}
+
+// menusOf gives each widget that has more figures than its tile shows the rest of its menu instead,
+// and leaves out the others.
+func menusOf(asked []tileWidget) []tileWidget {
+	var out []tileWidget
+	for _, tw := range asked {
+		if m, ok := widgets.NewMenu(tw.config); ok {
+			tw.widget = m
+			out = append(out, tw)
+		}
+	}
+	return out
 }
 
 // answer starts the fetches that are due and gives them up to s.wait, all together, so an app
 // that answers quickly has its figures in this answer, not in the client's next ask (RETRY_MS,
-// web/src/widgetstate.ts).
-func (s *Widgets) answer(ctx context.Context, asked []tileWidget, locale string) map[string]api.Widget {
+// web/src/widgetstate.ts). With menu, asked holds the rest of each widget's menu (menusOf).
+func (s *Widgets) answer(ctx context.Context, asked []tileWidget, menu bool, locale string) map[string]api.Widget {
 	out := map[string]api.Widget{}
 	if s == nil {
 		return out
 	}
+	store, ttl, failure := s.store, widgetTTL, widgetFailure{slog.LevelWarn, "widget not refreshed"}
+	if menu {
+		// Info: a figure off the defaults may fail on every fetch where the app's version lacks it.
+		store, ttl, failure = s.menus, menuTTL, widgetFailure{slog.LevelInfo, "the rest of the widget's menu not refreshed"}
+	}
 	// Every widget is judged as of one instant, taken before the fetches start. Judged after
 	// another widget's wait, figures that passed the TTL meanwhile would be "pending" with no fetch.
-	now := s.store.Now()
+	now := store.Now()
 	entries := make([]live.Entry[[]widgets.Field], len(asked))
 	for i, tw := range asked {
-		entries[i] = s.start(tw)
+		entries[i] = s.start(store, tw, failure)
 	}
 	ctx, cancel := context.WithTimeout(ctx, s.wait)
 	defer cancel()
 	for i, tw := range asked {
-		if widgetState(entries[i], now) == "pending" {
-			entries[i] = s.store.Await(ctx, tw.key)
+		if widgetState(entries[i], now, ttl) == "pending" {
+			entries[i] = store.Await(ctx, tw.key)
 		}
-		out[tw.key] = widgetAnswer(entries[i], now, locale)
+		out[tw.key] = widgetAnswer(entries[i], now, ttl, locale)
 	}
 	return out
 }
@@ -146,12 +173,18 @@ func (s *Widgets) usableWidgets(cfg *config.Config) []tileWidget {
 	return out
 }
 
-func (s *Widgets) start(tw tileWidget) live.Entry[[]widgets.Field] {
-	return s.store.Get(tw.key, func(ctx context.Context) ([]widgets.Field, error) {
+// widgetFailure is how a failed fetch is logged.
+type widgetFailure struct {
+	level slog.Level
+	msg   string
+}
+
+func (s *Widgets) start(store *live.Store[[]widgets.Field], tw tileWidget, failure widgetFailure) live.Entry[[]widgets.Field] {
+	return store.Get(tw.key, func(ctx context.Context) ([]widgets.Field, error) {
 		fields, err := s.fetch(ctx, tw.widget, tw.config)
 		// Once per streak of failures: the operator learns why without a line every minute.
-		if err != nil && !s.store.Peek(tw.key).Failed {
-			s.logger.Warn("widget not refreshed", "tile", tw.tile, "type", tw.config.Type, "err", err)
+		if err != nil && !store.Peek(tw.key).Failed {
+			s.logger.Log(ctx, failure.level, failure.msg, "tile", tw.tile, "type", tw.config.Type, "err", err)
 		}
 		return fields, err
 	})

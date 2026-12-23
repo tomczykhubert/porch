@@ -98,6 +98,7 @@ type tileView struct {
 type widgetView struct {
 	Key    string
 	Fields []api.WidgetField
+	More   bool // the widget's menu has figures the tile doesn't show, which the preview pane lists
 }
 
 // themeSwitchView holds the switch's labels; Current is that of the theme the page starts with.
@@ -219,7 +220,7 @@ func newGroupView(cfg *config.Config, tab string, g config.Group, icon iconURL, 
 			tv.StatusKey, tv.Status, tv.StatusLabel = status.Key(u), string(st), i18n.T(cfg.Locale, "status."+string(st))
 		}
 		if key, ok := shown(tile); ok {
-			tv.Widget = &widgetView{Key: key, Fields: widgets[key]}
+			tv.Widget = &widgetView{Key: key, Fields: widgets[key], More: len(tile.Widget.MoreFields()) > 0}
 			if tv.StatusKey == "" {
 				// Its warning glyph stands alone, shown only while a figure is past its threshold.
 				tv.StatusLabel = i18n.T(cfg.Locale, "status.attention")
@@ -263,10 +264,10 @@ type searchView struct {
 	Preview      previewWords
 }
 
-// previewWords are the preview pane's name and its actions' words; Ctrl names the key on keyboards
-// that are not Apple's.
+// previewWords are the preview pane's name, its actions' words and the heading of a widget's
+// further figures; Ctrl names the key on keyboards that are not Apple's.
 type previewWords struct {
-	Label, Open, Show, NewTab, Ctrl string
+	Label, Open, Show, NewTab, Ctrl, More string
 }
 
 func newSearchView(locale string) searchView {
@@ -285,6 +286,7 @@ func newSearchView(locale string) searchView {
 			Show:   i18n.T(locale, "preview.show"),
 			NewTab: i18n.T(locale, "preview.new_tab"),
 			Ctrl:   i18n.T(locale, "preview.ctrl"),
+			More:   i18n.T(locale, "preview.more"),
 		},
 	}
 }

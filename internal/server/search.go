@@ -52,7 +52,7 @@ func appendTileItems(items []api.SearchItem, g groupView, tab string) []api.Sear
 			item.Status = t.Status // "" when the tile is not monitored
 		}
 		if t.Widget != nil {
-			item.WidgetKey = t.Widget.Key
+			item.WidgetKey, item.WidgetMore = t.Widget.Key, t.Widget.More
 			if t.Off {
 				item.WidgetPlaceholder = t.Widget.Fields
 			}

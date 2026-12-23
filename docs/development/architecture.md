@@ -121,6 +121,10 @@ once, so the proxy sends the browser to its login
 6. A tile off the page has no element to draw into. The palette's preview pane builds a stand-in
    of it (`standin.ts`) and asks `GET /api/widgets?key=K` for that widget alone, through the
    same rounds. The route looks the key up among the viewer's widgets and answers 404 otherwise.
+7. The pane also lists the rest of a widget's menu (`menu.ts`), from `GET /api/widgets?key=K&menu=1`.
+   `widgets.NewMenu` fetches each of those figures as its own widget, over one client that makes a
+   request they share once, and leaves out the ones that fail. The server keeps them in a store of
+   their own.
 
 The rules are in [widgets](decisions/widgets.md), and the steps for a new one in
 [`adding-a-widget.md`](adding-a-widget.md).

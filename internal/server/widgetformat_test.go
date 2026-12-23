@@ -332,7 +332,7 @@ func TestWidgetState(t *testing.T) {
 		{"failed, last good value 6 min old", entry{Has: true, At: at(6 * time.Minute), Failed: true}, "unavailable"},
 		{"failed, never a good value", entry{Failed: true}, "unavailable"},
 	} {
-		if got := widgetState(tc.entry, now); got != tc.want {
+		if got := widgetState(tc.entry, now, widgetTTL); got != tc.want {
 			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
 		}
 	}

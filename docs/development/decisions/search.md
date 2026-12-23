@@ -28,7 +28,7 @@ replace what the viewer typed.
 - **A preview pane shows the chosen row** beside the results, one widget tile column wide, so an
   app's figures are its tile's. It shows from the two-column breakpoint and 34em of height, and
   the palette has that width from the moment it opens. Below, the pane isn't built at all. Every
-  kind fills the same slots (head, meta, body, address, actions), and a slot it has nothing for
+  kind fills the same slots (head, meta, body, menu, address, actions), and a slot it has nothing for
   stays empty, so nothing moves while arrowing. Its actions repeat Enter and Ctrl/⌘+Enter and
   are links outside the Tab order. A pointer moving mostly rightwards keeps the chosen row, so
   it can cross other rows on its way to the pane.
@@ -38,7 +38,12 @@ replace what the viewer typed.
   ([UI](ui.md#the-page)).
   An app off the page has a stand-in tile outside the document, which `status.ts` keeps with the
   last statuses and `widgets.ts` fills by asking for that widget alone
-  ([widgets](widgets.md)). That is the pane's only request.
+  ([widgets](widgets.md)).
+- **Below the tile's figures, the rest of its widget's menu**, asked for once the pane rests on
+  the app ([widgets](widgets.md)). Those two are the pane's only requests. The list has a fixed
+  height, four rows of two, and shows only from 44.25em of height, where the pane still fits under
+  the input with it; the pane itself keeps showing from 34em. There the results column is at least
+  30.5rem tall for every query, the pane's height, so the palette keeps its size while typing.
 - **A hidden app's status comes with the page's.** The page request checks tiles off the page
   too, the search item carries the last known state, and `status.ts` asks `/api/status` every
   minute whenever the viewer has a monitored tile, on the page or off it.
@@ -67,6 +72,9 @@ Rejected:
   rows: it would come and go while arrowing.
 - A live region or `aria-describedby` for the pane: every arrow key would read it.
 - Tab stops in the pane: a focused link can't take typing, and the input has both keys.
+- Raising the pane's own breakpoint to fit the list: short laptop windows would lose the pane. A
+  list that scrolls or clips: the pane has no Tab stops to scroll it with, and clipping hides
+  figures at random.
 - Asking for a hidden app's status only when the pane shows it: a second way to ask, and the
   checking dots on every first look.
 - Copies of the tile's elements that `widgets.ts` and `status.ts` update themselves: the warning

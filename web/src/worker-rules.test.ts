@@ -54,6 +54,11 @@ describe("routeOf", () => {
       request: get("/api/widgets?key=0123456789ab"),
       route: "network",
     },
+    {
+      name: "the rest of one widget's menu",
+      request: get("/api/widgets?key=0123456789ab&menu=1"),
+      route: "network",
+    },
     { name: "a POST", request: { ...get("/"), method: "POST" }, route: "network" },
     {
       name: "an app on another origin",

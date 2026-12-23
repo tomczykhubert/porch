@@ -55,6 +55,9 @@ type SearchItem struct {
 	// WidgetPlaceholder is set only for a widget tile off the page, which the pane cannot copy: its
 	// last known labels with dashes for the values, never figures.
 	WidgetPlaceholder []WidgetField `json:"widgetPlaceholder,omitempty"`
+	// WidgetMore marks a widget whose menu has figures its tile doesn't show: the preview pane asks
+	// for them with /api/widgets?key=K&menu=1.
+	WidgetMore bool `json:"widgetMore,omitempty"`
 }
 
 type WebSearch struct {

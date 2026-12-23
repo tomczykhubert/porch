@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { Widget, WidgetField } from "./generated/api";
 import {
   type Answer,
+  askDue,
   atRoundStart,
   KEEP_MS,
+  menuRows,
   nextView,
   pastThreshold,
   placeholderOf,
+  REFRESH_MS,
   RETRY_MS,
   ROUND_TIMEOUT_MS,
   roundStep,
@@ -223,5 +226,32 @@ describe("pastThreshold", () => {
     { what: "offline", view: { state: "offline", fields: placeholders }, warns: false },
   ])("$what: warns $warns", ({ view, warns }) => {
     expect(pastThreshold(view)).toBe(warns);
+  });
+});
+
+describe("menuRows", () => {
+  it.each<{ what: string; view: WidgetView; rows: WidgetField[] }>([
+    { what: "figures", view: figuresAgo(0), rows: [photos, disk] },
+    { what: "nothing yet", view: pagePlaceholder, rows: [] },
+    {
+      what: "the last figures' placeholders while pending",
+      view: { state: "pending", fields: placeholders },
+      rows: placeholders,
+    },
+    { what: "no data", view: { state: "unavailable", fields: placeholders }, rows: [] },
+    { what: "offline", view: { state: "offline", fields: placeholders }, rows: [] },
+  ])("$what", ({ view, rows }) => {
+    expect(menuRows(view)).toEqual(rows);
+  });
+});
+
+describe("askDue", () => {
+  it.each([
+    { what: "never asked", last: -Infinity, now: NOW, always: false, due: true },
+    { what: "asked a moment ago", last: NOW - 1, now: NOW, always: false, due: false },
+    { what: "asked a refresh ago", last: NOW - REFRESH_MS, now: NOW, always: false, due: true },
+    { what: "a refresh, asked a moment ago", last: NOW - 1, now: NOW, always: true, due: true },
+  ])("$what: $due", ({ last, now, always, due }) => {
+    expect(askDue(last, now, always)).toBe(due);
   });
 });

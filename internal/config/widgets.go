@@ -1,6 +1,10 @@
 package config
 
-import "strconv"
+import (
+	"reflect"
+	"slices"
+	"strconv"
+)
 
 // The widgets a tile can carry, one struct per type. The fetching is in internal/widgets.
 
@@ -529,6 +533,40 @@ func (w Widget) Personal() bool {
 		}
 	}
 	return false
+}
+
+// maxMoreFields is how many figures the preview pane's list holds: four rows of two
+// (docs/development/decisions/widgets.md).
+const maxMoreFields = 8
+
+// MoreFields lists the figures of the widget's menu that its tile doesn't show, the first
+// maxMoreFields in the menu's order: the preview pane lists them below the tile's. nil for a type
+// whose figures are fixed, or a tile that shows the whole menu.
+func (w Widget) MoreFields() []string {
+	var more []string
+	for _, name := range w.menu() {
+		if len(more) < maxMoreFields && !slices.Contains(w.Fields(), name) {
+			more = append(more, name)
+		}
+	}
+	return more
+}
+
+// menu is the enum tag of the type's fields key; nil for a type without the key. Read by reflection
+// because the tag is the menu's one home, which the schema and the reference also read: a list in
+// code beside it could drift.
+func (w Widget) menu() []string {
+	for _, c := range widgetConfigs {
+		if c.name != w.Type {
+			continue
+		}
+		for _, f := range fieldsOf(reflect.TypeOf(c.config)) {
+			if f.name == "fields" {
+				return f.enum
+			}
+		}
+	}
+	return nil
 }
 
 // KeyOptions lists the keys besides fields that change what the widget fetches or shows, as

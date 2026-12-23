@@ -1,15 +1,19 @@
 import { element, icon } from "./elements";
 import type { SearchItem, WebSearch } from "./generated/api";
+import { menus } from "./menu";
 import { appsOn, type PreviewText, previewText, REST_MS, type Subject, tabIcons } from "./preview";
-import { type StandIns, standIns } from "./standin";
-import { REFRESH_MS } from "./widgets";
+import { standIns } from "./standin";
+import { REFRESH_MS } from "./widgetstate";
 
 // The palette's preview pane (docs/development/decisions/search.md): the chosen row, beside the
 // results on a wide window. An app's status and figures are copies of its tile's, which status.ts
-// and widgets.ts keep current; an app off the page has a stand-in of its tile (standin.ts).
+// and widgets.ts keep current; an app off the page has a stand-in of its tile (standin.ts). Below
+// them, on a window tall enough, the rest of its widget's menu (menu.ts).
 
 /** Where page.css shows the pane. Elsewhere it is not filled at all. */
 const WIDE = "(min-width: 53.125em) and (min-height: 34em)";
+/** Where page.css shows the rest of a widget's menu in the pane. Elsewhere it is not asked for. */
+const TALL = "(min-width: 53.125em) and (min-height: 44.25em)";
 /** Two rows of icons at the pane's width. */
 const TAB_ICON_CELLS = 18;
 
@@ -33,8 +37,14 @@ export function mountPreview(
   showTab: (e: MouseEvent) => void,
 ): PreviewPane {
   const wide = matchMedia(WIDE);
+  const tall = matchMedia(TALL);
   const visitLabel = labels["search.visit"] ?? "";
   const standIn = standIns(labels);
+  const menu = menus();
+  const ask = (item: SearchItem, always: boolean) => {
+    if (item.offPage) standIn.ask(item, always);
+    if (tall.matches) menu.ask(item, always);
+  };
   let last: Chosen | undefined;
   let tile: Element | undefined;
   let resting: ReturnType<typeof setTimeout> | undefined;
@@ -49,15 +59,19 @@ export function mountPreview(
     if (!chosen || pane.hidden) return;
     fill(pane, chosen, previewText(chosen.subject, items, web, visitLabel), items);
     const item = chosen.subject.kind === "item" ? chosen.subject.item : undefined;
+    const list = item && tall.matches ? menu.listOf(item) : undefined;
+    const title = slot(pane, ".preview-menu-title");
+    slot(pane, ".preview-menu").replaceChildren(title, ...(list ? [list] : []));
     tile = item && (item.offPage ? standIn.tileOf(item) : tileOf(item));
-    if (!tile) return;
-    // Once the pane rests on it: an arrow held down through hidden apps asks for none of them.
-    if (item?.offPage) resting = setTimeout(() => standIn.ask(item, false), REST_MS);
+    if (!item || !tile) return;
+    // Once the pane rests on it: an arrow held down through apps asks for none of them.
+    if (item.offPage || list) resting = setTimeout(() => ask(item, false), REST_MS);
     mirror(pane, tile);
     follow.observe(tile, { subtree: true, childList: true, attributes: true });
   };
   wide.addEventListener("change", () => show(last));
-  watchHiddenApp(pane, standIn, () => last);
+  tall.addEventListener("change", () => show(last));
+  watchChosenApp(pane, () => last, ask);
   if (/Mac|iPhone|iPad/.test(navigator.platform)) {
     slot(pane, ".preview-new-tab kbd").textContent = "⌘↵";
   }
@@ -71,25 +85,29 @@ export function mountPreview(
 }
 
 /**
- * While the pane shows an app off the page, its figures are asked for again as a tile's are: every
- * REFRESH_MS, and when the page is seen again (pageshow for the back-forward cache).
+ * While the pane shows an app off the page, or a widget's further figures, they are asked for again
+ * as a tile's figures are: every REFRESH_MS, and when the page is seen again (pageshow for the
+ * back-forward cache).
  */
-function watchHiddenApp(pane: HTMLElement, standIn: StandIns, chosen: () => Chosen | undefined) {
-  const ask = () => {
+function watchChosenApp(
+  pane: HTMLElement,
+  chosen: () => Chosen | undefined,
+  ask: (item: SearchItem, always: boolean) => void,
+) {
+  const again = () => {
     const subject = chosen()?.subject;
-    const item = subject?.kind === "item" ? subject.item : undefined;
     // The palette keeps its last row when it closes.
     const open = !pane.hidden && pane.closest("dialog")?.open;
-    if (item?.offPage && open) standIn.ask(item, true);
+    if (subject?.kind === "item" && open) ask(subject.item, true);
   };
   setInterval(() => {
-    if (!document.hidden) ask();
+    if (!document.hidden) again();
   }, REFRESH_MS);
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") ask();
+    if (document.visibilityState === "visible") again();
   });
   window.addEventListener("pageshow", (event) => {
-    if (event.persisted) ask();
+    if (event.persisted) again();
   });
 }
 

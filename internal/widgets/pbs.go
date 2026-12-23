@@ -25,12 +25,12 @@ type pbs struct {
 	now       func() time.Time
 }
 
-func newPBS(c config.PBSWidget) pbs {
+func newPBS(c config.PBSWidget, shown []string) pbs {
 	return pbs{
 		url:       string(c.URL),
 		datastore: c.Datastore,
 		maxAge:    time.Duration(c.MaxAgeHours) * time.Hour,
-		shown:     c.Fields,
+		shown:     shown,
 		now:       time.Now,
 	}
 }

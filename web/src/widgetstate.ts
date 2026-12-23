@@ -3,6 +3,8 @@ import type { Widget, WidgetField } from "./generated/api";
 // What a widget tile shows, decided from the answers of /api/widgets
 // (docs/development/decisions/widgets.md). Pure functions; widgets.ts asks and draws.
 
+/** How often a shown widget's figures are asked for again. */
+export const REFRESH_MS = 60_000;
 /** How long to wait before asking again while the server is fetching ("pending"). */
 export const RETRY_MS = 2_000;
 /** A round (the first ask and its retries) gives up after this, and its request is aborted. */
@@ -88,4 +90,21 @@ export function placeholderOf(fields: WidgetField[]): WidgetField[] {
     unit: f.unit,
     ...(f.bar === undefined ? {} : { bar: 0 }),
   }));
+}
+
+/**
+ * Whether the preview pane asks for the figures of a widget it shows: when it comes to the widget,
+ * once the last ask is REFRESH_MS old; `always` for its own refresh and when the page is seen again.
+ */
+export function askDue(lastAsked: number, now: number, always: boolean): boolean {
+  return always || now - lastAsked >= REFRESH_MS;
+}
+
+/**
+ * The rows of a widget's further figures in the preview pane: its figures, or while they load the
+ * last ones' placeholders. None without data: the tile's copy above already says so.
+ */
+export function menuRows(view: WidgetView): WidgetField[] {
+  if (view.state === "ok") return view.fields;
+  return view.state === "pending" ? (view.fields ?? []) : [];
 }

@@ -93,6 +93,11 @@ export interface SearchItem {
    * last known labels with dashes for the values, never figures.
    */
   widgetPlaceholder?: WidgetField[];
+  /**
+   * WidgetMore marks a widget whose menu has figures its tile doesn't show: the preview pane asks
+   * for them with /api/widgets?key=K&menu=1.
+   */
+  widgetMore?: boolean;
 }
 export interface WebSearch {
   /**
