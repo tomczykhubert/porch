@@ -14,7 +14,7 @@ test.beforeEach(async ({ context, page }) => {
 const palette = (page: Page) => page.locator("dialog.palette");
 const input = (page: Page) => palette(page).locator("input");
 const headings = (page: Page) => palette(page).locator(".palette-group:not([hidden]) h2");
-const allApps = (page: Page) => page.getByRole("button", { name: "All apps" });
+const field = (page: Page) => page.locator(".search-field");
 
 async function expectBrowsing(page: Page) {
   await expect(palette(page)).toBeVisible();
@@ -27,7 +27,7 @@ async function expectBrowsing(page: Page) {
 }
 
 test("a click on the search field browses", async ({ page }) => {
-  await page.locator(".search-field").click();
+  await field(page).click();
   await expectBrowsing(page);
 });
 
@@ -36,14 +36,9 @@ test("/ outside a field browses and is not typed", async ({ page }) => {
   await expectBrowsing(page);
 });
 
-test("the All apps button browses", async ({ page }) => {
-  await allApps(page).click();
-  await expectBrowsing(page);
-});
-
 test("the apps are in sections by group, merged by name, then the sites", async ({ page }) => {
   // Vault is kept off the page (page: false): browsing lists it all the same.
-  await allApps(page).click();
+  await field(page).click();
   const names = await headings(page).allTextContents();
   expect(names.slice(0, 2)).toEqual(["Media", "Apps"]);
   expect(names.at(-1)).toBe("Sites");
@@ -63,7 +58,7 @@ test("the apps are in sections by group, merged by name, then the sites", async 
 
 test("the preview pane shows the first row", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await allApps(page).click();
+  await field(page).click();
   await expect(palette(page).locator(".preview-name")).toHaveText("Films");
   await page.keyboard.press("ArrowDown");
   await expect(palette(page).locator(".preview-name")).toHaveText("Photos");
@@ -80,7 +75,7 @@ test("Enter opens the first row, and Escape closes the palette", async ({ page }
 });
 
 test("typing in browse mode searches, and clearing the field browses again", async ({ page }) => {
-  await allApps(page).click();
+  await field(page).click();
   await page.keyboard.type("phot");
   await expect(
     palette(page).getByRole("group", { name: "Media" }).locator(".palette-name"),
@@ -102,28 +97,9 @@ test("while typing, apps are in their group's section and Enter takes the best m
   ).toHaveText("Music");
 });
 
-test("the button is an icon of 3rem below 64em and a labelled pill from there", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 800, height: 800 });
-  const icon = await allApps(page).boundingBox();
-  expect(icon?.width).toBe(48);
-  expect(icon?.height).toBe(48);
-  await page.setViewportSize({ width: 1280, height: 800 });
-  const pill = await allApps(page).boundingBox();
-  expect(pill?.width).toBeGreaterThan(80);
-  expect(pill?.height).toBe(48);
-});
-
-test("the icon-only button has its name as a tooltip, and a phone has no button", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 800, height: 800 });
-  await expect(allApps(page)).toHaveAttribute("title", "All apps");
-  await page.setViewportSize({ width: 390, height: 800 });
-  await expect(allApps(page)).toBeHidden();
-  await page.locator(".search-field").click(); // a tap on the field browses there
-  await expectBrowsing(page);
+test("the search field shows the / key where the pointer is fine", async ({ page }) => {
+  await expect(field(page)).toHaveAttribute("aria-keyshortcuts", "/");
+  await expect(field(page).locator(".search-key")).toBeVisible();
 });
 
 test("Ctrl or ⌘ with / is left to the browser", async ({ page }) => {
@@ -137,21 +113,21 @@ test("/ in the open palette is typed", async ({ page }) => {
   await expect(input(page)).toHaveValue("a/b");
 });
 
-test("Escape after opening from the button returns the focus to it", async ({ page }) => {
+test("Escape after opening from the search field returns the focus to it", async ({ page }) => {
   // Focused and pressed, as a keyboard does: Safari does not focus a button that is clicked.
-  await allApps(page).focus();
+  await field(page).focus();
   await page.keyboard.press("Enter");
   await expect(palette(page)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(palette(page)).toBeHidden();
-  await expect(allApps(page)).toBeFocused();
+  await expect(field(page)).toBeFocused();
 });
 
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
 
-  test("the page has no All apps button", async ({ page }) => {
+  test("the search field shows no / key", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".all-apps")).toBeHidden();
+    await expect(page.locator(".search-key")).toBeHidden();
   });
 });

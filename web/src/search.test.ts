@@ -303,6 +303,10 @@ describe("typedAddress", () => {
     "javascript:alert(1)",
     "ftp://example.com",
     "https://",
+    // Shaped like an address, but the browser refuses it: a Visit row would lead nowhere.
+    "localhost:99999",
+    "https://localhost:99999",
+    "[::1::2]",
   ])("%j is not an address", (query) => expect(typedAddress(query)).toBeUndefined());
 });
 

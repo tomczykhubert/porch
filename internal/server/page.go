@@ -196,7 +196,7 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 	}
 	v.Boot.Search = newSearchItems(v, cfg.Sites, icon)
 	v.Boot.WebSearch = newWebSearch(cfg.Search, cfg.Locale, icon)
-	v.Search = newSearchView(cfg.Locale, v.Boot.Search)
+	v.Search = newSearchView(cfg.Locale)
 	return v
 }
 
@@ -289,16 +289,15 @@ type searchView struct {
 	Sites        string
 	Web          string
 	Visit        string // names the group of the row that visits a typed address
-	AllApps      string // the top bar's button that opens the palette listing every app
-	HasApps      bool   // whether there is anything to list: the button is there only then
 	Filter       filterWords
 	Preview      previewWords
 }
 
-// filterWords are the group filter's: the chips' name, the chip that keeps every item, the hint,
-// and what is announced when a group's chip is pressed, with {group} for its label, or All.
+// filterWords are the group filter's: the chips' name, the chip that keeps every item, the one
+// that keeps the apps off the page (named as the Other apps entry), the hint, and what is
+// announced when a group's chip is pressed, with {group} for its label, or All.
 type filterWords struct {
-	Label, All, Hint, Chosen, AllChosen string
+	Label, All, Other, Hint, Chosen, AllChosen string
 }
 
 // previewWords are the preview pane's name, its actions' words and the heading of a widget's
@@ -307,7 +306,7 @@ type previewWords struct {
 	Label, Open, Show, NewTab, Ctrl, More string
 }
 
-func newSearchView(locale string, items []api.SearchItem) searchView {
+func newSearchView(locale string) searchView {
 	return searchView{
 		Label:        i18n.T(locale, "search.label"),
 		KeyboardHint: i18n.T(locale, "search.hint_keyboard"),
@@ -317,11 +316,10 @@ func newSearchView(locale string, items []api.SearchItem) searchView {
 		Sites:        i18n.T(locale, "search.group_sites"),
 		Web:          i18n.T(locale, "search.group_web"),
 		Visit:        i18n.T(locale, "search.visit"),
-		AllApps:      i18n.T(locale, "search.all_apps"),
-		HasApps:      slices.ContainsFunc(items, func(i api.SearchItem) bool { return i.Kind != "tab" }),
 		Filter: filterWords{
 			Label:     i18n.T(locale, "search.filter"),
 			All:       i18n.T(locale, "search.filter_all"),
+			Other:     i18n.T(locale, "other_apps.title"),
 			Hint:      i18n.T(locale, "search.filter_hint"),
 			Chosen:    i18n.T(locale, "search.filter_chosen"),
 			AllChosen: i18n.T(locale, "search.filter_all_chosen"),

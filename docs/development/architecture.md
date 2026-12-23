@@ -62,6 +62,9 @@ browser ◀── HTML page + boot data as JSON ◀── page handler ◀──
    `placeInGrid` (`internal/server/grid.go`) marks the cells that widen so no row of a group's
    grid has a hole. The page also embeds `api.BootData` as JSON for the client: the viewer's
    search index, the labels the client sets, the last weather reading and the viewer's opaque id.
+6. `main.ts` mounts each part of the page from the boot data. `mountPalette` returns what other
+   parts may open the palette for (`Palette`): the Other apps entry (`otherapps.ts`) opens it on
+   the apps off the page, with the group filter's "Other apps" chip pressed.
 
 ## The config package
 

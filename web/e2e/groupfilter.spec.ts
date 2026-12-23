@@ -23,9 +23,19 @@ const announced = (page: Page) => palette(page).locator("[aria-live=polite]");
 const groupNames = (page: Page, group: string) =>
   palette(page).getByRole("group", { name: group }).locator(".palette-name");
 
-test("the chips are All and each group, in page order, with All pressed", async ({ page }) => {
+test("the chips are All, each group in page order, and Other apps, with All pressed", async ({
+  page,
+}) => {
   await page.keyboard.press("/");
-  await expect(chips(page)).toHaveText(["All", "Media", "Apps", "Own apps", "Cellar", "Storage"]);
+  await expect(chips(page)).toHaveText([
+    "All",
+    "Media",
+    "Apps",
+    "Own apps",
+    "Cellar",
+    "Storage",
+    "Other apps",
+  ]);
   await expect(pressed(page)).toHaveText("All");
 });
 
@@ -38,7 +48,7 @@ test("Tab and Shift+Tab step through the chips, and the focus stays in the input
   await expect(input(page)).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Shift+Tab");
-  await expect(pressed(page)).toHaveText("Storage");
+  await expect(pressed(page)).toHaveText("Other apps");
   await expect(input(page)).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(pressed(page)).toHaveText("All");
@@ -155,14 +165,15 @@ test("typing a group's name lists its apps", async ({ page }) => {
   await expect(groupNames(page, "Media").locator("mark")).toHaveCount(0);
 });
 
-test("the hint shows while the field is empty and describes the input", async ({ page }) => {
+test("the hint shows while typing too and describes the input", async ({ page }) => {
   await page.keyboard.press("/");
   await expect(hint(page)).toHaveText("Tab changes group");
   await expect(hint(page)).toBeVisible();
   await expect(input(page)).toHaveAccessibleDescription("Tab changes group");
   await page.keyboard.type("f");
-  await expect(hint(page)).toBeHidden();
-  await page.keyboard.press("Backspace");
+  await expect(hint(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.keyboard.type("f"); // typing on the page opens the palette with a query
   await expect(hint(page)).toBeVisible();
 });
 
@@ -181,7 +192,7 @@ test("on a phone the chips scroll sideways inside the palette", async ({ page })
   const scroller = palette(page).locator(".palette-chips");
   await expect(scroller).toHaveCSS("overflow-x", "auto");
   await page.keyboard.press("Shift+Tab");
-  await expect(pressed(page)).toHaveText("Storage");
+  await expect(pressed(page)).toHaveText("Other apps");
   // Clear of the fade over the row's last 2rem.
   const inside = async () => {
     const box = await scroller.boundingBox();

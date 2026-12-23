@@ -252,6 +252,16 @@ test("an address that matches nothing is chosen, and Enter visits it", async ({ 
   await expect(page).toHaveURL("https://news.example.com/today");
 });
 
+test("an address the browser refuses offers no Visit row, and Enter searches the web", async ({
+  page,
+}) => {
+  await page.keyboard.type("localhost:99999");
+  await expect(chosen(page)).toHaveText("localhost:99999");
+  await expect(palette(page).getByRole("group", { name: "Visit URL" })).toBeHidden();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("https://search.example.com/?q=localhost%3A99999");
+});
+
 test("typing right after Esc keeps the new text", async ({ page }) => {
   await page.keyboard.type("fil");
   await page.keyboard.press("Escape");

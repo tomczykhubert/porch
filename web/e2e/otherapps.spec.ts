@@ -55,6 +55,61 @@ test("+N opens the palette, by a click or by the keyboard, and Esc goes back to 
   await expect(more(page)).toBeFocused();
 });
 
+const palette = (page: Page) => page.locator("dialog.palette");
+const chips = (page: Page) =>
+  palette(page).getByRole("group", { name: "Group" }).getByRole("button");
+const pressed = (page: Page) => chips(page).and(page.locator('[aria-pressed="true"]'));
+const rowNames = (page: Page) => palette(page).locator(".palette-row .palette-name");
+
+test("+N opens the palette on Other apps, listing them alone, in page order, and says so", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(PAGE);
+  // A row chosen at an earlier opening is not what the pane shows on this one.
+  await page.keyboard.press("/");
+  await page.keyboard.press("ArrowDown");
+  await expect(palette(page).locator(".preview-name")).toHaveText("Films");
+  await page.keyboard.press("Escape");
+  await more(page).click();
+  await expect(pressed(page)).toHaveText("Other apps");
+  // Read with the input's focus: a live region that appears holding its text is not.
+  await expect(page.getByRole("combobox")).toHaveAccessibleDescription(/^Group: Other apps/);
+  await expect(palette(page).locator("[aria-live=polite]")).toHaveText("");
+  const hidden = await apps(page).locator(".other-app-name").allTextContents();
+  expect(hidden).toHaveLength(HIDDEN);
+  await expect(rowNames(page)).toHaveText(hidden);
+  await expect(palette(page).locator(".preview-name")).toHaveText("Audiobooks");
+  // Other apps is the last chip: Tab goes round to All.
+  await page.keyboard.press("Tab");
+  await expect(pressed(page)).toHaveText("All");
+  await expect(rowNames(page).first()).toHaveText("Photos");
+  await expect(page.getByRole("combobox")).not.toHaveAccessibleDescription(/Group/);
+  await page.keyboard.press("Shift+Tab");
+  await expect(pressed(page)).toHaveText("Other apps");
+  await expect(palette(page).locator("[aria-live=polite]")).toHaveText("Group: Other apps");
+  await expect(rowNames(page)).toHaveCount(HIDDEN);
+});
+
+test("a click on the search field opens the palette on All, and so does an opening after +N", async ({
+  page,
+}) => {
+  await page.goto(PAGE);
+  await page.locator(".search-field").click();
+  await expect(pressed(page)).toHaveText("All");
+  await expect(rowNames(page).first()).toHaveText("Photos");
+  await page.keyboard.press("Escape");
+  await more(page).click();
+  await expect(pressed(page)).toHaveText("Other apps");
+  await page.keyboard.press("Escape");
+  await expect(palette(page)).toBeHidden();
+  await page.keyboard.press("/");
+  await expect(pressed(page)).toHaveText("All");
+  await expect(rowNames(page).first()).toHaveText("Photos");
+  await expect(palette(page).locator("[aria-live=polite]")).toHaveText("");
+  await expect(page.getByRole("combobox")).not.toHaveAccessibleDescription(/Group/);
+});
+
 test("Tab reaches the entry's apps in the order they show, then +N, then the next tile", async ({
   page,
   browserName,

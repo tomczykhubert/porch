@@ -55,6 +55,9 @@ version.
 - **The server renders every app of the entry; the script only trims.** CSS clips the list to
   two rows until the script keeps what fits and puts "+N" in the last place, so nothing moves.
   Without the script every app shows.
+- **"+N" opens the palette browsing, with the "Other apps" chip pressed**
+  ([search](search.md#decision)): every app off the page is listed there, those the entry shows
+  too, so the list is whole and in one order. Tab still steps to the other chips.
 - **The page sends a strict Content-Security-Policy** (a header on `/`): everything from its own
   origin, and no script but `main.js` and the theme script, allowed by its hash. Tile colours stay
   `style` attributes (`style-src-attr`): they are free values from the config, and an attribute
@@ -62,12 +65,11 @@ version.
 
 ### The top bar
 
-- **The top bar is the search field, the tabs, the "All apps" button and the theme switch**, with
-  no links of its own. A link people should see goes in a group's `links`, and one reached by
-  typing in `sites`.
+- **The top bar is the search field, the tabs and the theme switch**, with no links of its own. A
+  link people should see goes in a group's `links`, and one reached by typing in `sites`.
 - **It is one row at every width.** Above 40em the search field keeps at least `max(16rem, 25%)`
   and takes whatever room the tabs leave. On a phone the search field is at the bottom, the tabs on
-  the left and the theme switch on the right, and there is no "All apps" button.
+  the left and the theme switch on the right.
 - **Tabs that don't fit go into a "More" menu.** The bar shows as many tabs as fit, from the first,
   then More with the number of the others. A tab on the bar is at most 12rem wide.
 - **Which tabs are on the bar depends only on the width**, never on the current tab, which isn't
@@ -79,11 +81,6 @@ version.
   JavaScript the bar scrolls sideways.
 - **The menu is a disclosure**, a button and a list of links, not an ARIA menu. Escape and a click
   or focus outside close it.
-- **"All apps" opens the palette listing every app** (docs/development/decisions/search.md). It
-  sits after the tabs: an icon alone below 64em, with its label from there, and not shown on a
-  phone, where a tap on the search field browses and the button would push tabs into More. The
-  server renders it only when the viewer has an app or a site to list, so the tab bar fits once.
-  CSS hides it without the script, which it needs.
 - **The bar stays at the top while the page scrolls under it** (`position: sticky`), on a blurred
   strip of the page's colour from the window's top edge to below the pills, side to side.
 - **A change of tab shows the page from its top**, with or without the script: the panels' scroll
@@ -131,8 +128,8 @@ The top bar:
 - Fitting such links in a menu of their own, or in one shared with the tabs: a second group, an
   order and icons in a menu, for what search already does. Icons alone on a phone: the name is
   lost, and the icons still take the tabs' width.
-- The "All apps" button inside the search field: the field is a placeholder to type in, and a
-  click on it already browses, so the button would only add a second target in one pill.
+- An "All apps" button beside the tabs: a click on the search field already browses, and the
+  button took the tabs' room. The field shows the `/` key instead.
 - A sideways-scrolling tab bar: nothing shows that it scrolls, and finding a tab is slower than in
   a menu.
 - A tab count in the config: it hides tabs where there is room.
@@ -176,6 +173,9 @@ The page and widget tiles:
 - The Other apps entry under all groups: it looked detached from the grid. A fixed place, first or
   last in a group: the deployer knows where it fits. Narrowing the entry to one column where one
   is left: the number of icons would change with the width.
+- "+N" unfolding the entry in place: the grid's rows below would move, and the palette already
+  lists, finds and previews apps. "+N" listing only the apps the entry leaves out: the list would
+  change with the window's width.
 - A glow in the page's corners: Safari 26 cuts fixed layers at its bars and paints the bars flat,
   which leaves an edge, and the plain page looks calmer.
 - Opaque glass cards over the wallpaper: the dark cards turned almost black and the tiles' tints

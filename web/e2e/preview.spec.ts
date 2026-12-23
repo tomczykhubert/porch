@@ -573,7 +573,7 @@ test.describe("the rest of a widget's menu", () => {
       await expect(rows(page).locator("dt")).toHaveText(labels, { timeout: 10_000 });
       await expect(rows(page).locator(".preview-menu-value")).toHaveText(values);
       await expect(menu(page).locator(".preview-menu-title")).toBeVisible();
-      await expect(menu(page).locator("dl")).toHaveAccessibleName("More figures");
+      await expect(menu(page).locator("dl")).toHaveAccessibleName("Other figures");
       const key = await page.evaluate(
         (name) =>
           JSON.parse(document.getElementById("porch-boot")?.textContent ?? "{}").search.find(
@@ -586,6 +586,30 @@ test.describe("the rest of a widget's menu", () => {
       await expect(slot(page, "body").locator(".widget-figure")).toHaveCount(3);
     });
   }
+
+  // On the page's own clock, so the last ask is old enough to be made again.
+  test("a closed palette asks for nothing when the window crosses a breakpoint", async ({
+    page,
+  }) => {
+    const REST_MS = 150;
+    const asked: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/widgets?key=")) asked.push(r.url());
+    });
+    await page.clock.install();
+    await page.goto("/");
+    await page.keyboard.type("wishlist"); // off the page, with more figures
+    await page.clock.runFor(REST_MS);
+    await expect.poll(() => asked.length).toBeGreaterThan(0);
+    await page.keyboard.press("Escape");
+    await expect(palette(page)).toBeHidden();
+    await page.clock.runFor(REFRESH_MS + 1_000);
+    const before = asked.length;
+    await page.setViewportSize({ width: 1280, height: 700 }); // below the menu's breakpoint
+    await page.clock.runFor(4 * REST_MS);
+    await page.waitForTimeout(500);
+    expect(asked.slice(before)).toEqual([]);
+  });
 
   test("an app without more figures leaves the room empty, so nothing moves", async ({ page }) => {
     await page.goto("/");

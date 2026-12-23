@@ -158,7 +158,9 @@ func TestThemeContrast(t *testing.T) {
 		card := checkText(t, theme+" theme", tk, page)
 		grounds := append([]ground{page, card}, append(tintedCards(t, tk, card, "tint"), tintedCards(t, tk, card, "tint-hover")...)...)
 		checkWidgetWarning(t, theme+" theme", tk, grounds)
-		checkPaletteChips(t, theme+" theme", tk, append([]ground{page, card}, tintedCards(t, tk, card, "tint")...))
+		palette := paletteGrounds(t, tk, append([]ground{page, card}, tintedCards(t, tk, card, "tint")...))
+		checkPaletteChips(t, theme+" theme", tk, palette)
+		checkPreviewPane(t, theme+" theme", tk, palette)
 	}
 }
 
@@ -184,7 +186,9 @@ func TestWallpaperContrast(t *testing.T) {
 		page := ground{"the page over " + file, over(scrim, pixels.dark), over(scrim, pixels.light)}
 		card := checkText(t, theme+" theme", tk, page.widenedTo(bg))
 		checkWidgetWarning(t, theme+" theme", tk, append([]ground{card}, tintedCards(t, tk, card, "tint")...))
-		checkPaletteChips(t, theme+" theme", tk, append([]ground{page.widenedTo(bg), card}, tintedCards(t, tk, card, "tint")...))
+		palette := paletteGrounds(t, tk, append([]ground{page.widenedTo(bg), card}, tintedCards(t, tk, card, "tint")...))
+		checkPaletteChips(t, theme+" theme", tk, palette)
+		checkPreviewPane(t, theme+" theme", tk, palette)
 	}
 }
 
@@ -297,11 +301,21 @@ func checkText(t *testing.T, theme string, tk map[string]string, page ground) gr
 	return card
 }
 
-// checkPaletteChips checks the group filter on the palette, a card over the dimmed backdrop over
-// each ground the palette can cover (the page, a card, a tinted tile): the chips' labels and the
+// paletteGrounds are the palette's: a card over the dimmed backdrop over each ground it can cover
+// (the page, a card, a tinted tile). The palette's saturate() is left out.
+func paletteGrounds(t *testing.T, tk map[string]string, grounds []ground) []ground {
+	t.Helper()
+	color := func(name string) rgba { return parseColor(t, tk[name]) }
+	var out []ground
+	for _, g := range grounds {
+		out = append(out, g.under("the backdrop", color("backdrop")).under("the palette over "+g.name, color("card")))
+	}
+	return out
+}
+
+// checkPaletteChips checks the group filter on the palette's grounds: the chips' labels and the
 // hint; the edge of a chip at rest, the one thing that draws it; and the pressed chip's fill, so
-// the pressed one shows by lightness, not hue (docs/development/decisions/search.md). The
-// palette's saturate() is left out.
+// the pressed one shows by lightness, not hue (docs/development/decisions/search.md).
 func checkPaletteChips(t *testing.T, theme string, tk map[string]string, grounds []ground) {
 	t.Helper()
 	color := func(name string) rgba { return parseColor(t, tk[name]) }
@@ -310,13 +324,29 @@ func checkPaletteChips(t *testing.T, theme string, tk map[string]string, grounds
 			t.Errorf("%s: %s on %s contrast %.2f:1, want at least %.1f:1", theme, what, back.name, r, want)
 		}
 	}
-	for _, g := range grounds {
-		palette := g.under("the backdrop", color("backdrop")).under("the palette over "+g.name, color("card"))
+	for _, palette := range grounds {
 		check("a chip's label", color("text"), palette, 4.5)
 		check("a chip's label under the pointer", color("text"), palette.under(palette.name, color("row-chosen")), 4.5)
 		check("the hint", color("text-muted"), palette, 4.5)
 		check("a chip's edge", color("chip-edge"), palette, 3)
 		check("the pressed chip", color("pill-active"), palette, 3)
+	}
+}
+
+// checkPreviewPane checks the preview pane on the palette's grounds: the copy of a tile's figures,
+// bars and warning (checkWidgetWarning), and the rest of a widget's menu, whose labels are muted
+// text and whose values are figures, past a threshold in the warning colour.
+func checkPreviewPane(t *testing.T, theme string, tk map[string]string, grounds []ground) {
+	t.Helper()
+	checkWidgetWarning(t, theme+", the preview pane", tk, grounds)
+	for _, palette := range grounds {
+		for _, fg := range []struct{ what, token string }{
+			{"a menu's label", "text-muted"}, {"a menu's figure", "figure"}, {"a menu's warning figure", "warn"},
+		} {
+			if r := worstContrast(parseColor(t, tk[fg.token]), palette); r < 4.5 {
+				t.Errorf("%s: %s on %s contrast %.2f:1, want at least 4.5:1", theme, fg.what, palette.name, r)
+			}
+		}
 	}
 }
 

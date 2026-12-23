@@ -234,40 +234,15 @@ func TestPageWithOneTabHasNoTabLinks(t *testing.T) {
 	}
 }
 
-// The button is rendered visible, so the tab bar fits once; CSS hides it where it is no use.
-func TestPageRendersTheAllAppsButtonOnlyWithSomethingToBrowse(t *testing.T) {
-	const onlySite = `version: 1
-tabs:
-  - name: Home
-    groups:
-      - name: Empty
-sites:
-  - { name: Router, url: "https://router.example.com" }
-`
-	const nothing = `version: 1
-tabs:
-  - name: Home
-    groups:
-      - name: Empty
-`
-	for _, tc := range []struct {
-		name, config string
-		want         bool
-	}{
-		{"an app", oneTab, true},
-		{"a site only", onlySite, true},
-		{"nothing", nothing, false},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			body := renderPage(t, tc.config)
-			button := regexp.MustCompile(`<button class="all-apps"[^>]*>`).FindString(body)
-			if (button != "") != tc.want {
-				t.Fatalf("button %q, want present: %v", button, tc.want)
-			}
-			if tc.want && (strings.Contains(button, "hidden") || !strings.Contains(button, `title="All apps"`)) {
-				t.Errorf("the button should be visible and titled: %s", button)
-			}
-		})
+// The key is in the markup whatever the config; page.css shows it where the pointer is fine.
+func TestPageSearchFieldNamesTheSlashKey(t *testing.T) {
+	body := renderPage(t, oneTab)
+	field := regexp.MustCompile(`(?s)<button class="search-field".*?</button>`).FindString(body)
+	if !strings.Contains(field, `aria-keyshortcuts="/"`) {
+		t.Errorf("the field does not name its key: %s", field)
+	}
+	if !strings.Contains(field, `<kbd class="search-key" aria-hidden="true">/</kbd>`) {
+		t.Errorf("the field does not show its key: %s", field)
 	}
 }
 
@@ -760,5 +735,19 @@ func TestPageHasNoInlineStyleElementsOrEventHandlers(t *testing.T) {
 		if handler.MatchString(body) {
 			t.Errorf("%s: the page has an event handler attribute", name)
 		}
+	}
+}
+
+// The client adds the Other chip, for the apps off the page, named as the Other apps entry.
+func TestPaletteNamesTheOtherChipInTheViewersLocale(t *testing.T) {
+	for _, tc := range []struct{ locale, want string }{
+		{"en", `data-other="Other apps"`},
+		{"pl", `data-other="Pozostałe aplikacje"`},
+	} {
+		t.Run(tc.locale, func(t *testing.T) {
+			if body := renderPage(t, twoTabs+"locale: "+tc.locale+"\n"); !strings.Contains(body, tc.want) {
+				t.Errorf("page lacks %s", tc.want)
+			}
+		})
 	}
 }

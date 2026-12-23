@@ -69,8 +69,12 @@ export function mountPreview(
     mirror(pane, tile);
     follow.observe(tile, { subtree: true, childList: true, attributes: true });
   };
-  wide.addEventListener("change", () => show(last));
-  tall.addEventListener("change", () => show(last));
+  // Every opening shows its row: a closed palette neither refills the pane nor asks for figures.
+  const again = () => {
+    if (pane.closest("dialog")?.open) show(last);
+  };
+  wide.addEventListener("change", again);
+  tall.addEventListener("change", again);
   watchChosenApp(pane, () => last, ask);
   if (/Mac|iPhone|iPad/.test(navigator.platform)) {
     slot(pane, ".preview-new-tab kbd").textContent = "⌘↵";
@@ -123,7 +127,10 @@ function fill(pane: HTMLElement, chosen: Chosen, text: PreviewText, items: Searc
   slot(pane, ".preview-icon").replaceChildren(...icons);
   slot(pane, ".preview-status").replaceChildren();
   slot(pane, ".preview-body").replaceChildren(...content(chosen.subject, items));
-  for (const a of pane.querySelectorAll("a")) a.href = chosen.row.href;
+  for (const a of pane.querySelectorAll("a")) {
+    if (chosen.row.hasAttribute("href")) a.href = chosen.row.href;
+    else a.removeAttribute("href"); // "" would reload the page
+  }
 }
 
 /** Throws when the page's markup lacks the slot, so a template and this file never drift apart. */

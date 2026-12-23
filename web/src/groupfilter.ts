@@ -11,13 +11,18 @@ export interface Chip {
   keeps: (item: SearchItem) => boolean;
 }
 
-/** "All", which keeps every item, then a chip per group of the apps in `names` order. */
-export function groupChips(all: string, names: string[], unnamed: string): Chip[] {
+/**
+ * "All", which keeps every item, then a chip per group of the apps in `names` order, then, given
+ * its label, `other` for the apps off the page.
+ */
+export function groupChips(all: string, names: string[], unnamed: string, other?: string): Chip[] {
   const group = (name: string): Chip => ({
     label: name,
     keeps: (item) => item.kind === "app" && groupName(item, unnamed) === name,
   });
-  return [{ label: all, keeps: () => true }, ...names.map(group)];
+  const chips = [{ label: all, keeps: () => true }, ...names.map(group)];
+  if (other !== undefined) chips.push({ label: other, keeps: (item) => item.offPage === true });
+  return chips;
 }
 
 /** The chip `by` (1 or -1) steps away from `index`, round from the last to the first and back. */

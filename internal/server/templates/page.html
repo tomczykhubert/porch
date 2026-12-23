@@ -24,10 +24,12 @@
 {{- end}}{{end}}
 <header class="top-bar">
   {{- with .Search}}
-  <button class="search-field" type="button" aria-haspopup="dialog" aria-controls="search">
+  {{- /* A click or "/" opens the palette listing every app; page.css shows the key where the pointer is fine. */}}
+  <button class="search-field" type="button" aria-haspopup="dialog" aria-controls="search" aria-keyshortcuts="/">
     <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
     <span class="search-hint search-hint-keyboard">{{.KeyboardHint}}</span>
     <span class="search-hint search-hint-touch">{{.TouchHint}}</span>
+    <kbd class="search-key" aria-hidden="true">/</kbd>
   </button>
   {{- end}}
 {{- if gt (len .Tabs) 1}}
@@ -51,13 +53,6 @@
     </ul>
   </nav>
 {{- end}}
-{{- with .Search}}{{if .HasApps}}
-  {{- /* Opens the palette listing every app. The label shows from 64em, and is the name below; page.css hides the button where it is no use. */}}
-  <button class="all-apps" type="button" title="{{.AllApps}}" aria-haspopup="dialog" aria-controls="search">
-    <svg class="all-apps-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>
-    <span class="all-apps-label">{{.AllApps}}</span>
-  </button>
-{{- end}}{{end}}
 {{- with .ThemeSwitch}}
   <button class="theme-switch" type="button" aria-label="{{.Current}}" title="{{.Current}}"
     data-label-system="{{.System}}" data-label-light="{{.Light}}" data-label-dark="{{.Dark}}">
@@ -228,15 +223,18 @@
       <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input type="text" role="combobox" aria-label="{{.Label}}" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
     </label>
-    {{- /* The group filter: the client adds a chip per group after All and shows the row. The chips
-           are not focus stops; Tab in the input steps through them. */}}
+    {{- /* The group filter: the client adds a chip per group after All, and Other when there are
+           apps off the page, and shows the row. The chips are not focus stops; Tab in the input
+           steps through them. */}}
     {{- with .Filter}}
     <div class="palette-filter" hidden>
-      <div class="palette-chips" role="group" aria-label="{{.Label}}">
+      <div class="palette-chips" role="group" aria-label="{{.Label}}" data-other="{{.Other}}">
         <button class="palette-chip" type="button" tabindex="-1" aria-pressed="true">{{.All}}</button>
       </div>
       <span class="palette-hint" id="search-hint">{{.Hint}}</span>
     </div>
+    {{- /* The pressed group in what the input's focus reads, set before the palette opens. */}}
+    <span class="visually-hidden" id="search-chosen"></span>
     <span class="palette-announce visually-hidden" aria-live="polite" data-words="{{.Chosen}}" data-all="{{.AllChosen}}"></span>
     {{- end}}
     <div class="palette-body">

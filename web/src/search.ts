@@ -72,9 +72,19 @@ export function webSearchURL(template: string, query: string): string {
 export function typedAddress(query: string): string | undefined {
   const text = query.trim();
   if (/\s/.test(text)) return undefined;
-  if (/^https?:\/\/[^/?#]/i.test(text)) return text;
+  if (/^https?:\/\/[^/?#]/i.test(text)) return parses(text) ? text : undefined;
   const hostAndPort = text.split(/[/?#]/, 1)[0] ?? "";
-  return looksLikeHost(hostAndPort) ? `https://${text}` : undefined;
+  return looksLikeHost(hostAndPort) && parses(`https://${text}`) ? `https://${text}` : undefined;
+}
+
+/** Whether the browser takes it for an address, so a Visit row never leads nowhere. */
+function parses(address: string): boolean {
+  try {
+    new URL(address);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function looksLikeHost(hostAndPort: string): boolean {

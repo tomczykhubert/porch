@@ -30,20 +30,27 @@ replace what the viewer typed.
 - **An empty field browses.** The palette lists every app and site the viewer may see, from the
   index already on the page, in the same sections and with the first row chosen and shown in the
   pane. Tabs are not listed: the tab bar is one click away. It opens from a click on the search
-  field, from `/` pressed outside a field (the key is not typed), and from the "All apps" button
-  in the top bar. Typing anywhere on the page still opens the palette searching. Emptying the
-  field browses again.
+  field and from `/` pressed outside a field (the key is not typed). The field shows the `/` key
+  at its end where the pointer is fine, so the shortcut is learned where it is used. Typing
+  anywhere on the page still opens the palette searching. Emptying the field browses again.
 - **Chips under the input filter by group**: "All", then one per section of apps, in the same
-  order. Tab and Shift+Tab in the input step through them and go round, so the input stays the
-  dialog's only focus stop; the arrows still move through the rows and Enter is unchanged. A click
-  presses a chip too, without taking the focus. A group's chip lists that group's apps alone, with
-  no tabs and no sites, while typing and while browsing; "Visit URL" and the web search stay.
-  Each opening presses "All". With one group there is no group to choose, so there are none. The
-  row scrolls sideways when the chips don't fit, and its end fades out.
+  order, then "Other apps" for the apps off the page (`page: false`) when the viewer has any,
+  named as the Other apps entry ([UI](ui.md#the-page)). Tab and
+  Shift+Tab in the input step through them and go round, so the input stays the dialog's only
+  focus stop; the arrows still move through the rows and Enter is unchanged. A click presses a
+  chip too, without taking the focus. A group's chip lists that group's apps alone, those off the
+  page included, with no tabs and no sites, while typing and while browsing; "Visit URL" and the
+  web search stay. Each opening presses "All", except "+N", which presses "Other apps". With one
+  group and no app off the page there is nothing to choose, so there are no chips. The row
+  scrolls sideways when the chips don't fit, and its end fades out. A config group named like a
+  fixed chip ("All", "Other apps") keeps both chips.
 - **The chips are toggle buttons (`aria-pressed`) in a labelled group**, not a radio group: they
   are not focus stops, so the arrow keys a radio group promises could not reach them. The input
   can't say which chip Tab pressed, so a polite live region says "Group: Media", or "All groups",
-  once per Tab or click, and is emptied on opening. Where the hint shows, it describes the input.
+  once per Tab or click, and is emptied on opening. A pressed group other than All also describes
+  the input, set before the palette opens, so opening from "+N" reads "Group: Other apps" with
+  the input: a live region that appears holding its text is not read. Where the hint shows, it
+  describes the input too.
 - **The pressed chip is filled, the others only outlined**, so it shows by shape and lightness,
   not by hue, and in forced colours it takes the highlight colours. `TestThemeContrast` and
   `TestWallpaperContrast` check the labels and the hint (4.5:1), and the outline of a chip at rest
@@ -52,8 +59,10 @@ replace what the viewer typed.
   with the query matches with the lowest rank, below an address. The query needs three characters
   or the whole name, so "me" doesn't list every app of Media. So "dom" lists the tab "Dom" and the
   app Domoticz first, then the apps of the group Dom.
-- **A hint, "Tab changes group", follows the chips** while the field is empty, where the pointer
-  is fine. It is not in the index, and gone once there is a query.
+- **A hint, "Tab changes group", follows the chips** where the pointer is fine, also while
+  typing: the palette most often opens with a typed character, and Tab steps through the groups
+  then too. It is not in the index. Rejected: showing it only while the field is empty, which
+  hid it on the usual way in.
 - **A preview pane shows the chosen row** beside the results, one widget tile column wide, so an
   app's figures are its tile's. It shows from the two-column breakpoint and 36.5em of height,
   where it fits whole under the input and the chips, and the palette has that width from the
@@ -99,6 +108,10 @@ Rejected:
   addresses.
 - A second field for the group: one more focus stop, and the query split in two.
 - Chips as Tab stops: Tab would leave the input, and typing with it.
+- Leaving the apps off the page out of their group's chip: a group's chip would list fewer apps
+  than its section under "All".
+- A config error for a group named like a fixed chip: those names come from the locale, which can
+  change without the config changing.
 - Highlighting the group's name in the section's heading for a match by group: the section is
   already headed by that name.
 - The field's placeholder chosen by width, not by pointer: narrow windows have keyboards, and wide
@@ -132,5 +145,4 @@ Rejected:
 
 - **Nothing hidden that a viewer could match by accident.** A label listing folded words once
   matched almost everything. The palette had no helper text for that reason; the filter's hint is
-  the one exception, because it is not in the index and shows only while the field is empty, when
-  there is nothing to match.
+  the one exception, because it is not in the index.
