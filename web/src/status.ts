@@ -19,6 +19,20 @@ export function followStatuses(standIn: ParentNode, labels: Record<string, strin
   showStatuses(latest, labels, standIn);
 }
 
+/**
+ * An app's latest status: the last answer of /api/status, else the one the page came with, on its
+ * search item for a tile off the page or on its tile.
+ */
+export function statusOf(item: SearchItem): string | undefined {
+  const key = item.statusKey;
+  if (!key) return undefined;
+  return (
+    latest[key] ??
+    item.status ??
+    document.querySelector<HTMLElement>(`[data-status-key="${key}"]`)?.dataset.status
+  );
+}
+
 function showStatuses(statuses: Statuses, labels: Record<string, string>, root: ParentNode): void {
   for (const dot of root.querySelectorAll<HTMLElement>("[data-status-key]")) {
     const state = statuses[dot.dataset.statusKey ?? ""];

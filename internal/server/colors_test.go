@@ -159,7 +159,6 @@ func TestThemeContrast(t *testing.T) {
 		grounds := append([]ground{page, card}, append(tintedCards(t, tk, card, "tint"), tintedCards(t, tk, card, "tint-hover")...)...)
 		checkWidgetWarning(t, theme+" theme", tk, grounds)
 		palette := paletteGrounds(t, tk, append([]ground{page, card}, tintedCards(t, tk, card, "tint")...))
-		checkPaletteChips(t, theme+" theme", tk, palette)
 		checkPreviewPane(t, theme+" theme", tk, palette)
 	}
 }
@@ -187,7 +186,6 @@ func TestWallpaperContrast(t *testing.T) {
 		card := checkText(t, theme+" theme", tk, page.widenedTo(bg))
 		checkWidgetWarning(t, theme+" theme", tk, append([]ground{card}, tintedCards(t, tk, card, "tint")...))
 		palette := paletteGrounds(t, tk, append([]ground{page.widenedTo(bg), card}, tintedCards(t, tk, card, "tint")...))
-		checkPaletteChips(t, theme+" theme", tk, palette)
 		checkPreviewPane(t, theme+" theme", tk, palette)
 	}
 }
@@ -311,26 +309,6 @@ func paletteGrounds(t *testing.T, tk map[string]string, grounds []ground) []grou
 		out = append(out, g.under("the backdrop", color("backdrop")).under("the palette over "+g.name, color("card")))
 	}
 	return out
-}
-
-// checkPaletteChips checks the group filter on the palette's grounds: the chips' labels and the
-// hint; the edge of a chip at rest, the one thing that draws it; and the pressed chip's fill, so
-// the pressed one shows by lightness, not hue (docs/development/decisions/search.md).
-func checkPaletteChips(t *testing.T, theme string, tk map[string]string, grounds []ground) {
-	t.Helper()
-	color := func(name string) rgba { return parseColor(t, tk[name]) }
-	check := func(what string, fg rgba, back ground, want float64) {
-		if r := worstContrast(fg, back); r < want {
-			t.Errorf("%s: %s on %s contrast %.2f:1, want at least %.1f:1", theme, what, back.name, r, want)
-		}
-	}
-	for _, palette := range grounds {
-		check("a chip's label", color("text"), palette, 4.5)
-		check("a chip's label under the pointer", color("text"), palette.under(palette.name, color("row-chosen")), 4.5)
-		check("the hint", color("text-muted"), palette, 4.5)
-		check("a chip's edge", color("chip-edge"), palette, 3)
-		check("the pressed chip", color("pill-active"), palette, 3)
-	}
 }
 
 // checkPreviewPane checks the preview pane on the palette's grounds: the copy of a tile's figures,

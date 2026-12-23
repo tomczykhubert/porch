@@ -86,7 +86,6 @@
   --status-unknown: #4b5563;
   --status-down: #b91c1c;
   --card-edge-hover: rgb(15 20 30 / 0.18);
-  --chip-edge: #7d828c; /* a palette chip's border: it alone draws an unpressed chip */
   --accent: #5b4bd6;
 }
 
@@ -127,7 +126,6 @@
     --status-unknown: #9ca3af;
     --status-down: #f87171;
     --card-edge-hover: rgb(255 255 255 / 0.24);
-    --chip-edge: #747984;
     --accent: #a99cff;
   }
 }
@@ -154,7 +152,6 @@
   --status-unknown: #9ca3af;
   --status-down: #f87171;
   --card-edge-hover: rgb(255 255 255 / 0.24);
-  --chip-edge: #747984;
   --accent: #a99cff;
 }
 
@@ -1488,84 +1485,15 @@ a.icon-link:hover {
   font: inherit;
   font-size: 1.25rem;
 }
-/*
- * The group filter (docs/development/decisions/search.md): chips under the input, which scroll
- * sideways when they don't fit, and the hint after them, for keyboards only. The pressed chip is
- * filled, the others only outlined. The row's padding is the chips' room to click: 3rem tall,
- * inside the scrolling box, which clips what is outside it.
- */
-.palette-filter {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-top: -0.75rem;
-  padding: 0 1.375rem 0.25rem;
-}
-.palette-filter[hidden] {
-  display: none;
-}
-/* The end fades out over the padding: a chip cut there says the row scrolls, and the scroll
-   padding keeps a chip scrolled into view clear of the fade. */
-.palette-chips {
-  display: flex;
-  gap: 0.375rem;
-  min-width: 0;
-  padding: 0.5rem 0;
-  padding-inline-end: 2rem;
-  overflow-x: auto;
-  scroll-padding-inline-end: 2rem;
-  scrollbar-width: none;
-  mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
-}
-.palette-chip {
-  position: relative;
-  flex: none;
-  box-sizing: border-box;
-  min-width: 3rem;
-  height: 2rem;
-  padding: 0 0.875rem;
-  border-radius: 999px;
-  border: 1px solid var(--chip-edge);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
+/* Empty, the words that no app is kept take no room, and the live region stays in place. */
+.palette-empty {
+  margin: 0;
   font-size: 0.875rem;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.palette-chip::before {
-  content: "";
-  position: absolute;
-  inset: -0.5rem 0;
-}
-.palette-chip:hover {
-  background: var(--row-chosen);
-}
-.palette-chip[aria-pressed="true"] {
-  border-color: var(--pill-active);
-  background: var(--pill-active);
-  color: var(--pill-active-text);
-}
-@media (forced-colors: active) {
-  .palette-chip[aria-pressed="true"] {
-    forced-color-adjust: none;
-    border-color: Highlight;
-    background: Highlight;
-    color: HighlightText;
-  }
-}
-.palette-hint {
-  flex: none;
-  margin-left: auto;
-  font-size: 0.75rem;
   color: var(--text-muted);
-  white-space: nowrap;
 }
-@media (pointer: coarse) {
-  .palette-hint {
-    display: none;
-  }
+.palette-empty:not(:empty) {
+  padding: 1rem 1.375rem 1.25rem;
+  border-top: 1px solid var(--card-edge);
 }
 .palette-results {
   overflow-y: auto;
@@ -1652,6 +1580,20 @@ a.icon-link:hover {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* The key that accepts a suggestion, on the chosen one. */
+.palette-key {
+  display: none;
+  flex: none;
+  margin-left: auto;
+  font: inherit;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+@media (pointer: fine) {
+  .palette-row[aria-selected="true"] .palette-key {
+    display: block;
+  }
+}
 .palette-row mark {
   border-radius: 4px;
   color: var(--text);
@@ -1683,7 +1625,7 @@ a.icon-link:hover {
   border-left: 1px solid var(--card-edge);
   container-type: inline-size; /* the figures fit themselves to the pane, as to a tile */
 }
-@media (min-width: 53.125em) and (min-height: 36.5em) {
+@media (min-width: 53.125em) and (min-height: 34em) {
   .palette {
     width: min(63.375rem, calc(100% - 2rem));
   }
@@ -1786,7 +1728,7 @@ a.icon-link:hover {
 .preview-menu {
   display: none;
 }
-@media (min-width: 53.125em) and (min-height: 46.75em) {
+@media (min-width: 53.125em) and (min-height: 44.25em) {
   .preview-menu {
     display: flex;
     flex-direction: column;
@@ -1922,6 +1864,10 @@ a.icon-link:hover {
 }
 .preview-open .preview-label > * {
   grid-area: 1 / 1;
+}
+/* A suggestion opens nothing. */
+.palette-preview[data-kind="filter"] .preview-actions {
+  visibility: hidden;
 }
 .palette-preview[data-kind="tab"] .preview-open-word,
 .palette-preview:not([data-kind="tab"]) .preview-show-word {

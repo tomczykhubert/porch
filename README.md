@@ -37,6 +37,8 @@ proxy or none.
 
 - **Type the moment a tab opens.** One search over your apps, their links and other sites, with or
   without diacritics; it also opens a typed address and searches the web.
+- **Narrow the search as you type.** `is:hidden`, `is:down`, `group:` and `tab:` keep only those
+  apps, and suggestions complete them.
 - **Opens at once, and logs out correctly.** From the second visit the page comes from the
   browser's own cache, and it never outlives the session: after a logout the next tab goes to the
   login.

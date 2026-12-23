@@ -20,6 +20,6 @@ mountWeather(boot.locale);
 mountStatus(boot.labels ?? {}, boot.search ?? []);
 mountWidgets(boot.labels ?? {});
 const palette = mountPalette(boot.search ?? [], boot.webSearch, boot.labels ?? {});
-mountOtherApps(boot.labels?.["other_apps.show_more"] ?? "", palette.showHiddenApps);
+mountOtherApps(boot.labels?.["other_apps.show_more"] ?? "", () => palette.open("is:hidden "));
 mountServiceWorker(boot.serviceWorker);
 mountSessionCheck(boot.user);
