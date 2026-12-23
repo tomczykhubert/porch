@@ -160,7 +160,9 @@ tabs:
               api_key: { env: SURE_KEY_ALICE } # alice's own key
 
   - name: Server
-    other_apps: true # a dock at the end of the tab with its apps that have page: false; Show all opens them in the palette
+    # A dock at the end of the tab with its apps that have page: false; "Show all" opens them in
+    # the palette.
+    other_apps: true
     audiences: [admin]
     groups:
       - name: Infrastructure

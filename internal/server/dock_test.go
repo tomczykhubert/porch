@@ -22,13 +22,13 @@ func TestDockListsTheViewersAppsOfItsTabOffThePageInPageOrder(t *testing.T) {
 		want    map[string][]string // the dock's heading id -> its apps; a tab without a dock is not in it
 	}{
 		{"bob", asBob, map[string][]string{
-			"tab-home-dock":  {"Films", "Old", "Manual"},
-			"tab-shelf-dock": {"Boxes"},
+			"dock-home":  {"Films", "Old", "Manual"},
+			"dock-shelf": {"Boxes"},
 		}},
 		{"alice", asAlice, map[string][]string{
-			"tab-home-dock":   {"Films", "Old", "Manual"},
-			"tab-shelf-dock":  {"Boxes"},
-			"tab-server-dock": {"Console"},
+			"dock-home":   {"Films", "Old", "Manual"},
+			"dock-shelf":  {"Boxes"},
+			"dock-server": {"Console"},
 		}},
 	} {
 		_, page := requestAs(t, dockConfig, "/", tc.headers)
@@ -72,7 +72,7 @@ tabs:
 		{"bob", []string{"Shared"}},
 	} {
 		_, page := requestAs(t, src, "/", map[string]string{"Remote-User": tc.who})
-		if got := docks(page)["tab-home-dock"]; !slices.Equal(got, tc.want) {
+		if got := docks(page)["dock-home"]; !slices.Equal(got, tc.want) {
 			t.Errorf("%s's dock lists %v, want %v", tc.who, got, tc.want)
 		}
 		if tc.who == "bob" && strings.Contains(page, "diary.example.com") {
@@ -85,16 +85,16 @@ func TestDockComesAfterTheGroupsWithLinksNoStatusAndAButtonForTheClient(t *testi
 	_, page := requestAs(t, dockConfig, "/", asBob)
 	html := withoutBootData(page)
 	links := strings.Index(html, "https://wiki.example.com") // the last group of Home ends with it
-	dock := strings.Index(html, `<section class="group dock" aria-labelledby="tab-home-dock">`)
+	dock := strings.Index(html, `<section class="group dock" aria-labelledby="dock-home">`)
 	if links < 0 || dock < links {
 		t.Fatalf("the dock is not after the groups (the last link at %d, the dock at %d)", links, dock)
 	}
 	section := html[dock : dock+strings.Index(html[dock:], "</section>")]
 	for _, want := range []string{
-		`<h2 id="tab-home-dock">Other apps</h2>`,
+		`<h2 id="dock-home">Other apps</h2>`,
 		`<a class="dock-app" href="https://films.example.com" style="--tile-color: #`,
 		`<span class="dock-icon dock-initial" aria-hidden="true">F</span>`,
-		`<button class="dock-all" type="button" hidden aria-haspopup="dialog" aria-controls="search" aria-label="Show all other apps: 3" data-tab="Home">`,
+		`<button class="dock-all" type="button" hidden aria-haspopup="dialog" aria-controls="search" data-tab="Home">`,
 		`<span class="dock-all-text">Show all</span> <span class="dock-count">3</span>`,
 	} {
 		if !strings.Contains(section, want) {
@@ -117,8 +117,33 @@ tabs:
           - { name: Films, url: "https://films.example.com", page: false }
 `
 	page := renderPage(t, src)
-	if !strings.Contains(page, `<button class="dock-all" type="button" hidden aria-haspopup="dialog" aria-controls="search" aria-label="Show all other apps: 1">`) {
+	if !strings.Contains(page, `<button class="dock-all" type="button" hidden aria-haspopup="dialog" aria-controls="search">`) {
 		t.Error("the button of a page with one tab has a tab, or no label")
+	}
+}
+
+// With one tab on the bar the button opens is:hidden alone, which lists every app the viewer has
+// off the page, so it counts those: here the tab Shelf, which has none on the page, is gone.
+func TestShowAllOfTheOnlyTabCountsWhatItWillList(t *testing.T) {
+	const src = `version: 1
+tabs:
+  - name: Home
+    other_apps: true
+    groups:
+      - tiles:
+          - { name: Photos, url: "https://photos.example.com" }
+          - { name: Films, url: "https://films.example.com", page: false }
+  - name: Shelf
+    groups:
+      - tiles:
+          - { name: Boxes, url: "https://boxes.example.com", page: false }
+`
+	page := renderPage(t, src)
+	if !strings.Contains(page, `<span class="dock-count">2</span>`) || strings.Contains(page, "data-tab=") {
+		t.Error("the dock of the only tab does not count every app off the page, or names a tab")
+	}
+	if got := docks(page)["dock-home"]; !slices.Equal(got, []string{"Films"}) {
+		t.Errorf("the dock lists %v, want its tab's Films", got)
 	}
 }
 
@@ -137,7 +162,7 @@ func TestTabWithNothingButItsDockStaysOnTheTabBar(t *testing.T) {
 
 func TestTabWithNoAppOffThePageHasNoDock(t *testing.T) {
 	_, page := requestAs(t, dockConfig, "/", asBob)
-	if strings.Contains(page, `aria-labelledby="tab-server-dock"`) {
+	if strings.Contains(page, `aria-labelledby="dock-server"`) {
 		t.Error("bob's Server tab has a dock, with no app of his off the page")
 	}
 	page = renderPage(t, "version: 1\ntabs:\n  - name: Home\n    other_apps: true\n    groups:\n      - tiles:\n          - { name: Photos, url: \"https://photos.example.com\" }\n")

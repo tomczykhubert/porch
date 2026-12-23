@@ -41,7 +41,8 @@ test("the dock shows one row of apps, and Show all with the number of the tab's 
   await page.goto(PAGE);
   await expect(dock(page).getByRole("heading", { name: "Other apps" })).toBeVisible();
   await expect(showAll(page)).toBeVisible();
-  await expect(showAll(page)).toHaveAccessibleName(`Show all other apps: ${HIDDEN}`);
+  // Its name is its visible words, inside the dock's region.
+  await expect(showAll(page)).toHaveAccessibleName(`Show all ${HIDDEN}`);
   await expect(showAll(page)).toHaveText(`Show all ${HIDDEN}`);
   const shown = await shownApps(page);
   expect(shown[0]).toBe("Audiobooks"); // page order
@@ -64,6 +65,7 @@ test("the dock comes after the tab's groups, across its width", async ({ page })
 
 test("Show all opens the palette on the tab's apps off the page, and Esc goes back to it", async ({
   page,
+  browserName,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(PAGE);
@@ -84,7 +86,8 @@ test("Show all opens the palette on the tab's apps off the page, and Esc goes ba
   await expect(palette.locator(".preview-name")).toHaveText("Audiobooks");
   await page.keyboard.press("Escape");
   await expect(palette).toBeHidden();
-  // Safari does not focus a button on a click, so focus returns to it after the keyboard.
+  // Safari does not focus a button on a click, so there the keyboard opens it below.
+  if (browserName !== "webkit") await expect(showAll(page)).toBeFocused();
   await showAll(page).focus();
   await page.keyboard.press("Enter");
   await expect(palette).toBeVisible();
@@ -150,6 +153,9 @@ test("Tab reaches the dock's apps in the order they show, then Show all, then th
   expect(reached).toEqual(shown);
   await page.keyboard.press(tab);
   await expect(showAll(page)).toBeFocused();
+  // The dock is the last thing in the tab: the next stop is outside it.
+  await page.keyboard.press(tab);
+  expect(await page.evaluate(() => document.activeElement?.closest(".dock") ?? null)).toBeNull();
 });
 
 test("nothing moves when the script fits the dock", async ({ page }) => {
@@ -184,16 +190,35 @@ test("nothing moves when the script fits the dock", async ({ page }) => {
   expect(after.slice(0, shown)).toEqual(places.slice(0, shown));
 });
 
-test("on a phone the dock shows two rows, and Show all stays beside them", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+for (const width of [320, 360, 390]) {
+  test(`on a phone (${width} px) the dock shows two rows, with Show all below them`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(PAGE);
+    await expect(showAll(page)).toBeVisible();
+    expect(await rows(apps(page).filter({ visible: true }))).toBe(2);
+    const card = await boxOf(dock(page).locator(".dock-card"));
+    const grid = await boxOf(page.locator("#tab-home .bento").first());
+    expect(card.width).toBe(grid.width);
+    const list = await boxOf(dock(page).locator(".dock-list"));
+    const button = await boxOf(showAll(page));
+    expect(button.y).toBeGreaterThanOrEqual(list.y + list.height);
+    expect(button.x + button.width).toBeLessThanOrEqual(card.x + card.width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  });
+}
+
+test("Show all is one line, beside the apps, at its content's width", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(PAGE);
   await expect(showAll(page)).toBeVisible();
-  expect(await rows(apps(page).filter({ visible: true }))).toBe(2);
-  const card = await boxOf(dock(page).locator(".dock-card"));
-  const grid = await boxOf(page.locator("#tab-home .bento").first());
-  expect(card.width).toBe(grid.width);
+  const list = await boxOf(dock(page).locator(".dock-list"));
   const button = await boxOf(showAll(page));
-  expect(button.x + button.width).toBeLessThanOrEqual(card.x + card.width);
+  expect(button.height).toBeLessThan(56); // 3rem, not two lines of text
+  expect(button.x).toBeGreaterThanOrEqual(list.x + list.width);
 });
 
 test("Show all and the dock's apps are at least 3rem across", async ({ page }) => {

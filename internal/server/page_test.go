@@ -221,6 +221,31 @@ tabs:
 	}
 }
 
+// A dock's heading id is of a form no tab's panel id takes: "Home" with a dock and "Home dock".
+func TestDockIdTakesNoTabsName(t *testing.T) {
+	body := renderPage(t, `version: 1
+tabs:
+  - name: Home
+    other_apps: true
+    groups: [{ tiles: [{ name: A, url: "https://a.example.com", page: false }, { name: B, url: "https://b.example.com" }] }]
+  - name: Home dock
+    other_apps: true
+    groups: [{ tiles: [{ name: C, url: "https://c.example.com", page: false }, { name: D, url: "https://d.example.com" }] }]
+`)
+	seen := map[string]bool{}
+	for _, m := range regexp.MustCompile(`id="([^"]+)"`).FindAllStringSubmatch(body, -1) {
+		if seen[m[1]] {
+			t.Errorf("two elements have the id %q", m[1])
+		}
+		seen[m[1]] = true
+	}
+	for _, id := range []string{"tab-home", "tab-home-dock", "dock-home", "dock-home-dock"} {
+		if !seen[id] {
+			t.Errorf("no element has the id %q", id)
+		}
+	}
+}
+
 func TestPageWithOneTabHasNoTabLinks(t *testing.T) {
 	body := renderPage(t, oneTab+"theme_switch: false\n")
 	if strings.Contains(body, `class="tab-bar"`) {

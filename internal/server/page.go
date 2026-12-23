@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"html/template"
 	"slices"
-	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -77,7 +76,7 @@ type dockView struct {
 	Title   string
 	Apps    []tileView
 	ShowAll string // the button's text; the page writes the count beside it
-	Label   string // its accessible name, with the count
+	Count   int    // the apps "Show all" lists: the tab's, or the viewer's every one when the page has one tab
 	Tab     string // the tab's name for the palette's tab: qualifier; "" when the page has one tab
 }
 
@@ -193,12 +192,8 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 		v.Index = append(v.Index, tab)
 	}
 	v.Tabs = onPage(v.Index)
-	if len(v.Tabs) < 2 { // with no tab bar the palette needs no tab: qualifier
-		for i := range v.Tabs {
-			if v.Tabs[i].Dock != nil {
-				v.Tabs[i].Dock.Tab = ""
-			}
-		}
+	if len(v.Tabs) < 2 {
+		v.Tabs = withoutTabQualifier(v.Tabs, v.Index)
 	}
 	// The preview pane draws the status of a tile off the page with the same glyphs.
 	for _, tab := range v.Index {
@@ -265,10 +260,29 @@ func newGroupView(cfg *config.Config, tab string, g config.Group, icon iconURL, 
 	return group
 }
 
+// withoutTabQualifier is for a page with no tab bar: its "Show all" is the palette's is:hidden
+// alone, which lists every app the viewer has off the page, in any tab, so that is its count.
+func withoutTabQualifier(tabs, index []tabView) []tabView {
+	hidden := 0
+	for _, t := range index {
+		for _, g := range t.Groups {
+			hidden += len(slices.DeleteFunc(slices.Clone(g.Tiles), func(tv tileView) bool { return !tv.Off }))
+		}
+	}
+	for i := range tabs {
+		if d := tabs[i].Dock; d != nil {
+			dock := *d
+			dock.Tab, dock.Count = "", hidden
+			tabs[i].Dock = &dock
+		}
+	}
+	return tabs
+}
+
 // newDockView gathers the tiles of the tab that are off the page: the tab of the index holds only
 // what the viewer may see. nil when there is none, so a dock with nothing in it is not drawn.
 func newDockView(locale string, tab tabView) *dockView {
-	v := dockView{ID: tab.ID + "-dock", Title: i18n.T(locale, "other_apps.title"), Tab: tab.Name}
+	v := dockView{ID: "dock-" + strings.TrimPrefix(tab.ID, "tab-"), Title: i18n.T(locale, "other_apps.title"), Tab: tab.Name}
 	for _, g := range tab.Groups {
 		for _, tv := range g.Tiles {
 			if tv.Off {
@@ -280,7 +294,7 @@ func newDockView(locale string, tab tabView) *dockView {
 		return nil
 	}
 	v.ShowAll = i18n.T(locale, "other_apps.show_all")
-	v.Label = strings.Replace(i18n.T(locale, "other_apps.show_all_label"), "{n}", strconv.Itoa(len(v.Apps)), 1)
+	v.Count = len(v.Apps)
 	return &v
 }
 

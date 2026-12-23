@@ -137,8 +137,8 @@ test("is:down lists the apps whose monitor reports them down", async ({ page }) 
 test("tab: is suggested with a tab bar, and its values are the tabs", async ({ page }) => {
   await page.goto(`http://127.0.0.1:${E2E.backgroundPages.plain}/`); // one tab, Home
   await page.keyboard.press("/");
-  await page.keyboard.type("on");
-  await expect(chosen(page)).toHaveText("One"); // the list is drawn
+  await page.keyboard.type("ta");
+  await expect(chosen(page)).toHaveText("ta"); // the list is drawn: the web search
   await expect(palette(page).getByRole("group", { name: "Filters" })).toBeHidden();
   await page.goto(`http://127.0.0.1:${E2E.tabPages[3]}/`);
   await page.keyboard.press("/");

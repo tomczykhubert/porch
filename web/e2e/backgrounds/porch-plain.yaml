@@ -1,4 +1,5 @@
 # The background test's page with the theme's colour behind it (web/e2e/background.spec.ts).
+# One tab: the search and qualifiers specs open it for what a page without a tab bar does.
 version: 1
 auth:
   mode: none

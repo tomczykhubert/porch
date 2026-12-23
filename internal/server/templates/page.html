@@ -158,8 +158,8 @@
         <span class="dock-name">{{.Name}}</span></a></li>
     {{- end}}
     </ul>
-    <button class="dock-all" type="button" hidden aria-haspopup="dialog" aria-controls="search" aria-label="{{.Label}}"{{with .Tab}} data-tab="{{.}}"{{end}}>
-      <span class="dock-all-text">{{.ShowAll}}</span> <span class="dock-count">{{len .Apps}}</span></button>
+    <button class="dock-all" type="button" hidden aria-haspopup="dialog" aria-controls="search"{{with .Tab}} data-tab="{{.}}"{{end}}>
+      <span class="dock-all-text">{{.ShowAll}}</span> <span class="dock-count">{{.Count}}</span></button>
   </div>
 </section>
 {{- end}}

@@ -236,10 +236,11 @@ func (Monitor) jsonSchema() map[string]any {
 // the tab.
 const otherAppsKey = "other_apps"
 
-// An item with the key other_apps among a group's tiles is the old Other apps entry. It is told
-// where the key belongs now, with the tab's name, instead of being read as a tile without a name.
+// An item whose only key is other_apps among a group's tiles is the old Other apps entry. It is
+// told where the key belongs now, with the tab's name, instead of being read as a tile without a
+// name. With other keys it is a tile, and the key is an unknown one (unknownKeyHint).
 func (t *Tile) unmarshalNode(d *decoder, n *yaml.Node, path string) {
-	if key, _ := mappingEntry(n, otherAppsKey); key != nil {
+	if key, _ := mappingEntry(n, otherAppsKey); key != nil && len(n.Content) == 2 {
 		d.errorf(key, path, "other_apps is a key of the tab now: remove this item and write \"other_apps: true\" in %s", tabOf(d, path))
 		return
 	}

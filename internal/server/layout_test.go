@@ -28,7 +28,7 @@ func TestGridFollowsTheFigureWidth(t *testing.T) {
 		want    float64
 	}{
 		{"as many columns as fit from", `@media \(min-width: ([\d.]+)em\) \{\s*\.bento \{\s*grid-template-columns: repeat\(auto-fill,`, three},
-		{"no column narrower than, in rem,", `grid-template-columns: repeat\(auto-fill, minmax\(([\d.]+)rem, 1fr\)\)`, column / 16},
+		{"no column narrower than, in rem,", `\.bento \{\s*grid-template-columns: repeat\(auto-fill, minmax\(([\d.]+)rem, 1fr\)\)`, column / 16},
 		{"a widget tile across two columns up to", `@media \(max-width: ([\d.]+)em\) \{\s*\.bento > \.row-wide \{`, two},
 		// One column holds a widget tile from there, and the preview pane is that tile's width.
 		{"the preview pane from", `@media \(min-width: ([\d.]+)em\) and \(min-height: [\d.]+em\) \{\s*\.palette \{`, two},

@@ -34,7 +34,7 @@ test("a tab with nothing on the page but its dock stays on the tab bar", async (
   await expect(page.locator("#tab-shelf .dock-name")).toHaveText(["Boxes"]);
 });
 
-test("the address of a tab that is not on the page shows the first tab", async ({ page }) => {
+test("an unknown tab address shows the first tab", async ({ page }) => {
   await page.goto("/#tab-nowhere");
   await expect(page.locator("#tab-home")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Media" })).toBeVisible();

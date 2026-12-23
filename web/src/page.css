@@ -674,8 +674,9 @@ a.icon-link:hover {
  * in W but the page cannot use, rounded up to the next 0.125em:
  *   three: 3 columns + 2 x 16 + 17 = W - 2 x 0.04 W
  * TestGridFollowsTheFigureWidth (internal/server) does this sum from --figure-min. It assumes the
- * default 16 px text size: with a smaller one, a column just above the breakpoint can be about
- * 1 px short behind a scrollbar, and its figures one size smaller.
+ * default 16 px text size: with a smaller one, the room just above the breakpoint can be about
+ * 1 px short behind a scrollbar, and auto-fill then drops to two columns there, as the grid has
+ * below it. No tile spans more than a column above the breakpoint, so no row has a hole.
  */
 .bento {
   list-style: none;
@@ -1137,14 +1138,13 @@ a.icon-link:hover {
 /* An outlined button, unlike the apps, which have no outline: it is the way into the palette. */
 .dock-all {
   flex: none;
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.375rem;
   box-sizing: border-box;
-  width: 7.5rem;
   min-height: 3rem;
-  padding: 0.5rem 0.75rem;
+  padding: 0.5rem 1rem;
   border: 1px solid var(--card-edge-hover);
   border-radius: 12px;
   background: none;
@@ -1153,7 +1153,7 @@ a.icon-link:hover {
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.25rem;
-  text-align: center;
+  white-space: nowrap; /* the words and the count on one line, in every locale */
   cursor: pointer;
 }
 .dock-all:hover {
@@ -1165,13 +1165,14 @@ a.icon-link:hover {
 }
 /* Until the script shows it the button holds its place, out of sight and of the tab order. */
 .dock-all[hidden] {
-  display: flex;
+  display: inline-flex;
   visibility: hidden;
 }
 .dock-count {
   font-weight: 500;
   color: var(--text-muted);
 }
+/* On a phone the button goes below the list, which keeps the whole row for the apps. */
 @media (max-width: 40em) {
   .dock {
     --dock-rows: 2;
@@ -1180,11 +1181,9 @@ a.icon-link:hover {
     grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
   }
   .dock-card {
-    gap: 0.5rem;
-  }
-  .dock-all {
-    width: 5.5rem;
-    padding: 0.5rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
   }
 }
 

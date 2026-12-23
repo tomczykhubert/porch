@@ -98,6 +98,9 @@ func unknownKeyHint(path, key string, known []string) string {
 	if path == "" && key == "header" {
 		return ": header links were removed; move them to a group's links or to sites (found by search)"
 	}
+	if key == otherAppsKey && strings.Contains(path, ".groups[") {
+		return `: other_apps is a key of the tab now; write "other_apps: true" beside the tab's name`
+	}
 	return didYouMean(key, known)
 }
 

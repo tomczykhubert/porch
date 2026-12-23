@@ -38,15 +38,14 @@ version.
   across the wallpaper.
 - **Porch guarantees contrast on its own wallpaper**, checked by `TestWallpaperContrast` on the
   files. With the deployer's image, or a changed `blur` or `dim`, contrast is the deployer's.
-- **A column is never narrower than a widget tile showing three large figures** above a phone,
-  and the grid has as many columns as fit, with no upper limit, edge to edge. From the window
-  that holds three such columns the grid is `repeat(auto-fill, minmax(<that width>, 1fr))`; below
-  it, two columns, because the server pairs plain tiles for exactly two (`row-wide`). The width
-  and the breakpoint follow from `--figure-min`. Rejected: stretching four columns (tiles mostly
-  empty); a page of fixed width with margins on very wide screens (space left empty); a fixed
-  count at each breakpoint (a rule per count, and wide screens stop at the last). Once the dock
-  replaced the Other apps entry there was no grid cell that spanned two columns and needed a known
-  count, so `repeat(auto-fill)` is no longer rejected for that reason.
+- **Above a phone, a column is never narrower than a widget tile showing three large figures**
+  (below the breakpoint the two columns can be, and a widget tile then takes the row), and the
+  grid has as many columns as fit, with no upper limit, edge to edge. From the window that holds
+  three such columns the grid is `repeat(auto-fill, minmax(<that width>, 1fr))`; below it, two
+  columns, because the server pairs plain tiles for exactly two (`row-wide`). The width and the
+  breakpoint follow from `--figure-min`. Rejected: stretching four columns (tiles mostly empty); a
+  page of fixed width with margins on very wide screens (space left empty); a fixed count at each
+  breakpoint (a rule per count, and wide screens stop at the last).
 - **A tile with `page: false` is left out of the page and kept in the search index.** A group
   with no tile and no link on the page is not rendered, header included, and a tab with no group
   left leaves the tab bar, the More menu and the tab results, unless it has a dock. Such a tab's
