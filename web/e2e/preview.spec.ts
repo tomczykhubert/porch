@@ -573,7 +573,7 @@ test.describe("the rest of a widget's menu", () => {
       await expect(rows(page).locator("dt")).toHaveText(labels, { timeout: 10_000 });
       await expect(rows(page).locator(".preview-menu-value")).toHaveText(values);
       await expect(menu(page).locator(".preview-menu-title")).toBeVisible();
-      await expect(menu(page).locator("dl")).toHaveAccessibleName("More figures");
+      await expect(menu(page).locator("dl")).toHaveAccessibleName("Other figures");
       const key = await page.evaluate(
         (name) =>
           JSON.parse(document.getElementById("porch-boot")?.textContent ?? "{}").search.find(
