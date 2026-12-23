@@ -25,6 +25,7 @@ audiences:
 
 tabs:
   - name: Home
+    other_apps: true # a dock with the apps below that are off the page
     groups:
       - name: Media
         tiles:
@@ -179,6 +180,7 @@ tabs:
                 api_key: { env: E2E_SEERR_KEY },
               }
   - name: Shelf
+    other_apps: true # a tab of nothing but its dock
     groups:
       - name: Storage
         tiles:

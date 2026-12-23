@@ -1,17 +1,17 @@
 package server
 
 import (
-	"fmt"
 	"math"
 	"regexp"
 	"strconv"
 	"testing"
 )
 
-// CSS cannot compute a media query, so page.css writes each breakpoint out. This test does the sums
-// from --figure-min, so a change of the figure width that leaves a breakpoint behind fails here.
-// Only --figure-min is read from the CSS: the gaps, paddings, border and scrollbar allowance are
-// written below as page.css has them, and a change to one of those is left to the e2e tests.
+// CSS cannot compute a media query, so page.css writes the breakpoint out. This test does the sum
+// from --figure-min, so a change of the figure width that leaves a breakpoint or the columns'
+// width behind fails here. Only --figure-min is read from the CSS: the gaps, paddings, border and
+// scrollbar allowance are written below as page.css has them, and a change to one of those is left
+// to the e2e tests.
 func TestGridFollowsTheFigureWidth(t *testing.T) {
 	css := pageCSS(t)
 	figure := cssNumber(t, css, `\.widget-figures \{\s*--figure-min: ([\d.]+)rem;`)
@@ -20,9 +20,6 @@ func TestGridFollowsTheFigureWidth(t *testing.T) {
 	// A window of W holds the columns, the gaps of 1rem between them, the side padding
 	// (clamp(16px, 4vw, 56px) each side) and a classic scrollbar of 17 px; up to the next 0.125em.
 	em := func(px float64) float64 { return math.Ceil(px/16*8) / 8 }
-	four := em(4*column + 3*16 + 2*56 + 17)
-	five := em(5*column + 4*16 + 2*56 + 17)
-	six := em(6*column + 5*16 + 2*56 + 17)
 	three := em((3*column + 2*16 + 17) / 0.92)
 	two := em((2*column + 16 + 17) / 0.92)
 	for _, tc := range []struct {
@@ -30,10 +27,8 @@ func TestGridFollowsTheFigureWidth(t *testing.T) {
 		pattern string
 		want    float64
 	}{
-		{"three columns from", `@media \(min-width: ([\d.]+)em\) \{\s*\.bento \{\s*grid-template-columns: repeat\(3,`, three},
-		{"four columns from", `@media \(min-width: ([\d.]+)em\) \{\s*\.bento \{\s*grid-template-columns: repeat\(4,`, four},
-		{"five columns from", `@media \(min-width: ([\d.]+)em\) \{\s*\.bento \{\s*grid-template-columns: repeat\(5,`, five},
-		{"six columns from", `@media \(min-width: ([\d.]+)em\) \{\s*\.bento \{\s*grid-template-columns: repeat\(6,`, six},
+		{"as many columns as fit from", `@media \(min-width: ([\d.]+)em\) \{\s*\.bento \{\s*grid-template-columns: repeat\(auto-fill,`, three},
+		{"no column narrower than, in rem,", `\.bento \{\s*grid-template-columns: repeat\(auto-fill, minmax\(([\d.]+)rem, 1fr\)\)`, column / 16},
 		{"a widget tile across two columns up to", `@media \(max-width: ([\d.]+)em\) \{\s*\.bento > \.row-wide \{`, two},
 		// One column holds a widget tile from there, and the preview pane is that tile's width.
 		{"the preview pane from", `@media \(min-width: ([\d.]+)em\) and \(min-height: [\d.]+em\) \{\s*\.palette \{`, two},
@@ -43,24 +38,11 @@ func TestGridFollowsTheFigureWidth(t *testing.T) {
 			t.Errorf("%s %v, want %v (from --figure-min %vrem)", tc.what, got, tc.want, figure)
 		}
 	}
-	// The tile before the Other apps entry widens at a column count (placeInGrid) only while the
-	// grid has that many columns and a widget tile takes one.
-	columns := map[int][]string{ // the media queries around the rule, outermost first
-		2: {fmt.Sprintf("not all and (max-width: %vem)", two), fmt.Sprintf("not all and (min-width: %vem)", three)},
-		3: {fmt.Sprintf("(min-width: %vem)", three), fmt.Sprintf("not all and (min-width: %vem)", four)},
-		4: {fmt.Sprintf("(min-width: %vem)", four), fmt.Sprintf("not all and (min-width: %vem)", five)},
-		5: {fmt.Sprintf("(min-width: %vem)", five), fmt.Sprintf("not all and (min-width: %vem)", six)},
-		6: {fmt.Sprintf("(min-width: %vem)", six)},
-	}
-	for _, n := range fillColumns {
-		rule := ""
-		for _, q := range columns[n] {
-			rule += `@media ` + regexp.QuoteMeta(q) + ` \{\s*`
-		}
-		rule += fmt.Sprintf(`\.bento > \.fill-%d \{`, n)
-		if !regexp.MustCompile(rule).MatchString(css) {
-			t.Errorf("page.css has no fill-%d rule within %q (from --figure-min %vrem)", n, columns[n], figure)
-		}
+	// At the breakpoint, in the narrowest case (a scrollbar of 17 px), the page holds three columns.
+	window := three * 16
+	side := math.Min(math.Max(16, 0.04*window), 56)
+	if room := window - 2*side - 17; room < 3*column+2*16 {
+		t.Errorf("at %vem the page is %vpx wide, less than three columns of %vpx and two gaps", three, room, column)
 	}
 }
 

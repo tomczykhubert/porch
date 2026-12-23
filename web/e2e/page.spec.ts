@@ -2,7 +2,8 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./test";
 
 // Tiles with `page: false` (e2e/porch.yaml): off the page, still found by search. Their group
-// (Cellar) and their tab (Shelf) have nothing else on the page, so neither is shown.
+// (Cellar) has nothing else on the page, so it is not shown; their tab (Shelf) has a dock, so it is,
+// with that alone.
 
 test.beforeEach(async ({ context, page }) => {
   await context.route(/^https:\/\/\w+\.example\.com\//, (route) =>
@@ -15,7 +16,7 @@ const palette = (page: Page) => page.locator("dialog.palette");
 const chosen = (page: Page) =>
   palette(page).locator('.palette-row[aria-selected="true"] .palette-name');
 
-test("a tile with page: false is not on the page, nor are a group and a tab with nothing left", async ({
+test("a tile with page: false is not on the page, nor is a group with nothing left", async ({
   page,
 }) => {
   await expect(page.locator(".tile-name", { hasText: "Films" })).toBeVisible();
@@ -25,12 +26,16 @@ test("a tile with page: false is not on the page, nor are a group and a tab with
   await expect(page.getByRole("heading", { name: "Media" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Cellar" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Storage" })).toHaveCount(0);
-  await expect(page.locator("#tab-shelf")).toHaveCount(0);
-  await expect(page.locator(".tab-bar")).toHaveCount(0);
 });
 
-test("the address of a tab that is not on the page shows the first tab", async ({ page }) => {
-  await page.goto("/#tab-shelf");
+test("a tab with nothing on the page but its dock stays on the tab bar", async ({ page }) => {
+  await expect(page.locator(".tab-links a", { hasText: "Shelf" })).toBeVisible();
+  await expect(page.locator("#tab-shelf .tile")).toHaveCount(0);
+  await expect(page.locator("#tab-shelf .dock-name")).toHaveText(["Boxes"]);
+});
+
+test("an unknown tab address shows the first tab", async ({ page }) => {
+  await page.goto("/#tab-nowhere");
   await expect(page.locator("#tab-home")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Media" })).toBeVisible();
 });
@@ -48,20 +53,24 @@ for (const [typed, name, url] of [
   });
 }
 
-// Columns follow the window: three, four, five, six, and no more than six.
+// Below 1274 px the grid has two columns; from there as many as fit, each as wide as the tile that
+// holds a widget's three figures (374 px) or wider.
 for (const [width, columns] of [
+  [1273, 2],
+  [1274, 3],
   [1280, 3],
   [1800, 4],
   [2200, 5],
   [2600, 6],
-  [3440, 6],
+  [3440, 8],
 ] as const) {
   test(`the grid has ${columns} columns, ${width} px wide`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    const count = await page
+    const widths = await page
       .locator(".bento")
       .first()
-      .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
-    expect(count).toBe(columns);
+      .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").map(parseFloat));
+    expect(widths).toHaveLength(columns);
+    if (columns > 2) for (const w of widths) expect(w).toBeGreaterThanOrEqual(374);
   });
 }

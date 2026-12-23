@@ -221,6 +221,31 @@ tabs:
 	}
 }
 
+// A dock's heading id is of a form no tab's panel id takes: "Home" with a dock and "Home dock".
+func TestDockIdTakesNoTabsName(t *testing.T) {
+	body := renderPage(t, `version: 1
+tabs:
+  - name: Home
+    other_apps: true
+    groups: [{ tiles: [{ name: A, url: "https://a.example.com", page: false }, { name: B, url: "https://b.example.com" }] }]
+  - name: Home dock
+    other_apps: true
+    groups: [{ tiles: [{ name: C, url: "https://c.example.com", page: false }, { name: D, url: "https://d.example.com" }] }]
+`)
+	seen := map[string]bool{}
+	for _, m := range regexp.MustCompile(`id="([^"]+)"`).FindAllStringSubmatch(body, -1) {
+		if seen[m[1]] {
+			t.Errorf("two elements have the id %q", m[1])
+		}
+		seen[m[1]] = true
+	}
+	for _, id := range []string{"tab-home", "tab-home-dock", "dock-home", "dock-home-dock"} {
+		if !seen[id] {
+			t.Errorf("no element has the id %q", id)
+		}
+	}
+}
+
 func TestPageWithOneTabHasNoTabLinks(t *testing.T) {
 	body := renderPage(t, oneTab+"theme_switch: false\n")
 	if strings.Contains(body, `class="tab-bar"`) {
@@ -487,8 +512,8 @@ tabs:
 }
 
 // An icon is drawn in the page's first frame; loading="lazy" would paint it after the first paint
-// (docs/development/decisions/ui.md), so no icon <img> may carry a loading attribute. The Other apps
-// entry's icons are the exception: most of them are trimmed, and lazy ones aren't fetched on load.
+// (docs/development/decisions/ui.md), so no icon <img> may carry a loading attribute. The dock's
+// icons are the exception: most of them are trimmed, and lazy ones aren't fetched on load.
 func TestPageIconsAreNeverLoadedLazily(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "photos.svg"), []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), 0o644); err != nil {
@@ -497,10 +522,10 @@ func TestPageIconsAreNeverLoadedLazily(t *testing.T) {
 	cfg := mustConfig(t, `version: 1
 tabs:
   - name: Home
+    other_apps: true
     groups:
       - tiles:
           - { name: Photos, url: "https://photos.example.com", icon: photos.svg }
-          - other_apps: {}
           - { name: Films, url: "https://films.example.com", icon: photos.svg, page: false }
         links:
           - { name: Repo, url: "https://git.example.com", icon: photos.svg }
@@ -519,7 +544,7 @@ tabs:
 		{"tile", regexp.MustCompile(`(<img[^>]*tile-logo[^>]*>)`), false},
 		{"link with a name", regexp.MustCompile(`<a href="https://git\.example\.com">\s*(<img[^>]*>)`), false},
 		{"icon-only link", regexp.MustCompile(`<a class="icon-link" href="https://docs\.example\.com"[^>]*>\s*(<img[^>]*>)`), false},
-		{"app in the Other apps entry", regexp.MustCompile(`(<img[^>]*other-app-logo[^>]*>)`), true},
+		{"app in the dock", regexp.MustCompile(`(<img[^>]*dock-logo[^>]*>)`), true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

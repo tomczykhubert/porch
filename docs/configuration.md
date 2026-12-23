@@ -106,29 +106,31 @@ icon: { light: github-black.svg, dark: github-white.svg } # one file per theme
 
 ## Apps off the page
 
-A tile with `page: false` stays off the page, and search still finds it. To keep such apps one
-click away, place the Other apps entry among a group's tiles:
+A tile with `page: false` stays off the page, and search still finds it. To keep a tab's such
+apps one click away, give the tab a dock with `other_apps: true`:
 
 ```yaml
 tabs:
   - name: Home
+    other_apps: true
     groups:
       - name: Media
         tiles:
           - { name: Photos, url: "https://photos.example.com" }
-          - other_apps: {}   # here, two columns wide
-          - { name: Films, url: "https://films.example.com" }
           - { name: Music, url: "https://music.example.com", page: false }
 ```
 
-- The entry shows every app with `page: false` the viewer may see, from all tabs, in the order of
-  the file: an icon and a name each, without status or figures. It is two columns wide, the row on
-  a phone, and holds two rows of apps. When more are hidden than fit, the last place is "+N",
-  which opens the palette on all of them.
-- It sits where it is in the list. When it does not fit in what is left of a row, the tile before
-  it widens, so the grid keeps no hole.
-- A file has one entry at most. With no app off the page for the viewer, the entry is not shown,
-  and neither is a group that has nothing else.
+- The dock comes after the tab's groups, across the tab's width, titled "Other apps". It shows
+  the tab's apps with `page: false` that the viewer may see, in the order of the file: an icon and
+  a name each, without status or figures. Any tab can have one.
+- It holds one row of apps, two on a phone. Those that do not fit are left to the "Show all"
+  button at its end, which names the number of the tab's apps and opens the palette on them
+  (`is:hidden tab:Home`; `is:hidden` when the page has one tab). Without the script every app
+  shows.
+- With no app off the page for the viewer, the tab has no dock. A tab with nothing on the page but
+  its dock stays on the tab bar.
+- An `other_apps: {}` item among a group's tiles, which placed the entry in the grid, is an error
+  that says where to write the key now: on the tab.
 
 ## Page background
 
@@ -341,6 +343,7 @@ Tabs of the page, each with groups of tiles.
 | `name` | string | **required** | Name of the tab. It is also the tab's address on the page (#tab-name), so two tabs need names that differ in more than case and punctuation. A long name is shortened on the tab bar, with the whole name as its tooltip; the More menu shows names whole. Example: `Home` |
 | `audiences` | [audiences](#audiences) | — | Only these audiences see the tab. Default: everyone. Example: `[admin]` |
 | `groups` | list of [`tabs[].groups[]`](#tabsgroups) | — | Groups of tiles in the tab. |
+| `other_apps` | boolean | — | Show a dock at the end of the tab with its apps that have page: false, as icons with names. Those that do not fit are left to a Show all button, which opens them in the palette. A tab with nothing but its dock stays on the tab bar. Default: no dock. |
 
 ### `tabs[].groups[]`
 
@@ -350,12 +353,12 @@ Groups of tiles in the tab.
 | --- | --- | --- | --- |
 | `name` | string | — | Name of the group. Example: `Media` |
 | `audiences` | [audiences](#audiences) | — | Only these audiences see the group. Default: everyone. Example: `[admin]` |
-| `tiles` | list of [`tabs[].groups[].tiles[]`](#tabsgroupstiles) | — | Apps shown as tiles, in order. An item other_apps: {} among them places the Other apps entry there. |
+| `tiles` | list of [`tabs[].groups[].tiles[]`](#tabsgroupstiles) | — | Apps shown as tiles, in order. |
 | `links` | list of [`tabs[].groups[].links[]`](#tabsgroupslinks) | — | Small shortcuts shown in the group. |
 
 ### `tabs[].groups[].tiles[]`
 
-Apps shown as tiles, in order. An item other_apps: {} among them places the Other apps entry there.
+Apps shown as tiles, in order.
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -365,10 +368,9 @@ Apps shown as tiles, in order. An item other_apps: {} among them places the Othe
 | `icon` | [icon](#icons) | — | Icon file name in the icons directory (svg, png, webp, jpg, jpeg or ico), or { light: FILE, dark: FILE } for one file per theme. Drawn whole on the tile, without a background; a square image fits best. Example: `photos.svg` |
 | `color` | string | — | Tint of the tile, '#rgb' or '#rrggbb' (quote it: a bare # starts a YAML comment). Example: `"#4250af"` |
 | `audiences` | [audiences](#audiences) | — | Only these audiences see the tile. Default: everyone. Example: `[admin]` |
-| `page` | boolean | `true` | Show the tile on the page. false keeps it off the page, and search still finds it. A group or a tab with nothing left on the page (no tile and no link) is not shown. |
+| `page` | boolean | `true` | Show the tile on the page. false keeps it off the page, and search still finds it. A group with nothing left on the page (no tile and no link) is not shown, nor is a tab, unless it has a dock (other_apps). |
 | `monitor` | `false` or [`tabs[].groups[].tiles[].monitor`](#tabsgroupstilesmonitor) | — | Status check. Default: probe 'url' (any answer below 500 is up). false turns it off; {url: ...} probes another address. |
 | `widget` | [widget](#widgets) | — | Live numbers from the app. 'type' selects the widget; ca and skip_tls_verify are the same on every type, audiences on every type but a personal one, whose tile is for one person (docs/widgets/README.md, Personal widgets); the other keys depend on the type. |
-| `other_apps` | `{}` | — | Instead of a tile's keys: the place of the Other apps entry, which shows the apps with page: false as icons with names. The item has no other key, and the file has one at most. |
 
 ### `tabs[].groups[].tiles[].monitor`
 

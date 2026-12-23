@@ -90,8 +90,8 @@ test("while typing, apps are in their group's section and Enter takes the best m
   page,
 }) => {
   await page.keyboard.type("m");
-  await expect(headings(page).first()).toHaveText("Media");
-  await expect(headings(page)).toContainText(["Media", "Apps"]);
+  await expect(headings(page).first()).toHaveText("Tabs"); // Home matches
+  await expect(headings(page)).toContainText(["Tabs", "Media", "Apps"]);
   await expect(
     palette(page).locator('.palette-row[aria-selected="true"] .palette-name'),
   ).toHaveText("Music");

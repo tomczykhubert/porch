@@ -47,7 +47,7 @@ test.describe("on the page", () => {
     await page.keyboard.type("hyperv");
     await expect(pane(page)).toBeVisible();
     await expect(slot(page, "name")).toHaveText("Hypervisor cluster");
-    await expect(slot(page, "place")).toHaveText("Apps"); // one tab: the group alone
+    await expect(slot(page, "place")).toHaveText("Home › Apps");
     await expect(slot(page, "address")).toHaveText("pve.example.com");
     const figures = await pve.locator(".widget-figure").allTextContents();
     await expect(slot(page, "body").locator(".widget-figure")).toHaveText(figures);
@@ -61,7 +61,7 @@ test.describe("on the page", () => {
     await expect(slot(page, "name")).toHaveText("Notes and journal");
     await expect(slot(page, "description")).toHaveText("Notes of the family");
     await expect(slot(page, "status")).not.toBeEmpty();
-    await expect(slot(page, "place")).toHaveText("Apps");
+    await expect(slot(page, "place")).toHaveText("Home › Apps");
     await expect(slot(page, "body")).toBeEmpty();
   });
 
@@ -71,7 +71,7 @@ test.describe("on the page", () => {
       query: "wiki",
       name: "Wiki",
       description: "",
-      place: "Media",
+      place: "Home › Media",
       address: "wiki.example.com",
       body: "",
     },
