@@ -61,8 +61,11 @@ func TestTileBeforeTheEntryFillsTheHoleItWouldLeave(t *testing.T) {
 		{"PEP", map[int][]int{0: {2}}},
 		{"PPE", map[int][]int{1: {3}}},
 		{"PPPE", map[int][]int{2: {2, 4}}},
-		{"PPPPE", nil},
-		{"PPPPPE", map[int][]int{4: {2, 3}}},
+		{"PPPPE", map[int][]int{3: {5}}},
+		{"PPPPPE", map[int][]int{4: {2, 3, 6}}},
+		{"PPPPPPPE", map[int][]int{6: {2, 4}}},
+		{"PPPPPPPPPE", map[int][]int{8: {2, 5}}},
+		{"PPPPPPPPPPPE", map[int][]int{10: {2, 3, 4, 6}}},
 		{"WPE", map[int][]int{1: {3}}},
 		{"WWWE", map[int][]int{2: {2, 4}}},
 		{"PPP", nil},
@@ -87,7 +90,7 @@ func TestTileBeforeTheEntryFillsTheHoleItWouldLeave(t *testing.T) {
 // Every row but the last is full in every layout of the grid, wherever the entry is, as page.css
 // sizes the cells: where widget tiles take the row (row-wide), and at each count of fillColumns.
 func TestNoRowHasAHoleWhereverTheEntryIs(t *testing.T) {
-	for _, kinds := range groupsWithAnEntry(6) {
+	for _, kinds := range groupsWithAnEntry(12) {
 		c := cells(kinds)
 		placeInGrid(c)
 		wideRows := make([]int, len(c))

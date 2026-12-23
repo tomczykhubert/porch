@@ -2,7 +2,7 @@ package server
 
 // fillColumns are the grid's column counts where a widget tile takes one column. page.css applies
 // fill-N at N columns only (TestGridFollowsTheFigureWidth).
-var fillColumns = []int{2, 3, 4}
+var fillColumns = []int{2, 3, 4, 5, 6}
 
 // placeInGrid marks the cells that widen so that no row of a group's grid has a hole. Where widget
 // tiles and the Other apps entry take the row, that is Lone; at each column count of fillColumns,

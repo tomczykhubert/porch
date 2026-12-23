@@ -175,6 +175,29 @@ test("on a phone the entry takes the row", async ({ page }) => {
   expect(await rows(entry(page).locator("li:visible"))).toBe(2);
 });
 
+// fill-N widens a tile only at N columns: five from 2063 px, six from 2453 px, four below.
+for (const [width, fill, widens] of [
+  [1800, "fill-5", false],
+  [2200, "fill-4", false],
+  [2200, "fill-5", true],
+  [2200, "fill-6", false],
+  [2600, "fill-5", false],
+  [2600, "fill-6", true],
+] as const) {
+  test(`${fill} ${widens ? "widens" : "leaves"} a tile, ${width} px wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(PAGE);
+    const tile = page
+      .locator(".bento", { has: entry(page) })
+      .locator(":scope > li:not(.other-apps-cell)")
+      .first();
+    await tile.evaluate((el, name) => el.classList.add(name), fill);
+    // grid-column: span 2 sets the start; the end stays auto.
+    const column = await tile.evaluate((el) => getComputedStyle(el).gridColumnStart);
+    expect(column === "span 2").toBe(widens);
+  });
+}
+
 test("without the script every app off the page shows as a link", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();

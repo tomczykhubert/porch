@@ -47,3 +47,21 @@ for (const [typed, name, url] of [
     await expect(page).toHaveURL(url);
   });
 }
+
+// Columns follow the window: three, four, five, six, and no more than six.
+for (const [width, columns] of [
+  [1280, 3],
+  [1800, 4],
+  [2200, 5],
+  [2600, 6],
+  [3440, 6],
+] as const) {
+  test(`the grid has ${columns} columns, ${width} px wide`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const count = await page
+      .locator(".bento")
+      .first()
+      .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
+    expect(count).toBe(columns);
+  });
+}
