@@ -35,7 +35,6 @@ const FIRST_STATUS_MS = 2_000;
 const REFRESH_MS = 60_000;
 
 type Forms = Record<string, string>;
-type Figure = Omit<WidgetField, "label">;
 
 // Every locale the server has, read from its files, so a new one is checked with no change here.
 const LOCALE_DIR = new URL("../../internal/i18n/locales/", import.meta.url);
@@ -48,55 +47,83 @@ const LOCALES: Record<string, Forms> = Object.fromEntries(
     ]),
 );
 
-/**
- * The longest figures the server writes (docs/development/decisions/ui.md), three per widget, in a
- * locale's forms. A row for each widget of the page; the test draws any more in passes.
- */
-function longestFigures(forms: Forms): Figure[][] {
-  const say = (key: string) => forms[key] ?? "";
-  const tenths = `8${say("number.decimal")}8`;
-  const count = (value: string, unit = ""): Figure => ({ value, unit });
-  const kcal = (value: string, scale = ""): Figure => ({ value, unit: scale + say("unit.kcal") });
-  const percent = (value: string): Figure => ({ value, unit: "%", bar: 1 });
-  const ms = (value: string): Figure => ({ value, unit: "ms" });
-  const age = (value: string, unit: string): Figure => ({ value, unit: say(unit) });
-  // A rate is a size with "/s" after it, so it is wider than that size and stands for it.
-  const rate = (value: string, size: string): Figure => ({
-    value,
-    unit: say(size) + say("rate.per_second"),
-  });
-  // An amount is a count with its currency's symbol after it: each symbol of the locale, in the
-  // widest forms, one with spent's bar.
-  const symbols = new Set(
+/** A key's text in one locale. */
+type Translation = { locale: string; key: string; text: string };
+
+const translations = (keys: (key: string) => boolean): Translation[] =>
+  Object.entries(LOCALES).flatMap(([locale, forms]) =>
     Object.entries(forms)
-      .filter(([key]) => key.startsWith("currency."))
-      .map(([, symbol]) => symbol),
+      .filter(([key]) => keys(key))
+      .map(([key, text]) => ({ locale, key, text })),
   );
-  const amounts = [...symbols].map((symbol): Figure[] => [
-    { value: "-9999", unit: symbol, bar: 1 },
-    count("-888", say("number.thousand") + symbol),
-    count("-888", say("number.million") + symbol),
-  ]);
-  return [
-    [count("888", say("number.thousand")), count("888", say("number.million")), percent("100")],
-    [count("888", say("number.billion")), percent(tenths), ms("888")],
-    [count("8888"), kcal("-99", say("number.thousand")), ms(tenths)],
-    [count("128", "/128"), kcal("-9999"), percent("100")],
-    [count(tenths, say("number.million")), count("-888", say("number.thousand")), ms("8888")],
-    [age("999", "age.days"), age("47", "age.hours"), age("59", "age.minutes")],
-    [rate("888", "size.mib"), rate(tenths, "size.gib"), rate("888", "size.kib")],
-    ...amounts,
-  ];
-}
 
 /**
- * A locale's widget labels as the server writes them, a period's {n} as two digits. The words read
- * aloud past a threshold ("widget.immich.disk_warn") are never drawn, so they are left out.
+ * Every widget label as the server writes it, a period's {n} as two digits. The words read aloud
+ * past a threshold ("widget.immich.disk_warn") are never drawn, so they are left out.
  */
-function widgetLabels(forms: Forms): string[] {
-  return Object.entries(forms)
-    .filter(([key]) => /^widget\.\w+\.\w+$/.test(key) && !key.endsWith("_warn"))
-    .map(([, label]) => label.replace("{n}", "88"));
+const LABELS = translations((key) => /^widget\.\w+\.\w+$/.test(key) && !key.endsWith("_warn")).map(
+  (label) => ({ ...label, text: label.text.replace("{n}", "88") }),
+);
+
+type Figure = Pick<WidgetField, "value" | "unit" | "bar">;
+
+/**
+ * The longest figures the server writes (docs/development/decisions/ui.md), three for each widget
+ * of the page. A {key} stands for its text in a locale, {currency} for any of its symbols. A rate
+ * is a size with "/s" after it, so it is wider than that size and stands for it.
+ */
+const LONGEST_FIGURES: Figure[][] = [
+  [
+    { value: "-888", unit: "{number.thousand}{currency}" },
+    { value: "-888", unit: "{number.million}{currency}" },
+    { value: "100", unit: "%", bar: 1 },
+  ],
+  [
+    { value: "888", unit: "{number.billion}" },
+    { value: "8{number.decimal}8", unit: "%", bar: 1 },
+    { value: "888", unit: "ms" },
+  ],
+  [
+    { value: "8888", unit: "" },
+    { value: "-99", unit: "{number.thousand}{unit.kcal}" },
+    { value: "8{number.decimal}8", unit: "ms" },
+  ],
+  [
+    { value: "128", unit: "/128" },
+    { value: "-9999", unit: "{unit.kcal}" },
+    { value: "-9999", unit: "{currency}", bar: 1 },
+  ],
+  [
+    { value: "8{number.decimal}8", unit: "{number.million}" },
+    { value: "-888", unit: "{number.thousand}" },
+    { value: "8888", unit: "ms" },
+  ],
+  [
+    { value: "999", unit: "{age.days}" },
+    { value: "47", unit: "{age.hours}" },
+    { value: "59", unit: "{age.minutes}" },
+  ],
+  [
+    { value: "888", unit: "{size.mib}{rate.per_second}" },
+    { value: "8{number.decimal}8", unit: "{size.gib}{rate.per_second}" },
+    { value: "888", unit: "{size.kib}{rate.per_second}" },
+  ],
+];
+
+/** A figure as each locale writes it, with each of the locale's currencies if it is an amount. */
+function writtenFigures(figure: Figure): (Figure & { from: string })[] {
+  return Object.entries(LOCALES).flatMap(([locale, forms]) => {
+    const currencies = figure.unit.includes("{currency}")
+      ? Object.keys(forms).filter((key) => key.startsWith("currency."))
+      : [""];
+    return currencies.map((currency) => {
+      const unit = figure.unit.replace("{currency}", `{${currency}}`);
+      const write = (text: string) => text.replace(/{(.+?)}/g, (_, key) => forms[key] ?? "");
+      const keys = [...(figure.value + unit).matchAll(/{(.+?)}/g)].map((m) => m[1]);
+      const from = [locale, ...keys].join(" ");
+      return { ...figure, value: write(figure.value), unit: write(unit), from };
+    });
+  });
 }
 
 const tile = (page: Page, name: string) =>
@@ -267,60 +294,41 @@ test.describe("with the figures given by the test", () => {
   test.use({ serviceWorkers: "block" });
 
   // Regression test for #116: every figure in its column, at every width, with the longest figures
-  // the server writes (docs/development/decisions/ui.md) in each locale's forms.
+  // the server writes (docs/development/decisions/ui.md), each in the locale that draws it widest.
   // Regression test for #192: every label in its column too, and above a phone a widget's figures
-  // in one row. Each figure's label is the locale's widest, as any recipe's label can be in any
+  // in one row. Each figure's label is the widest of all, as any recipe's label can be in any
   // column.
   // Regression test for #200: figures crossing their thresholds leave every tile, and every name,
   // value and label in it, where it was.
-  for (const [name, forms] of Object.entries(LOCALES)) {
-    test(`no figure or label runs into another or out of its tile, at any width, in ${name}`, async ({
+  // Both labels are needed: one too wide for three figures in a row gives them wider columns, which
+  // would hide a figure too long for the narrow columns that short labels leave.
+  for (const kind of ["widest", "shortest"] as const) {
+    test(`no figure or label runs into another or out of its tile, at any width, with the ${kind} label`, async ({
       page,
     }) => {
-      const figures = longestFigures(forms);
-      // Each pass gives the widgets the next rows, so every row is drawn in some pass.
-      let pass = 0;
-      await page.route("**/api/widgets", async (route) => {
-        // The page asks once it is drawn, so its widgets can be read and the labels measured.
-        const keys = await page
-          .locator("[data-widget-key]")
-          .evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.widgetKey ?? ""));
-        const label = await page.evaluate(widestLabel, widgetLabels(forms));
-        await route.fulfill({
-          json: Object.fromEntries(
-            keys.map((key, i) => [
-              key,
-              {
-                state: "ok",
-                fields: (figures[(pass * WIDGETS + i) % figures.length] ?? []).map((f) => ({
-                  ...f,
-                  label,
-                })),
-              },
-            ]),
-          ),
-          headers: { "Cache-Control": "no-store" },
-        });
-      });
+      await page.goto("/");
+      const figures = await widestFigures(page);
+      expect(figures).toHaveLength(WIDGETS); // so every row is drawn
+      const label = kind === "widest" ? await widestLabel(page) : { text: "–", from: "no locale" };
+      await serveFigures(page, (i) => ({
+        state: "ok",
+        fields: (figures[i] ?? []).map(({ from, ...figure }) => ({ ...figure, label: label.text })),
+      }));
+      await page.goto("/");
+      await expect(page.locator(".widget[data-widget-state='ok']")).toHaveCount(WIDGETS);
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      expect(await page.evaluate(drawnInDisplayFace), "figures drawn in Space Grotesk").toBe(true);
 
+      const sources = Object.fromEntries([
+        ...figures.flat().map(({ value, unit, from }) => [value + unit, from]),
+        [label.text, label.from],
+      ]);
       const problems: string[] = [];
-      let bands: number[] = [];
-      for (; pass * WIDGETS < figures.length; pass++) {
-        await page.setViewportSize({ width: NARROWEST, height: 900 });
-        await page.goto("/");
-        await expect(page.locator(".widget[data-widget-state='ok']")).toHaveCount(WIDGETS);
-        await page.evaluate(() => document.fonts.ready.then(() => undefined));
-        expect(await page.evaluate(drawnInDisplayFace), "figures drawn in Space Grotesk").toBe(
-          true,
-        );
-        // The bands follow the labels, the same in every pass.
-        if (pass === 0) bands = await layoutBands(page);
-        for (const width of bands) {
-          await page.setViewportSize({ width, height: 900 });
-          problems.push(...(await figureProblems(page)).map((p) => `${width} px: ${p}`));
-          if (await thresholdMovesAnything(page)) {
-            problems.push(`${width} px: something moves when the figures cross their thresholds`);
-          }
+      for (const width of await layoutBands(page)) {
+        await page.setViewportSize({ width, height: 900 });
+        problems.push(...(await figureProblems(page, sources)).map((p) => `${width} px: ${p}`));
+        if (await thresholdMovesAnything(page)) {
+          problems.push(`${width} px: something moves when the figures cross their thresholds`);
         }
       }
       expect(problems).toEqual([]);
@@ -331,42 +339,40 @@ test.describe("with the figures given by the test", () => {
   // its tile's figures sit level with its neighbours'. Nothing may follow the label's text for a
   // mark: a hidden "▲" wrapped a label that just fit and, drawn from a fallback font on Linux, made
   // every label taller.
-  for (const [name, forms] of Object.entries(LOCALES)) {
-    test(`a label that fits its column stays on one line, at any width, in ${name}`, async ({
-      page,
-    }) => {
-      const labels = widgetLabels(forms);
-      await serveFigures(page, (i) => ({
-        state: "ok",
-        fields: [0, 1, 2].map((n) => ({
-          value: "8",
-          unit: "",
-          label: labels[(i * 3 + n) % labels.length] ?? "",
-        })),
-      }));
-      await page.goto("/");
-      await expect(page.locator(".widget:not([data-widget-state='ok'])")).toHaveCount(0);
-      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  test("a label that fits its column stays on one line, at any width", async ({ page }) => {
+    await page.goto("/");
+    const labels = await widestPerKey(page, ".widget-label", LABELS);
+    await serveFigures(page, (i) => ({
+      state: "ok",
+      fields: [0, 1, 2].map((n) => ({
+        value: "8",
+        unit: "",
+        label: labels[(i * 3 + n) % labels.length]?.text ?? "",
+      })),
+    }));
+    await page.goto("/");
+    await expect(page.locator(".widget:not([data-widget-state='ok'])")).toHaveCount(0);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
-      const problems: string[] = [];
-      for (const width of await layoutBands(page)) {
-        await page.setViewportSize({ width, height: 900 });
-        problems.push(...(await wrapProblems(page)).map((p) => `${width} px: ${p}`));
-      }
-      expect(problems).toEqual([]);
-    });
-  }
+    const sources = Object.fromEntries(
+      labels.map(({ locale, key, text }) => [text, `${locale} ${key}`]),
+    );
+    const problems: string[] = [];
+    for (const width of await layoutBands(page)) {
+      await page.setViewportSize({ width, height: 900 });
+      problems.push(...(await wrapProblems(page, sources)).map((p) => `${width} px: ${p}`));
+    }
+    expect(problems).toEqual([]);
+  });
 });
 
-// Every word a status label holds, in every locale.
-const STATUS_WORDS = Object.entries(LOCALES).flatMap(([locale, forms]) =>
-  [
-    { state: "unknown", key: "status.unknown", warn: false },
-    { state: "up", key: "status.up", warn: false },
-    { state: "down", key: "status.down", warn: false },
-    { state: "up", key: "status.up_attention", warn: true },
-  ].map(({ state, key, warn }) => ({ locale, state, warn, word: forms[key] ?? "" })),
-);
+// Every word a status label holds.
+const STATUS_WORDS = [
+  { state: "unknown", key: "status.unknown", warn: false },
+  { state: "up", key: "status.up", warn: false },
+  { state: "down", key: "status.down", warn: false },
+  { state: "up", key: "status.up_attention", warn: true },
+];
 
 // Regression test for #133 and #137: every status label is only its glyph, clear of its tile's
 // name, on every kind of monitored tile. The words are written as status.ts writes them. A widget
@@ -374,20 +380,28 @@ const STATUS_WORDS = Object.entries(LOCALES).flatMap(([locale, forms]) =>
 test.describe("with the status words given by the test", () => {
   test.use({ serviceWorkers: "block" });
 
-  test("every status label is only its glyph, clear of the name, at any width, in any locale", async ({
+  test("every status label is only its glyph, clear of the name, at any width", async ({
     page,
   }) => {
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const words = await widestPerKey(
+      page,
+      ".tile-status-text",
+      translations((key) => STATUS_WORDS.some((word) => word.key === key)),
+    );
     const problems: string[] = [];
     const kinds = new Set<string>();
     for (const width of await layoutBands(page)) {
       await page.setViewportSize({ width, height: 900 });
       for (const kind of await monitoredKinds(page)) kinds.add(kind);
-      for (const { locale, state, warn, word } of STATUS_WORDS) {
-        await showStatus(page, state, word, warn);
+      for (const { state, key, warn } of STATUS_WORDS) {
+        const { locale, text } = words.find((word) => word.key === key) as Translation;
+        await showStatus(page, state, text, warn);
         problems.push(
-          ...(await labelProblems(page)).map((p) => `${width} px, ${locale} "${word}": ${p}`),
+          ...(await labelProblems(page)).map(
+            (p) => `${width} px, "${text}" (${locale} ${key}): ${p}`,
+          ),
         );
       }
     }
@@ -828,31 +842,96 @@ function drawnInDisplayFace(): boolean {
   return differs;
 }
 
+/** Of each key's translations, the one drawn widest on one line in the selector's element. */
+async function widestPerKey(
+  page: Page,
+  selector: string,
+  texts: Translation[],
+): Promise<Translation[]> {
+  const width = await drawnWidths(
+    page,
+    selector,
+    texts.map(({ text }) => text),
+  );
+  const keys = [...new Set(texts.map(({ key }) => key))];
+  return keys.map((key) =>
+    widest(
+      texts.filter((text) => text.key === key),
+      ({ text }) => width(text),
+    ),
+  );
+}
+
 /**
- * Of the labels, the one with the widest unbreakable piece as drawn: a label wraps only at a space,
- * or after a hyphen or a slash, so its widest piece is the least room it needs. Measured once the
- * face has every letter (Polish ones come in a file of their own).
+ * Of every locale's labels, the one with the widest unbreakable piece: a label wraps only at a
+ * space, or after a hyphen or a slash, so its widest piece is the least room it needs.
  */
-async function widestLabel(labels: string[]): Promise<string> {
-  const label = document.querySelector(".widget-label") as HTMLElement;
-  const probe = label.cloneNode() as HTMLElement;
-  probe.style.position = "absolute";
-  probe.style.whiteSpace = "nowrap";
-  label.after(probe);
-  // Drawing every letter once starts the loads that document.fonts.ready then waits for.
-  probe.textContent = labels.join(" ");
-  probe.getBoundingClientRect();
-  await document.fonts.ready;
-  const widestWord = (text: string) =>
-    Math.max(
-      ...text.split(/\s|(?<=[-/])/).map((word) => {
-        probe.textContent = word;
-        return probe.getBoundingClientRect().width;
-      }),
-    );
-  const widths = labels.map(widestWord);
-  probe.remove();
-  return labels[widths.indexOf(Math.max(...widths))] ?? "";
+async function widestLabel(page: Page): Promise<{ text: string; from: string }> {
+  const pieces = (text: string) => text.split(/\s|(?<=[-/])/);
+  const width = await drawnWidths(
+    page,
+    ".widget-label",
+    LABELS.flatMap(({ text }) => pieces(text)),
+  );
+  const label = widest(LABELS, ({ text }) => Math.max(...pieces(text).map(width)));
+  return { text: label.text, from: `${label.locale} ${label.key}` };
+}
+
+/** Each of the longest figures as the locale that draws it widest writes it. */
+async function widestFigures(page: Page): Promise<(Figure & { from: string })[][]> {
+  const written = LONGEST_FIGURES.map((row) => row.map(writtenFigures));
+  const all = written.flat(2);
+  const valueWidth = await drawnWidths(
+    page,
+    ".widget-value",
+    all.map(({ value }) => value),
+  );
+  const unitWidth = await drawnWidths(
+    page,
+    ".widget-unit",
+    all.map(({ unit }) => unit),
+  );
+  return written.map((row) =>
+    row.map((figures) => widest(figures, (f) => valueWidth(f.value) + unitWidth(f.unit))),
+  );
+}
+
+function widest<T>(items: T[], width: (item: T) => number): T {
+  return items.reduce((a, b) => (width(b) > width(a) ? b : a));
+}
+
+/**
+ * How wide each text is on one line in the place of the first element the selector finds. Measured
+ * once the face has every letter (Polish ones come in a file of their own).
+ */
+async function drawnWidths(
+  page: Page,
+  selector: string,
+  texts: string[],
+): Promise<(text: string) => number> {
+  const widths = await page
+    .locator(selector)
+    .first()
+    .evaluate(async (el, texts) => {
+      const probe = el.cloneNode() as HTMLElement;
+      probe.style.position = "absolute";
+      probe.style.whiteSpace = "pre"; // a unit starts with a space
+      el.after(probe);
+      const drawn = document.createRange();
+      const measure = (text: string) => {
+        probe.textContent = text;
+        drawn.selectNodeContents(probe);
+        return drawn.getBoundingClientRect().width;
+      };
+      // Drawing every letter once starts the loads that document.fonts.ready then waits for.
+      measure(texts.join(" "));
+      await document.fonts.ready;
+      const widths = texts.map((text) => [text, measure(text)] as const);
+      probe.remove();
+      return widths;
+    }, texts);
+  const byText = new Map(widths);
+  return (text) => byText.get(text) ?? 0;
 }
 
 /**
@@ -924,11 +1003,14 @@ async function tileBoxesAt(page: Page, widths: number[]): Promise<Map<number, Bo
  * What is wrong with the figures as drawn: a value or a label past its column, columns that
  * overlap or leave the tile's content box, labels of one row not level, a value without a bar not
  * sitting on its label (level with a neighbour's bar), and above a phone a widget whose figures do
- * not share one row. Half a pixel is allowed for rounding.
+ * not share one row. Half a pixel is allowed for rounding. sources says which locale and keys each
+ * text drawn is from.
  */
-async function figureProblems(page: Page): Promise<string[]> {
-  return page.locator(".widget").evaluateAll((widgets) => {
+async function figureProblems(page: Page, sources: Record<string, string>): Promise<string[]> {
+  return page.locator(".widget").evaluateAll((widgets, sources) => {
     const problems: string[] = [];
+    const quote = (el: Element | null) =>
+      `"${el?.textContent}" (${sources[el?.textContent ?? ""]})`;
     // The phone layout is a product concept (docs/development/decisions/ui.md), and its 40em the one
     // breakpoint this spec names; the others it finds on the page (layoutBands).
     const phone = matchMedia("(max-width: 40em)").matches;
@@ -943,7 +1025,7 @@ async function figureProblems(page: Page): Promise<string[]> {
       const rows = new Set(boxes.map((b) => Math.round(b.top))).size;
       if (!phone && rows > 1) {
         problems.push(
-          `${tile.querySelector(".tile-name")?.textContent} has figures on ${rows} rows`,
+          `${tile.querySelector(".tile-name")?.textContent} has figures on ${rows} rows with the label ${quote(widget.querySelector(".widget-label"))}`,
         );
       }
       // Per row: where each label starts, and where each bar ends or, without one, its value.
@@ -967,7 +1049,7 @@ async function figureProblems(page: Page): Promise<string[]> {
         // The value fills its column, so a text wider than the value runs past the column (cut
         // short by the guard, or drawn over the next figure without it).
         const value = figure.querySelector(".widget-value") as HTMLElement;
-        const what = `${tile.querySelector(".tile-name")?.textContent} "${value.textContent}"`;
+        const what = `${tile.querySelector(".tile-name")?.textContent} ${quote(value)}`;
         const over = value.scrollWidth - value.clientWidth;
         if (over > 0) problems.push(`${what} needs ${over} px more than its column`);
         // A label may wrap between words; what is drawn of it stays in the column.
@@ -977,9 +1059,7 @@ async function figureProblems(page: Page): Promise<string[]> {
         const drawn = text.getBoundingClientRect();
         const past = Math.max(box.left - drawn.left, drawn.right - box.right);
         if (past > 0.5) {
-          problems.push(
-            `${what}: "${label.textContent}" runs ${past.toFixed(1)} px past its column`,
-          );
+          problems.push(`${what}: ${quote(label)} runs ${past.toFixed(1)} px past its column`);
         }
         if (box.left < left - 0.5 || box.right > right + 0.5) {
           problems.push(`${what} leaves the tile`);
@@ -996,18 +1076,18 @@ async function figureProblems(page: Page): Promise<string[]> {
       });
     }
     return problems;
-  });
+  }, sources);
 }
 
 /**
- * The labels drawn taller than their text needs. Each label that fits its column on one line is
- * compared with its text alone in a plain span, so nothing the label's own style adds after the
- * text counts.
+ * The labels drawn taller than their text needs, each in a column that just fits it: a wider one
+ * would hide a mark after the text, whichever the locale. A label is compared with its text alone
+ * in a plain span, so nothing the label's own style adds counts.
  */
-async function wrapProblems(page: Page): Promise<string[]> {
-  return page.locator(".widget-label").evaluateAll((labels) => {
+async function wrapProblems(page: Page, sources: Record<string, string>): Promise<string[]> {
+  return page.locator(".widget-label").evaluateAll((labels, sources) => {
     const problems: string[] = [];
-    labels.forEach((label, i) => {
+    for (const label of labels as HTMLElement[]) {
       const probe = document.createElement("span");
       probe.style.font = getComputedStyle(label).font;
       probe.style.position = "absolute";
@@ -1016,15 +1096,18 @@ async function wrapProblems(page: Page): Promise<string[]> {
       label.after(probe);
       const line = probe.getBoundingClientRect();
       probe.remove();
-      const drawn = label.getBoundingClientRect();
-      if (line.width <= drawn.width && drawn.height > line.height + 0.5) {
+      label.style.width = `${line.width + 0.1}px`; // for rounding
+      const { height } = label.getBoundingClientRect();
+      label.style.width = "";
+      if (height > line.height + 0.5) {
+        const text = label.textContent ?? "";
         problems.push(
-          `label ${i} "${label.textContent}" fits its column but is ${drawn.height} px tall, ${line.height} on one line`,
+          `"${text}" (${sources[text]}) fits its column but is ${height} px tall, ${line.height} on one line`,
         );
       }
-    });
+    }
     return problems;
-  });
+  }, sources);
 }
 
 /** Whether anything moves or changes size when every figure crosses its threshold, and back. */
