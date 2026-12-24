@@ -1,0 +1,51 @@
+# The Other apps button's test page (web/e2e/otherapps.spec.ts): six apps off the page on Home, a tab
+# of nothing but its button on Shelf, one with an app off the page and no button on Work, and Desk,
+# which has enough tiles to scroll and links to the end.
+version: 1
+auth:
+  mode: none
+tabs:
+  - name: Home
+    other_apps: true
+    groups:
+      - name: Media
+        tiles:
+          - { name: Photos, url: "https://photos.example.com", monitor: false }
+          - { name: Films, url: "https://films.example.com", monitor: false }
+          - { name: Music, url: "https://music.example.com", monitor: false }
+          - { name: Books, url: "https://books.example.com", monitor: false }
+          - { name: Audiobooks, url: "https://audiobooks.example.com", monitor: false, page: false }
+      - name: Everything else
+        tiles:
+          - { name: Backups, url: "https://backups.example.com", monitor: false, page: false }
+          - { name: Calendar, url: "https://calendar.example.com", monitor: false, page: false }
+          - { name: Dashboards, url: "https://dashboards.example.com", monitor: false, page: false }
+          - { name: Editor, url: "https://editor.example.com", monitor: false, page: false }
+          - { name: Feeds, url: "https://feeds.example.com", monitor: false, page: false }
+  - name: Shelf
+    other_apps: true
+    groups:
+      - name: Storage
+        tiles:
+          - { name: Boxes, url: "https://boxes.example.com", monitor: false, page: false }
+          - { name: Crates, url: "https://crates.example.com", monitor: false, page: false }
+          - { name: Drawers, url: "https://drawers.example.com", monitor: false, page: false }
+  - name: Work
+    groups:
+      - tiles:
+          - { name: Tasks, url: "https://tasks.example.com", monitor: false }
+          - { name: Slides, url: "https://slides.example.com", monitor: false, page: false }
+  - name: Desk
+    other_apps: true
+    groups:
+      - tiles:
+          - { name: Desk1, url: "https://desk1.example.com", monitor: false }
+          - { name: Desk2, url: "https://desk2.example.com", monitor: false }
+          - { name: Desk3, url: "https://desk3.example.com", monitor: false }
+          - { name: Desk4, url: "https://desk4.example.com", monitor: false }
+          - { name: Desk5, url: "https://desk5.example.com", monitor: false }
+          - { name: Desk6, url: "https://desk6.example.com", monitor: false }
+          - { name: Desk7, url: "https://desk7.example.com", monitor: false }
+          - { name: Desk8, url: "https://desk8.example.com", monitor: false }
+          - { name: Desk9, url: "https://desk9.example.com", monitor: false }
+          - { name: Shred, url: "https://shred.example.com", monitor: false, page: false }

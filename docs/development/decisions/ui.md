@@ -48,24 +48,27 @@ version.
   breakpoint (a rule per count, and wide screens stop at the last).
 - **A tile with `page: false` is left out of the page and kept in the search index.** A group
   with no tile and no link on the page is not rendered, header included, and a tab with no group
-  left leaves the tab bar, the More menu and the tab results, unless it has a dock. Such a tab's
-  address (`#tab-name`) names no panel, so it shows the first tab like any unknown fragment, and
-  its apps are found with their group only. The grid counts the tiles on the page alone, so a hidden tile is no
-  partner in a row. Its figures are not fetched for the page; its status is still checked.
-- **A tab's dock is an element of the tab, after its groups, not a cell of a grid.** `other_apps:
-  true` on a tab shows the tab's apps with `page: false`, of the viewer's audiences only, as icons
-  with names under the title "Other apps", across the tab's width: one row, two on a phone
-  (`--dock-rows`). Any tab can have one. A tab with nothing on the page but its dock stays on the
-  tab bar, so its apps keep their tab for `tab:` and their address.
-- **The server renders every app of the dock; the script only trims.** CSS clips the list to its
-  rows until the script keeps what fits, so nothing moves. The "Show all" button holds its place,
-  hidden, from the first paint. Without the script every app shows and the button does not.
-- **"Show all" is an outlined button at the dock's end, with the number of the tab's apps.** It
-  opens the palette on `is:hidden tab:<name>` (`is:hidden` when the page has one tab)
-  ([search](search.md#decision)): every app of the tab off the page is listed there, those the
-  dock shows too, so the list is whole and in one order. The qualifiers are plain text in the
-  field, to change or remove. Its accessible name has the number as a text, as the translations
-  have no plural forms.
+  left leaves the tab bar, the More menu and the tab results, unless it has an Other apps button.
+  Such a tab's address (`#tab-name`) names no panel, so it shows the first tab like any unknown
+  fragment, and its apps are found with their group only. The grid counts the tiles on the page
+  alone, so a hidden tile is no partner in a row. Its figures are not fetched for the page; its
+  status is still checked.
+- **A tab's Other apps button is one compact button, not a section of the page.** `other_apps:
+  true` on a tab shows a stack of up to four icons of the tab's apps with `page: false`, of the
+  viewer's audiences only, then "Other apps", their number and a chevron. Any tab can have one,
+  and only the current tab's shows. A tab with nothing on the page but its button stays on the tab
+  bar, so its apps keep their tab for `tab:` and their address. Its accessible name is its visible
+  words with the number as a text, as the translations have no plural forms.
+- **On a computer the button stays in the window's bottom right corner; on a phone it stands at the
+  end of the tab.** The corner is read after the tiles and takes no row of the page, which leaves
+  room at its bottom only while the current tab has the button, so the last row is not covered.
+  It is over the content, on a translucent ground, and under the palette. On a phone the search
+  field already holds the bottom of the window, so the button follows the last group, above the
+  space the field has.
+- **The button opens the palette on `is:hidden tab:<name>`** (`is:hidden` when the page has one tab)
+  ([search](search.md#decision)): every app of the tab off the page is listed there, in one order.
+  The qualifiers are plain text in the field, to change or remove. The server renders it hidden
+  and the script shows it, as the palette needs the script.
 - **The page sends a strict Content-Security-Policy** (a header on `/`): everything from its own
   origin, and no script but `main.js` and the theme script, allowed by its hash. Tile colours stay
   `style` attributes (`style-src-attr`): they are free values from the config, and an attribute
@@ -181,12 +184,17 @@ The page and widget tiles:
 - One Other apps entry for the whole file, placed among a group's tiles: it tied every tab's apps
   to one group, and a cell that spans two columns needed the server to fill the holes it left at
   each column count. A card in the grid (it reads as one more app), a section of small tiles
-  (heavy for apps kept off the page) and a lone button (no icons without a click) in place of the
-  dock. A "+N" in the last icon's place: when everything fits there is no way into the palette.
-- "Show all" unfolding the dock in place: the page below would move, and the palette already
-  lists, finds and previews apps. "Show all" listing only the apps the dock leaves out: the list
-  would change with the window's width. Accepting the old `other_apps: {}` item with a warning:
-  two ways to say one thing.
+  (heavy for apps kept off the page) and a lone button without icons (no hint of what is in it)
+  in place of the button. A "+N" in the last icon's place: when everything fits there is no way
+  into the palette.
+- A dock, a row of icons with names at the end of the tab: it takes a whole row for a few icons, and
+  with two apps off the page it is mostly empty. The button at the end of the tab on a computer: a
+  row for one button. The button in the top bar: crowded on a phone, where tabs already go into
+  "More". A tile-shaped card in a group's grid, or the button in a group's heading line: both read
+  as part of that group. The bottom left corner: it covers the first column, which is always full.
+- The button unfolding the apps in place: the page below would move, and the palette already
+  lists, finds and previews apps. Accepting the old `other_apps: {}` item with a warning: two ways
+  to say one thing.
 - A glow in the page's corners: Safari 26 cuts fixed layers at its bars and paints the bars flat,
   which leaves an edge, and the plain page looks calmer.
 - Opaque glass cards over the wallpaper: the dark cards turned almost black and the tiles' tints
@@ -272,6 +280,6 @@ Icons:
   test again.
 - **Icons are never loaded lazily** (`TestPageIconsAreNeverLoadedLazily`), nor the background's
   images (`TestPageBackground`). Lazy images paint after the first paint, and the hidden file of a
-  pair never loads, so a theme switch would need a request and fail offline. The dock's
-  icons are lazy: most are trimmed, and the Service Worker stores every icon the page links, lazy
-  or not.
+  pair never loads, so a theme switch would need a request and fail offline. The Other apps
+  button's icons are lazy: the script shows the button after the first paint, and the Service
+  Worker stores every icon the page links, lazy or not.

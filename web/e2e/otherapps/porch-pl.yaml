@@ -1,0 +1,112 @@
+# The Other apps button in Polish with a large count (web/e2e/otherapps.spec.ts): its words are
+# longer than in English, so on a phone they have to wrap.
+version: 1
+locale: pl
+auth:
+  mode: none
+tabs:
+  - name: Główna
+    other_apps: true
+    groups:
+      - tiles:
+          - { name: Zdjęcia, url: "https://photos.example.com", monitor: false }
+          - { name: App1, url: "https://app1.example.com", monitor: false, page: false }
+          - { name: App2, url: "https://app2.example.com", monitor: false, page: false }
+          - { name: App3, url: "https://app3.example.com", monitor: false, page: false }
+          - { name: App4, url: "https://app4.example.com", monitor: false, page: false }
+          - { name: App5, url: "https://app5.example.com", monitor: false, page: false }
+          - { name: App6, url: "https://app6.example.com", monitor: false, page: false }
+          - { name: App7, url: "https://app7.example.com", monitor: false, page: false }
+          - { name: App8, url: "https://app8.example.com", monitor: false, page: false }
+          - { name: App9, url: "https://app9.example.com", monitor: false, page: false }
+          - { name: App10, url: "https://app10.example.com", monitor: false, page: false }
+          - { name: App11, url: "https://app11.example.com", monitor: false, page: false }
+          - { name: App12, url: "https://app12.example.com", monitor: false, page: false }
+          - { name: App13, url: "https://app13.example.com", monitor: false, page: false }
+          - { name: App14, url: "https://app14.example.com", monitor: false, page: false }
+          - { name: App15, url: "https://app15.example.com", monitor: false, page: false }
+          - { name: App16, url: "https://app16.example.com", monitor: false, page: false }
+          - { name: App17, url: "https://app17.example.com", monitor: false, page: false }
+          - { name: App18, url: "https://app18.example.com", monitor: false, page: false }
+          - { name: App19, url: "https://app19.example.com", monitor: false, page: false }
+          - { name: App20, url: "https://app20.example.com", monitor: false, page: false }
+          - { name: App21, url: "https://app21.example.com", monitor: false, page: false }
+          - { name: App22, url: "https://app22.example.com", monitor: false, page: false }
+          - { name: App23, url: "https://app23.example.com", monitor: false, page: false }
+          - { name: App24, url: "https://app24.example.com", monitor: false, page: false }
+          - { name: App25, url: "https://app25.example.com", monitor: false, page: false }
+          - { name: App26, url: "https://app26.example.com", monitor: false, page: false }
+          - { name: App27, url: "https://app27.example.com", monitor: false, page: false }
+          - { name: App28, url: "https://app28.example.com", monitor: false, page: false }
+          - { name: App29, url: "https://app29.example.com", monitor: false, page: false }
+          - { name: App30, url: "https://app30.example.com", monitor: false, page: false }
+          - { name: App31, url: "https://app31.example.com", monitor: false, page: false }
+          - { name: App32, url: "https://app32.example.com", monitor: false, page: false }
+          - { name: App33, url: "https://app33.example.com", monitor: false, page: false }
+          - { name: App34, url: "https://app34.example.com", monitor: false, page: false }
+          - { name: App35, url: "https://app35.example.com", monitor: false, page: false }
+          - { name: App36, url: "https://app36.example.com", monitor: false, page: false }
+          - { name: App37, url: "https://app37.example.com", monitor: false, page: false }
+          - { name: App38, url: "https://app38.example.com", monitor: false, page: false }
+          - { name: App39, url: "https://app39.example.com", monitor: false, page: false }
+          - { name: App40, url: "https://app40.example.com", monitor: false, page: false }
+          - { name: App41, url: "https://app41.example.com", monitor: false, page: false }
+          - { name: App42, url: "https://app42.example.com", monitor: false, page: false }
+          - { name: App43, url: "https://app43.example.com", monitor: false, page: false }
+          - { name: App44, url: "https://app44.example.com", monitor: false, page: false }
+          - { name: App45, url: "https://app45.example.com", monitor: false, page: false }
+          - { name: App46, url: "https://app46.example.com", monitor: false, page: false }
+          - { name: App47, url: "https://app47.example.com", monitor: false, page: false }
+          - { name: App48, url: "https://app48.example.com", monitor: false, page: false }
+          - { name: App49, url: "https://app49.example.com", monitor: false, page: false }
+          - { name: App50, url: "https://app50.example.com", monitor: false, page: false }
+          - { name: App51, url: "https://app51.example.com", monitor: false, page: false }
+          - { name: App52, url: "https://app52.example.com", monitor: false, page: false }
+          - { name: App53, url: "https://app53.example.com", monitor: false, page: false }
+          - { name: App54, url: "https://app54.example.com", monitor: false, page: false }
+          - { name: App55, url: "https://app55.example.com", monitor: false, page: false }
+          - { name: App56, url: "https://app56.example.com", monitor: false, page: false }
+          - { name: App57, url: "https://app57.example.com", monitor: false, page: false }
+          - { name: App58, url: "https://app58.example.com", monitor: false, page: false }
+          - { name: App59, url: "https://app59.example.com", monitor: false, page: false }
+          - { name: App60, url: "https://app60.example.com", monitor: false, page: false }
+          - { name: App61, url: "https://app61.example.com", monitor: false, page: false }
+          - { name: App62, url: "https://app62.example.com", monitor: false, page: false }
+          - { name: App63, url: "https://app63.example.com", monitor: false, page: false }
+          - { name: App64, url: "https://app64.example.com", monitor: false, page: false }
+          - { name: App65, url: "https://app65.example.com", monitor: false, page: false }
+          - { name: App66, url: "https://app66.example.com", monitor: false, page: false }
+          - { name: App67, url: "https://app67.example.com", monitor: false, page: false }
+          - { name: App68, url: "https://app68.example.com", monitor: false, page: false }
+          - { name: App69, url: "https://app69.example.com", monitor: false, page: false }
+          - { name: App70, url: "https://app70.example.com", monitor: false, page: false }
+          - { name: App71, url: "https://app71.example.com", monitor: false, page: false }
+          - { name: App72, url: "https://app72.example.com", monitor: false, page: false }
+          - { name: App73, url: "https://app73.example.com", monitor: false, page: false }
+          - { name: App74, url: "https://app74.example.com", monitor: false, page: false }
+          - { name: App75, url: "https://app75.example.com", monitor: false, page: false }
+          - { name: App76, url: "https://app76.example.com", monitor: false, page: false }
+          - { name: App77, url: "https://app77.example.com", monitor: false, page: false }
+          - { name: App78, url: "https://app78.example.com", monitor: false, page: false }
+          - { name: App79, url: "https://app79.example.com", monitor: false, page: false }
+          - { name: App80, url: "https://app80.example.com", monitor: false, page: false }
+          - { name: App81, url: "https://app81.example.com", monitor: false, page: false }
+          - { name: App82, url: "https://app82.example.com", monitor: false, page: false }
+          - { name: App83, url: "https://app83.example.com", monitor: false, page: false }
+          - { name: App84, url: "https://app84.example.com", monitor: false, page: false }
+          - { name: App85, url: "https://app85.example.com", monitor: false, page: false }
+          - { name: App86, url: "https://app86.example.com", monitor: false, page: false }
+          - { name: App87, url: "https://app87.example.com", monitor: false, page: false }
+          - { name: App88, url: "https://app88.example.com", monitor: false, page: false }
+          - { name: App89, url: "https://app89.example.com", monitor: false, page: false }
+          - { name: App90, url: "https://app90.example.com", monitor: false, page: false }
+          - { name: App91, url: "https://app91.example.com", monitor: false, page: false }
+          - { name: App92, url: "https://app92.example.com", monitor: false, page: false }
+          - { name: App93, url: "https://app93.example.com", monitor: false, page: false }
+          - { name: App94, url: "https://app94.example.com", monitor: false, page: false }
+          - { name: App95, url: "https://app95.example.com", monitor: false, page: false }
+          - { name: App96, url: "https://app96.example.com", monitor: false, page: false }
+          - { name: App97, url: "https://app97.example.com", monitor: false, page: false }
+          - { name: App98, url: "https://app98.example.com", monitor: false, page: false }
+          - { name: App99, url: "https://app99.example.com", monitor: false, page: false }
+          - { name: App100, url: "https://app100.example.com", monitor: false, page: false }

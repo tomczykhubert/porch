@@ -160,8 +160,8 @@ tabs:
               api_key: { env: SURE_KEY_ALICE } # alice's own key
 
   - name: Server
-    # A dock at the end of the tab with its apps that have page: false; "Show all" opens them in
-    # the palette.
+    # An Other apps button, in the window's corner, for the apps that have page: false; it opens
+    # them in the palette.
     other_apps: true
     audiences: [admin]
     groups:
@@ -216,7 +216,7 @@ tabs:
           - name: Uptime Kuma
             description: Status checks
             url: https://uptime.example.com
-            page: false # off the page: in the dock and in the palette
+            page: false # off the page: behind the Other apps button and in the palette
             # A documentation address (RFC 5737) where nothing answers: "Checking" until the
             # check times out after 5 seconds, then "Down".
             monitor: { url: "http://192.0.2.1" }

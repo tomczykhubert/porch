@@ -160,6 +160,7 @@ func TestThemeContrast(t *testing.T) {
 		checkWidgetWarning(t, theme+" theme", tk, grounds)
 		palette := paletteGrounds(t, tk, append([]ground{page, card}, tintedCards(t, tk, card, "tint")...))
 		checkPreviewPane(t, theme+" theme", tk, palette)
+		checkOtherAppsButton(t, theme+" theme", tk)
 	}
 }
 
@@ -297,6 +298,25 @@ func checkText(t *testing.T, theme string, tk map[string]string, page ground) gr
 		check("muted text", color("text-muted"), back, 4.5)
 	}
 	return card
+}
+
+// checkOtherAppsButton checks the text of the Other apps button on its translucent ground (the page's
+// colour at 85%, the rest showing what is behind it), at rest and under the pointer (a wash of the
+// text colour). What is behind it is anything from black to white, so the worst case is taken.
+func checkOtherAppsButton(t *testing.T, theme string, tk map[string]string) {
+	t.Helper()
+	color := func(name string) rgba { return parseColor(t, tk[name]) }
+	behind := ground{"anything behind it", rgba{0, 0, 0, 1}, white}
+	bg, text := color("bg"), color("text")
+	rest := behind.under("the button", rgba{bg.r, bg.g, bg.b, 0.85})
+	hover := rest.under("the button hovered", rgba{text.r, text.g, text.b, 0.06})
+	for _, back := range []ground{rest, hover} {
+		for _, name := range []string{"text", "text-muted"} {
+			if r := worstContrast(color(name), back); r < 4.5 {
+				t.Errorf("%s: %s on %s contrast %.2f:1, want at least 4.5:1", theme, name, back.name, r)
+			}
+		}
+	}
 }
 
 // paletteGrounds are the palette's: a card over the dimmed backdrop over each ground it can cover

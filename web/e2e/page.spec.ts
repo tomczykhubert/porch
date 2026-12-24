@@ -2,8 +2,8 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./test";
 
 // Tiles with `page: false` (e2e/porch.yaml): off the page, still found by search. Their group
-// (Cellar) has nothing else on the page, so it is not shown; their tab (Shelf) has a dock, so it is,
-// with that alone.
+// (Cellar) has nothing else on the page, so it is not shown; their tab (Shelf) has the Other apps
+// button, so it is, with that alone.
 
 test.beforeEach(async ({ context, page }) => {
   await context.route(/^https:\/\/\w+\.example\.com\//, (route) =>
@@ -28,10 +28,11 @@ test("a tile with page: false is not on the page, nor is a group with nothing le
   await expect(page.getByRole("heading", { name: "Storage" })).toHaveCount(0);
 });
 
-test("a tab with nothing on the page but its dock stays on the tab bar", async ({ page }) => {
+test("a tab with nothing on the page but its button stays on the tab bar", async ({ page }) => {
   await expect(page.locator(".tab-links a", { hasText: "Shelf" })).toBeVisible();
   await expect(page.locator("#tab-shelf .tile")).toHaveCount(0);
-  await expect(page.locator("#tab-shelf .dock-name")).toHaveText(["Boxes"]);
+  await page.goto("/#tab-shelf");
+  await expect(page.locator("#tab-shelf .other-apps")).toHaveAccessibleName("Other apps 1");
 });
 
 test("an unknown tab address shows the first tab", async ({ page }) => {
