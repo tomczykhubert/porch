@@ -3456,7 +3456,8 @@
             "type": "string"
           },
           "other_apps": {
-            "description": "Show an Other apps button for the tab, with the icons of its apps that have page: false and their number. It stands in the window's bottom right corner on a computer and at the end of the tab on a phone, and opens the apps in the palette. A tab with nothing but its button stays on the tab bar. Default: no button.",
+            "default": false,
+            "description": "Show an Other apps button for the tab, with the icons of its apps that have page: false and their number. It stands in the window's bottom right corner on a computer and at the end of the tab on a phone, and opens the apps in the palette. A tab with nothing but its button stays on the tab bar.",
             "type": "boolean"
           }
         },
