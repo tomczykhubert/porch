@@ -1,0 +1,107 @@
+.clock-row {
+  margin-bottom: 1.75rem;
+}
+
+/* The clock card: date and time on the left, the weather on the right. */
+.clock {
+  grid-column: span 2;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  /* The figures size to the card, not the window: the card is two columns at every width. */
+  container-type: inline-size;
+}
+.clock-now,
+.weather {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.weather {
+  align-items: flex-end;
+  text-align: right;
+}
+.weather[hidden] {
+  display: none;
+}
+.clock-date,
+.weather-text {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+.clock-time,
+.weather-temperature {
+  font-family: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
+  font-weight: 500;
+  line-height: 1;
+}
+.clock-time {
+  font-size: 5.25rem;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+/* AM / PM in 12-hour locales: small, beside the digits, so the time never wraps. */
+.clock-period {
+  margin-left: 0.25rem;
+  font-size: 1.75rem;
+  letter-spacing: 0;
+}
+/*
+ * Smaller figures only where they would not fit: the worst case, "12:59 PM" plus a gap and
+ * "-12,5°", gives the two container widths below. On a phone the rows are low, so the figures are
+ * smaller whatever the width.
+ */
+@media (max-width: 40em) {
+  .clock-time {
+    font-size: 3.5rem;
+  }
+  .clock-period {
+    font-size: 1.25rem;
+  }
+  .weather-temperature {
+    font-size: 1.875rem;
+  }
+}
+@container (width < 22.5rem) {
+  .clock-time {
+    font-size: 3.5rem;
+  }
+  .clock-period {
+    font-size: 1.25rem;
+  }
+  .weather-temperature {
+    font-size: 1.875rem;
+  }
+}
+@container (width < 16.25rem) {
+  .clock-time {
+    font-size: 2.5rem;
+  }
+  .clock-period {
+    font-size: 1rem;
+  }
+  .weather-icon {
+    display: none;
+  }
+}
+.weather-temperature {
+  font-size: 2.5rem;
+}
+.weather-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 40em) {
+  .clock-date,
+  .weather-text {
+    font-size: 0.75rem;
+  }
+  .weather-icon {
+    display: none;
+  }
+}

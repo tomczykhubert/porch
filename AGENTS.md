@@ -41,6 +41,8 @@ matching file in [`docs/development/decisions/`](docs/development/decisions/READ
   smaller.
 - In CSS, size text and the space around it in `rem`, in steps of 0.125rem. Breakpoints are in
   `em`; borders, shadows and decoration in px.
+- A component's styles go in its file in `web/src/styles/`, with its phone rules. `page.css` only
+  imports those files, in the order the rules must have: a rule that must win comes later.
 - Format only with `make fmt`.
 - In a workflow, a checkout sets `persist-credentials: false`, and a value from the event or an
   earlier step reaches a `run:` script through `env:`, never as `${{ … }}` inside the script.

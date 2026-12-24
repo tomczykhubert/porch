@@ -1,0 +1,104 @@
+/*
+ * A tab's Other apps button (docs/development/decisions/ui.md): a stack of its apps' icons, the
+ * words, their number and a chevron. The server renders it hidden and the script shows it. On a
+ * computer it stays in the window's bottom right corner, over the content and under the palette, a
+ * modal dialog in the top layer; the page leaves room at its end for it. On a phone, where the
+ * search field is at the bottom, it stands at the end of the tab.
+ */
+.other-apps {
+  /* What the button is drawn on, and the ring of its icons, which has to match it. */
+  --ground: color-mix(in srgb, var(--bg) 85%, transparent);
+  --ring: var(--bg);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  align-self: flex-start;
+  box-sizing: border-box;
+  min-height: 3rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.5rem;
+  border: 1px solid var(--card-edge);
+  border-radius: 24px;
+  background: var(--ground);
+  backdrop-filter: blur(24px);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  white-space: nowrap; /* the words and the count on one line, in every locale */
+  cursor: pointer;
+}
+.other-apps[hidden] {
+  display: none;
+}
+/* As the tabs and the menu: no lift, a 6% wash of the text colour. */
+.other-apps:hover {
+  --ring: color-mix(in srgb, var(--text) 6%, var(--bg));
+  color: var(--text);
+  border-color: var(--card-edge-hover);
+  background: color-mix(in srgb, var(--text) 6%, var(--ground));
+}
+.other-apps:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.other-apps-icons {
+  display: flex;
+  padding-left: 0.5rem; /* the first icon's overlap, so the stack starts where the padding does */
+}
+.other-apps-icon {
+  flex: none;
+  box-sizing: border-box;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-left: -0.5rem;
+  padding: 0.125rem;
+  border-radius: 8px;
+  background: var(--bg);
+  object-fit: contain;
+  box-shadow: 0 0 0 2px var(--ring);
+}
+.other-apps-initial {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--tile-color);
+}
+.other-apps-count,
+.other-apps-chevron {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+/* On a computer: in the corner, as far from the right edge as the page's content is. */
+@media not all and (max-width: 40em) {
+  /* A focused link scrolls to above the button's band, so it is never fully under it (WCAG 2.4.11).
+     On every tab, not only those with a button: the extra margin costs nothing where there is none. */
+  html {
+    scroll-padding-bottom: 6rem;
+  }
+  .other-apps {
+    position: fixed;
+    right: var(--gutter-right);
+    bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  }
+  /* Room for it below the last row, only while the current tab has one. */
+  body:has(.tab:target > .other-apps),
+  body:not(:has(.tab:target)):has(.tabs > .tab:first-child > .other-apps) {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* On a phone it never outgrows the screen: in a long language, or with a large count or text, its
+   words wrap and the icons take a line of their own. */
+@media (max-width: 40em) {
+  .other-apps {
+    flex-wrap: wrap;
+    max-width: 100%;
+    white-space: normal;
+    text-align: left;
+  }
+}

@@ -8,6 +8,7 @@ import (
 	"maps"
 	"math"
 	"os"
+	"path/filepath"
 	"reflect"
 	"regexp"
 	"strconv"
@@ -136,17 +137,30 @@ func themeTokens(t *testing.T, css, selector string) map[string]string {
 	return tokens
 }
 
-// pageCSS is the page's style sheet, as written (web/src/page.css).
+// pageCSS is the page's style sheet, as written: the files web/src/page.css imports, joined in the
+// order it imports them, which is the order of the built page.css.
 func pageCSS(t *testing.T) string {
 	t.Helper()
-	b, err := os.ReadFile("../../web/src/page.css")
+	entry, err := os.ReadFile("../../web/src/page.css")
 	if err != nil {
 		t.Fatal(err)
 	}
-	return string(b)
+	var css strings.Builder
+	for _, m := range regexp.MustCompile(`@import "([^"]+)";`).FindAllStringSubmatch(string(entry), -1) {
+		part, err := os.ReadFile(filepath.Join("../../web/src", m[1]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		css.Write(part)
+		css.WriteString("\n")
+	}
+	if css.Len() == 0 {
+		t.Fatal("web/src/page.css imports no file")
+	}
+	return css.String()
 }
 
-// The colour tokens of web/src/page.css are checked here, next to the palette, on cards tinted by
+// The colour tokens of web/src/styles are checked here, next to the palette, on cards tinted by
 // every palette colour.
 func TestThemeContrast(t *testing.T) {
 	css := pageCSS(t)

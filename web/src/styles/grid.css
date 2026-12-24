@@ -1,0 +1,207 @@
+/* Layout of a tab: groups stacked, each a heading over a bento grid of cards. */
+.tab {
+  flex-direction: column;
+  gap: 1.75rem;
+}
+
+/*
+ * Tab switching (behaviour: keep it when the look changes). Works without JavaScript: the panel
+ * named in the URL's #fragment is shown, else the first one.
+ */
+.tab {
+  display: none;
+  scroll-margin-top: 100rem; /* far more than what is above the panels: a switch goes to the top */
+}
+.tab:target,
+.tabs:not(:has(.tab:target)) > .tab:first-child {
+  display: flex;
+}
+
+.group h2 {
+  margin: 0 0 0.75rem 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/*
+ * The bento grid (docs/development/decisions/ui.md). A card may span more columns (grid-column).
+ *
+ * Two columns up to the first breakpoint, because the server pairs plain tiles for exactly two
+ * (.row-wide below). From there, as many columns as fit, none narrower than the tile that holds a
+ * widget's three figures at the large size: three --figure-min and two gaps of 0.75rem, padding
+ * 2 x 1.5rem and border 2 x 1px. The breakpoint is the window W that holds three such columns, two
+ * gaps of 1rem, the page's side padding (2 x clamp(16px, 4vw, 56px), which is 2 x 0.04 W at
+ * that width) and a classic scrollbar of up to 17 px (Windows, Linux), which a media query counts
+ * in W but the page cannot use, rounded up to the next 0.125em:
+ *   three: 3 columns + 2 x 16 + 17 = W - 2 x 0.04 W
+ * TestGridFollowsTheFigureWidth (internal/server) does this sum from --figure-min. It assumes the
+ * default 16 px text size: with a smaller one, the room just above the breakpoint can be about
+ * 1 px short behind a scrollbar, and auto-fill then drops to two columns there, as the grid has
+ * below it. No tile spans more than a column above the breakpoint, so no row has a hole.
+ */
+.bento {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(12.5rem, auto); /* taller only if a tile needs it */
+  gap: 1rem;
+}
+@media (min-width: 79.625em) {
+  .bento {
+    grid-template-columns: repeat(auto-fill, minmax(23.375rem, 1fr));
+  }
+}
+@media (max-width: 40em) {
+  .bento {
+    grid-auto-rows: minmax(7.5rem, auto); /* a row with a widget grows to fit its figures */
+    gap: 0.75rem;
+  }
+}
+/*
+ * Where a column is narrower than that, a tile with a widget takes the whole row, so its three
+ * figures still share one. So does a plain tile that this leaves without a partner in its row (the
+ * server marks it), so no row has a hole. Two columns need 2 columns + 16 + 17 = W - 2 x 0.04 W,
+ * rounded up to the next 0.125em.
+ */
+@media (max-width: 53.125em) {
+  .bento > .row-wide {
+    grid-column: 1 / -1;
+  }
+}
+.links {
+  margin-top: 0.75rem;
+}
+
+/*
+ * A card: the glass every bento box shares. No backdrop blur: it would cost a compositing layer per
+ * card and work on every scrolled frame (docs/development/decisions/ui.md).
+ */
+.card {
+  box-sizing: border-box;
+  padding: 1.375rem 1.5rem;
+  border-radius: 24px;
+  background:
+    linear-gradient(
+      160deg,
+      color-mix(in srgb, var(--tile-color, transparent) var(--tile-tint), transparent),
+      transparent
+    ),
+    var(--card);
+  border: 1px solid var(--card-edge);
+  box-shadow: inset 0 1px 0 var(--card-highlight);
+}
+@media (max-width: 40em) {
+  .card {
+    padding: 1rem 1.125rem;
+    border-radius: 22px;
+  }
+}
+
+/* A tile: a card tinted by the app's colour (--tile-color). */
+.tile {
+  --tile-tint: var(--tint);
+  position: relative;
+  container-type: inline-size; /* the widget's figures fit themselves to the tile's width */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  height: 100%;
+  text-decoration: none;
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    border-color 160ms ease,
+    --tile-tint 160ms ease;
+}
+.tile:hover,
+.tile:focus-visible {
+  --tile-tint: var(--tint-hover);
+  transform: translateY(-4px);
+  border-color: var(--card-edge-hover);
+  box-shadow:
+    inset 0 1px 0 var(--card-highlight),
+    0 14px 30px -14px color-mix(in srgb, var(--tile-color) 70%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: none;
+  }
+}
+
+/* The icon's box, the same for a logo and an initial, so nothing around it moves. */
+.tile-icon {
+  box-sizing: border-box;
+  width: 3rem;
+  height: 3rem;
+}
+/* No icon file: the initial, white on a square of the app's colour. */
+.tile-initial {
+  display: grid;
+  place-items: center;
+  border-radius: 0.875rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #fff;
+  background: var(--tile-color);
+}
+/*
+ * A logo (docs/development/decisions/ui.md) is drawn whole. No rounded corners: an image is
+ * clipped to them even inside its padding.
+ */
+.tile-logo {
+  padding: 0.125rem;
+  object-fit: contain;
+}
+
+.tile-name {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.tile-description {
+  display: -webkit-box;
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* Keyboard focus: the accent colour, on everything that can be focused. */
+.tile:focus-visible,
+.search-field:focus-visible,
+.theme-switch:focus-visible,
+.tab-links a:focus-visible,
+.tab-more:focus-visible,
+.tab-menu a:focus-visible,
+.links a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Phone: smaller icon and name; the description stays in search. */
+@media (max-width: 40em) {
+  .tile-icon {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .tile-initial {
+    border-radius: 0.75rem;
+    font-size: 1.125rem;
+  }
+  .tile-name {
+    font-size: 1rem;
+  }
+  .tile-description {
+    display: none;
+  }
+}

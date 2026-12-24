@@ -1,0 +1,92 @@
+/*
+ * A monitored tile's status, top right: a check when up, dots while checking, a cross when down.
+ * The shape tells the state without colour; the words are for screen readers and the tooltip
+ * (docs/development/decisions/ui.md).
+ */
+.tile-status {
+  --status-color: var(--status-unknown);
+  position: absolute;
+  top: 2.125rem; /* level with the middle of the 3rem icon below the 1.375rem padding */
+  right: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  color: var(--status-color);
+  background: color-mix(in srgb, var(--status-color) 14%, transparent);
+}
+@media (max-width: 40em) {
+  .tile-status {
+    top: 1.5rem; /* level with the middle of the 2.5rem icon below the 1rem padding */
+    right: 1.125rem;
+  }
+  .tile-lone:has(.tile-status) .tile-text {
+    padding-right: 2rem; /* the 1.5rem glyph and a 0.5rem gap */
+  }
+}
+.tile-status[data-status="up"] {
+  --status-color: var(--status-up);
+}
+.tile-status[data-status="down"] {
+  --status-color: var(--status-down);
+}
+.tile-status svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/*
+ * A widget tile with a figure past its threshold (tile-warn, set by widgets.ts): an up status
+ * shows the warning glyph in place of the check. Down keeps its cross, as an app that does not
+ * answer matters more than its figures. A widget tile without a status shows the warning glyph
+ * alone in the same place (tile-flag).
+ */
+.status-warn,
+.tile-warn .tile-status[data-status="up"] svg:not(.status-warn) {
+  display: none;
+}
+.tile-warn :is(.tile-flag, .tile-status[data-status="up"]) {
+  --status-color: var(--warn);
+}
+.tile-warn :is(.tile-flag, .tile-status[data-status="up"]) .status-warn {
+  display: block;
+}
+.tile-flag {
+  visibility: hidden;
+}
+.tile-warn .tile-flag {
+  visibility: visible;
+}
+/* "Checking": the three dots light up one after another. */
+.status-checking circle {
+  fill: currentColor;
+  stroke: none;
+  animation: status-checking 1.2s ease-in-out infinite;
+}
+.status-checking circle:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.status-checking circle:nth-child(3) {
+  animation-delay: 0.4s;
+}
+@keyframes status-checking {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .status-checking circle {
+    animation: none;
+  }
+}
