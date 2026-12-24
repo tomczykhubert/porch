@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.4.0](https://github.com/tomczykhubert/porch/compare/v0.3.2...v0.4.0) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* **ui:** other_apps: true on a tab shows a dock of its hidden apps ([#298](https://github.com/tomczykhubert/porch/issues/298))
+
+### Features
+
+* **config:** keep a tile off the page with page: false, still found by search ([#285](https://github.com/tomczykhubert/porch/issues/285)) ([c0bb8e0](https://github.com/tomczykhubert/porch/commit/c0bb8e0fc057fa85da01391a4a6af7c65fde6b3f))
+* **search:** browse every app from an empty palette, in sections by group ([#286](https://github.com/tomczykhubert/porch/issues/286)) ([c401de2](https://github.com/tomczykhubert/porch/commit/c401de2a645f5aba48f901676d9ce3f2a629eda9))
+* **search:** figures and status of an app off the page in the preview ([#288](https://github.com/tomczykhubert/porch/issues/288)) ([9e21e49](https://github.com/tomczykhubert/porch/commit/9e21e49b9aaf30ccedd46af0e890fb439bf85d69))
+* **search:** find a group's apps by typing its name ([#289](https://github.com/tomczykhubert/porch/issues/289)) ([af88047](https://github.com/tomczykhubert/porch/commit/af88047b20145119c63cd277d15fea67be5061dd))
+* **search:** qualifiers in the palette instead of group chips ([#296](https://github.com/tomczykhubert/porch/issues/296)) ([1ea2e43](https://github.com/tomczykhubert/porch/commit/1ea2e43905618d127ba748387b104b5c49d92cea))
+* **search:** the Other apps entry opens the palette on the apps kept off the page ([#292](https://github.com/tomczykhubert/porch/issues/292)) ([87342b7](https://github.com/tomczykhubert/porch/commit/87342b7cf75ade828af6b77030999e3cc1b22381))
+* **search:** the rest of a widget's figures in the preview pane ([#290](https://github.com/tomczykhubert/porch/issues/290)) ([4aa8550](https://github.com/tomczykhubert/porch/commit/4aa85506a2b9a1458cc7a1a8ac978598c1d4e60b))
+* **ui:** an Other apps entry in the grid for the apps off the page ([#287](https://github.com/tomczykhubert/porch/issues/287)) ([c1d396c](https://github.com/tomczykhubert/porch/commit/c1d396c99c56420297e8ead8b0fbfb6c479e7e8f))
+* **ui:** five and six columns on wide screens ([#295](https://github.com/tomczykhubert/porch/issues/295)) ([3948ad8](https://github.com/tomczykhubert/porch/commit/3948ad8e3034897348b0cfccc3f75fe3a148f84c))
+* **ui:** other_apps: true on a tab shows a dock of its hidden apps ([#298](https://github.com/tomczykhubert/porch/issues/298)) ([2283fd4](https://github.com/tomczykhubert/porch/commit/2283fd48408314a7df91fda08fcafa1ee1ad1a9d))
+* **ui:** the Other apps button in the window's corner instead of the dock ([#300](https://github.com/tomczykhubert/porch/issues/300)) ([85b500e](https://github.com/tomczykhubert/porch/commit/85b500e3b18f52129194dc78fe2fcd2effa2da40))
+
 ## [0.3.2](https://github.com/tomczykhubert/porch/compare/v0.3.1...v0.3.2) (2026-12-20)
 
 
