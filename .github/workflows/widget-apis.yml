@@ -1,0 +1,35 @@
+name: Widget APIs
+
+# Compares the published API specs of the apps' latest releases with what the widgets read
+# (make check-apis), so that a change is noticed before a widget stops working. It runs weekly and
+# by hand, never on a pull request: it depends on other projects' sites. The failed run is the
+# notice, and its log names the widget, the app's version, the path and the key.
+
+on:
+  schedule:
+    - cron: "43 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: widget-apis
+  cancel-in-progress: false
+
+jobs:
+  widget-apis:
+    name: the apps' published APIs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Compare the apps' specs with what the widgets read
+        run: make check-apis
