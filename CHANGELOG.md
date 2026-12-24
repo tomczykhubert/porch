@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.1](https://github.com/tomczykhubert/porch/compare/v0.4.0...v0.4.1) (2026-12-24)
+
+
+### Features
+
+* **widgets:** a form for reporting a widget that stopped working ([#310](https://github.com/tomczykhubert/porch/issues/310)) ([9e0fdc4](https://github.com/tomczykhubert/porch/commit/9e0fdc48766c3033bd256403a9c1a8d6f6540082))
+
+
+### Bug fixes
+
+* **ui:** every control has the same hover, corners and focus ring ([#307](https://github.com/tomczykhubert/porch/issues/307)) ([4b57019](https://github.com/tomczykhubert/porch/commit/4b570194e962d3870568bcc6c98ffd7f5b024000))
+
 ## [0.4.0](https://github.com/tomczykhubert/porch/compare/v0.3.2...v0.4.0) (2026-12-24)
 
 
