@@ -31,7 +31,7 @@
 }
 .clock-time,
 .weather-temperature {
-  font-family: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
+  font-family: var(--font-figure);
   font-weight: 500;
   line-height: 1;
 }

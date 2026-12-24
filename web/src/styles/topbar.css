@@ -22,11 +22,50 @@
   inset: calc(-2.5rem - env(safe-area-inset-top)) calc(-1 * var(--gutter-right)) -0.75rem
     calc(-1 * var(--gutter-left));
   background: color-mix(in srgb, var(--bg) 72%, transparent);
-  backdrop-filter: blur(24px);
+  backdrop-filter: var(--blur-bar);
 }
 /* Over an image the strip's edge would show as a line: it reaches further and fades out from the
    pills' bottom edge instead. */
 :root[data-background="image"] .top-bar::before {
   bottom: -2rem;
   mask-image: linear-gradient(#000 calc(100% - 2rem), transparent);
+}
+
+/* The theme switch: the icon shows the current theme. */
+.theme-switch {
+  flex: none;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--card-edge);
+  background: var(--pill);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.theme-icon {
+  display: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:root[data-theme="system"] .theme-icon-system,
+:root[data-theme="light"] .theme-icon-light,
+:root[data-theme="dark"] .theme-icon-dark {
+  display: block;
+}
+/* Only where a pointer hovers: after a tap a phone keeps the hover, and this stays on the page. */
+@media (hover: hover) {
+  .theme-switch:hover {
+    color: var(--text);
+    border-color: var(--card-edge-hover);
+    background: color-mix(in srgb, var(--text) var(--hover-wash), var(--pill));
+  }
 }

@@ -53,7 +53,7 @@
   min-width: min-content;
 }
 .widget-value {
-  font-family: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
+  font-family: var(--font-figure);
   font-size: 1.5rem;
   font-weight: 600;
   line-height: 1.125;
@@ -74,7 +74,7 @@
   display: block;
   height: 5px;
   margin-top: 0.375rem;
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   background: var(--bar-track);
   overflow: hidden;
 }
@@ -118,7 +118,7 @@
   align-self: flex-start;
   width: 3.5rem;
   max-width: 100%;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-small);
   background: var(--bar-track);
   color: transparent;
   animation: widget-loading 1.6s ease-in-out 0.5s infinite;
@@ -175,40 +175,16 @@
   margin-top: calc(0.375rem + 5px); /* the bar's margin and height */
 }
 
-/* Words for screen readers only. */
-.visually-hidden,
-.tab-more[data-current] .tab-more-word {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/*
- * Phone: a tile with a widget is laid out as on a desktop, across the row. A plain tile left
- * without a partner in its row is low, with the icon beside the name.
- */
+/* Phone: a tile with a widget is laid out as on a desktop, across the row. */
 @media (max-width: 40em) {
-  .tile-lone {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    column-gap: 0.875rem;
-  }
-  .tile-widget .tile-icon,
-  .tile-lone .tile-icon {
+  .tile-widget .tile-icon {
     width: 3rem;
     height: 3rem;
   }
-  .tile-widget .tile-initial,
-  .tile-lone .tile-initial {
-    border-radius: 0.875rem;
+  .tile-widget .tile-initial {
     font-size: 1.25rem;
   }
-  .tile-widget .tile-description,
-  .tile-lone .tile-description {
+  .tile-widget .tile-description {
     display: -webkit-box;
   }
 }

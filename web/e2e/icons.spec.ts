@@ -60,10 +60,8 @@ for (const { name, width } of [
   });
 }
 
-for (const { width, radius } of [
-  { width: 1280, radius: "14px" },
-  { width: 390, radius: "12px" },
-]) {
+// The corner is a share of the square (--radius-icon), so the initial keeps one shape at any size.
+for (const width of [1280, 390]) {
   test(`an app without a logo shows its initial on a square of its colour, ${width} px wide`, async ({
     page,
   }) => {
@@ -73,7 +71,7 @@ for (const { width, radius } of [
     await expect(films).toHaveText("F");
     const { background, radius: drawn } = await look(films);
     expect(background).toBe(await tileColor(films));
-    expect(drawn).toBe(radius);
+    expect(drawn).toBe("30%");
   });
 }
 

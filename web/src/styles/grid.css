@@ -21,7 +21,7 @@
   margin: 0 0 0.75rem 0.25rem;
   font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
@@ -84,7 +84,7 @@
 .card {
   box-sizing: border-box;
   padding: 1.375rem 1.5rem;
-  border-radius: 24px;
+  border-radius: var(--radius-card);
   background:
     linear-gradient(
       160deg,
@@ -93,13 +93,19 @@
     ),
     var(--card);
   border: 1px solid var(--card-edge);
-  box-shadow: inset 0 1px 0 var(--card-highlight);
+  box-shadow: var(--shadow-edge);
 }
 @media (max-width: 40em) {
   .card {
     padding: 1rem 1.125rem;
-    border-radius: 22px;
   }
+}
+
+/* Registered so a change of tint (on hover) animates instead of jumping. */
+@property --tile-tint {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
 }
 
 /* A tile: a card tinted by the app's colour (--tile-color). */
@@ -114,10 +120,10 @@
   height: 100%;
   text-decoration: none;
   transition:
-    transform 160ms ease,
-    box-shadow 160ms ease,
-    border-color 160ms ease,
-    --tile-tint 160ms ease;
+    transform var(--duration-hover) ease,
+    box-shadow var(--duration-hover) ease,
+    border-color var(--duration-hover) ease,
+    --tile-tint var(--duration-hover) ease;
 }
 .tile:hover,
 .tile:focus-visible {
@@ -125,7 +131,7 @@
   transform: translateY(-4px);
   border-color: var(--card-edge-hover);
   box-shadow:
-    inset 0 1px 0 var(--card-highlight),
+    var(--shadow-edge),
     0 14px 30px -14px color-mix(in srgb, var(--tile-color) 70%, transparent);
 }
 
@@ -145,7 +151,7 @@
 .tile-initial {
   display: grid;
   place-items: center;
-  border-radius: 0.875rem;
+  border-radius: var(--radius-icon);
   font-size: 1.25rem;
   font-weight: 600;
   color: #fff;
@@ -176,18 +182,6 @@
   -webkit-box-orient: vertical;
 }
 
-/* Keyboard focus: the accent colour, on everything that can be focused. */
-.tile:focus-visible,
-.search-field:focus-visible,
-.theme-switch:focus-visible,
-.tab-links a:focus-visible,
-.tab-more:focus-visible,
-.tab-menu a:focus-visible,
-.links a:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 /* Phone: smaller icon and name; the description stays in search. */
 @media (max-width: 40em) {
   .tile-icon {
@@ -195,7 +189,6 @@
     height: 2.5rem;
   }
   .tile-initial {
-    border-radius: 0.75rem;
     font-size: 1.125rem;
   }
   .tile-name {
@@ -203,5 +196,22 @@
   }
   .tile-description {
     display: none;
+  }
+  /* A plain tile left without a partner in its row is low, with the icon beside the name. */
+  .tile-lone {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.875rem;
+  }
+  .tile-lone .tile-icon {
+    width: 3rem;
+    height: 3rem;
+  }
+  .tile-lone .tile-initial {
+    font-size: 1.25rem;
+  }
+  .tile-lone .tile-description {
+    display: -webkit-box;
   }
 }

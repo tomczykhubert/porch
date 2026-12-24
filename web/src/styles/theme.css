@@ -1,56 +1,3 @@
-/*
- * Inter, self-hosted, Latin and Latin Extended only; other scripts use the system font.
- * font-display: optional: if the font is not ready at once, this view keeps the system font
- * instead of swapping and shifting the layout (docs/development/decisions/ui.md).
- */
-@font-face {
-  font-family: "Inter Variable";
-  font-style: normal;
-  font-display: optional;
-  font-weight: 100 900;
-  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
-    format("woff2-variations");
-  unicode-range:
-    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Inter Variable";
-  font-style: normal;
-  font-display: optional;
-  font-weight: 100 900;
-  src: url("@fontsource-variable/inter/files/inter-latin-ext-wght-normal.woff2")
-    format("woff2-variations");
-  unicode-range:
-    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
-    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
-    U+A720-A7FF;
-}
-
-/* Registered so a change of tint (on hover) animates instead of jumping. */
-@property --tile-tint {
-  syntax: "<percentage>";
-  inherits: false;
-  initial-value: 0%;
-}
-
-/*
- * Space Grotesk for the big figures (clock, temperature, widget values). font-display: block,
- * unlike Inter: their columns are sized for this face, so the browser waits for the file rather
- * than draw a fallback that may not fit (docs/development/decisions/ui.md).
- */
-@font-face {
-  font-family: "Space Grotesk Variable";
-  font-style: normal;
-  font-display: block;
-  font-weight: 300 700;
-  src: url("@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2")
-    format("woff2-variations");
-  unicode-range:
-    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
 /* Light theme tokens (the default). TestThemeContrast (internal/server) checks their contrast. */
 :root {
   color-scheme: light;
@@ -63,7 +10,7 @@
   --pill: rgb(15 20 30 / 0.06);
   --row-chosen: rgb(15 20 30 / 0.08);
   --backdrop: rgb(238 240 244 / 0.55);
-  --palette-shadow: rgb(15 20 30 / 0.14);
+  --shadow-color: rgb(15 20 30 / 0.14);
   --pill-active: #12141a;
   --pill-active-text: #eef0f4;
   --tint: 18%;
@@ -109,7 +56,7 @@
     --pill: rgb(255 255 255 / 0.06);
     --row-chosen: rgb(255 255 255 / 0.12);
     --backdrop: rgb(5 6 9 / 0.45);
-    --palette-shadow: rgb(0 0 0 / 0.45);
+    --shadow-color: rgb(0 0 0 / 0.45);
     --pill-active: #e6e9ef;
     --pill-active-text: #0b0c10;
     --tint: 24%;
@@ -135,7 +82,7 @@
   --pill: rgb(255 255 255 / 0.06);
   --row-chosen: rgb(255 255 255 / 0.12);
   --backdrop: rgb(5 6 9 / 0.45);
-  --palette-shadow: rgb(0 0 0 / 0.45);
+  --shadow-color: rgb(0 0 0 / 0.45);
   --pill-active: #e6e9ef;
   --pill-active-text: #0b0c10;
   --tint: 24%;
@@ -167,4 +114,27 @@
   --pill: #1a1b1e;
   --bar-track: #2e2f33;
   --dim: 45%;
+}
+
+/*
+ * The scales every element draws from (docs/development/decisions/ui.md#the-look), the same in
+ * both themes. A block of its own, after the themes': internal/server reads the first :root block
+ * as the light theme's tokens.
+ */
+:root {
+  --radius-card: 24px;
+  --radius-control: 14px;
+  --radius-item: 10px;
+  --radius-small: 6px;
+  --radius-pill: 999px;
+  --radius-icon: 30%; /* of the icon's box, so an initial keeps one shape at every size */
+  --shadow-edge: inset 0 1px 0 var(--card-highlight);
+  --shadow-float: 0 10px 30px var(--shadow-color);
+  --shadow-modal: 0 40px 100px var(--shadow-color);
+  --blur-glass: blur(40px) saturate(160%);
+  --blur-bar: blur(24px);
+  --duration-hover: 160ms;
+  --hover-wash: 6%;
+  --font-text: "Inter Variable", system-ui, sans-serif;
+  --font-figure: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
 }
