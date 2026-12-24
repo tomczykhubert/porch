@@ -18,4 +18,4 @@ about. Each fact has one home, and other places link to it.
 - [`ui.md`](ui.md): themes and the background, the grid, apps off the page, the page's policy, the
   look, the top bar, notifications, widget tiles, tile status, icons and fonts.
 - [`examples.md`](examples.md): the sample config, logos, screenshots and proxy examples.
-- [`testing.md`](testing.md): end-to-end tests and the speed measurement.
+- [`testing.md`](testing.md): end-to-end tests, the speed measurement and the check of the apps' APIs.
