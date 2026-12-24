@@ -10,8 +10,9 @@
 # that the server leaves out of the other's page. The apps are real products at invented addresses
 # (*.example.com), so most status checks are off (monitor: false). In `make dev` the fake apps
 # (tools/fakeapps on 127.0.0.1:8090) answer the widgets and the "Up" checks from recorded
-# responses, and the Server tab shows the other states (Down, Checking, No data). Where the logos
-# come from: icons/NOTICE.md.
+# responses. The other states (Down, Checking, No data) are on Uptime Kuma and Immich (old) in the
+# Server tab. They have page: false, so the palette's preview shows them, reached from the tab's
+# Other apps button. Where the logos come from: icons/NOTICE.md.
 version: 1
 
 locale: en

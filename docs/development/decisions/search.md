@@ -57,28 +57,29 @@ replace what the viewer typed.
 - **Tab accepts the chosen suggestion**, else a value already typed whole (`group:media` becomes
   `group:Media `), else the first suggestion; with none, Tab is the browser's. Enter or a click on
   a suggestion accepts it too, and the focus stays in the input. A suggestion replaces the word
-  the rows were made for, at the caret as it was then. A keyword inserts `group:` so its values
-  follow; a value or an `is:` qualifier comes with a space after it. Before the colon the best app
-  stays chosen, so Enter still opens it, and with no app the first row after the suggestions, so
-  "tab" typed for the web still searches it; after the colon, until the value is whole, the first
-  suggestion is, so Enter completes it. Where the pointer is fine, the chosen suggestion shows the
-  `Tab` key. In the preview pane a suggestion shows its words and what it keeps,
-  without actions.
+  the rows were made for, at the caret as it was then. A keyword inserts itself with its colon
+  (`group:`), so its values follow; a value or an `is:` qualifier comes with a space after it.
+  Before the colon the best app stays chosen, so Enter still opens it, and with no app the first
+  row after the suggestions, so "tab" typed for the web still searches it; after the colon, until
+  the value is whole, the first suggestion is, so Enter completes it. Where the pointer is fine,
+  the chosen suggestion shows the `Tab` key. In the preview pane a suggestion shows its words and
+  what it keeps, without actions.
 - **Typing a group's name lists its apps.** An app whose group's name, or a word in it, starts
   with the query matches with the lowest rank, below an address. The query needs three characters
   or the whole name, so "me" doesn't list every app of Media. So "dom" lists the tab "Dom" and the
   app Domoticz first, then the apps of the group Dom.
 - **A preview pane shows the chosen row** beside the results, one widget tile column wide, so an
-  app's figures are its tile's. It shows from the two-column breakpoint and 34em of height, where
-  it fits whole under the input, and the palette has that width from the moment it opens. Below,
-  the pane isn't built at all. Every kind fills the same slots (head, meta, body, menu, address,
-  actions), and a slot it has nothing for stays empty, so nothing moves while arrowing. Its
-  actions repeat Enter and Ctrl/⌘+Enter and are links outside the Tab order. A pointer moving
-  mostly rightwards keeps the chosen row, so it can cross other rows on its way to the pane.
+  app's figures are its tile's. It shows from the width where a column first holds a widget tile,
+  and 34em of height, where it fits whole under the input, and the palette has that width from the
+  moment it opens. Below, the pane isn't built at all. Every kind fills the same slots (head,
+  meta, body, menu, address, actions), and a slot it has nothing for stays empty, so nothing moves
+  while arrowing. Its actions repeat Enter and Ctrl/⌘+Enter and are links outside the Tab order. A
+  pointer moving mostly rightwards keeps the chosen row, so it can cross other rows on its way to
+  the pane.
 - **The pane copies the app's tile.** It copies its status and figures and follows the tile
   itself with a `MutationObserver`, so it says what the tile says whichever answer comes first.
-  Its server-side additions, an app's tab, group and tile keys, come from the viewer's index, which also holds the tiles that are off the page
-  ([UI](ui.md#the-page)).
+  Its server-side additions, an app's tab, group and tile keys, come from the viewer's index,
+  which also holds the tiles that are off the page ([UI](ui.md#the-page)).
   An app off the page has a stand-in tile outside the document, which `status.ts` keeps with the
   last statuses and `widgets.ts` fills by asking for that widget alone
   ([widgets](widgets.md)).

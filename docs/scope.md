@@ -17,8 +17,8 @@ figures, and works behind a forward-auth proxy.
 
 - On a warm browser, typing works within about 50 ms of opening a new tab, and tiles appear
   within about 100 ms, even when every request through the proxy takes 100–300 ms.
-- One search covers apps, hidden sites and shortcuts by name, description and address, with or
-  without diacritics, plus "visit URL" and a web search of your choice.
+- One search covers apps (those kept off the page too), sites and links, by name, description,
+  address and group, with or without diacritics, plus "visit URL" and a web search of your choice.
 - A cached page never reloads in a loop and is never shown unstyled. While Porch can be reached,
   it never outlives the user's session. When it can't be reached, for example on another network,
   the cached page stays, without widget figures, until Porch is reachable again.

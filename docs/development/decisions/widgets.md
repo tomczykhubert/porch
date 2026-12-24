@@ -30,11 +30,11 @@ each widget's figures in [`docs/widgets/`](../../widgets/README.md).
   starts a fetch, waits briefly, and answers "pending". Figures a page received long ago give way
   to the placeholder as soon as a refresh starts.
 - **A widget off the page is fetched only for the preview pane.** `/api/widgets` leaves out the
-  widgets of `page: false` tiles. The pane asks `/api/widgets?key=K` once it rests on such an
-  app for a moment, then as a tile does: every minute and when the page is seen again. Holding an
-  arrow through hidden apps asks for none of them. The key is looked up among the viewer's own widgets, so
-  another audience's key, or another person's, is not found. The search item carries the
-  widget's placeholder labels, so the pane doesn't move when the figures come.
+  widgets of `page: false` tiles. The pane asks `/api/widgets?key=K` once it rests on such an app
+  for a moment, then as a tile does: every minute and when the page is seen again. Holding an
+  arrow through hidden apps asks for none of them. The key is looked up among the viewer's own
+  widgets, so another audience's key, or another person's, is not found. The search item carries
+  the widget's placeholder labels, so the pane doesn't move when the figures come.
 - **The preview pane lists the rest of the menu**, below the tile's figures: the figures of the
   widget's menu that its tile doesn't show, in the menu's order, as label and value in two
   columns. The pane asks for them with `/api/widgets?key=K&menu=1`, by the same key, rules and
