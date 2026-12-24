@@ -137,6 +137,17 @@ func themeTokens(t *testing.T, css, selector string) map[string]string {
 	return tokens
 }
 
+// scaleTokens are the tokens of the block after the themes' (the last :root block), the same in
+// every theme: the radii, shadows and the hover's wash.
+func scaleTokens(t *testing.T, css string) map[string]string {
+	t.Helper()
+	i := strings.LastIndex(css, ":root {")
+	if i < 0 || i == strings.Index(css, ":root {") {
+		t.Fatal("page.css has no :root block of scales after the light theme's")
+	}
+	return themeTokens(t, css[i:], ":root")
+}
+
 // pageCSS is the page's style sheet, as written: the files web/src/page.css imports, joined in the
 // order it imports them, which is the order of the built page.css.
 func pageCSS(t *testing.T) string {
@@ -168,6 +179,7 @@ func TestThemeContrast(t *testing.T) {
 	checkBlocksAgree(t, css, `:root:not([data-theme="light"])`, `:root[data-theme="dark"]`)
 	for theme, selector := range map[string]string{"light": ":root", "dark": `:root[data-theme="dark"]`} {
 		tk := themeTokens(t, css, selector)
+		maps.Copy(tk, scaleTokens(t, css))
 		page := solid("the page", parseColor(t, tk["bg"]))
 		card := checkText(t, theme+" theme", tk, page)
 		grounds := append([]ground{page, card}, append(tintedCards(t, tk, card, "tint"), tintedCards(t, tk, card, "tint-hover")...)...)
@@ -223,6 +235,7 @@ func imageTokens(t *testing.T, css, theme string) map[string]string {
 	if theme == "light" {
 		tk := themeTokens(t, css, ":root")
 		maps.Copy(tk, light)
+		maps.Copy(tk, scaleTokens(t, css))
 		return tk
 	}
 	tk := themeTokens(t, css, `:root[data-theme="dark"]`)
@@ -232,6 +245,7 @@ func imageTokens(t *testing.T, css, theme string) map[string]string {
 			t.Errorf("--%s over an image is not set again in the dark theme, so its light value applies there", name)
 		}
 	}
+	maps.Copy(tk, scaleTokens(t, css))
 	return tk
 }
 
@@ -285,8 +299,9 @@ func decodeRGBA(t *testing.T, path string) *image.RGBA {
 	return img
 }
 
-// checkText checks the text, the pills, the focus ring and the status labels on the page's ground,
-// and returns a card's ground on it.
+// checkText checks the text, the pills at rest and under the pointer (a wash of the text colour
+// over the pill), the focus ring and the status labels on the page's ground, and returns a card's
+// ground on it.
 func checkText(t *testing.T, theme string, tk map[string]string, page ground) ground {
 	t.Helper()
 	color := func(name string) rgba { return parseColor(t, tk[name]) }
@@ -299,7 +314,9 @@ func checkText(t *testing.T, theme string, tk map[string]string, page ground) gr
 	check("text", color("text"), card, 4.5)
 	check("muted text", color("text-muted"), card, 4.5)
 	check("muted text", color("text-muted"), page, 4.5)
-	check("muted text", color("text-muted"), page.under("a pill", color("pill")), 4.5)
+	pill := page.under("a pill", color("pill"))
+	check("muted text", color("text-muted"), pill, 4.5)
+	check("text", color("text"), pill.under("a hovered pill", washed(t, tk, color("text"))), 4.5)
 	check("the active tab's text", color("pill-active-text"), solid("its pill", color("pill-active")), 4.5)
 	check("focus ring (accent)", color("accent"), page, 3)
 	for _, label := range []string{"status-up", "status-unknown", "status-down"} {
@@ -321,9 +338,9 @@ func checkOtherAppsButton(t *testing.T, theme string, tk map[string]string) {
 	t.Helper()
 	color := func(name string) rgba { return parseColor(t, tk[name]) }
 	behind := ground{"anything behind it", rgba{0, 0, 0, 1}, white}
-	bg, text := color("bg"), color("text")
+	bg := color("bg")
 	rest := behind.under("the button", rgba{bg.r, bg.g, bg.b, 0.85})
-	hover := rest.under("the button hovered", rgba{text.r, text.g, text.b, 0.06})
+	hover := rest.under("the button hovered", washed(t, tk, color("text")))
 	for _, back := range []ground{rest, hover} {
 		for _, name := range []string{"text", "text-muted"} {
 			if r := worstContrast(color(name), back); r < 4.5 {
@@ -331,6 +348,17 @@ func checkOtherAppsButton(t *testing.T, theme string, tk map[string]string) {
 			}
 		}
 	}
+}
+
+// washed is c at the strength of the hover's wash (--hover-wash), to paint over a ground.
+func washed(t *testing.T, tk map[string]string, c rgba) rgba {
+	t.Helper()
+	wash, err := strconv.ParseFloat(strings.TrimSuffix(tk["hover-wash"], "%"), 64)
+	if err != nil {
+		t.Fatalf("--hover-wash: %v", err)
+	}
+	c.a = wash / 100
+	return c
 }
 
 // paletteGrounds are the palette's: a card over the dimmed backdrop over each ground it can cover

@@ -41,6 +41,10 @@ matching file in [`docs/development/decisions/`](docs/development/decisions/READ
   smaller.
 - In CSS, size text and the space around it in `rem`, in steps of 0.125rem. Breakpoints are in
   `em`; borders, shadows and decoration in px.
+- Draw a new element from the scales at the end of `web/src/styles/theme.css` (radius, shadow,
+  blur, motion) and give it the states of its kind in
+  [`ui.md`](docs/development/decisions/ui.md#the-look); a value the scale lacks changes the scale,
+  not one element.
 - A component's styles go in its file in `web/src/styles/`, with its phone rules. `page.css` only
   imports those files, in the order the rules must have: a rule that must win comes later.
 - Format only with `make fmt`.

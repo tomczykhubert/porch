@@ -10,7 +10,7 @@
   --pill: rgb(15 20 30 / 0.06);
   --row-chosen: rgb(15 20 30 / 0.08);
   --backdrop: rgb(238 240 244 / 0.55);
-  --palette-shadow: rgb(15 20 30 / 0.14);
+  --shadow-color: rgb(15 20 30 / 0.14);
   --pill-active: #12141a;
   --pill-active-text: #eef0f4;
   --tint: 18%;
@@ -56,7 +56,7 @@
     --pill: rgb(255 255 255 / 0.06);
     --row-chosen: rgb(255 255 255 / 0.12);
     --backdrop: rgb(5 6 9 / 0.45);
-    --palette-shadow: rgb(0 0 0 / 0.45);
+    --shadow-color: rgb(0 0 0 / 0.45);
     --pill-active: #e6e9ef;
     --pill-active-text: #0b0c10;
     --tint: 24%;
@@ -82,7 +82,7 @@
   --pill: rgb(255 255 255 / 0.06);
   --row-chosen: rgb(255 255 255 / 0.12);
   --backdrop: rgb(5 6 9 / 0.45);
-  --palette-shadow: rgb(0 0 0 / 0.45);
+  --shadow-color: rgb(0 0 0 / 0.45);
   --pill-active: #e6e9ef;
   --pill-active-text: #0b0c10;
   --tint: 24%;
@@ -114,4 +114,27 @@
   --pill: #1a1b1e;
   --bar-track: #2e2f33;
   --dim: 45%;
+}
+
+/*
+ * The scales every element draws from (docs/development/decisions/ui.md#the-look), the same in
+ * both themes. A block of its own, after the themes': internal/server reads the first :root block
+ * as the light theme's tokens.
+ */
+:root {
+  --radius-card: 24px;
+  --radius-control: 14px;
+  --radius-item: 10px;
+  --radius-small: 6px;
+  --radius-pill: 999px;
+  --radius-icon: 30%; /* of the icon's box, so an initial keeps one shape at every size */
+  --shadow-edge: inset 0 1px 0 var(--card-highlight);
+  --shadow-float: 0 10px 30px var(--shadow-color);
+  --shadow-modal: 0 40px 100px var(--shadow-color);
+  --blur-glass: blur(40px) saturate(160%);
+  --blur-bar: blur(24px);
+  --duration-hover: 160ms;
+  --hover-wash: 6%;
+  --font-text: "Inter Variable", system-ui, sans-serif;
+  --font-figure: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
 }

@@ -14,7 +14,7 @@
   min-width: 3rem;
   min-height: 3rem;
   padding: 0 1rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.875rem;
   text-decoration: none;
   color: var(--text-muted);
@@ -26,16 +26,15 @@
   object-fit: contain;
 }
 
-/* A link set to icon_only: just the icon, lifting and brightening on hover like a tile. */
+/* A link set to icon_only: just the icon, lifting on hover and focus like a tile. */
 a.icon-link {
   padding: 0;
   border: 0;
   background: none;
-  border-radius: 14px;
+  border-radius: var(--radius-control);
   transition:
-    transform 160ms ease,
-    filter 160ms ease,
-    box-shadow 160ms ease;
+    transform var(--duration-hover) ease,
+    box-shadow var(--duration-hover) ease;
 }
 /* A logo, drawn as on a tile (docs/development/decisions/ui.md). */
 a.icon-link img {
@@ -46,13 +45,13 @@ a.icon-link img {
   padding: 0.125rem;
   object-fit: contain;
 }
-a.icon-link:hover {
+a.icon-link:hover,
+a.icon-link:focus-visible {
   transform: translateY(-2px);
-  filter: brightness(1.3);
   /* A ring in the theme's hover edge colour, so the hover shows on a dark icon in the dark theme. */
   box-shadow:
     0 0 0 2px var(--card-edge-hover),
-    0 8px 18px -8px rgb(0 0 0 / 0.45);
+    0 8px 18px -8px var(--shadow-color);
 }
 @media (prefers-reduced-motion: reduce) {
   a.icon-link {
@@ -60,6 +59,8 @@ a.icon-link:hover {
   }
 }
 
-.links a:hover {
+.links a:not(.icon-link):hover {
   color: var(--text);
+  border-color: var(--card-edge-hover);
+  background: color-mix(in srgb, var(--text) var(--hover-wash), var(--pill));
 }

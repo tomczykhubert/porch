@@ -74,6 +74,31 @@ version.
   `style` attributes (`style-src-attr`): they are free values from the config, and an attribute
   can't run script.
 
+### The look
+
+- **Shapes come from a few radii**: card, control, item, small and pill, and for an initial a
+  share of its box, so it keeps one shape at every size. A menu's radius is its items' and its
+  padding, so the corners are concentric. A logo is never rounded.
+- **Depth has three levels**: an edge (a card's inner highlight), a float (the More menu, the
+  phone's search field and the Other apps button on a computer) and a modal (the palette). Their
+  colour follows the theme. Only a lifted tile casts its own colour.
+- **Glass is a translucent ground with a 1px edge.** Cards blur nothing; what lies over the page
+  does: the palette and the menu (glass), the top bar's strip, the phone's search field and the
+  Other apps button on a computer (bar). On a phone that button stands in the page, with no shadow
+  and no blur.
+- **Text is Inter and figures Space Grotesk.** Sizes are rem, written in place. Controls, units
+  and the clock weigh 500; names, headings, widget figures and the Other apps button's words 600.
+  A section heading is uppercase and muted, with one letter spacing everywhere.
+- **Colour is always a token**, except white on an app's colour and black in masks. The accent
+  marks keyboard focus and nothing else.
+- **States follow the kind of element.** A tile lifts on hover and on keyboard focus; an icon-only
+  link does the same, less far. A control, pill or button doesn't move: on hover its text turns to
+  `--text`, its ground takes a wash of the text colour, and a bordered one gets `--card-edge-hover`.
+  The current tab, More and menu item, and Open, are inverted; a chosen palette row has
+  `--row-chosen`; More with its menu open looks as on hover. Focus is one ring, drawn above its
+  neighbours. Nothing has a pressed or disabled look.
+- **Only what lifts moves**, over `--duration-hover`. With reduced motion nothing animates.
+
 ### The top bar
 
 - **The top bar is the search field, the tabs and the theme switch**, with no links of its own. A
@@ -232,6 +257,11 @@ The page and widget tiles:
 - 0 for a negative count: it would say a person is at their goal.
 - Red for the warning: it reads as "down".
 - An icon as a CSS `mask-image`: the CSP would have to allow `data:`.
+
+The look:
+
+- Tokens for font sizes and spacing: `TestRemSteps` reads sizes as written, and the grid test
+  copies the tile's gaps and padding.
 
 Tile status:
 
