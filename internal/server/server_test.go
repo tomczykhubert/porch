@@ -35,14 +35,15 @@ func serveBuild(t *testing.T, cfg *config.Config, build fstest.MapFS) *httptest.
 // fakeBuild stands in for the client build output (internal/assets/dist).
 func fakeBuild() fstest.MapFS {
 	return fstest.MapFS{
-		"main.js":              {Data: []byte("console.log('porch')")},
-		"page.css":             {Data: []byte("body{}")},
-		"fonts/x-abc.woff2":    {Data: []byte("font")},
-		"favicon.svg":          {Data: []byte("<svg/>")},
-		"favicon-32.png":       {Data: []byte("png 32")},
-		"apple-touch-icon.png": {Data: []byte("png 180")},
-		"sw.js":                {Data: []byte("// the worker")},
-		".gitkeep":             {Data: nil},
+		"main.js":                 {Data: []byte("console.log('porch')")},
+		"page.css":                {Data: []byte("body{}")},
+		"fonts/x-latin-abc.woff2": {Data: []byte("font")},
+		"fonts/x-greek-abc.woff2": {Data: []byte("greek font")},
+		"favicon.svg":             {Data: []byte("<svg/>")},
+		"favicon-32.png":          {Data: []byte("png 32")},
+		"apple-touch-icon.png":    {Data: []byte("png 180")},
+		"sw.js":                   {Data: []byte("// the worker")},
+		".gitkeep":                {Data: nil},
 	}
 }
 
@@ -124,7 +125,8 @@ func TestAssetCacheControl(t *testing.T) {
 		{"the current version is kept", "/assets/main.js?v=" + versionOf("console.log('porch')"), kept},
 		{"a stale version is checked, so it cannot pin new content", "/assets/main.js?v=stale", checked},
 		{"an unversioned address is checked", "/assets/main.js", checked},
-		{"a font is named by its content, so it is kept", "/assets/fonts/x-abc.woff2", kept},
+		{"a font is named by its content, so it is kept", "/assets/fonts/x-latin-abc.woff2", kept},
+		{"a font the worker does not precache is served and kept too", "/assets/fonts/x-greek-abc.woff2", kept},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			res, _ := get(t, srv, tc.path)

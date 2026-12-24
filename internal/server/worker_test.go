@@ -39,12 +39,12 @@ func TestWorkerScriptCarriesPrecacheAndVersion(t *testing.T) {
 		"/assets/apple-touch-icon.png?v=" + versionOf("png 180"),
 		"/assets/favicon-32.png?v=" + versionOf("png 32"),
 		"/assets/favicon.svg?v=" + versionOf("<svg/>"),
-		"/assets/fonts/x-abc.woff2",
+		"/assets/fonts/x-latin-abc.woff2",
 		"/assets/main.js?v=" + versionOf("console.log('porch')"),
 		"/assets/page.css?v=" + versionOf("body{}"),
 	}
 	if strings.Join(wc.Precache, " ") != strings.Join(want, " ") {
-		t.Errorf("precache %q, want %q (everything but the worker itself)", wc.Precache, want)
+		t.Errorf("precache %q, want %q (everything but the worker itself and the non-Latin font)", wc.Precache, want)
 	}
 	if !wc.Enabled || wc.Version == "" || rest != "// the worker" {
 		t.Errorf("config %+v, rest %q", wc, rest)

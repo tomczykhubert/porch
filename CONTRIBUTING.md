@@ -125,8 +125,8 @@ Follow [`docs/development/adding-a-widget.md`](docs/development/adding-a-widget.
    words and figures at 1280 and 390 px in both themes.
 
 A new language may need letters added to the search's folding table (`letterFolds` in
-`web/src/search.ts`). The page's font, Inter, covers only Latin scripts, so other scripts fall back
-to the system font.
+`web/src/search.ts`). The page's font, Inter, covers Latin, Cyrillic, Greek and Vietnamese; other
+scripts fall back to the system font.
 
 ## Licence
 
