@@ -91,7 +91,8 @@ version.
   letter spacing everywhere.
 - **Inter's non-Latin files are stored on first use**, not when the Service Worker installs, so a
   page in Latin script never downloads them. The first view or two draw another script in the
-  system font.
+  system font; a later one sometimes does too, as with Latin text, when the file isn't ready at
+  once.
 - **Colour is always a token**, except white on an app's colour and black in masks. The accent
   marks keyboard focus and nothing else.
 - **States follow the kind of element.** A tile lifts on hover and on keyboard focus; an icon-only
