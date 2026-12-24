@@ -13,6 +13,11 @@ The widgets read other projects' APIs, which change without a change here.
 - **End-to-end tests run behind a forward-auth stand-in** (`tools/authproxy`) that delays every
   request, on Chromium and WebKit. Every
   [session outcome](session-and-instant-load.md#outcomes) is a test.
+- **Widget tiles are swept across widths once**, not once per locale, with each text in the
+  translation the browser draws widest. The sweep runs again with a very short label: a label too
+  wide for three figures in a row widens the columns, which would hide a figure that is too long.
+  Checks that hyphenate, or fit several texts in one row, take each locale in turn: they stay at
+  one width, so a locale costs little.
 - **The speed measurement** opens new tabs behind the stand-in and reports what a person feels:
   when typing opens the palette, measured by a probe that keeps pressing a key, and when the tiles
   are on screen. The targets in [scope](../../scope.md) are printed, not enforced.
