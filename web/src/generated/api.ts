@@ -194,8 +194,8 @@ export interface Notifications {
  */
 export interface Notification {
   /**
-   * Key names the message across its updates, so a browser can hide it. It says nothing of the
-   * topic or the server.
+   * Key names the message across its updates, so a browser can hide it; an update to priority 4 or 5
+   * has another. It says nothing of the topic or the server.
    */
   key: string;
   source: string;

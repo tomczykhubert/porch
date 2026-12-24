@@ -25,30 +25,17 @@ export function mountAllNotifications(
   hide: (messages: Notification[]) => void,
 ): (shown: Shown) => void {
   const dialog = document.querySelector<HTMLDialogElement>("dialog.all-notifications");
-  const part = <E extends HTMLElement>(name: string) =>
-    dialog?.querySelector<E>(`.all-notifications-${name}`);
   const open = card.querySelector<HTMLButtonElement>(".notifications-open");
-  const [body, list, hideAll, close] = [part("body"), part("list"), part("hide"), part("close")];
+  const [body, list, hideAll, close] = ["body", "list", "hide", "close"].map((name) =>
+    dialog?.querySelector<HTMLElement>(`.all-notifications-${name}`),
+  );
   if (!dialog || !open || !body || !list || !hideAll || !close) return () => {};
   let shown: Shown = { messages: [], message: "", note: "", older: "" };
   const update = mountRows(body, list, (m) => row(m, labels, locale, hide));
-
   const draw = () => {
-    const focus = document.activeElement;
-    const place = [...list.children].findIndex((li) => li.contains(focus));
-    update(shown.messages);
-    for (const name of ["message", "note", "older"] as const) {
-      const el = part(name);
-      if (el) el.textContent = shown[name];
-    }
-    const none = shown.messages.length === 0;
-    if (none && (place >= 0 || focus === hideAll)) close.focus();
-    else if (place >= 0 && !list.contains(focus)) {
-      // The focused message is gone: on to the one in its place, or the last.
-      const next = list.children[Math.min(place, list.children.length - 1)];
-      next?.querySelector("button")?.focus();
-    }
-    hideAll.hidden = none;
+    drawWords(dialog, shown);
+    keepFocus(list, hideAll, close, () => update(shown.messages));
+    hideAll.hidden = shown.messages.length === 0;
   };
 
   open.addEventListener("click", () => {
@@ -63,14 +50,11 @@ export function mountAllNotifications(
     hideAll.focus();
     hide(shown.messages);
   });
-  mountClosing(dialog, close, () => {
-    holdPage(false);
-    // The browser gives the focus back to the card's button, unless it went with the last message.
-    const focus = document.activeElement;
-    if (open.hidden && (focus === document.body || dialog.contains(focus))) {
-      card.focus({ preventScroll: true });
-    }
+  // Held down, Enter would hide one message after another, as the focus moves to the next.
+  dialog.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.repeat) e.preventDefault();
   });
+  mountClosing(dialog, close, () => closed(dialog, open, card));
 
   return (next) => {
     shown = next;
@@ -79,8 +63,42 @@ export function mountAllNotifications(
   };
 }
 
+function drawWords(dialog: HTMLElement, shown: Shown): void {
+  for (const name of ["message", "note", "older"] as const) {
+    const el = dialog.querySelector(`.all-notifications-${name}`);
+    if (el) el.textContent = shown[name];
+  }
+}
+
+/** When the message with the focus goes, the one in its place gets it, or the last, or Close. */
+function keepFocus(
+  list: HTMLElement,
+  hideAll: HTMLElement,
+  close: HTMLElement,
+  update: () => void,
+): void {
+  const focus = document.activeElement;
+  const place = [...list.children].findIndex((li) => li.contains(focus));
+  update();
+  const { length } = list.children;
+  if (length === 0 && (place >= 0 || focus === hideAll)) close.focus();
+  else if (place >= 0 && !list.contains(focus)) {
+    list.children[Math.min(place, length - 1)]?.querySelector("button")?.focus();
+  }
+}
+
+function closed(dialog: HTMLDialogElement, open: HTMLElement, card: HTMLElement): void {
+  if (dialog.open) return; // Chromium can send "close" after the list is open again
+  holdPage(false);
+  // The browser gives the focus back to the card's button, unless it went with the last message.
+  const focus = document.activeElement;
+  if (open.hidden && (focus === document.body || dialog.contains(focus))) {
+    card.focus({ preventScroll: true });
+  }
+}
+
 /** Esc closes the dialog too, as the browser's own. */
-function mountClosing(dialog: HTMLDialogElement, close: HTMLElement, closed: () => void): void {
+function mountClosing(dialog: HTMLDialogElement, close: HTMLElement, onClose: () => void): void {
   close.addEventListener("click", () => dialog.close());
   // On the backdrop, as the dialog's content fills it; not at the end of selecting text.
   let pressed: EventTarget | null = null;
@@ -90,7 +108,7 @@ function mountClosing(dialog: HTMLDialogElement, close: HTMLElement, closed: () 
   dialog.addEventListener("click", (e) => {
     if (e.target === dialog && pressed === dialog) dialog.close();
   });
-  dialog.addEventListener("close", closed);
+  dialog.addEventListener("close", onClose);
 }
 
 /**

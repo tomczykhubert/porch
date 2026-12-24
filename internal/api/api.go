@@ -127,8 +127,8 @@ type Notifications struct {
 // Notification is one message as plain text. It never names its ntfy topic, whose name can be the
 // password to it.
 type Notification struct {
-	// Key names the message across its updates, so a browser can hide it. It says nothing of the
-	// topic or the server.
+	// Key names the message across its updates, so a browser can hide it; an update to priority 4 or 5
+	// has another. It says nothing of the topic or the server.
 	Key      string `json:"key"`
 	Source   string `json:"source"`
 	Time     int64  `json:"time"`     // Unix time, in seconds

@@ -99,9 +99,10 @@ func (s *Service) Get(ctx context.Context, sources []config.NotificationSource) 
 
 // publicKey names a message in the browser. A digest of the topic's or the server's name would let a
 // short one be guessed until the digests match, so its place among the source's topics stands for
-// it: two topics may use one sequence.
+// it: two topics may use one sequence. An urgent version has a key of its own, so it shows although
+// an earlier one is hidden.
 func publicKey(src config.NotificationSource, m message) string {
-	digest := sha256.Sum256(fmt.Appendf(nil, "%q %d %q", src.Name, slices.Index(src.Topics, m.topic), m.sequence))
+	digest := sha256.Sum256(fmt.Appendf(nil, "%q %d %q %t", src.Name, slices.Index(src.Topics, m.topic), m.sequence, m.priority >= 4))
 	return hex.EncodeToString(digest[:6])
 }
 

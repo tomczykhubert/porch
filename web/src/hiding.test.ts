@@ -41,6 +41,24 @@ describe("stillHidden", () => {
       want: { a: now + 30 * DAY },
     },
     {
+      name: "keeps it past its expiry while the page still lists the message",
+      until: now - 1,
+      messages: [message("a", now - 1)],
+      want: { a: now - 1 },
+    },
+    {
+      name: "also when the message never says when it expires",
+      until: now - 1,
+      messages: [message("a")],
+      want: { a: now - 1 },
+    },
+    {
+      name: "and drops it once the page no longer lists it",
+      until: now - 1,
+      messages: [message("b", now + DAY)],
+      want: {},
+    },
+    {
       name: "does not hide a message sent after the key was dropped",
       until: now - 1,
       messages: [message("a", now + DAY)],

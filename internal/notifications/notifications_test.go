@@ -186,6 +186,16 @@ func TestTheKeyNamesAMessageAndNothingElse(t *testing.T) {
 	if after := keys(f, "Home", "home"); after != before {
 		t.Errorf("an update changed the key: %s, then %s", before, after)
 	}
+	urgent := func(priority int) string {
+		f.answer(http.StatusOK, first+line(map[string]any{"id": "c", "sequence_id": "nightly", "topic": "home", "time": 1001, "priority": priority}))
+		return keys(f, "Home", "home")
+	}
+	if high := urgent(4); high == before || urgent(5) != high {
+		t.Error("an update that raises the priority to 4 or 5 needs a key of its own, the same for both")
+	}
+	if urgent(2) != before || urgent(3) != before {
+		t.Error("an update below priority 4 changed the key")
+	}
 	f.answer(http.StatusOK, first+other)
 	if two := strings.Fields(keys(f, "Home", "home", "backups")); len(two) != 2 || two[0] == two[1] {
 		t.Errorf("one sequence in two topics: %v, want two keys", two)

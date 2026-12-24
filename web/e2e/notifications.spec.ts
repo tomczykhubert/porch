@@ -267,7 +267,7 @@ test("a click anywhere on the card opens every message, whole", async ({ page })
   const newest = list(page).getByRole("listitem").nth(0);
   await expect(newest).toContainText("The pool holding photos is at 91%.");
   await expect(newest).toContainText(/ \d{4}.* · Source: Servers · warning/);
-  await expect(newest.getByRole("link", { name: "Opens pve.example.com:8006" })).toHaveAttribute(
+  await expect(newest.getByRole("link", { name: "Open pve.example.com:8006" })).toHaveAttribute(
     "href",
     "https://pve.example.com:8006/",
   );
@@ -310,6 +310,8 @@ test("the keyboard opens the list, scrolls it, and Escape goes back to the card"
   await expect(list(page)).toBeVisible();
   const body = list(page).locator(".all-notifications-body");
   await expect(body).toBeFocused();
+  // WebKit sometimes scrolls nothing with a key pressed in the first instant after opening.
+  await body.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 50))));
   await page.keyboard.press("ArrowDown");
   await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   await page.keyboard.press("Escape");
@@ -447,7 +449,9 @@ test.describe("the list with answers of the test's own", () => {
     await expect(list(page).getByRole("button", { name: "Close" })).toBeFocused();
   });
 
-  test("an update of a hidden message stays hidden", async ({ page }) => {
+  test("an update of a hidden message stays hidden, an urgent one shows again", async ({
+    page,
+  }) => {
     const expires = Math.floor(Date.now() / 1000) + 3600;
     const answer: Notifications = { messages: [{ ...message, expires }], sources: [read("Home")] };
     await answerWith(page, (route) => route.fulfill({ json: answer }));
@@ -462,6 +466,51 @@ test.describe("the list with answers of the test's own", () => {
     await expect(fullTitles(page)).toHaveText(["Another"]);
     await page.reload();
     await expect(title(page)).toHaveText(["Another"]);
+
+    // The server gives an urgent version a key of its own.
+    answer.messages[0] = { ...message, key: "a-urgent", title: "Failed", priority: 4 };
+    await refresh(page);
+    await expect(title(page)).toHaveText(["High priority: Failed", "Another"]);
+    await openButton(page).click();
+    await expect(fullTitles(page)).toHaveText(["High priority: Failed", "Another"]);
+  });
+
+  test("a hidden message stays hidden while the page lists it, whatever the browser's clock says", async ({
+    page,
+  }) => {
+    const expired = { ...message, expires: Math.floor(Date.now() / 1000) - 60 };
+    await answerWith(page, {
+      messages: [expired, { ...message, key: "b", title: "Another" }],
+      sources: [read("Home")],
+    });
+    await page.goto("/");
+    await openButton(page).click();
+    await list(page).getByRole("button", { name: "Hide: Hello" }).click();
+    await expect(fullTitles(page)).toHaveText(["Another"]);
+    await refresh(page);
+    await expect(title(page)).toHaveText(["Another"]);
+  });
+
+  test("Enter held down hides one message", async ({ page }) => {
+    await answerWith(page, { messages: messages(5), sources: [read("Home")] });
+    await page.goto("/");
+    await openButton(page).click();
+    await list(page).getByRole("button", { name: "Hide: Message 0" }).focus();
+    for (let i = 0; i < 4; i++) await page.keyboard.down("Enter");
+    await page.keyboard.up("Enter");
+    await expect(fullTitles(page)).toHaveCount(4);
+    await page.keyboard.press("Enter");
+    await expect(fullTitles(page)).toHaveCount(3);
+  });
+
+  test("a close event that comes after the list is open again leaves the page held", async ({
+    page,
+  }) => {
+    await answerWith(page, { messages: messages(5), sources: [read("Home")] });
+    await page.goto("/");
+    await openButton(page).click();
+    await list(page).evaluate((dialog) => dialog.dispatchEvent(new Event("close")));
+    await expect(page.locator("html")).toHaveCSS("overflow", "hidden");
   });
 
   test("without storage a message is hidden until the page is loaded again", async ({ page }) => {
@@ -550,17 +599,23 @@ test.describe("the list with answers of the test's own", () => {
           .filter((el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0)
           .map((el) => el.className),
       );
-      expect(cut, "only a long link is cut").toEqual(
-        width === 320 ? ["all-notifications-button full-notification-link"] : [],
-      );
+      expect(cut, "nothing is cut").toEqual([]);
+      // Where a click lands: a pixel inside each edge of the 3rem around the control's middle.
       const small = await list(page).evaluate((dialog) =>
         [...dialog.querySelectorAll<HTMLElement>("button, a")]
           .filter((el) => {
-            const { width, height } = el.getBoundingClientRect();
-            const { top, left } = getComputedStyle(el, "::before");
-            return Math.min(width - 2 * parseFloat(left), height - 2 * parseFloat(top)) < 48;
+            el.scrollIntoView({ block: "center" });
+            const { left, top, width, height } = el.getBoundingClientRect();
+            const [x, y] = [left + width / 2, top + height / 2];
+            const edges = [
+              [x, y - 23],
+              [x, y + 23],
+              [x - 23, y],
+              [x + 23, y],
+            ] as const;
+            return edges.some(([x, y]) => document.elementFromPoint(x, y) !== el);
           })
-          .map((el) => el.textContent),
+          .map((el) => `${el.className}: ${el.textContent}`),
       );
       expect(small, "controls under 3rem").toEqual([]);
 

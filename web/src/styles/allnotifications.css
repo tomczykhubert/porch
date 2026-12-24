@@ -150,8 +150,9 @@
 }
 .full-notification-link {
   justify-self: start;
+  height: auto;
+  min-height: 2rem;
   margin-top: 0.5rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  border-radius: var(--radius-card); /* a pill on one line, and round corners on more */
+  overflow-wrap: anywhere; /* never cut: the end of a host says whose it is */
 }

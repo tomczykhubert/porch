@@ -16,14 +16,15 @@ export function withHidden(hidden: Hidden, messages: Notification[], now: number
 }
 
 /**
- * The keys still needed: a message's key goes when the message has expired. An update of a hidden
+ * The keys still needed: a message's key goes when the message has expired. While the page still
+ * lists the message, offline or with a clock ahead of ntfy's, the key stays. An update of a hidden
  * message expires later than the first version, and stays hidden as long.
  */
 export function stillHidden(hidden: Hidden, messages: Notification[], now: number): Hidden {
   const expiry = new Map(messages.map((m) => [m.key, m.expires ?? 0]));
   return Object.fromEntries(
     Object.entries(hidden)
-      .filter(([, until]) => until > now)
+      .filter(([key, until]) => until > now || (expiry.get(key) ?? Infinity) <= until)
       .map(([key, until]) => [key, Math.max(until, expiry.get(key) ?? 0)]),
   );
 }

@@ -18,7 +18,8 @@ the card looks in [UI](ui.md#notifications).
   failure. Sources with the same address, topics and login share one read, whoever may see them.
 - **The browser gets plain text**: the title, the message, the times, the priority, the tags and the
   source's name, never the topic. A message without a title has its source's name in its place. A
-  link passes only as http or https with a host and no user name, and the list shows that host.
+  link passes only as http or https with a host and no user name, and the list shows that host whole:
+  its end says whose it is.
 - **The newest message is always first.** Priorities 4 and 5 get the warning glyph and nothing else.
 - **A failed read keeps the messages**, unlike a widget's figures: each says when it was sent, and
   the card names the source that is unavailable.
@@ -27,13 +28,17 @@ the card looks in [UI](ui.md#notifications).
 - **The whole card opens the full list**, whenever there is a message, as a cut text or a link can't
   be reached otherwise. The list draws what the card has, with no request of its own.
 - **Hiding is per user and per browser**, in localStorage. A hidden message stays hidden with its
-  later updates, until the newest version this browser has seen expires. When ntfy doesn't say when
-  that is, it is hidden for 30 days: longer than most servers keep a message, and the list of keys
-  still doesn't grow without end.
-- **A message's key is a digest of its source's name, its topic's place in the config and its
-  sequence.** So it survives a restart, and nobody can guess a topic's or a server's name from it. The
-  price: after a rename of the source, or a change in the order of its topics, what was hidden shows
-  again.
+  later updates, until the newest version this browser has seen expires, and as long as the page
+  still lists it. When ntfy doesn't say when that is, it is hidden for 30 days: longer than most
+  servers keep a message, and the list of keys still doesn't grow without end.
+- **An update that raises a hidden message to priority 4 or 5 shows again**, so a "Backup failed" isn't
+  lost under a hidden "Backup finished". Once that one is hidden, its later urgent updates stay hidden
+  until it expires. A script that sends its failures at the default priority isn't helped.
+- **A message's key is a digest of its source's name, its topic's place in the config, its sequence
+  and whether it is urgent.** So it survives a restart, and nobody can guess a topic's or a server's
+  name from it. The price: after a rename of the source, or a change in the order of its topics, what
+  was hidden shows again, and a topic that takes another's place can have a message of the same
+  sequence hidden until the old key expires.
 
 Rejected:
 
@@ -48,6 +53,7 @@ Rejected:
 - Urgent messages pinned first: an old one would hide what is new.
 - A digest of the topic as the message's key: a short topic can be guessed until the digests match,
   also when the hash is slow. A salt would have to be stored, or set by the deployer.
+- Every update of a hidden message showing again: a progress message would come back at each step.
 - An undo for hiding: a list of hidden messages to show and keep. ntfy still has them.
 - Hiding kept per user on the server: again a store of Porch's own.
 - Credentials in the address (`?auth=`): addresses end up in logs.
