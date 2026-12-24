@@ -126,6 +126,9 @@ Rejected:
 - The field's placeholder chosen by width, not by pointer: narrow windows have keyboards, and wide
   tablets don't.
 - An autofocused input: it can steal focus from the address bar, and browsers differ.
+- An inline script that keeps keys typed before `main.js` runs: the page is visible but not
+  listening for a few hundredths of a second at most, and Chrome and Firefox themselves discard
+  keys typed before that.
 - A folding table per locale: names are mixed across languages, the tables don't conflict, and
   each new locale would need one.
 - Stripping every combining mark: some are vowel signs (Devanagari "कु"), so different words would
