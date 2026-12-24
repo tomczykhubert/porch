@@ -49,6 +49,7 @@ describe("routeOf", () => {
       route: "network",
     },
     { name: "data", request: get("/api/weather"), route: "network" },
+    { name: "notifications", request: get("/api/notifications"), route: "network" },
     {
       name: "one widget's figures, asked for by its key",
       request: get("/api/widgets?key=0123456789ab"),

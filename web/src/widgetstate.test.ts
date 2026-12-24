@@ -4,6 +4,7 @@ import {
   type Answer,
   askDue,
   atRoundStart,
+  figuresPending,
   KEEP_MS,
   menuRows,
   nextView,
@@ -40,8 +41,8 @@ const figuresAgo = (ms: number): WidgetView => ({
   at: NOW - ms,
 });
 const answer = (widget?: Widget): Answer => ({
-  kind: "widgets",
-  widgets: widget ? { [KEY]: widget } : {},
+  kind: "answer",
+  body: widget ? { [KEY]: widget } : {},
 });
 const fresh = answer({ state: "ok", fields: [photos, disk] });
 const pending = answer({ state: "pending" });
@@ -196,12 +197,12 @@ describe("roundStep", () => {
     },
     { name: "a clock set backwards asks again", answer: pending, elapsed: -60_000, want: "retry" },
   ])("$name", ({ answer, elapsed, want }) => {
-    expect(roundStep(answer, NOW - elapsed, NOW)).toBe(want);
+    expect(roundStep(figuresPending(answer), NOW - elapsed, NOW)).toBe(want);
   });
 
   it("allows at most four retries in a round", () => {
     let retries = 0;
-    for (let t = 0; roundStep(pending, 0, t) === "retry"; t += RETRY_MS) retries++;
+    for (let t = 0; roundStep(figuresPending(pending), 0, t) === "retry"; t += RETRY_MS) retries++;
     expect(retries).toBe(4);
   });
 });

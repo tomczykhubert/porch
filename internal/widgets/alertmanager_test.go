@@ -9,6 +9,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/tomczykhubert/porch/internal/appclient"
 	"github.com/tomczykhubert/porch/internal/config"
 )
 
@@ -153,7 +154,7 @@ func TestAlertmanagerCredentials(t *testing.T) {
 		{"none", nil, ""},
 		{"a Grafana token, as a bearer token", map[string]string{"token": requestSecret}, "Bearer " + requestSecret},
 		{"Alertmanager's own login, as basic auth", map[string]string{"username": "porch", "password": requestSecret},
-			basicAuth("porch", requestSecret).Get("Authorization")},
+			appclient.BasicAuth("porch", requestSecret).Get("Authorization")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			srv, asked := fakeAlertmanager(t, http.StatusOK, `[]`)

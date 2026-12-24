@@ -13,7 +13,7 @@ proxy or none.
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-desktop-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/home-desktop-light.webp">
   <img src="docs/screenshots/home-desktop-light.webp" width="100%"
-       alt="Porch's Home tab in a desktop browser, first screen: a clock with the weather in Berlin, then Media with two rows of four tiles (Immich, Jellyfin, Navidrome, Seerr, Immich archive, Audiobookshelf, Calibre-Web, Lidarr) and the start of Documents (Paperless-ngx, Mealie, Karakeep, Stirling PDF). Two Immich tiles show photos, videos and disk use; one disk, at 96 %, is in orange. Jellyfin shows the streams playing and its movies and episodes. Seerr shows pending and processing requests and open issues. Paperless-ngx shows its documents, those in its inbox and its senders. In the window's bottom right corner, an Other apps button with the icons of four apps kept off the page.">
+       alt="Porch's Home tab in a desktop browser, first screen: a clock with the weather in Berlin and beside it a card with the newest three notifications, then Media with two rows of four tiles (Immich, Jellyfin, Navidrome, Seerr, Immich archive, Audiobookshelf, Calibre-Web, Lidarr) and the start of Documents (Paperless-ngx, Mealie, Karakeep, Stirling PDF). Two Immich tiles show photos, videos and disk use; one disk, at 96 %, is in orange. Jellyfin shows the streams playing and its movies and episodes. Seerr shows pending and processing requests and open issues. Paperless-ngx shows its documents, those in its inbox and its senders. In the window's bottom right corner, an Other apps button with the icons of four apps kept off the page.">
 </picture>
 
 <p>
@@ -27,7 +27,7 @@ proxy or none.
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-phone-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/home-phone-light.webp">
   <img src="docs/screenshots/home-phone-light.webp" width="17.67%"
-       alt="Porch on a phone: the clock card and the tiles, widget tiles across the screen, with the search field at the bottom.">
+       alt="Porch on a phone: the clock card, one line with the newest notification under it, and the tiles, widget tiles across the screen, with the search field at the bottom.">
 </picture>
 </p>
 
@@ -53,6 +53,8 @@ proxy or none.
   Immich, Proxmox VE, AdGuard Home, Jellyfin, Alertmanager, Proxmox Backup Server, Backrest, Seerr,
   Sonarr, Radarr, Bazarr, Cleanuparr, qBittorrent, Aurral, Paperless-ngx, SparkyFitness and Sure,
   with a warning when one needs attention. [Widgets](docs/widgets/README.md)
+- **Messages from ntfy.** A card beside the clock shows the newest ones, each topic for the audiences
+  you choose. [Notifications](docs/configuration.md#notifications)
 - **No third-party requests from the page.** Icons, fonts and the weather all come from Porch.
   [Icons](docs/configuration.md#icons)
 - **One YAML file.** A JSON Schema for editors, `porch validate` for errors with line and column,

@@ -35,6 +35,10 @@ func TestParseFullExample(t *testing.T) {
 	if c.Search.Engine != "google" || c.Weather == nil || c.Weather.Latitude != 50.06 || c.Weather.Units != "metric" {
 		t.Errorf("search/weather: %+v %+v", c.Search, c.Weather)
 	}
+	if n := c.Notifications.Sources; len(n) != 2 || !slices.Equal(n[0].Topics, Topics{"backups", "alerts"}) || n[0].Token.Env != "NTFY_TOKEN" ||
+		!reflect.DeepEqual(n[0].Audiences, AudienceList{{"admin"}}) || n[1].Token != nil {
+		t.Errorf("notifications: %+v", n)
+	}
 	if len(c.Tabs) != 2 || !reflect.DeepEqual(c.Tabs[1].Audiences, AudienceList{{"admin"}}) {
 		t.Fatalf("tabs: %+v", c.Tabs)
 	}
@@ -275,6 +279,18 @@ func TestErrors(t *testing.T) {
 			[]Error{{4, 8, "search.url", "must contain {query} where the search text goes"}}},
 		{"searxng without url", "version: 1\nsearch:\n  engine: searxng\n",
 			[]Error{{3, 3, "search", "engine searxng needs url: the instance's base address"}}},
+		{"no topics", "version: 1\nnotifications:\n  sources:\n    - name: Home\n      url: http://ntfy\n      topics: []\n",
+			[]Error{{6, 15, "notifications.sources[0].topics", "must not be empty"}}},
+		{"topics that are not a list: the value is not shown", "version: 1\nnotifications:\n  sources:\n    - name: Home\n      url: http://ntfy\n      topics: s3cret-topic\n",
+			[]Error{{6, 15, "notifications.sources[0].topics", "expected a list of topics"}}},
+		{"a wrong topic's name: the value is not shown", "version: 1\nnotifications:\n  sources:\n    - name: Home\n      url: http://ntfy\n      topics: [home, s3cret/topic]\n",
+			[]Error{{6, 22, "notifications.sources[0].topics[1]", "not a topic's name: 1 to 64 letters, digits, - and _"}}},
+		{"two notification sources of one name", "version: 1\nnotifications:\n  sources:\n    - name: Home\n      url: http://ntfy\n      topics: [a]\n    - { name: Home, url: http://ntfy, topics: [b] }\n",
+			[]Error{{7, 15, "notifications.sources[1].name", `"Home" is the name of another source`}}},
+		{"an ntfy token and a login", "version: 1\nnotifications:\n  sources:\n    - name: Home\n      url: http://ntfy\n      topics: [a]\n      token: { env: T }\n      username: { env: U }\n      password: { env: P }\n",
+			[]Error{{4, 7, "notifications.sources[0]", "token and username/password exclude each other"}}},
+		{"notifications for an unknown audience", "version: 1\nnotifications:\n  sources:\n    - name: Home\n      url: http://ntfy\n      topics: [a]\n      audiences: [admin]\n",
+			[]Error{{7, 19, "notifications.sources[0].audiences[0]", `unknown audience "admin"`}}},
 		{"latitude out of range", "version: 1\nweather: { latitude: 91, longitude: 0 }\n",
 			[]Error{{2, 22, "weather.latitude", "91 is out of range -90 to 90"}}},
 		{"icon with a path", "version: 1\nsites:\n  - name: A\n    url: https://a.example\n    icon: ../secret.svg\n",
@@ -358,7 +374,7 @@ func TestErrors(t *testing.T) {
 		{"pbs with a misspelt field", pbsSrc(`datastore: local, fields: [overdu]`),
 			[]Error{{8, 134, "tabs[0].groups[0].tiles[0].widget.fields[0]", `unknown value "overdu" (did you mean "overdue"?); one of: overdue, last_backup, usage, failed`}}},
 		{"widget url with credentials", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://porch:pa55@immich:2283\", api_key: { env: K } }\n",
-			[]Error{{8, 42, "tabs[0].groups[0].tiles[0].widget.url", "must not hold a user name or password (user:pass@); give credentials as the widget's secret keys"}}},
+			[]Error{{8, 42, "tabs[0].groups[0].tiles[0].widget.url", "must not hold a user name or password (user:pass@); give credentials in the secret keys"}}},
 		{"widget url with a query", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich:2283/?key=x\", api_key: { env: K } }\n",
 			[]Error{{8, 42, "tabs[0].groups[0].tiles[0].widget.url", "must not hold a query (?…) or fragment (#…); give the app's address only"}}},
 		{"widget url with a fragment", "version: 1\ntabs:\n  - name: Home\n    groups:\n      - tiles:\n          - name: A\n            url: https://a.example\n            widget: { type: immich, url: \"http://immich:2283/#top\", api_key: { env: K } }\n",
@@ -603,6 +619,18 @@ sites:
   8:5    sites[1]: missing required key "name"`
 	if err == nil || err.Error() != want {
 		t.Errorf("got:\n%v\nwant:\n%s", err, want)
+	}
+}
+
+func TestNotificationTopicsAreAtMostWhatNtfyReadsAtOnce(t *testing.T) {
+	source := func(topics int) string {
+		return "version: 1\nnotifications:\n  sources:\n    - name: Home\n      url: http://ntfy\n      topics:\n" +
+			strings.Repeat("        - a\n", topics)
+	}
+	mustParse(t, source(150))
+	want := []Error{{157, 11, "notifications.sources[0].topics[150]", "ntfy reads at most 150 topics at once; split them between sources"}}
+	if got := parseErrors(t, source(151)); !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
 	}
 }
 

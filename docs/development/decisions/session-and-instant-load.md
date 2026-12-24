@@ -31,8 +31,8 @@ Accepted trade-offs:
   the login or the other account's page.
 - Only a check that reaches Porch can purge the cache, and Porch has no logout of its own. After a
   logout, a browser that can't reach Porch (another network, a VPN switched off, the server down)
-  keeps showing the cached page, without widget figures, until a check gets through. Purging on
-  every network error would turn each new tab away from home into an error page.
+  keeps showing the cached page, without widget figures or notifications, until a check gets
+  through. Purging on every network error would turn each new tab away from home into an error page.
 
 Rejected:
 
@@ -86,4 +86,4 @@ keep passing in both browsers; the rest are unit tests of `worker-rules.ts` and 
   audiences' icons. Porch's own wallpaper is a client file, stored when the worker installs.
 - **The user id** is a hash of the name, so the name is not in the cached page. It has no secret:
   whoever can read the cache can test guesses, but they can see that user's page anyway.
-- **`/api/widgets` never decides about leaving the page.**
+- **`/api/widgets` and `/api/notifications` never decide about leaving the page.**

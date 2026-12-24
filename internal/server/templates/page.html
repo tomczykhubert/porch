@@ -178,6 +178,18 @@
         </div>
         {{- end}}
       </div>
+      {{- with .Notifications}}
+      {{- /* Empty rows until the client draws the messages: the Service Worker keeps the page. */}}
+      <section class="card notifications" aria-label="{{.}}" aria-busy="true">
+        <ul class="notifications-list">
+          <li class="notification"><span class="notification-title"></span><span class="notification-text"></span></li>
+          <li class="notification"><span class="notification-title"></span><span class="notification-text"></span></li>
+          <li class="notification"><span class="notification-title"></span><span class="notification-text"></span></li>
+        </ul>
+        <p class="notifications-message"></p>
+        <p class="notifications-foot"><span class="notifications-note"></span><span class="notifications-more"></span><span class="notifications-count"></span></p>
+      </section>
+      {{- end}}
     </div>
 {{- end}}
 {{- /* One symbol per api.Weather icon name. */}}

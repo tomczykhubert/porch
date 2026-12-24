@@ -1,5 +1,12 @@
+/* The clock's row, and one as low as the strip of notifications where that is under the clock. */
 .clock-row {
+  grid-auto-rows: minmax(12.5rem, auto) auto;
   margin-bottom: 1.75rem;
+}
+@media (max-width: 40em) {
+  .clock-row {
+    grid-auto-rows: minmax(7.5rem, auto) auto;
+  }
 }
 
 /* The clock card: date and time on the left, the weather on the right. */

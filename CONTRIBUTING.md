@@ -21,7 +21,8 @@ make dev
 Then open <http://localhost:8000>. Porch runs with [`examples/porch.yaml`](examples/porch.yaml)
 behind [`tools/authproxy`](tools/authproxy/main.go), a stand-in for a forward-auth proxy that adds
 200 ms to every request, like a real auth check. [`tools/fakeapps`](tools/fakeapps/main.go) answers
-like the apps the widgets read, from recorded responses, so the widgets work without real keys.
+like the apps the widgets read, from recorded responses, and like ntfy, so the widgets and the
+notifications work without real keys.
 
 You start logged in as `alice`, who sees every tab. <http://localhost:8001/logout> logs out, and
 the login page lets you pick `alice` or `bob`, who sees only Home. To see your own apps, set their

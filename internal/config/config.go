@@ -37,6 +37,7 @@ type Config struct {
 	Audiences     map[string]Audience `yaml:"audiences" doc:"Named groups of viewers: the viewers in some of the groups the proxy reports, or some users by name. Each audience has groups or users, not both. A name starts with a lowercase letter, then lowercase letters, digits, - and _. 'everyone' is reserved: every viewer is in that built-in audience."`
 	Search        Search              `yaml:"search" doc:"The web search offered as the last search result."`
 	Weather       *Weather            `yaml:"weather" doc:"Weather on the clock card. Omit to show the clock alone."`
+	Notifications Notifications       `yaml:"notifications" doc:"Messages from ntfy, in a card beside the clock."`
 	Tabs          []Tab               `yaml:"tabs" doc:"Tabs of the page, each with groups of tiles."`
 	Sites         []Site              `yaml:"sites" doc:"Entries never shown on the page, only found by search."`
 }

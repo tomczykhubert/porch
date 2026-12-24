@@ -17,6 +17,7 @@ import (
 	"github.com/tomczykhubert/porch/internal/assets"
 	"github.com/tomczykhubert/porch/internal/config"
 	"github.com/tomczykhubert/porch/internal/icons"
+	"github.com/tomczykhubert/porch/internal/notifications"
 	"github.com/tomczykhubert/porch/internal/server"
 	"github.com/tomczykhubert/porch/internal/status"
 	"github.com/tomczykhubert/porch/internal/weather"
@@ -109,14 +110,15 @@ func serve(opts options) error {
 
 	iconDir := icons.Dir(filepath.Join(filepath.Dir(opts.configPath), "icons"))
 	handler := server.New(server.Options{
-		Version: version,
-		Config:  store,
-		Icons:   iconDir,
-		Weather: weather.New(weather.DefaultURL, logger),
-		Status:  status.New(),
-		Widgets: server.NewWidgets(config.OS, logger),
-		Assets:  assets.FS(),
-		Logger:  logger,
+		Version:       version,
+		Config:        store,
+		Icons:         iconDir,
+		Weather:       weather.New(weather.DefaultURL, logger),
+		Status:        status.New(),
+		Widgets:       server.NewWidgets(config.OS, logger),
+		Notifications: notifications.New(config.OS, logger),
+		Assets:        assets.FS(),
+		Logger:        logger,
 	})
 	return listenAndServe(ctx, opts.listen, handler, logger)
 }

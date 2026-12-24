@@ -1,0 +1,51 @@
+# Notifications
+
+## Problem
+
+A home server says what happened through [ntfy](https://ntfy.sh): a backup finished, a disk is
+filling up. People miss those messages on a computer. Porch can show them where they look anyway,
+without becoming another place that keeps them. A message can be private, and on a server open to
+everyone its topic's name is the only password to it.
+
+How sources are written is in [`configuration.md`](../../configuration.md#notifications), and how
+the card looks in [UI](ui.md#notifications).
+
+## Decision
+
+- **Porch shows the messages ntfy keeps, and sends and stores none.** The newest 50 of a source are
+  held in memory. How long a message can be seen is ntfy's setting.
+- **ntfy is asked only while someone looks**, at most every 30 s per source, and a minute after a
+  failure. Sources with the same address, topics and login share one read, whoever may see them.
+- **The browser gets plain text**: the title, the message, the time, the priority and the source's
+  name, never the topic. A message without a title has its source's name in its place. A link passes
+  only as http or https with a host and no user name.
+- **The newest message is always first.** Priorities 4 and 5 get the warning glyph and nothing else.
+- **A failed read keeps the messages**, unlike a widget's figures: each says when it was sent, and
+  the card names the source that is not up to date.
+- **A source whose secret can't be read counts as failed.** Unlike a widget, the card has a place to
+  say so.
+
+Rejected:
+
+- A widget tile: a message is a sentence, not a figure.
+- A bell in the top bar: a count to open, where the message itself fits on the page.
+- A store of Porch's own: a database, and private messages kept in one more place.
+- A long-lived subscription to ntfy: a connection held for a page nobody may be looking at.
+- Hiding a message for everyone through ntfy: Porch would need the right to write.
+- The palette as the full list: it finds apps, and messages would come up while typing.
+- Markdown, and ntfy's emoji for tags: a parser or a table in the page's script, for a line that is
+  read at a glance.
+- Urgent messages pinned first: an old one would hide what is new.
+- Credentials in the address (`?auth=`): addresses end up in logs.
+
+## Traps
+
+- **Later reads ask by time, never by a message's id** (`since=`). Once that message has expired,
+  ntfy answers with everything it keeps. They start a little before the newest message, because ntfy
+  publishes a scheduled message some seconds after the time it gives it. Reading a message again
+  changes nothing.
+- **The answer is read line by line**, never whole: ntfy before 2.28 sends all it keeps, however
+  much that is.
+- **An update, a deletion and a clear are messages of their own** that name the first one's
+  `sequence_id`. Without them the card shows what the sender took back.
+- **An error or a log line never names the topic**, so it never holds the address of a request.

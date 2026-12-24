@@ -1,8 +1,8 @@
 import type { SearchItem, Statuses } from "./generated/api";
+import { keepFresh, oneAtATime } from "./rounds";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
-const REFRESH_MS = 60_000;
 /** The first refresh waits for the checks the page request started on the server. */
 const FIRST_REFRESH_MS = 2_000;
 
@@ -77,11 +77,8 @@ export function showGlyph(dot: HTMLElement, state: string): void {
 /** Every monitored tile has its search item, those off the page too, whose status the pane shows. */
 export function mountStatus(labels: Record<string, string>, items: SearchItem[]): void {
   if (!items.some((item) => item.statusKey)) return;
-  // One request at a time: a restore sends visibilitychange and pageshow together.
-  let busy = false;
-  const refresh = async () => {
-    if (busy) return;
-    busy = true;
+  // A restore sends visibilitychange and pageshow together.
+  const refresh = oneAtATime(async () => {
     try {
       const res = await fetch("/api/status", { redirect: "manual" });
       if (res.ok) {
@@ -90,20 +87,8 @@ export function mountStatus(labels: Record<string, string>, items: SearchItem[])
       }
     } catch {
       // Offline: keep what is shown.
-    } finally {
-      busy = false;
     }
-  };
+  });
   setTimeout(refresh, FIRST_REFRESH_MS);
-  setInterval(() => {
-    if (!document.hidden) void refresh();
-  }, REFRESH_MS);
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") void refresh();
-  });
-  // A page restored from the back-forward cache is not loaded again, and Safari may send no
-  // visibilitychange for it.
-  window.addEventListener("pageshow", (event) => {
-    if (event.persisted) void refresh();
-  });
+  keepFresh(refresh);
 }

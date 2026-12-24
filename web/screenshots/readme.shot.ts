@@ -1,10 +1,11 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { type Browser, expect, type Page, test } from "@playwright/test";
+import type { Notifications } from "../src/generated/api";
 
 // The README's screenshots: each scene in the light and the dark theme, written to
 // docs/screenshots/<scene>-<theme>.webp (docs/development/decisions/examples.md). Every run draws
-// the same page: the clock and the weather are fixed, the widgets read the fake apps' recorded
-// answers, and the browser's font cache is warm, so Inter (font-display: optional) is drawn.
+// the same page: the clock and the weather are fixed, the notifications are as old as in the
+// stand-in, the widgets read the fake apps' recorded answers, and the browser's font cache is warm, so Inter (font-display: optional) is drawn.
 
 // A Tuesday morning in Berlin, the sample's weather place.
 const NOW = new Date("2026-12-15T09:41:00+01:00");
@@ -65,7 +66,7 @@ async function capture(browser: Browser, scene: Scene, theme: "light" | "dark"):
   });
   const page = await context.newPage();
   await page.clock.setFixedTime(NOW);
-  await answerWeather(page);
+  await answerForNow(page);
   // The first visit fills the HTTP cache with the fonts; the second draws in them.
   await page.goto("/");
   await settled(page);
@@ -103,16 +104,25 @@ async function openOtherApps(page: Page, app: string): Promise<void> {
 }
 
 /**
+ * Answers the weather, and moves the notifications from the server's time to NOW, to the minute.
  * A script in the page rather than page.route, which would turn off the HTTP cache the fonts are
  * read from.
  */
-async function answerWeather(page: Page): Promise<void> {
+async function answerForNow(page: Page): Promise<void> {
   await page.addInitScript((weather) => {
     const fetchFromNetwork = window.fetch.bind(window);
-    window.fetch = (input, init) =>
-      String(input).endsWith("/api/weather")
-        ? Promise.resolve(Response.json(weather))
-        : fetchFromNetwork(input, init);
+    window.fetch = async (input, init) => {
+      const url = String(input);
+      if (url.endsWith("/api/weather")) return Response.json(weather);
+      const response = await fetchFromNetwork(input, init);
+      if (!url.endsWith("/api/notifications")) return response;
+      const answer = (await response.json()) as Notifications;
+      const age = Date.parse(response.headers.get("Date") ?? "") - Date.now();
+      for (const message of answer.messages) {
+        message.time = Math.round((message.time - age / 1000) / 60) * 60;
+      }
+      return Response.json(answer);
+    };
   }, WEATHER);
 }
 

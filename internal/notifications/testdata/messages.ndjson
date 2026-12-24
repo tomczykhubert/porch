@@ -1,0 +1,13 @@
+{"id":"aRk2vQ7xLw0e","time":1796083800,"expires":1798675800,"event":"message","topic":"home","title":"Smoke alarm test","message":"All four alarms answered.","tags":["white_check_mark"]}
+{"id":"b9TnXc4ZpM1u","time":1796343000,"expires":1798935000,"event":"message","topic":"backups","title":"Backup finished","message":"Nothing new to copy.","click":"javascript:alert(document.domain)"}
+{"id":"cH5wJd8RsK3y","time":1796764200,"expires":1799356200,"event":"message","topic":"home","title":"New recipe","message":"Someone added **Mushroom soup** to the family recipes.","click":"https://recipes.example.com/r/mushroom-soup","content_type":"text/markdown"}
+{"id":"dV1mFg6BtN7a","time":1797027000,"expires":1799619000,"event":"message","topic":"servers","title":"Certificate renewed","message":"*.example.com is valid for 90 more days.","priority":2}
+{"id":"eZ3qLh0YvP5c","time":1797041400,"expires":1799633400,"event":"message","topic":"home","title":"Parcel in the locker","message":"Pick it up within 48 hours.","tags":["package"],"click":"https://parcels.example.com/track/1"}
+{"id":"fX8sNj2WuQ9d","time":1797102600,"expires":1799694600,"event":"message","topic":"backups","sequence_id":"nightly","title":"Backup running","message":"Copying 3 machines."}
+{"id":"gC4uPk6VyR1f","time":1797104400,"expires":1799696400,"event":"message","topic":"home","title":"Door left open","message":"The garage door has been open for 10 minutes.","priority":4}
+{"id":"hB0wRl8UxS3g","time":1797105000,"event":"message_delete","topic":"home","sequence_id":"gC4uPk6VyR1f"}
+{"id":"iN6yTm4TzT5h","time":1797109200,"expires":1799701200,"event":"message","topic":"home","title":"Water the plants","message":"Every other day."}
+{"id":"jM2aVn0SbU7i","time":1797109800,"event":"message_clear","topic":"home","sequence_id":"iN6yTm4TzT5h"}
+{"id":"kL8cXo6RdV9j","time":1797113100,"expires":1799705100,"event":"message","topic":"home","message":"The washing machine is done."}
+{"id":"lK4eZp2QfW1k","time":1797118320,"expires":1799710320,"event":"message","topic":"backups","sequence_id":"nightly","title":"Backup finished","message":"3 machines, 41.2 GB in 12 minutes.\nNext run: tomorrow at 03:00.","tags":["floppy_disk"],"actions":[{"id":"a1b2c3d4e5","action":"view","label":"Open","clear":false,"url":"https://backup.example.com"}]}
+{"id":"mJ0gBq8PhX3l","time":1797120360,"expires":1799712360,"event":"message","topic":"servers","title":"Disk almost full","message":"The pool holding photos is at 91%.","priority":4,"tags":["warning"],"click":"https://pve.example.com:8006"}

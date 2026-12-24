@@ -116,3 +116,28 @@ type Weather struct {
 	// Place is the configured label, e.g. "Berlin"; may be empty.
 	Place string `json:"place"`
 }
+
+// Notifications is the answer of /api/notifications: the messages of every source the viewer may
+// see, newest first, and how each source's last read went.
+type Notifications struct {
+	Messages []Notification       `json:"messages"`
+	Sources  []NotificationSource `json:"sources"`
+}
+
+// Notification is one message as plain text. It never names its ntfy topic, whose name can be the
+// password to it.
+type Notification struct {
+	Time     int64  `json:"time"`     // Unix time, in seconds
+	Title    string `json:"title"`    // the source's name when the message has none
+	Message  string `json:"message"`  // may be empty
+	Priority int    `json:"priority"` // ntfy's: 1 (lowest) to 5 (urgent), 3 when the sender set none
+	// Link is the http(s) address the message opens, if any.
+	Link string `json:"link,omitempty"`
+}
+
+type NotificationSource struct {
+	Name string `json:"name"`
+	// State is "ok", "pending" (the server is reading it: ask again shortly) or "unavailable" (the
+	// last read failed). Without "ok", its messages, if any, are from an earlier read.
+	State string `json:"state"`
+}

@@ -18,9 +18,11 @@ Every Go package starts with a comment saying what it is for.
 | `internal/server` | Every HTTP route: the page, the JSON API the page calls, the Service Worker script and the client's files. |
 | `internal/viewer` | Who is looking: the viewer's audiences, from the user and groups in the proxy's headers. |
 | `internal/api` | The data shapes the server sends to the client. The client's TypeScript types are generated from them. |
-| `internal/live` | The store of values fetched from elsewhere: the last value at once, one background refresh per key. Widgets, the weather and the tile status keep their values in it. |
+| `internal/live` | The store of values fetched from elsewhere: the last value at once, one background refresh per key. Widgets, notifications, the weather and the tile status keep their values in it. |
 | `internal/widgets` | Fetching the widgets' figures, one file per app, and the one way a widget asks its app. |
 | `internal/status` | Checking whether the apps behind the tiles answer. |
+| `internal/notifications` | Reading the messages ntfy keeps, for the card beside the clock. |
+| `internal/appclient` | The HTTP client for the deployer's apps, shared by widgets and notifications: each app's TLS options, no redirects, errors without addresses. |
 | `internal/weather` | Fetching the weather for the clock card. |
 | `internal/icons` | Serving the deployer's icon files. |
 | `internal/i18n` | The UI's strings, one file per locale. |
@@ -135,6 +137,18 @@ once, so the proxy sends the browser to its login
 The rules are in [widgets](decisions/widgets.md), and the steps for a new one in
 [`adding-a-widget.md`](adding-a-widget.md).
 
+### Notifications
+
+1. The page has an empty card of a fixed size when the viewer has a source, so nothing moves and the
+   cached page holds no message.
+2. `notifications.ts` asks `GET /api/notifications` (`internal/server/notifications.go`) in the same
+   rounds as the widgets (`rounds.ts`).
+3. `internal/notifications` starts the reads that are due, one per set of topics and login, and
+   answers with the messages of the viewer's own sources. `history.go` applies ntfy's lines to what
+   is known.
+
+The rules are in [notifications](decisions/notifications.md).
+
 ### Tile status
 
 The page shows each monitored tile's last known state, and the page request starts the checks
@@ -153,7 +167,7 @@ clock's time is set by the browser, so a cached page still shows the right time.
   groups headers, and sends a logged-out browser to its own login page. Its control API lets tests
   switch user, log out and read the request log.
 - `tools/fakeapps` answers like the apps the widgets read, from the recorded answers in
-  `internal/widgets/testdata`.
+  `internal/widgets/testdata`, and like ntfy, from the messages in `internal/notifications/testdata`.
 - `tools/configref` writes the generated key tables into the pages under `docs/`.
 
 `make dev`, the end-to-end tests, the speed measurement and the screenshots each run Porch behind

@@ -14,7 +14,8 @@ about. Each fact has one home, and other places link to it.
 - [`search.md`](search.md)
 - [`widgets.md`](widgets.md): the rules for every widget.
 - [`widget-apps.md`](widget-apps.md): what was chosen and rejected for each app.
+- [`notifications.md`](notifications.md): the messages from ntfy.
 - [`ui.md`](ui.md): themes and the background, the grid, apps off the page, the page's policy, the
-  look, the top bar, widget tiles, tile status, icons and fonts.
+  look, the top bar, notifications, widget tiles, tile status, icons and fonts.
 - [`examples.md`](examples.md): the sample config, logos, screenshots and proxy examples.
 - [`testing.md`](testing.md): end-to-end tests and the speed measurement.

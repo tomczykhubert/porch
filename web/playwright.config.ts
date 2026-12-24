@@ -33,6 +33,7 @@ export default defineConfig({
         E2E_PVE_TOKEN_ID: "porch@pve!e2e",
         E2E_PVE_TOKEN_SECRET: "test-key",
         E2E_SEERR_KEY: "test-key",
+        E2E_NTFY_TOKEN: "test-key",
         // The fake apps take one key for everyone.
         E2E_FITNESS_KEY_ALICE: "test-key",
         E2E_FITNESS_KEY_BOB: "test-key",
@@ -59,7 +60,7 @@ export default defineConfig({
     },
     {
       // It answers 401 without a key, which is ready.
-      command: `../bin/fakeapps -listen 127.0.0.1:${E2E.fakeApps} -dir ../internal/widgets/testdata -key test-key`,
+      command: `../bin/fakeapps -listen 127.0.0.1:${E2E.fakeApps} -dir ../internal/widgets/testdata -ntfy-dir ../internal/notifications/testdata -key test-key`,
       url: `http://127.0.0.1:${E2E.fakeApps}/ok/api/server/statistics`,
     },
     {

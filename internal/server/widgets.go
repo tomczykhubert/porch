@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/tomczykhubert/porch/internal/api"
+	"github.com/tomczykhubert/porch/internal/appclient"
 	"github.com/tomczykhubert/porch/internal/config"
 	"github.com/tomczykhubert/porch/internal/live"
 	"github.com/tomczykhubert/porch/internal/widgets"
@@ -36,7 +37,7 @@ const (
 type Widgets struct {
 	store    *live.Store[[]widgets.Field]
 	menus    *live.Store[[]widgets.Field] // the rest of each widget's menu, by the widget's key
-	client   *http.Client
+	clients  *appclient.Clients
 	secrets  config.SecretSource
 	logger   *slog.Logger
 	wait     time.Duration // widgetWait; shorter in tests
@@ -50,7 +51,7 @@ func NewWidgets(src config.SecretSource, logger *slog.Logger) *Widgets {
 	return &Widgets{
 		store:   live.New[[]widgets.Field](widgetTTL, widgetRetry),
 		menus:   live.New[[]widgets.Field](menuTTL, widgetRetry),
-		client:  &http.Client{Timeout: widgets.Timeout},
+		clients: appclient.New(src, widgets.Timeout),
 		secrets: src,
 		logger:  logger,
 		wait:    widgetWait,
@@ -198,7 +199,7 @@ func (s *Widgets) fetch(ctx context.Context, w widgets.Widget, cw config.Widget)
 	if err != nil {
 		return nil, err
 	}
-	client, done, err := s.clientFor(cw)
+	client, done, err := s.clients.For(cw.TLS())
 	if err != nil {
 		return nil, err
 	}
@@ -212,7 +213,7 @@ func (s *Widgets) fetch(ctx context.Context, w widgets.Widget, cw config.Widget)
 func (s *Widgets) usable(key, tile string, cw config.Widget) bool {
 	_, err := s.resolve(cw)
 	if ca := cw.TLS().CA; err == nil && ca != nil {
-		_, err = s.caPool(*ca)
+		_, err = s.clients.CAPool(*ca)
 	}
 	if err != nil {
 		if _, seen := s.reported.LoadOrStore(key, true); !seen {

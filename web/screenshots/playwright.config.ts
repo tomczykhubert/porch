@@ -55,11 +55,12 @@ export default defineConfig({
         SPARKYFITNESS_KEY_ALICE: KEY,
         SPARKYFITNESS_KEY_BOB: KEY,
         SURE_KEY_ALICE: KEY,
+        NTFY_TOKEN: KEY,
       },
     },
     {
       // It answers 401 without a key, which is ready.
-      command: `../../bin/fakeapps -listen 127.0.0.1:${SHOTS.fakeApps} -dir ../../internal/widgets/testdata -key ${KEY}`,
+      command: `../../bin/fakeapps -listen 127.0.0.1:${SHOTS.fakeApps} -dir ../../internal/widgets/testdata -ntfy-dir ../../internal/notifications/testdata -key ${KEY}`,
       url: `http://127.0.0.1:${SHOTS.fakeApps}/ok/api/server/statistics`,
     },
     {

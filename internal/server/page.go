@@ -22,7 +22,8 @@ type pageView struct {
 	Theme           string           // system, dark or light
 	ThemeSwitch     *themeSwitchView // nil when the config hides the switch
 	HasWeather      bool             // the config has a place
-	HasStatusGlyphs bool             // some tile has a status label or a widget (its warning glyph)
+	Notifications   string           // the name of the card of notifications; "" when the viewer has no source
+	HasStatusGlyphs bool             // some tile has a status label or a widget, or there are notifications (the warning glyph)
 	Tabs            []tabView        // what the page shows: nothing that is off the page
 	Index           []tabView        // every tab, group and tile of the viewer, those off the page too: what search finds
 	TabWords        tabWords         // the More button's and its menu's words
@@ -182,6 +183,10 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 		ThemeSwitch: newThemeSwitchView(cfg),
 		HasWeather:  cfg.Weather != nil,
 		TabWords:    tabWords{More: i18n.T(cfg.Locale, "tabs.more"), Menu: i18n.T(cfg.Locale, "tabs.menu")},
+	}
+	if len(cfg.Notifications.Sources) > 0 {
+		v.Notifications, v.HasStatusGlyphs = i18n.T(cfg.Locale, "notifications.title"), true
+		addNotificationLabels(v.Boot.Labels, cfg.Locale)
 	}
 	for _, t := range cfg.Tabs {
 		tab := tabView{ID: "tab-" + config.Slug(t.Name), Name: t.Name}

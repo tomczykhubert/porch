@@ -100,6 +100,15 @@ version.
   tap has its hover only where a pointer hovers.
 - **Only what lifts moves**, over `--duration-hover`. With reduced motion nothing animates.
 
+### Notifications
+
+- **The card takes the rest of the clock's row**, which is empty without it, at the clock's height
+  from three columns. Below, it is a strip of one line under the clock, as low as a control.
+- **Lines are cut, never wrapped**, and the server renders the card empty, so it has one size in
+  every state.
+- **A phone's strip leaves out which source is not updated** when it has a message to show. There is
+  no room for both.
+
 ### The top bar
 
 - **The top bar is the search field, the tabs and the theme switch**, with no links of its own. A

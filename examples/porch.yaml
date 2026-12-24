@@ -43,6 +43,19 @@ weather:
   longitude: 13.40
   label: Berlin
 
+# A card beside the clock with the messages ntfy keeps. In `make dev` the stand-in answers; a topic
+# on ntfy.sh needs no token.
+notifications:
+  sources:
+    - name: Household
+      url: http://127.0.0.1:8090/ntfy
+      topics: [home, backups]
+    - name: Servers # for admins; bob gets the household's messages only
+      url: http://127.0.0.1:8090/ntfy
+      topics: [servers]
+      token: { env: NTFY_TOKEN }
+      audiences: [admin]
+
 tabs:
   - name: Home
     # An Other apps button, in the window's corner, for the apps that have page: false.

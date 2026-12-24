@@ -18,8 +18,8 @@ written in [`configuration.md`](../../configuration.md#audiences).
 - **Header lines.** Groups lines are joined with the configured separator, not HTTP's comma, and
   then split, so groups sent one per line (Traefik) all count. A second user line gets a 403.
 - **Separation happens on the server.** Each request filters the config once
-  (`Config.ForAudiences`). The page, the search index and widget data are built from that copy, and
-  routes get only that copy, through one wrapper.
+  (`Config.ForAudiences`). The page, the search index, widget data and notifications are built from
+  that copy, and routes get only that copy, through one wrapper.
 
 Rejected:
 
@@ -43,4 +43,5 @@ Rejected:
 ## Traps
 
 - **A new route goes through the wrapper**, and a new kind of data is built from the filtered
-  copy. `TestAdminDataNeverReachesOtherViewers` covers the page; a new route needs its own case.
+  copy. `TestAdminDataNeverReachesOtherViewers` covers the page and `/api/notifications`; a new route
+  needs its own case.

@@ -47,7 +47,7 @@ type ImmichWidget struct {
 	Type   string `yaml:"type" required:"true" enum:"immich" doc:"Selects this widget."`
 	URL    URL    `yaml:"url" required:"true" doc:"Immich's address as the Porch server reaches it." example:"http://immich:2283"`
 	APIKey Secret `yaml:"api_key" required:"true" doc:"An API key of an admin account with the permissions server.statistics and server.storage." example:"{ env: IMMICH_API_KEY }"`
-	// TLS options, the same on every widget type (see WidgetTLS).
+	// TLS options, the same on every widget type (see TLSOptions).
 	CA            *Secret `yaml:"ca" doc:"A CA certificate (PEM) to trust besides the system's, for an app with a self-signed certificate." example:"{ file: /run/secrets/ca.pem }"`
 	SkipTLSVerify bool    `yaml:"skip_tls_verify" default:"false" doc:"Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set."`
 	// Who gets the figures, the same on every widget type (see Widget.Audiences).
@@ -321,9 +321,9 @@ func (w SureWidget) Secrets() map[string]Secret {
 	return map[string]Secret{"api_key": w.APIKey}
 }
 
-// WidgetTLS is how a widget checks the app's certificate. Every widget type has the same two
-// options.
-type WidgetTLS struct {
+// TLSOptions is how a widget or a source of notifications checks the app's certificate. Each has the
+// same two options.
+type TLSOptions struct {
 	CA         *Secret
 	SkipVerify bool
 }
@@ -370,44 +370,44 @@ func (w Widget) Secrets() map[string]Secret {
 	return nil
 }
 
-func (w Widget) TLS() WidgetTLS {
+func (w Widget) TLS() TLSOptions {
 	switch {
 	case w.Immich != nil:
-		return WidgetTLS{CA: w.Immich.CA, SkipVerify: w.Immich.SkipTLSVerify}
+		return TLSOptions{CA: w.Immich.CA, SkipVerify: w.Immich.SkipTLSVerify}
 	case w.Proxmox != nil:
-		return WidgetTLS{CA: w.Proxmox.CA, SkipVerify: w.Proxmox.SkipTLSVerify}
+		return TLSOptions{CA: w.Proxmox.CA, SkipVerify: w.Proxmox.SkipTLSVerify}
 	case w.AdGuard != nil:
-		return WidgetTLS{CA: w.AdGuard.CA, SkipVerify: w.AdGuard.SkipTLSVerify}
+		return TLSOptions{CA: w.AdGuard.CA, SkipVerify: w.AdGuard.SkipTLSVerify}
 	case w.Alertmanager != nil:
-		return WidgetTLS{CA: w.Alertmanager.CA, SkipVerify: w.Alertmanager.SkipTLSVerify}
+		return TLSOptions{CA: w.Alertmanager.CA, SkipVerify: w.Alertmanager.SkipTLSVerify}
 	case w.PBS != nil:
-		return WidgetTLS{CA: w.PBS.CA, SkipVerify: w.PBS.SkipTLSVerify}
+		return TLSOptions{CA: w.PBS.CA, SkipVerify: w.PBS.SkipTLSVerify}
 	case w.Backrest != nil:
-		return WidgetTLS{CA: w.Backrest.CA, SkipVerify: w.Backrest.SkipTLSVerify}
+		return TLSOptions{CA: w.Backrest.CA, SkipVerify: w.Backrest.SkipTLSVerify}
 	case w.Jellyfin != nil:
-		return WidgetTLS{CA: w.Jellyfin.CA, SkipVerify: w.Jellyfin.SkipTLSVerify}
+		return TLSOptions{CA: w.Jellyfin.CA, SkipVerify: w.Jellyfin.SkipTLSVerify}
 	case w.Seerr != nil:
-		return WidgetTLS{CA: w.Seerr.CA, SkipVerify: w.Seerr.SkipTLSVerify}
+		return TLSOptions{CA: w.Seerr.CA, SkipVerify: w.Seerr.SkipTLSVerify}
 	case w.Sonarr != nil:
-		return WidgetTLS{CA: w.Sonarr.CA, SkipVerify: w.Sonarr.SkipTLSVerify}
+		return TLSOptions{CA: w.Sonarr.CA, SkipVerify: w.Sonarr.SkipTLSVerify}
 	case w.Radarr != nil:
-		return WidgetTLS{CA: w.Radarr.CA, SkipVerify: w.Radarr.SkipTLSVerify}
+		return TLSOptions{CA: w.Radarr.CA, SkipVerify: w.Radarr.SkipTLSVerify}
 	case w.Bazarr != nil:
-		return WidgetTLS{CA: w.Bazarr.CA, SkipVerify: w.Bazarr.SkipTLSVerify}
+		return TLSOptions{CA: w.Bazarr.CA, SkipVerify: w.Bazarr.SkipTLSVerify}
 	case w.Paperless != nil:
-		return WidgetTLS{CA: w.Paperless.CA, SkipVerify: w.Paperless.SkipTLSVerify}
+		return TLSOptions{CA: w.Paperless.CA, SkipVerify: w.Paperless.SkipTLSVerify}
 	case w.Cleanuparr != nil:
-		return WidgetTLS{CA: w.Cleanuparr.CA, SkipVerify: w.Cleanuparr.SkipTLSVerify}
+		return TLSOptions{CA: w.Cleanuparr.CA, SkipVerify: w.Cleanuparr.SkipTLSVerify}
 	case w.QBittorrent != nil:
-		return WidgetTLS{CA: w.QBittorrent.CA, SkipVerify: w.QBittorrent.SkipTLSVerify}
+		return TLSOptions{CA: w.QBittorrent.CA, SkipVerify: w.QBittorrent.SkipTLSVerify}
 	case w.Aurral != nil:
-		return WidgetTLS{CA: w.Aurral.CA, SkipVerify: w.Aurral.SkipTLSVerify}
+		return TLSOptions{CA: w.Aurral.CA, SkipVerify: w.Aurral.SkipTLSVerify}
 	case w.SparkyFitness != nil:
-		return WidgetTLS{CA: w.SparkyFitness.CA, SkipVerify: w.SparkyFitness.SkipTLSVerify}
+		return TLSOptions{CA: w.SparkyFitness.CA, SkipVerify: w.SparkyFitness.SkipTLSVerify}
 	case w.Sure != nil:
-		return WidgetTLS{CA: w.Sure.CA, SkipVerify: w.Sure.SkipTLSVerify}
+		return TLSOptions{CA: w.Sure.CA, SkipVerify: w.Sure.SkipTLSVerify}
 	}
-	return WidgetTLS{}
+	return TLSOptions{}
 }
 
 // Audiences returns who gets the figures: empty for everyone who sees the tile, and for a personal
