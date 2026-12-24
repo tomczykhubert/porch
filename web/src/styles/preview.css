@@ -235,7 +235,7 @@
   height: 2.5rem;
   padding: 0 0.875rem;
   border-radius: var(--radius-pill);
-  background: var(--pill);
+  background: var(--pill-modal);
   font-size: 0.875rem;
   font-weight: 500;
   white-space: nowrap;
@@ -247,7 +247,7 @@
   inset: -0.25rem 0; /* 3rem tall to click */
 }
 .preview-action:hover {
-  background: color-mix(in srgb, var(--text) var(--hover-wash), var(--pill));
+  background: color-mix(in srgb, var(--text) var(--hover-wash), var(--pill-modal));
 }
 .preview-open,
 .preview-open:hover {

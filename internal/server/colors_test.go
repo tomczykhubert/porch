@@ -378,11 +378,28 @@ func paletteGrounds(t *testing.T, tk map[string]string, grounds []ground) []grou
 
 // checkPreviewPane checks the preview pane on the palette's grounds: the copy of a tile's figures,
 // bars and warning (checkWidgetWarning), and the rest of a widget's menu, whose labels are muted
-// text and whose values are figures, past a threshold in the warning colour.
+// text and whose values are figures, past a threshold in the warning colour, and the text of its
+// buttons at rest and under the pointer.
 func checkPreviewPane(t *testing.T, theme string, tk map[string]string, grounds []ground) {
 	t.Helper()
 	checkWidgetWarning(t, theme+", the preview pane", tk, grounds)
+	button := tk["pill-modal"]
+	if button == "var(--pill)" {
+		button = tk["pill"]
+	}
+	text := parseColor(t, tk["text"])
 	for _, palette := range grounds {
+		rest := palette.under("a button on "+palette.name, parseColor(t, button))
+		for _, back := range []ground{rest, rest.under(rest.name+", hovered", washed(t, tk, text))} {
+			if r := worstContrast(text, back); r < 4.5 {
+				t.Errorf("%s: text on %s contrast %.2f:1, want at least 4.5:1", theme, back.name, r)
+			}
+			// The key's name beside the label is the text at 75%.
+			key := rgba{text.r, text.g, text.b, 0.75}
+			if r := min(contrast(over(key, back.dark), back.dark), contrast(over(key, back.light), back.light)); r < 4.5 {
+				t.Errorf("%s: a key's name on %s contrast %.2f:1, want at least 4.5:1", theme, back.name, r)
+			}
+		}
 		for _, fg := range []struct{ what, token string }{
 			{"a menu's label", "text-muted"}, {"a menu's figure", "figure"}, {"a menu's warning figure", "warn"},
 		} {
