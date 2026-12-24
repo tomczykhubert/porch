@@ -124,6 +124,10 @@ lint: web/node_modules ## Run Go and client linters and the type check
 	go tool staticcheck $(GO_PKGS)
 	cd web && npm run lint && npm run typecheck
 
+.PHONY: check-apis
+check-apis: ## Fail if an app's published API spec lacks what its widget reads (asks the apps' sites)
+	PORCH_CHECK_APIS=1 go test -count=1 -v -run '^TestPublishedAPIs$$' ./tools/fakeapps
+
 .PHONY: vulncheck
 vulncheck: ## Report known vulnerabilities reachable from Porch's code and the standard library
 	go tool govulncheck $(GO_PKGS)
