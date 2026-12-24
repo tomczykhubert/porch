@@ -10,7 +10,6 @@ import {
 } from "./worker-rules";
 
 const origin = "https://porch.example";
-const precache = ["/assets/main.js?v=1", "/assets/fonts/i-1.woff2"];
 
 describe("routeOf", () => {
   const get = (path: string, mode: RequestMode = "no-cors") => ({
@@ -35,14 +34,23 @@ describe("routeOf", () => {
       request: get("/api/status", "navigate"),
       route: "network",
     },
-    { name: "a precached file", request: get("/assets/main.js?v=1"), route: "cached-file" },
+    { name: "a versioned file", request: get("/assets/main.js?v=1"), route: "cached-file" },
     {
       name: "a versioned file of another build",
       request: get("/assets/main.js?v=2"),
       route: "cached-file",
     },
     { name: "a versioned icon", request: get("/icons/films.png?v=9"), route: "cached-file" },
-    { name: "a precached font", request: get("/assets/fonts/i-1.woff2"), route: "cached-file" },
+    {
+      name: "a font, precached or not",
+      request: get("/assets/fonts/inter-greek-1.woff2"),
+      route: "cached-file",
+    },
+    {
+      name: "a font on another origin",
+      request: get("https://fonts.example.com/assets/fonts/inter-greek-1.woff2"),
+      route: "network",
+    },
     {
       name: "an unversioned file (an old page)",
       request: get("/assets/main.js"),
@@ -68,7 +76,7 @@ describe("routeOf", () => {
     },
     { name: "the worker's own script", request: get("/sw.js"), route: "network" },
   ])("$name → $route", ({ request, route }) => {
-    expect(routeOf(request, origin, precache)).toBe(route);
+    expect(routeOf(request, origin)).toBe(route);
   });
 });
 

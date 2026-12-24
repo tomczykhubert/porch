@@ -14,21 +14,17 @@ export type Route = "page" | "cached-file" | "network";
 type RequestFields = { url: string; method: string; mode: RequestMode };
 
 /**
- * Only addresses that name one exact file are kept: a versioned one, or one the server listed for
- * precaching (fonts, named by their content). Everything else goes to the network.
+ * Only addresses that name one exact file are kept: a versioned one, or a font, named by its
+ * content. Everything else goes to the network.
  */
-export function routeOf(
-  request: RequestFields,
-  origin: string,
-  precache: readonly string[],
-): Route {
+export function routeOf(request: RequestFields, origin: string): Route {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== origin) return "network";
   if (request.mode === "navigate") return url.pathname === "/" ? "page" : "network";
   const versioned =
     url.searchParams.has("v") &&
     (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/icons/"));
-  if (versioned || precache.includes(url.pathname + url.search)) return "cached-file";
+  if (versioned || url.pathname.startsWith("/assets/fonts/")) return "cached-file";
   return "network";
 }
 

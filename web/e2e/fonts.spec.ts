@@ -1,7 +1,7 @@
 import type { APIRequestContext, Page } from "@playwright/test";
 import { E2E } from "./ports";
 import { expect, test } from "./test";
-import { hasCompleteCache } from "./worker";
+import { cachedPaths, hasCompleteCache } from "./worker";
 
 // The display face (docs/development/decisions/ui.md).
 // Regression test for #129: the clock and the widget figures are drawn in Space Grotesk on every
@@ -36,6 +36,43 @@ test("on tabs the Service Worker serves, the clock and the figures are drawn in 
     expect(document?.fromServiceWorker(), "the page from the worker").toBe(true);
     await expectDisplayFace(tab);
     await tab.close();
+  }
+});
+
+test("the font of another script is fetched only by a page that uses it, and the worker keeps it", async ({
+  context,
+  request,
+}) => {
+  await request.post(`${CONTROL}/requests/reset`);
+  const first = await context.newPage();
+  await first.goto("/");
+  await expect.poll(() => hasCompleteCache(first), { timeout: 10_000 }).toBe(true);
+  const tab = await context.newPage();
+  const document = await tab.goto("/");
+  expect(document?.fromServiceWorker(), "the page from the worker").toBe(true);
+  await tab.evaluate(() => window.document.fonts.ready.then(() => undefined));
+  const stored = async () => (await cachedPaths(tab, "/assets/fonts/")).filter(isOtherScript);
+  // Croatian, Romanian and Vietnamese letters and money signs that Inter's Latin file has.
+  await loadInter(tab, "đăơưũỹ₫₴");
+  expect((await requestedPaths(request)).filter(isOtherScript), "asked for").toEqual([]);
+  expect(await stored(), "stored").toEqual([]);
+
+  // Which face draws the text is not checked: with font-display: optional it is a race.
+  await loadInter(tab, "Ґанок");
+  await expect.poll(stored).toEqual([expect.stringContaining("/inter-cyrillic-wght-")]);
+  const [font = ""] = await stored();
+
+  await context.setOffline(true);
+  try {
+    const next = await context.newPage();
+    await next.goto("/");
+    // "reload" skips the browser's own cache, so only the worker can answer.
+    expect(
+      await next.evaluate(async (url) => (await fetch(url, { cache: "reload" })).ok, font),
+      "the file, offline",
+    ).toBe(true);
+  } finally {
+    await context.setOffline(false);
   }
 });
 
@@ -75,6 +112,32 @@ async function logIn(request: APIRequestContext): Promise<void> {
   });
 }
 
+async function requestedPaths(request: APIRequestContext): Promise<string[]> {
+  const log: { requests: { path: string }[] | null } = await (
+    await request.get(`${CONTROL}/requests`)
+  ).json();
+  return (log.requests ?? []).map((r) => r.path);
+}
+
+function isOtherScript(path: string): boolean {
+  return path.startsWith("/assets/fonts/") && !path.includes("-latin-");
+}
+
+/**
+ * Fetches the page's Inter files for a text, as drawing it does. WebKit gives up on a file that is
+ * late for font-display: optional, but still fetches it, so what came is read from the cache.
+ */
+async function loadInter(page: Page, text: string): Promise<void> {
+  await page.evaluate(
+    (text) =>
+      document.fonts.load('16px "Inter Variable"', text).then(
+        () => undefined,
+        () => undefined,
+      ),
+    text,
+  );
+}
+
 async function expectDisplayFace(page: Page): Promise<void> {
   await expect(page.locator(".clock-digits")).not.toBeEmpty();
   await expect(page.locator(".widget[data-widget-state='pending']")).toHaveCount(0, {
@@ -101,7 +164,7 @@ async function loadReferenceFaces(page: Page): Promise<Record<string, string>> {
         if (!(rule instanceof CSSFontFaceRule)) continue;
         const family = rule.style.getPropertyValue("font-family").replaceAll('"', "");
         const url = /url\("?([^")]+)"?\)/.exec(rule.style.getPropertyValue("src"))?.[1];
-        if (!url || files.has(family)) continue; // Inter's first file holds the Latin letters
+        if (!url?.includes("-latin-wght-")) continue;
         const weight = rule.style.getPropertyValue("font-weight");
         files.set(family, { url: new URL(url, sheet.href ?? location.href).href, weight });
       }
