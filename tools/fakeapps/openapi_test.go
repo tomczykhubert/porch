@@ -52,20 +52,15 @@ func (o openAPI) change(r read) string {
 		return "no JSON answer with status 200 is described"
 	}
 	for i, key := range r.keys {
-		holders := schemas
-		schemas = nil
-		for _, holder := range holders {
-			schemas = append(schemas, o.alternatives(o.step(holder, key))...)
+		if schemas = o.below(schemas, key); len(schemas) > 0 {
+			continue
 		}
-		switch {
-		case len(schemas) > 0:
-		case i < len(r.keys)-1:
-			return "" // the read of the key above says so
-		default:
-			return where(r.keys) + " is gone"
+		if i < len(r.keys)-1 {
+			return "" // the read of that key says so
 		}
+		return where(r.keys) + " is gone"
 	}
-	described := o.types(schemas)
+	described := types(schemas)
 	for _, recorded := range r.types {
 		if len(described) > 0 && !slices.Contains(described, recorded) {
 			return fmt.Sprintf("%s is described as %s, and the widget reads %s", where(r.keys), strings.Join(described, " or "), recorded)
@@ -148,11 +143,17 @@ func (o openAPI) answer(operation *yaml.Node) *yaml.Node {
 	return o.at(response, "content", "application/json", "schema")
 }
 
-func (o openAPI) step(schema *yaml.Node, key string) *yaml.Node {
-	if key == eachItem {
-		return o.at(schema, "items")
+// below lists what the schemas say about one step down: a key, or eachItem.
+func (o openAPI) below(schemas []*yaml.Node, step string) []*yaml.Node {
+	path := []string{"properties", step}
+	if step == eachItem {
+		path = []string{"items"}
 	}
-	return o.at(schema, "properties", key)
+	var found []*yaml.Node
+	for _, schema := range schemas {
+		found = append(found, o.alternatives(o.at(schema, path...))...)
+	}
+	return found
 }
 
 // alternatives is a schema with every schema it is made of. A key in any of them counts as
@@ -179,11 +180,11 @@ func (o openAPI) alternatives(schema *yaml.Node) []*yaml.Node {
 
 // types lists the JSON types the schemas allow, an integer as a number; none when they name none,
 // so anything fits.
-func (o openAPI) types(schemas []*yaml.Node) []string {
+func types(schemas []*yaml.Node) []string {
 	var types []string
 	for _, schema := range schemas {
 		if named := child(schema, "type"); named != nil {
-			for _, t := range append(named.Content, named) { // OpenAPI 3.1 has a list of them
+			for _, t := range append([]*yaml.Node{named}, named.Content...) { // OpenAPI 3.1 may have a list of them
 				if t.Kind == yaml.ScalarNode {
 					types = append(types, strings.Replace(t.Value, "integer", "number", 1))
 				}

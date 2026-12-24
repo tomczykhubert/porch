@@ -189,8 +189,8 @@ func jsonTypes(values []any) []string {
 	return slices.Sorted(maps.Keys(types))
 }
 
-// exampleReads is what the widgets of examples/porch.yaml read, by widget type: the example has a
-// tile for every type, at its fake app.
+// exampleReads is what the widgets of examples/porch.yaml read, by widget type, for the types with a
+// spec: the example has a tile for every type, at its fake app.
 func exampleReads(t *testing.T) map[string][]read {
 	t.Helper()
 	c, err := config.Load("../../examples/porch.yaml")
@@ -203,7 +203,10 @@ func exampleReads(t *testing.T) map[string][]read {
 	for _, tab := range c.Tabs {
 		for _, group := range tab.Groups {
 			for _, tile := range group.Tiles {
-				if tile.Widget != nil {
+				if tile.Widget == nil {
+					continue
+				}
+				if _, published := specs[tile.Widget.Type]; published {
 					reads[tile.Widget.Type] = append(reads[tile.Widget.Type], readsOf(*tile.Widget, key, app)...)
 				}
 			}
