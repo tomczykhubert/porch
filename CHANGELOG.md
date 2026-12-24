@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.4.2](https://github.com/tomczykhubert/porch/compare/v0.4.1...v0.4.2) (2026-12-24)
+
+
+### Features
+
+* ntfy notifications in a card beside the clock ([#309](https://github.com/tomczykhubert/porch/issues/309)) ([662a43a](https://github.com/tomczykhubert/porch/commit/662a43a27bf23d7d53330b29ea2899a640f523df))
+* **ui:** a widget tile's name takes up to two lines ([#317](https://github.com/tomczykhubert/porch/issues/317)) ([e15d85f](https://github.com/tomczykhubert/porch/commit/e15d85f67b1734f298c1a0f073eb31f5f272993e))
+* **ui:** draw Cyrillic, Greek and Vietnamese text in Inter ([#316](https://github.com/tomczykhubert/porch/issues/316)) ([6193d7a](https://github.com/tomczykhubert/porch/commit/6193d7a2d01f9e83da1ce6ab310bf0e55e3eeab2))
+* **ui:** the full list of notifications, and hiding them in this browser ([#314](https://github.com/tomczykhubert/porch/issues/314)) ([9f3ff3c](https://github.com/tomczykhubert/porch/commit/9f3ff3cbb550199f4f7df7b54ff2541d6eba1152))
+
+
+### Bug fixes
+
+* **ui:** buttons in the notifications list and the preview are visible in the dark theme ([#319](https://github.com/tomczykhubert/porch/issues/319)) ([b242955](https://github.com/tomczykhubert/porch/commit/b242955d6cfe260ce540945d3f5b3d1497267ddd))
+
 ## [0.4.1](https://github.com/tomczykhubert/porch/compare/v0.4.0...v0.4.1) (2026-12-24)
 
 
