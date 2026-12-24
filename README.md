@@ -54,7 +54,7 @@ proxy or none.
   Sonarr, Radarr, Bazarr, Cleanuparr, qBittorrent, Aurral, Paperless-ngx, SparkyFitness and Sure,
   with a warning when one needs attention. [Widgets](docs/widgets/README.md)
 - **Messages from ntfy.** A card beside the clock shows the newest ones, each topic for the audiences
-  you choose. [Notifications](docs/configuration.md#notifications)
+  you choose; a click opens them all. [Notifications](docs/configuration.md#notifications)
 - **No third-party requests from the page.** Icons, fonts and the weather all come from Porch.
   [Icons](docs/configuration.md#icons)
 - **One YAML file.** A JSON Schema for editors, `porch validate` for errors with line and column,

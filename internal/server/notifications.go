@@ -19,11 +19,26 @@ func notificationsHandler(svc *notifications.Service) scopedHandler {
 	}
 }
 
-// addNotificationLabels gives the client the card's words, on a page that has the card.
+// notificationsView has the words of the card and of the full list, both rendered empty.
+type notificationsView struct {
+	Title, Open, HideAll, Close string
+}
+
+func newNotificationsView(locale string) *notificationsView {
+	return &notificationsView{
+		Title:   i18n.T(locale, "notifications.title"),
+		Open:    i18n.T(locale, "notifications.open"),
+		HideAll: i18n.T(locale, "notifications.hide_all"),
+		Close:   i18n.T(locale, "notifications.close"),
+	}
+}
+
+// addNotificationLabels gives the client the words it sets itself, on a page that has the card.
 func addNotificationLabels(labels map[string]string, locale string) {
 	for _, key := range []string{
 		"notifications.empty", "notifications.unavailable", "notifications.source_unavailable",
 		"notifications.more", "notifications.priority_high", "notifications.priority_urgent",
+		"notifications.source", "notifications.link", "notifications.hide", "notifications.older",
 	} {
 		labels[key] = i18n.T(locale, key)
 	}

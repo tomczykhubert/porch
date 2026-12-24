@@ -6,7 +6,9 @@ package notifications
 import (
 	"cmp"
 	"context"
+	"crypto/sha256"
 	"crypto/tls"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -86,12 +88,22 @@ func (s *Service) Get(ctx context.Context, sources []config.NotificationSource) 
 			}
 			shown[id] = true
 			out.Messages = append(out.Messages, api.Notification{
-				Time: m.time, Title: cmp.Or(m.title, src.Name), Message: m.text, Priority: m.priority, Link: m.link,
+				Key: publicKey(src, m), Source: src.Name, Time: m.time, Expires: m.expires,
+				Title: cmp.Or(m.title, src.Name), Message: m.text, Priority: m.priority, Tags: m.tags, Link: m.link,
 			})
 		}
 	}
 	slices.SortStableFunc(out.Messages, func(a, b api.Notification) int { return cmp.Compare(b.Time, a.Time) })
 	return out
+}
+
+// publicKey names a message in the browser. A digest of the topic's or the server's name would let a
+// short one be guessed until the digests match, so its place among the source's topics stands for
+// it: two topics may use one sequence. An urgent version has a key of its own, so it shows although
+// an earlier one is hidden.
+func publicKey(src config.NotificationSource, m message) string {
+	digest := sha256.Sum256(fmt.Appendf(nil, "%q %d %q %t", src.Name, slices.Index(src.Topics, m.topic), m.sequence, m.priority >= 4))
+	return hex.EncodeToString(digest[:6])
 }
 
 func stateOf(e live.Entry[history], now time.Time) string {
