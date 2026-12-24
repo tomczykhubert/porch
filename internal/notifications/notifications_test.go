@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"reflect"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -114,8 +116,12 @@ func TestMessagesOfASource(t *testing.T) {
 	if titles(got) != want || states(got) != "Household ok" {
 		t.Fatalf("got %s (%s)\nwant %s", titles(got), states(got), want)
 	}
-	if m := got.Messages[0]; m != (api.Notification{Time: 1797120360, Title: "Disk almost full", Message: "The pool holding photos is at 91%.", Priority: 4, Link: "https://pve.example.com:8006"}) {
-		t.Errorf("newest: %+v", m)
+	newest := api.Notification{
+		Key: got.Messages[0].Key, Source: "Household", Time: 1797120360, Expires: 1799712360, Title: "Disk almost full",
+		Message: "The pool holding photos is at 91%.", Priority: 4, Tags: []string{"warning"}, Link: "https://pve.example.com:8006",
+	}
+	if !reflect.DeepEqual(got.Messages[0], newest) {
+		t.Errorf("newest: %+v", got.Messages[0])
 	}
 	if m := got.Messages[2]; m.Message != "The washing machine is done." || m.Priority != 3 {
 		t.Errorf("the message without a title or a priority: %+v", m)
@@ -154,6 +160,50 @@ func TestLaterReadsAskByTimeAndApplyWhatChanged(t *testing.T) {
 	s.Get(context.Background(), sources)
 	if q := f.requests()[2].URL.Query().Get("since"); q != "1972" {
 		t.Errorf("since=%s, want the time of the deletion less the overlap", q)
+	}
+}
+
+// A browser remembers what it hides by the key.
+func TestTheKeyNamesAMessageAndNothingElse(t *testing.T) {
+	first := line(map[string]any{"id": "a", "sequence_id": "nightly", "topic": "home", "time": 1000})
+	other := line(map[string]any{"id": "b", "sequence_id": "nightly", "topic": "backups", "time": 999})
+	keys := func(f *fakeNtfy, name string, topics ...string) string {
+		t.Helper()
+		s, _, _ := newService(nil) // each time as after a restart
+		got := s.Get(context.Background(), []config.NotificationSource{f.source(name, topics...)})
+		var out []string
+		for _, m := range got.Messages {
+			if !regexp.MustCompile(`^[0-9a-f]{12}$`).MatchString(m.Key) {
+				t.Errorf("key %q", m.Key)
+			}
+			out = append(out, m.Key)
+		}
+		return strings.Join(out, " ")
+	}
+	f := newFake(t, first)
+	before := keys(f, "Home", "home")
+	f.answer(http.StatusOK, first+line(map[string]any{"id": "c", "sequence_id": "nightly", "topic": "home", "time": 1001}))
+	if after := keys(f, "Home", "home"); after != before {
+		t.Errorf("an update changed the key: %s, then %s", before, after)
+	}
+	f.answer(http.StatusOK, first+other)
+	if two := strings.Fields(keys(f, "Home", "home", "backups")); len(two) != 2 || two[0] == two[1] {
+		t.Errorf("one sequence in two topics: %v, want two keys", two)
+	}
+	if elsewhere := keys(newFake(t, line(map[string]any{"id": "a", "sequence_id": "nightly", "topic": "s3cret", "time": 1000})), "Home", "s3cret"); elsewhere != before {
+		t.Error("the key depends on the server or the topic, so their names could be guessed from it")
+	}
+}
+
+func TestTagsAreClipped(t *testing.T) {
+	tags := append([]string{" disk ", "", strings.Repeat("x", 300)}, make([]string, 30)...)
+	for i := range 30 {
+		tags[3+i] = fmt.Sprint(i)
+	}
+	s, _, _ := newService(nil)
+	got := s.Get(context.Background(), []config.NotificationSource{newFake(t, line(map[string]any{"id": "a", "time": 1000, "tags": tags})).source("Home", "home")})
+	if m := got.Messages[0]; len(m.Tags) != 19 || m.Tags[0] != "disk" || len(m.Tags[1]) != maxTitle {
+		t.Errorf("tags: %q", m.Tags)
 	}
 }
 

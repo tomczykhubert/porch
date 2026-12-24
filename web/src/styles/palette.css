@@ -1,32 +1,4 @@
 /* The palette: over the dimmed, blurred page, results grouped under the input. */
-.palette {
-  box-sizing: border-box;
-  width: min(40rem, calc(100% - 2rem));
-  max-width: none;
-  max-height: calc(100% - 9rem);
-  margin: 6.875rem auto auto;
-  padding: 0;
-  overflow: hidden;
-  border-radius: var(--radius-card);
-  border: 1px solid var(--card-edge);
-  color: var(--text);
-  background: var(--card);
-  backdrop-filter: var(--blur-glass);
-  box-shadow: var(--shadow-edge), var(--shadow-modal);
-}
-/* Open, the palette is a column, so the box inside shrinks to the palette's max-height and the
-   results scroll under the input (the box's min-height of 0 lets it shrink). A percentage
-   max-height on the box would not do: it refers to the dialog's height, which is fit-content, so
-   Chromium ignores it and Safari 26 resolves it against 0, leaving only the border (#170). Only
-   when open: a display here would show the closed dialog. */
-.palette[open] {
-  display: flex;
-  flex-direction: column;
-}
-.palette::backdrop {
-  background: var(--backdrop);
-  backdrop-filter: blur(3px);
-}
 .palette-box {
   display: flex;
   flex-direction: column;
@@ -165,13 +137,4 @@
   border-radius: var(--radius-small);
   color: var(--text);
   background: color-mix(in srgb, var(--text) 20%, transparent);
-}
-
-/* Phone: the palette fills the top of the screen, above the search field at the bottom. */
-@media (max-width: 40em) {
-  .palette {
-    width: calc(100% - 1rem);
-    max-height: calc(100% - 1rem - env(safe-area-inset-top));
-    margin: calc(0.5rem + env(safe-area-inset-top)) auto auto;
-  }
 }

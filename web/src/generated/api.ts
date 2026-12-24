@@ -193,10 +193,21 @@ export interface Notifications {
  * password to it.
  */
 export interface Notification {
+  /**
+   * Key names the message across its updates, so a browser can hide it. It says nothing of the
+   * topic or the server.
+   */
+  key: string;
+  source: string;
   time: number /* int64 */; // Unix time, in seconds
   title: string; // the source's name when the message has none
   message: string; // may be empty
   priority: number /* int */; // ntfy's: 1 (lowest) to 5 (urgent), 3 when the sender set none
+  /**
+   * Expires is when ntfy forgets the message, in Unix time; left out when ntfy does not say.
+   */
+  expires?: number /* int64 */;
+  tags?: string[];
   /**
    * Link is the http(s) address the message opens, if any.
    */

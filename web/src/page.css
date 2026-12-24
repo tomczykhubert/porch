@@ -17,6 +17,8 @@
 @import "./styles/clock.css";
 @import "./styles/notifications.css";
 @import "./styles/status.css";
+@import "./styles/modal.css";
 @import "./styles/palette.css";
 @import "./styles/preview.css";
+@import "./styles/allnotifications.css";
 @import "./styles/noscript.css";

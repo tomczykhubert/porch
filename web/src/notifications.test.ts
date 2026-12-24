@@ -6,10 +6,18 @@ import {
   isPending,
   type Known,
   nextKnown,
+  olderOf,
   wordsOf,
 } from "./notifications";
 
-const message: Notification = { time: 1000, title: "A", message: "text", priority: 3 };
+const message: Notification = {
+  key: "a",
+  source: "a",
+  time: 1000,
+  title: "A",
+  message: "text",
+  priority: 3,
+};
 const source = (name: string, state: string) => ({ name, state });
 const answer = (
   messages: Notification[],
@@ -145,6 +153,32 @@ describe("wordsOf", () => {
     },
   ])("$name", ({ known, message, note }) => {
     expect(wordsOf({ ...start, loading: false, ...known }, labels)).toEqual({ message, note });
+  });
+});
+
+describe("olderOf", () => {
+  const labels = { "notifications.older": "{source}: older in ntfy" };
+  const of = (name: string, count: number) => Array(count).fill({ ...message, source: name });
+  const sources = [source("a", "ok"), source("$& b", "ok")];
+
+  it.each([
+    {
+      name: "fewer than the server keeps",
+      messages: [...of("a", 49), ...of("$& b", 49)],
+      want: "",
+    },
+    {
+      name: "one source sent all the server keeps",
+      messages: [...of("a", 3), ...of("$& b", 50)],
+      want: "$& b: older in ntfy",
+    },
+    {
+      name: "both did",
+      messages: [...of("a", 50), ...of("$& b", 50)],
+      want: "a, $& b: older in ntfy",
+    },
+  ])("$name", ({ messages, want }) => {
+    expect(olderOf({ ...start, messages, sources }, labels)).toBe(want);
   });
 });
 
