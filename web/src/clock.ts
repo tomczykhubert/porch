@@ -1,14 +1,16 @@
-/**
- * period is the day period ("AM"/"PM") of a 12-hour locale, "" in a 24-hour one. A 24-hour locale
- * pads the hour ("07:43"); a 12-hour one does not ("7:43").
- */
+/** A 24-hour locale pads the hour ("07:43"); a 12-hour one does not ("7:43"). */
+export function timeOptions(locale: string): Intl.DateTimeFormatOptions {
+  const cycle = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hourCycle;
+  const hour = cycle === "h23" || cycle === "h24" ? "2-digit" : "numeric";
+  return { hour, minute: "2-digit" };
+}
+
+/** period is the day period ("AM"/"PM") of a 12-hour locale, "" in a 24-hour one. */
 export function formatClock(
   now: Date,
   locale: string,
 ): { date: string; time: string; period: string } {
-  const cycle = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hourCycle;
-  const hour = cycle === "h23" || cycle === "h24" ? "2-digit" : "numeric";
-  const parts = new Intl.DateTimeFormat(locale, { hour, minute: "2-digit" }).formatToParts(now);
+  const parts = new Intl.DateTimeFormat(locale, timeOptions(locale)).formatToParts(now);
   const dayPeriod = parts.find((p) => p.type === "dayPeriod");
   const timeParts = dayPeriod ? parts.slice(0, parts.indexOf(dayPeriod)) : parts;
   return {

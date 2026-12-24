@@ -1,5 +1,5 @@
 import { type AppSection, appSections, groupNames, sectionPlace } from "./browse";
-import { element, icon } from "./elements";
+import { element, glyph, icon } from "./elements";
 import type { SearchItem, WebSearch } from "./generated/api";
 import { REST_MS, type Subject, towardsPane } from "./preview";
 import { mountPreview, type PreviewPane } from "./previewpane";
@@ -20,8 +20,6 @@ import {
   webSearchURL,
 } from "./search";
 import { statusOf } from "./status";
-
-const SVG_NS = "http://www.w3.org/2000/svg";
 
 /** What other parts of the page open the palette for. */
 export interface Palette {
@@ -376,7 +374,7 @@ class ResultList {
   }
 
   private tabRow(url: string, subject: Subject, name: HTMLElement): HTMLAnchorElement {
-    const row = this.row(url, subject, glyph("search-tab"), name);
+    const row = this.row(url, subject, lineGlyph("search-tab"), name);
     row.dataset.kind = "tab";
     // The link itself switches the tab; a click that opens it elsewhere keeps the palette.
     row.addEventListener("click", (e) => {
@@ -399,7 +397,7 @@ class ResultList {
     const row = this.row(
       "",
       subject,
-      glyph("search-filter"),
+      lineGlyph("search-filter"),
       name,
       text("palette-detail", description),
       key,
@@ -412,7 +410,7 @@ class ResultList {
   private urlRow(address: string): HTMLAnchorElement {
     const subject: Subject = { kind: "url", address };
     const label = this.sources.labels["search.visit"] ?? "";
-    return this.typedRow(address, subject, [glyph("search-url")], address, label);
+    return this.typedRow(address, subject, [lineGlyph("search-url")], address, label);
   }
 
   private webRow(query: string): HTMLAnchorElement {
@@ -472,15 +470,9 @@ class ResultList {
   }
 }
 
-/** A line glyph from the dialog's sprite, drawn like a logo. */
-function glyph(symbol: string): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, "svg");
-  svg.classList.add("palette-icon", "palette-glyph");
-  svg.setAttribute("aria-hidden", "true");
-  const use = document.createElementNS(SVG_NS, "use");
-  use.setAttribute("href", `#${symbol}`);
-  svg.append(use);
-  return svg;
+/** A glyph from the dialog's sprite, drawn like a logo. */
+function lineGlyph(symbol: string): SVGSVGElement {
+  return glyph(symbol, "palette-icon palette-glyph");
 }
 
 /** The matched part, if given, goes in a <mark>. */

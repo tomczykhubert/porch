@@ -180,3 +180,33 @@ export interface Weather {
    */
   place: string;
 }
+/**
+ * Notifications is the answer of /api/notifications: the messages of every source the viewer may
+ * see, newest first, and how each source's last read went.
+ */
+export interface Notifications {
+  messages: Notification[];
+  sources: NotificationSource[];
+}
+/**
+ * Notification is one message as plain text. It never names its ntfy topic, whose name can be the
+ * password to it.
+ */
+export interface Notification {
+  time: number /* int64 */; // Unix time, in seconds
+  title: string; // the source's name when the message has none
+  message: string; // may be empty
+  priority: number /* int */; // ntfy's: 1 (lowest) to 5 (urgent), 3 when the sender set none
+  /**
+   * Link is the http(s) address the message opens, if any.
+   */
+  link?: string;
+}
+export interface NotificationSource {
+  name: string;
+  /**
+   * State is "ok", "pending" (the server is reading it: ask again shortly) or "unavailable" (the
+   * last read failed). Without "ok", its messages, if any, are from an earlier read.
+   */
+  state: string;
+}

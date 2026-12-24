@@ -19,6 +19,9 @@
 
 .group h2 {
   margin: 0 0 0.75rem 0.25rem;
+}
+.group h2,
+.notifications-title {
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.06em;

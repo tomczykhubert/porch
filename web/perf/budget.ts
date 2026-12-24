@@ -6,7 +6,7 @@
 export const budget = {
   typingMs: 180,
   tilesMs: 190,
-  requests: 4,
+  requests: 5,
   mainJsGzipBytes: 13312,
 };
 

@@ -2,14 +2,14 @@ package widgets
 
 import (
 	"context"
-	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/tomczykhubert/porch/internal/appclient"
 )
 
 // maxAnswer caps how much of an answer is read, so no app can fill the server's memory.
@@ -49,7 +49,7 @@ func newRequest(ctx context.Context, method, base, path string, query url.Values
 	}
 	req, err := http.NewRequestWithContext(ctx, method, address, body)
 	if err != nil {
-		return nil, fmt.Errorf("%s %s: %w", method, path, withoutURL(err))
+		return nil, fmt.Errorf("%s %s: %w", method, path, appclient.WithoutURL(err))
 	}
 	if header != nil {
 		req.Header = header.Clone()
@@ -61,9 +61,9 @@ func newRequest(ctx context.Context, method, base, path string, query url.Values
 // Its errors name the method, path and status code, never the body or the address.
 func send(client *http.Client, req *http.Request, path string, out any) error {
 	where := req.Method + " " + path
-	res, err := withoutRedirects(client).Do(req)
+	res, err := appclient.WithoutRedirects(client).Do(req)
 	if err != nil {
-		return fmt.Errorf("%s: %w", where, withoutURL(err))
+		return fmt.Errorf("%s: %w", where, appclient.WithoutURL(err))
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
@@ -82,36 +82,11 @@ func send(client *http.Client, req *http.Request, path string, out any) error {
 	return nil
 }
 
-// withoutRedirects copies client, sharing its transport, and follows no redirect: Go would carry a
-// custom header such as an API key to the new host, and an address behind a forward-auth proxy
-// redirects to its login.
-func withoutRedirects(client *http.Client) *http.Client {
-	c := *client
-	c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	return &c
-}
-
-// withoutURL drops the URL that a *url.Error prints. The error inside still names the host and port
-// of a network error.
-func withoutURL(err error) error {
-	var urlErr *url.Error
-	if errors.As(err, &urlErr) {
-		return urlErr.Err
-	}
-	return err
-}
-
-// basicAuth is built by hand because the request helper, not the widget, makes the request.
-func basicAuth(username, password string) http.Header {
-	credentials := base64.StdEncoding.EncodeToString([]byte(username + ":" + password))
-	return http.Header{"Authorization": {"Basic " + credentials}}
-}
-
 // optionalLogin is basic auth when the config has a username, and no header without one: an app's
 // own login is often off behind an SSO proxy. The config sets username and password, or neither.
 func optionalLogin(secrets map[string]string) http.Header {
 	if secrets["username"] == "" {
 		return nil
 	}
-	return basicAuth(secrets["username"], secrets["password"])
+	return appclient.BasicAuth(secrets["username"], secrets["password"])
 }

@@ -42,6 +42,7 @@ JELLYFIN_API_KEY ?= dev-key
 SPARKYFITNESS_KEY_ALICE ?= dev-key
 SPARKYFITNESS_KEY_BOB ?= dev-key
 SURE_KEY_ALICE ?= dev-key
+NTFY_TOKEN ?= dev-key
 
 .PHONY: dev
 dev: client ## Run the app with examples/porch.yaml behind the forward-auth stand-in: open http://localhost:8000
@@ -52,7 +53,7 @@ dev: client ## Run the app with examples/porch.yaml behind the forward-auth stan
 	CLEANUPARR_API_KEY='$(CLEANUPARR_API_KEY)' QBITTORRENT_API_KEY='$(QBITTORRENT_API_KEY)' AURRAL_API_KEY='$(AURRAL_API_KEY)' \
 	PAPERLESS_API_KEY='$(PAPERLESS_API_KEY)' PBS_TOKEN_ID='$(PBS_TOKEN_ID)' PBS_TOKEN_SECRET='$(PBS_TOKEN_SECRET)' \
 	JELLYFIN_API_KEY='$(JELLYFIN_API_KEY)' SPARKYFITNESS_KEY_ALICE='$(SPARKYFITNESS_KEY_ALICE)' SPARKYFITNESS_KEY_BOB='$(SPARKYFITNESS_KEY_BOB)' \
-	SURE_KEY_ALICE='$(SURE_KEY_ALICE)' \
+	SURE_KEY_ALICE='$(SURE_KEY_ALICE)' NTFY_TOKEN='$(NTFY_TOKEN)' \
 	go run -ldflags "$(LDFLAGS)" ./cmd/porch -listen 127.0.0.1:7672 -config examples/porch.yaml & \
 	go run ./tools/authproxy -upstream http://127.0.0.1:7672 & \
 	go run ./tools/fakeapps -listen 127.0.0.1:8090 -dir internal/widgets/testdata -key dev-key & \

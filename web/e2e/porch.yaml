@@ -23,6 +23,16 @@ audiences:
   bob:
     users: [bob]
 
+# Read from the stand-in for ntfy (tools/fakeapps): one source for everyone, one for admins.
+notifications:
+  sources:
+    - { name: Household, url: "http://127.0.0.1:18090/ntfy", topics: [home, backups] }
+    - name: Servers
+      url: "http://127.0.0.1:18090/ntfy"
+      topics: [servers]
+      token: { env: E2E_NTFY_TOKEN }
+      audiences: [admin]
+
 tabs:
   - name: Home
     other_apps: true # the Other apps button for the apps below that are off the page

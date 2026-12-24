@@ -1,4 +1,4 @@
-import { element } from "./elements";
+import { element, glyph } from "./elements";
 import type { SearchItem } from "./generated/api";
 import { followStatuses, showGlyph, showStatusWords } from "./status";
 import { figure, offPageWidget } from "./widgets";
@@ -100,11 +100,7 @@ function warningFlag(labels: Record<string, string>): HTMLElement {
 }
 
 function warningGlyph(): SVGSVGElement {
-  const glyph = svg("status-warn");
-  const use = document.createElementNS(SVG_NS, "use");
-  use.setAttribute("href", "#status-warn");
-  glyph.append(use);
-  return glyph;
+  return glyph("status-warn", "status-warn");
 }
 
 function svg(className: string): SVGSVGElement {

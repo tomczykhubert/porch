@@ -24,6 +24,7 @@ appears.
 - [Icons](#icons)
 - [Apps off the page](#apps-off-the-page)
 - [Page background](#page-background)
+- [Notifications](#notifications)
 - [Forward auth](#forward-auth)
 - [Audiences](#audiences)
 - [Reload](#reload)
@@ -55,12 +56,12 @@ value`): config files are committed, templated and shared, and the value would t
 Giving both forms, neither, or an empty name (`{ env: "" }`) is an error as well.
 
 - A file's trailing newline is dropped, so `echo` and editors do no harm.
-- The secret is read each time the widget is shown or fetched. A replaced secret file applies
+- The secret is read each time what uses it is shown or fetched. A replaced secret file applies
   without a restart; a changed environment variable needs one, as it is fixed when the process
   starts.
 - If the variable is unset or empty, or the file is missing or empty, what uses the secret is left
-  out: the tile of a widget shows as a plain tile. The server logs it once, naming the variable
-  or file and never the value.
+  out: the tile of a widget shows as a plain tile, and the card of notifications says that the
+  source is unavailable. The server logs it once, naming the variable or file and never the value.
 - `porch validate` does not read secrets, so it cannot tell that one is missing.
 - Values are never logged, never part of an error and never sent to the browser.
 
@@ -71,10 +72,11 @@ Every `url` is an absolute `http://` or `https://` address; without the scheme i
 
 - A tile's, link's and site's address is what the browser opens. It may have a query or a
   fragment.
-- A monitor's and a widget's address is how the **Porch server** reaches the app, which may differ
-  from the address a browser uses: a container name such as `http://immich:2283` works.
-- A widget's `url` is the app's address only: no `user:pass@`, query or fragment. Credentials go in
-  the widget's secret keys.
+- A monitor's, a widget's and a notification source's address is how the **Porch server** reaches
+  the app, which may differ from the address a browser uses: a container name such as
+  `http://immich:2283` works.
+- A widget's and a notification source's `url` is the app's address only: no `user:pass@`, query or
+  fragment. Credentials go in the secret keys.
 - Errors never show a password: the user name and password of an address in a message are
   replaced by `***`.
 - `search.url` is a template: `{query}` stands where the typed text goes.
@@ -158,6 +160,39 @@ background: { image: mountains.jpg, blur: 4, dim: 70 }     # blurred 4 px, under
   only. With your image, check that the text and the status labels stay readable in both themes:
   a busy or bright image needs a higher `dim`, and `blur` calms detail behind the text.
 
+## Notifications
+
+With `notifications`, a card beside the clock shows the newest messages of your
+[ntfy](https://ntfy.sh) topics:
+
+```yaml
+notifications:
+  sources:
+    - name: Household
+      url: http://ntfy
+      topics: [home, backups]
+    - name: Servers
+      url: http://ntfy
+      topics: [servers]
+      token: { env: NTFY_TOKEN }
+      audiences: [admin]
+```
+
+- Each source is read with its own login, a `token` or a `username` and `password`, and shown to its
+  own `audiences`. A read-only user is enough: Porch only reads. A topic everyone may read needs no
+  login.
+- The card shows the newest three messages of all the viewer's sources; on a window with fewer than
+  three columns it is a strip under the clock with the newest one. It is there only for a viewer with a
+  source.
+- Porch keeps no messages. It shows those ntfy still has, 12 hours by default (`cache-duration` in
+  ntfy's config), and at most the newest 50 of a source.
+- ntfy is asked only while someone has the page open, at most every 30 seconds per source.
+- A message shows as plain text, without its tags, attachments and buttons. Priorities 4 and 5 have
+  a warning sign.
+- Messages that ntfy marks as updated, deleted or cleared change on the card too (ntfy 2.16 or
+  later).
+- Tested with ntfy 2.39.0.
+
 ## Forward auth
 
 With `auth.mode: forward`, Porch reads the user and groups from headers set by a reverse proxy
@@ -197,8 +232,8 @@ same name would get the person's items.
 On a browser profile that two people share, the first tab after one logs out and the other logs in
 can show the previous person's page, kept by the Service Worker, for one round trip through the
 proxy before it is replaced ([why](development/decisions/session-and-instant-load.md)). That page holds the
-names, descriptions and addresses of the previous person's tiles and links (their widget figures are
-never in it), so nothing private belongs in those.
+names, descriptions and addresses of the previous person's tiles and links (their widget figures and
+notifications are never in it), so nothing private belongs in those.
 
 An entry is an audience's name, or a list of names a viewer must all be in:
 
@@ -262,6 +297,7 @@ file's directory and reads the file 150 ms after the last change, so a file repl
 | `audiences` | map of names to [`audiences.<name>`](#audiencesname) | — | Named groups of viewers: the viewers in some of the groups the proxy reports, or some users by name. Each audience has groups or users, not both. A name starts with a lowercase letter, then lowercase letters, digits, - and _. 'everyone' is reserved: every viewer is in that built-in audience. |
 | `search` | [`search`](#search) | — | The web search offered as the last search result. |
 | `weather` | [`weather`](#weather) | — | Weather on the clock card. Omit to show the clock alone. |
+| `notifications` | [`notifications`](#notifications) | — | Messages from ntfy, in a card beside the clock. |
 | `tabs` | list of [`tabs[]`](#tabs) | — | Tabs of the page, each with groups of tiles. |
 | `sites` | list of [`sites[]`](#sites) | — | Entries never shown on the page, only found by search. |
 
@@ -335,6 +371,30 @@ Weather on the clock card. Omit to show the clock alone.
 | `longitude` | number | **required** | Longitude of the place, -180 to 180. Example: `13.40` |
 | `units` | one of `metric`, `imperial` | `metric` | Units of temperature: metric (°C) or imperial (°F). |
 | `label` | string | — | Name of the place shown with the weather. Example: `Berlin` |
+
+### `notifications`
+
+Messages from ntfy, in a card beside the clock.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `sources` | list of [`notifications.sources[]`](#notificationssources) | — | The ntfy servers and topics to show messages from, together, newest first. |
+
+### `notifications.sources[]`
+
+The ntfy servers and topics to show messages from, together, newest first.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | string | **required** | Name of the source: the title of its messages that have none, and what the card names when the source cannot be read. Each source has its own. Example: `Backups` |
+| `url` | [URL](#addresses) | **required** | The ntfy server's address as the Porch server reaches it, without a topic. Example: `http://ntfy` |
+| `topics` | list of strings | **required** | The topics to read, at most 150. Porch never sends a topic's name to the browser and never logs it: on a server open to everyone, such as ntfy.sh, whoever knows the name can read the topic. Example: `[backups, alerts]` |
+| `token` | [secret](#secrets) | — | An access token of a user who may read the topics. Not with username and password. Example: `{ env: NTFY_TOKEN }` |
+| `username` | [secret](#secrets) | — | A user who may read the topics. Set together with password; not with token. Example: `{ env: NTFY_USER }` |
+| `password` | [secret](#secrets) | — | That user's password. Set together with username. Example: `{ file: /run/secrets/ntfy_password }` |
+| `ca` | [secret](#secrets) | — | A CA certificate (PEM) to trust besides the system's, for a server with a self-signed certificate. Example: `{ file: /run/secrets/ca.pem }` |
+| `skip_tls_verify` | boolean | `false` | Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set. |
+| `audiences` | [audiences](#audiences) | — | Only these audiences get the source's messages. Default: everyone. Example: `[admin]` |
 
 ### `tabs[]`
 

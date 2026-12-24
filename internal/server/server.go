@@ -15,6 +15,7 @@ import (
 
 	"github.com/tomczykhubert/porch/internal/config"
 	"github.com/tomczykhubert/porch/internal/icons"
+	"github.com/tomczykhubert/porch/internal/notifications"
 	"github.com/tomczykhubert/porch/internal/status"
 	"github.com/tomczykhubert/porch/internal/viewer"
 	"github.com/tomczykhubert/porch/internal/weather"
@@ -39,14 +40,15 @@ var page = template.Must(template.New("page.html").Funcs(template.FuncMap{
 var pagePolicy = contentSecurityPolicy(inlineScripts)
 
 type Options struct {
-	Version string
-	Config  *config.Store // read on every request, so a reload applies at once
-	Icons   icons.Dir
-	Weather *weather.Service // nil: no weather
-	Status  *status.Service  // nil: no status labels
-	Widgets *Widgets         // nil: no widgets
-	Assets  fs.FS
-	Logger  *slog.Logger
+	Version       string
+	Config        *config.Store // read on every request, so a reload applies at once
+	Icons         icons.Dir
+	Weather       *weather.Service       // nil: no weather
+	Status        *status.Service        // nil: no status labels
+	Widgets       *Widgets               // nil: no widgets
+	Notifications *notifications.Service // nil: no notifications
+	Assets        fs.FS
+	Logger        *slog.Logger
 }
 
 func New(opts Options) http.Handler {
@@ -67,6 +69,7 @@ func New(opts Options) http.Handler {
 	viewers.HandleFunc("GET /api/session", sessionHandler(opts.Config))
 	viewers.HandleFunc("GET /api/widgets", scoped(opts.Config, opts.Logger, widgetsHandler(opts.Widgets)))
 	viewers.HandleFunc("GET /api/weather", scoped(opts.Config, opts.Logger, weatherHandler(opts.Weather, opts.Logger)))
+	viewers.HandleFunc("GET /api/notifications", scoped(opts.Config, opts.Logger, notificationsHandler(opts.Notifications)))
 	viewers.HandleFunc("GET /sw.js", workerHandler(opts.Config, assets, opts.Logger))
 	viewers.Handle("GET /assets/", http.StripPrefix("/assets/", assets.handler()))
 	viewers.Handle("GET /icons/{name}", opts.Icons.Handler())

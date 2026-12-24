@@ -9,6 +9,7 @@ func (c *Config) ForAudiences(audiences []string) *Config {
 	out := *c
 	// Clone before deleting: the slices belong to the shared config.
 	out.Sites = slices.DeleteFunc(slices.Clone(c.Sites), func(s Site) bool { return !s.Audiences.Admits(audiences) })
+	out.Notifications.Sources = slices.DeleteFunc(slices.Clone(c.Notifications.Sources), func(s NotificationSource) bool { return !s.Audiences.Admits(audiences) })
 	out.Tabs = nil
 	for _, tab := range c.Tabs {
 		if !tab.Audiences.Admits(audiences) {

@@ -1,14 +1,11 @@
 import type { Widget, WidgetField } from "./generated/api";
+import { askJSON, keepFresh, oneAtATime, round } from "./rounds";
 import { showStatusWords } from "./status";
 import {
-  type Answer,
   atRoundStart,
+  figuresPending,
   nextView,
   pastThreshold,
-  REFRESH_MS,
-  RETRY_MS,
-  ROUND_TIMEOUT_MS,
-  roundStep,
   type WidgetView,
 } from "./widgetstate";
 
@@ -21,7 +18,6 @@ export function barWidth(share: number): string {
   return `${(share * 100).toFixed(2)}%`;
 }
 
-/** pageshow is for the back-forward cache: Safari may send neither focus nor visibilitychange then. */
 export function mountWidgets(labels: Record<string, string>): void {
   const tiles = [...document.querySelectorAll<HTMLElement>("[data-widget-key]")];
   if (tiles.length === 0) return;
@@ -30,15 +26,7 @@ export function mountWidgets(labels: Record<string, string>): void {
     "/api/widgets",
   );
   void refresh();
-  setInterval(() => {
-    if (!document.hidden) void refresh();
-  }, REFRESH_MS);
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") void refresh();
-  });
-  window.addEventListener("pageshow", (event) => {
-    if (event.persisted) void refresh();
-  });
+  keepFresh(refresh);
 }
 
 /**
@@ -61,7 +49,6 @@ function drawnInto(el: HTMLElement, labels: Record<string, string>): WidgetTarge
   return { key: el.dataset.widgetKey ?? "", draw: (view) => renderWidget(el, view, labels) };
 }
 
-/** One round at a time: a round asked for during another is dropped, as that one is fresh. */
 export function widgetRounds(targets: WidgetTarget[], url: string): () => Promise<void> {
   const views = new Map<WidgetTarget, WidgetView>(targets.map((t) => [t, { state: "pending" }]));
   const update = (next: (shown: WidgetView, key: string, now: number) => WidgetView) => {
@@ -72,70 +59,14 @@ export function widgetRounds(targets: WidgetTarget[], url: string): () => Promis
       target.draw(view);
     }
   };
-  let busy = false;
-  return async () => {
-    if (busy) return;
-    busy = true;
-    try {
-      update((shown, _key, now) => atRoundStart(shown, now));
-      await round(
-        (signal) => askWidgets(url, signal),
-        (answer) => update((shown, key, now) => nextView(shown, answer, key, now)),
-      );
-    } finally {
-      busy = false;
-    }
-  };
-}
-
-/**
- * One round: asks again every RETRY_MS while the server is fetching, until ROUND_TIMEOUT_MS. The
- * request still open then is aborted: a connection left half-open by a sleeping laptop can hang
- * for minutes.
- */
-export async function round(
-  ask: (signal: AbortSignal) => Promise<Answer>,
-  apply: (answer: Answer) => void,
-): Promise<void> {
-  const start = Date.now();
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ROUND_TIMEOUT_MS);
-  try {
-    for (;;) {
-      const answer = await ask(controller.signal);
-      apply(answer);
-      const step = roundStep(answer, start, Date.now());
-      if (step === "done") return;
-      if (step === "give-up") {
-        apply({ kind: "timeout" });
-        return;
-      }
-      await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
-    }
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-/**
- * Does not follow redirects: a redirect is the proxy's login, and leaving for it is the session
- * check's decision alone.
- */
-async function askWidgets(url: string, signal: AbortSignal): Promise<Answer> {
-  let response: Response;
-  try {
-    response = await fetch(url, { redirect: "manual", cache: "no-store", signal });
-  } catch {
-    return signal.aborted ? { kind: "timeout" } : { kind: "network-error" };
-  }
-  if (response.status !== 200) return { kind: "refused" };
-  try {
-    const widgets: unknown = await response.json();
-    if (typeof widgets !== "object" || widgets === null) return { kind: "refused" };
-    return { kind: "widgets", widgets: widgets as Record<string, Widget> };
-  } catch {
-    return signal.aborted ? { kind: "timeout" } : { kind: "refused" };
-  }
+  return oneAtATime(async () => {
+    update((shown, _key, now) => atRoundStart(shown, now));
+    await round(
+      (signal) => askJSON<Record<string, Widget>>(url, signal),
+      figuresPending,
+      (answer) => update((shown, key, now) => nextView(shown, answer, key, now)),
+    );
+  });
 }
 
 /**

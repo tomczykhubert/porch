@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { barWidth, round } from "./widgets";
-import type { Answer } from "./widgetstate";
+import { round } from "./rounds";
+import { barWidth } from "./widgets";
+import { type Answer, figuresPending } from "./widgetstate";
 
 describe("barWidth", () => {
   it.each([
@@ -14,10 +15,10 @@ describe("barWidth", () => {
 });
 
 describe("round", () => {
-  const pending: Answer = { kind: "widgets", widgets: { k1: { state: "pending" } } };
+  const pending: Answer = { kind: "answer", body: { k1: { state: "pending" } } };
   const fresh: Answer = {
-    kind: "widgets",
-    widgets: { k1: { state: "ok", fields: [{ label: "photos", value: "3527", unit: "" }] } },
+    kind: "answer",
+    body: { k1: { state: "ok", fields: [{ label: "photos", value: "3527", unit: "" }] } },
   };
 
   beforeEach(() => {
@@ -36,7 +37,7 @@ describe("round", () => {
     };
     const applied: Answer[] = [];
     const start = Date.now();
-    const done = round(ask, (a) => applied.push(a));
+    const done = round(ask, figuresPending, (a) => applied.push(a));
     await vi.runAllTimersAsync();
     await done;
     expect(asked.map((t) => t - start)).toEqual([0, 2_000]);
@@ -46,7 +47,7 @@ describe("round", () => {
   it("asks at most four times again, then says the round got no figures", async () => {
     const ask = vi.fn(async () => pending);
     const applied: Answer[] = [];
-    const done = round(ask, (a) => applied.push(a));
+    const done = round(ask, figuresPending, (a) => applied.push(a));
     await vi.runAllTimersAsync();
     await done;
     expect(ask).toHaveBeenCalledTimes(5);
@@ -60,7 +61,7 @@ describe("round", () => {
       });
     const applied: Answer[] = [];
     const start = Date.now();
-    const done = round(ask, (a) => applied.push(a));
+    const done = round(ask, figuresPending, (a) => applied.push(a));
     await vi.runAllTimersAsync();
     await done;
     expect(Date.now() - start).toBe(10_000);

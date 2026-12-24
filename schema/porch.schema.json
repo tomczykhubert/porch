@@ -215,6 +215,240 @@
       ],
       "type": "string"
     },
+    "notifications": {
+      "additionalProperties": false,
+      "description": "Messages from ntfy, in a card beside the clock.",
+      "properties": {
+        "sources": {
+          "description": "The ntfy servers and topics to show messages from, together, newest first.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "audiences": {
+                "description": "Only these audiences get the source's messages. Default: everyone.",
+                "examples": [
+                  [
+                    "admin"
+                  ]
+                ],
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "items": {
+                        "type": "string"
+                      },
+                      "minItems": 1,
+                      "type": "array"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              "ca": {
+                "description": "A CA certificate (PEM) to trust besides the system's, for a server with a self-signed certificate.",
+                "examples": [
+                  {
+                    "file": "/run/secrets/ca.pem"
+                  }
+                ],
+                "oneOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "env": {
+                        "description": "Name of the environment variable holding the secret.",
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "env"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "file": {
+                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "file"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "name": {
+                "description": "Name of the source: the title of its messages that have none, and what the card names when the source cannot be read. Each source has its own.",
+                "examples": [
+                  "Backups"
+                ],
+                "type": "string"
+              },
+              "password": {
+                "description": "That user's password. Set together with username.",
+                "examples": [
+                  {
+                    "file": "/run/secrets/ntfy_password"
+                  }
+                ],
+                "oneOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "env": {
+                        "description": "Name of the environment variable holding the secret.",
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "env"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "file": {
+                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "file"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "skip_tls_verify": {
+                "default": false,
+                "description": "Do not check who answers: still encrypted, but open to impersonation. Prefer ca. Cannot be true while ca is set.",
+                "type": "boolean"
+              },
+              "token": {
+                "description": "An access token of a user who may read the topics. Not with username and password.",
+                "examples": [
+                  {
+                    "env": "NTFY_TOKEN"
+                  }
+                ],
+                "oneOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "env": {
+                        "description": "Name of the environment variable holding the secret.",
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "env"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "file": {
+                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "file"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "topics": {
+                "description": "The topics to read, at most 150. Porch never sends a topic's name to the browser and never logs it: on a server open to everyone, such as ntfy.sh, whoever knows the name can read the topic.",
+                "examples": [
+                  [
+                    "backups",
+                    "alerts"
+                  ]
+                ],
+                "items": {
+                  "pattern": "^[-_A-Za-z0-9]{1,64}$",
+                  "type": "string"
+                },
+                "maxItems": 150,
+                "minItems": 1,
+                "type": "array"
+              },
+              "url": {
+                "description": "The ntfy server's address as the Porch server reaches it, without a topic.",
+                "examples": [
+                  "http://ntfy"
+                ],
+                "format": "uri",
+                "pattern": "^https?://[^/]+",
+                "type": "string"
+              },
+              "username": {
+                "description": "A user who may read the topics. Set together with password; not with token.",
+                "examples": [
+                  {
+                    "env": "NTFY_USER"
+                  }
+                ],
+                "oneOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "env": {
+                        "description": "Name of the environment variable holding the secret.",
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "env"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "file": {
+                        "description": "Path of the file holding the secret (e.g. a Docker secret).",
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "file"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "url",
+              "topics"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "search": {
       "additionalProperties": false,
       "description": "The web search offered as the last search result.",

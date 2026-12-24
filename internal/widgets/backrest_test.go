@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/tomczykhubert/porch/internal/appclient"
 	"github.com/tomczykhubert/porch/internal/config"
 )
 
@@ -217,7 +218,7 @@ func TestBackrestAsksOnceWithPOST(t *testing.T) {
 	}{
 		{"Backrest's login off: no credentials", nil, ""},
 		{"a user's name and password, as basic auth", map[string]string{"username": "porch", "password": requestSecret},
-			basicAuth("porch", requestSecret).Get("Authorization")},
+			appclient.BasicAuth("porch", requestSecret).Get("Authorization")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			srv, asked := fakeBackrest(t, http.StatusOK, readFile(t, "testdata/backrest/summary-dashboard.json"))

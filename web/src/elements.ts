@@ -1,6 +1,8 @@
 import type { SearchItem } from "./generated/api";
 
-// Elements the palette's rows and its preview pane both build.
+// Elements more than one part of the page builds.
+
+const SVG_NS = "http://www.w3.org/2000/svg";
 
 /** An icon with a file per theme is two images; page.css shows the one of the page's theme. */
 export function icon(
@@ -35,4 +37,15 @@ export function element<K extends keyof HTMLElementTagNameMap>(
   if (className) el.className = className;
   if (text !== undefined) el.textContent = text;
   return el;
+}
+
+/** A symbol of the page's sprites. */
+export function glyph(symbol: string, className: string): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("class", className);
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS(SVG_NS, "use");
+  use.setAttribute("href", `#${symbol}`);
+  svg.append(use);
+  return svg;
 }

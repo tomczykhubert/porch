@@ -94,8 +94,9 @@ Every widget asks its app through `internal/widgets/request.go`, which guards th
 - **Following a redirect sends headers, such as an API key, to the new host.** An address behind
   forward auth redirects to its login (`TestGetJSONNeverFollowsARedirect`).
 - **An answer's body may echo the request**, or hold anything, so it never goes into an error.
-- **Only widget figures are kept out of the cached page** (`TestPageNeverCarriesFigures`). Tile
-  status labels and the weather keep their cached-page path.
+- **Only widget figures and [notifications](notifications.md) are kept out of the cached page**
+  (`TestPageNeverCarriesFigures`, `TestPageNeverCarriesNotifications`). Tile status labels and the
+  weather keep their cached-page path.
 - **A reload can give a personal tile to someone else** while the first person's figures are still
   fresh. The person in the widget's key keeps those figures from reaching them
   (`TestPersonalTileGivenToAnotherPersonNeverShowsTheFirstPersonsFigures`).

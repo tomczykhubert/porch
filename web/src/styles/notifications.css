@@ -1,0 +1,136 @@
+/*
+ * The card of notifications (docs/development/decisions/ui.md#notifications): a header with the
+ * title, and the messages under it. Up to the breakpoint where the page holds three columns it is a
+ * strip under the clock with the newest message on one line; from there it fills the rest of the
+ * clock's row with the newest three. Every line is cut, never wrapped, so its size is the same in
+ * every state.
+ */
+.notifications {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.375rem;
+  grid-column: 1 / -1;
+  padding-block: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.notifications-header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.notifications-title {
+  flex: none;
+  margin: 0; /* its look is a group's name (grid.css) */
+}
+.notifications-more {
+  flex: none;
+  margin-left: auto;
+}
+.notifications-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.notification {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-height: 1.25rem; /* a line of text, for the row that has none yet */
+}
+.notification-title,
+.notification-text,
+.notifications-message,
+.notifications-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notification-title {
+  font-weight: 600;
+}
+.notification-text {
+  flex: 1 1 0; /* only the room the title leaves */
+}
+.notification-text,
+.notification-time,
+.notifications-message,
+.notifications-header {
+  color: var(--text-muted);
+}
+.notification-time {
+  flex: none;
+  margin-left: auto;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.notification-warn {
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-right: 0.375rem;
+  vertical-align: -0.125rem;
+  fill: none;
+  stroke: var(--warn);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.notifications-message {
+  margin-block: auto;
+}
+.notifications-more-card,
+.notification + .notification,
+.notifications-list:empty,
+.notifications-header > :empty,
+.notifications-message:empty {
+  display: none;
+}
+
+@media (min-width: 79.625em) {
+  .notifications {
+    grid-column: 3 / -1; /* the clock has the first two */
+    padding-block: 1.375rem;
+  }
+  .notification,
+  .notification + .notification {
+    display: grid;
+    grid-template: 1.25rem 1rem / minmax(0, 1fr) auto;
+    gap: 0 0.75rem;
+  }
+  .notification-text {
+    grid-area: 2 / 1 / auto / -1;
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+  .notifications-more-card {
+    display: inline;
+  }
+  .notifications-more-strip {
+    display: none;
+  }
+}
+
+/* Until the first answer, blocks in place of the messages, pulsing as a widget's (widgets.css). */
+.notifications[aria-busy="true"] .notification > * {
+  flex: 0 1 auto;
+  align-self: center;
+  width: 10rem;
+  height: 0.75rem;
+  border-radius: var(--radius-small);
+  background: var(--bar-track);
+  animation: widget-loading 1.6s ease-in-out 0.5s infinite;
+}
+.notifications[aria-busy="true"] .notification-text {
+  max-width: 60%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .notifications[aria-busy="true"] .notification > * {
+    animation: none;
+  }
+}

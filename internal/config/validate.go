@@ -31,6 +31,7 @@ func (d *decoder) validate(c *Config) {
 	d.validateBackground(c.Background)
 	d.validateSearch(&c.Search)
 	d.validateWeather(c.Weather)
+	d.validateNotifications(c.Notifications, audiences)
 	d.validateItems(c, audiences)
 }
 
@@ -238,8 +239,8 @@ func (d *decoder) validateTile(path string, t Tile, audiences []string, above []
 	}
 	tileLevel := audienceLevel{path + ".audiences", t.Audiences, d.checkAudiences(path+".audiences", t.Audiences, audiences)}
 	if t.Widget != nil {
-		d.validateWidgetURL(path+".widget.url", t.Widget.Address())
-		d.validateWidgetTLS(path+".widget", t.Widget.TLS())
+		d.validateAppURL(path+".widget.url", t.Widget.Address())
+		d.validateTLSOptions(path+".widget", t.Widget.TLS())
 		d.validateWidgetKeys(path+".widget", *t.Widget)
 		// A mistake in a level's own audiences is reported there; judging the widget against that
 		// level would only add a misleading second error.
@@ -254,23 +255,24 @@ func (d *decoder) validateTile(path string, t Tile, audiences []string, above []
 	}
 }
 
-// validateWidgetURL keeps a widget's url to the app's address alone. An address shows up in errors
-// and logs, so credentials go in the secret keys; the widget joins its own path to it, so a query
-// or fragment would end up before the path. The value is never echoed: it may hold a password.
-func (d *decoder) validateWidgetURL(path, address string) {
+// validateAppURL keeps the url of a widget or a source of notifications to the app's address alone.
+// An address shows up in errors and logs, so credentials go in the secret keys; Porch joins its own
+// path to it, so a query or fragment would end up before the path. The value is never echoed: it may
+// hold a password.
+func (d *decoder) validateAppURL(path, address string) {
 	u, err := url.Parse(address)
 	switch {
 	case err != nil:
 		return
 	case u.User != nil:
-		d.at(path, "must not hold a user name or password (user:pass@); give credentials as the widget's secret keys")
+		d.at(path, "must not hold a user name or password (user:pass@); give credentials in the secret keys")
 	case strings.ContainsAny(address, "?#"):
 		d.at(path, "must not hold a query (?…) or fragment (#…); give the app's address only")
 	}
 }
 
 // Trusting a CA means checking the certificate, which skip_tls_verify turns off.
-func (d *decoder) validateWidgetTLS(path string, tls WidgetTLS) {
+func (d *decoder) validateTLSOptions(path string, tls TLSOptions) {
 	if tls.CA != nil && tls.SkipVerify {
 		d.at(path+".skip_tls_verify", "ca and skip_tls_verify exclude each other")
 	}

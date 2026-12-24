@@ -1,7 +1,9 @@
-/* Without the script a widget tile is a plain tile, not a placeholder forever, and the tabs that do
-   not fit scroll in the bar. Last in the file so it wins over the rules above. */
+/* Without the script a widget tile is a plain tile, not a placeholder forever, there are no
+   notifications, and the tabs that do not fit scroll in the bar. Last in the file so it wins over
+   the rules above. */
 @media (scripting: none) {
-  .widget {
+  .widget,
+  .notifications {
     display: none;
   }
   .tab-links {

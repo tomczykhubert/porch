@@ -26,6 +26,17 @@ weather:
   longitude: 19.94
   units: metric
 
+notifications:
+  sources:
+    - name: Backups
+      url: http://ntfy
+      topics: [backups, alerts]
+      token: { env: NTFY_TOKEN }
+      audiences: [admin]
+    - name: Household
+      url: https://ntfy.example.com
+      topics: [home]
+
 tabs:
   - name: Home
     other_apps: true

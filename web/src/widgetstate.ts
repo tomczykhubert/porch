@@ -1,4 +1,5 @@
 import type { Widget, WidgetField } from "./generated/api";
+import type { Failure } from "./rounds";
 
 // What a widget tile shows, decided from the answers of /api/widgets
 // (docs/development/decisions/widgets.md). Pure functions; widgets.ts asks and draws.
@@ -21,11 +22,7 @@ export type WidgetView =
   | { state: "pending" | "unavailable" | "offline"; fields?: WidgetField[] };
 
 /** How one request for /api/widgets ended. */
-export type Answer =
-  | { kind: "widgets"; widgets: Record<string, Widget> }
-  | { kind: "network-error" }
-  | { kind: "timeout" } // aborted at the end of the round
-  | { kind: "refused" }; // a redirect, a status other than 200, or a body that is not the JSON
+export type Answer = { kind: "answer"; body: Record<string, Widget> } | Failure;
 
 export function nextView(shown: WidgetView, answer: Answer, key: string, now: number): WidgetView {
   switch (answer.kind) {
@@ -35,7 +32,7 @@ export function nextView(shown: WidgetView, answer: Answer, key: string, now: nu
     case "refused":
       return keepRecent(shown, now, "unavailable");
   }
-  const widget = answer.widgets[key];
+  const widget = answer.body[key];
   switch (widget?.state) {
     case "ok":
       return { state: "ok", fields: widget.fields ?? [], at: now };
@@ -71,14 +68,16 @@ export function pastThreshold(view: WidgetView): boolean {
   return view.state === "ok" && view.fields.some((f) => f.warn);
 }
 
+export function figuresPending(answer: Answer): boolean {
+  return answer.kind === "answer" && Object.values(answer.body).some((w) => w.state === "pending");
+}
+
 /** Gives up when no retry would fit in the round. */
 export function roundStep(
-  answer: Answer,
+  pending: boolean,
   roundStart: number,
   now: number,
 ): "done" | "retry" | "give-up" {
-  const pending =
-    answer.kind === "widgets" && Object.values(answer.widgets).some((w) => w.state === "pending");
   if (!pending) return "done";
   return now + RETRY_MS < roundStart + ROUND_TIMEOUT_MS ? "retry" : "give-up";
 }

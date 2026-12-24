@@ -21,12 +21,13 @@ figures, and works behind a forward-auth proxy.
   address and group, with or without diacritics, plus "visit URL" and a web search of your choice.
 - A cached page never reloads in a loop and is never shown unstyled. While Porch can be reached,
   it never outlives the user's session. When it can't be reached, for example on another network,
-  the cached page stays, without widget figures, until Porch is reachable again.
+  the cached page stays, without widget figures or notifications, until Porch is reachable again.
 - One audience's data never reaches another audience's browser.
 - Everything specific to a deployment is configuration: hosts, groups, apps, identity provider,
   search engine, language and the place for the weather.
 - Keys and passwords come from environment variables or files, and never show up in the config
   file, logs or responses.
+- Messages from ntfy show beside the clock.
 - Widgets are compiled in.
 
 ## What Porch is not
@@ -35,5 +36,6 @@ figures, and works behind a forward-auth proxy.
   the source of truth.
 - **An identity provider.** Porch reads the proxy's headers.
 - **A monitoring system.** A tile shows whether its app is up, and an alerting widget shows how
-  many alerts are active. Porch sends no alerts, evaluates no rules and lists no alerts.
+  many alerts are active. Porch shows the messages ntfy keeps, and sends and stores none. It
+  evaluates no rules.
 - **A browser extension.**

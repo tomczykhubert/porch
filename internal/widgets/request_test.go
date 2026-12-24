@@ -13,6 +13,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/tomczykhubert/porch/internal/appclient"
 )
 
 const (
@@ -302,7 +304,7 @@ func TestOptionalLogin(t *testing.T) {
 	if got := optionalLogin(nil); got != nil {
 		t.Errorf("no credentials: %v, want no header", got)
 	}
-	if got := optionalLogin(map[string]string{"username": "porch", "password": requestSecret}); !reflect.DeepEqual(got, basicAuth("porch", requestSecret)) {
+	if got := optionalLogin(map[string]string{"username": "porch", "password": requestSecret}); !reflect.DeepEqual(got, appclient.BasicAuth("porch", requestSecret)) {
 		t.Errorf("a login: %v, want basic auth", got)
 	}
 }

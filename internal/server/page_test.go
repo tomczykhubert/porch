@@ -349,6 +349,7 @@ func TestAdminDataNeverReachesOtherViewers(t *testing.T) {
 		}
 	}
 	assertNoAdminData(t, "user", body)
+	t.Run("/api/notifications", assertNotificationsReachOnlyTheirAudience)
 }
 
 // A tile for the viewers in two audiences at once reaches only a viewer in both.
