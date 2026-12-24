@@ -19,14 +19,14 @@ import (
 // without HTML.
 type pageView struct {
 	Boot            api.BootData
-	Theme           string           // system, dark or light
-	ThemeSwitch     *themeSwitchView // nil when the config hides the switch
-	HasWeather      bool             // the config has a place
-	Notifications   string           // the name of the card of notifications; "" when the viewer has no source
-	HasStatusGlyphs bool             // some tile has a status label or a widget, or there are notifications (the warning glyph)
-	Tabs            []tabView        // what the page shows: nothing that is off the page
-	Index           []tabView        // every tab, group and tile of the viewer, those off the page too: what search finds
-	TabWords        tabWords         // the More button's and its menu's words
+	Theme           string             // system, dark or light
+	ThemeSwitch     *themeSwitchView   // nil when the config hides the switch
+	HasWeather      bool               // the config has a place
+	Notifications   *notificationsView // nil when the viewer has no source
+	HasStatusGlyphs bool               // some tile has a status label or a widget, or there are notifications (the warning glyph)
+	Tabs            []tabView          // what the page shows: nothing that is off the page
+	Index           []tabView          // every tab, group and tile of the viewer, those off the page too: what search finds
+	TabWords        tabWords           // the More button's and its menu's words
 	Search          searchView
 	CSSURL          string // versioned (assetIndex.URL)
 	JSURL           string
@@ -185,7 +185,7 @@ func newPageView(cfg *config.Config, version string, icon iconURL, states map[st
 		TabWords:    tabWords{More: i18n.T(cfg.Locale, "tabs.more"), Menu: i18n.T(cfg.Locale, "tabs.menu")},
 	}
 	if len(cfg.Notifications.Sources) > 0 {
-		v.Notifications, v.HasStatusGlyphs = i18n.T(cfg.Locale, "notifications.title"), true
+		v.Notifications, v.HasStatusGlyphs = newNotificationsView(cfg.Locale), true
 		addNotificationLabels(v.Boot.Labels, cfg.Locale)
 	}
 	for _, t := range cfg.Tabs {

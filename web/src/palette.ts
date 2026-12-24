@@ -17,6 +17,7 @@ import {
   pastedQuery,
   shownAddress,
   typedAddress,
+  webAddress,
   webSearchURL,
 } from "./search";
 import { statusOf } from "./status";
@@ -67,6 +68,8 @@ export function mountPalette(
   // WebKit puts the caret at the start of a value set before.
   const open = (query?: string) => {
     input.value = "";
+    // Typing in the list of notifications searches too, in its place.
+    document.querySelector<HTMLDialogElement>(".all-notifications[open]")?.close();
     dialog.showModal();
     if (query === undefined) {
       typing.clear();
@@ -176,13 +179,7 @@ function mountOpenings(
  * page, or a web address, taken as parsed so that no other scheme becomes a link.
  */
 function linkable(url: string): string | undefined {
-  if (url.startsWith("#")) return url;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : undefined;
-  } catch {
-    return undefined; // not an address
-  }
+  return url.startsWith("#") ? url : webAddress(url)?.href;
 }
 
 /** A click that opens a link elsewhere: in a new tab or window, or as a download. */

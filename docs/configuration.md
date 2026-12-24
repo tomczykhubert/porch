@@ -187,8 +187,13 @@ notifications:
 - Porch keeps no messages. It shows those ntfy still has, 12 hours by default (`cache-duration` in
   ntfy's config), and at most the newest 50 of a source.
 - ntfy is asked only while someone has the page open, at most every 30 seconds per source.
-- A message shows as plain text, without its tags, attachments and buttons. Priorities 4 and 5 have
-  a warning sign.
+- A click on the card opens the full list: whole messages with their date, source, tags and link. A
+  message shows as plain text, without its attachments and buttons. Priorities 4 and 5 have a
+  warning sign.
+- Hide takes a message, and its later updates, off the card and the list in this browser only, until
+  the message expires in ntfy. An update with priority 4 or 5 shows again, so give a script's failures
+  such a priority. Hiding can't be undone in Porch. In ntfy the message stays, so its own app still
+  shows it.
 - Messages that ntfy marks as updated, deleted or cleared change on the card too (ntfy 2.16 or
   later).
 - Tested with ntfy 2.39.0.

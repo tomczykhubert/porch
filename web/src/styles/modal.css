@@ -1,0 +1,37 @@
+/* What opens over the dimmed, blurred page: the palette and the list of notifications. */
+.modal {
+  box-sizing: border-box;
+  width: min(40rem, calc(100% - 2rem));
+  max-width: none;
+  max-height: calc(100% - 9rem);
+  margin: 6.875rem auto auto;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--card-edge);
+  color: var(--text);
+  background: var(--card);
+  backdrop-filter: var(--blur-glass);
+  box-shadow: var(--shadow-edge), var(--shadow-modal);
+}
+/* Open, it is a column, so what is inside shrinks to its max-height and scrolls under the part that
+   stays (a min-height of 0 lets it shrink). A percentage max-height inside would not do: it refers to the
+   dialog's height, which is fit-content, so Chromium ignores it and Safari 26 resolves it against
+   0, leaving only the border (#170). Only when open: a display here would show the closed dialog. */
+.modal[open] {
+  display: flex;
+  flex-direction: column;
+}
+.modal::backdrop {
+  background: var(--backdrop);
+  backdrop-filter: blur(3px);
+}
+
+/* Phone: a modal fills the top of the screen, above the search field at the bottom. */
+@media (max-width: 40em) {
+  .modal {
+    width: calc(100% - 1rem);
+    max-height: calc(100% - 1rem - env(safe-area-inset-top));
+    margin: calc(0.5rem + env(safe-area-inset-top)) auto auto;
+  }
+}

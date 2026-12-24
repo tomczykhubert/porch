@@ -63,6 +63,7 @@
 {{- end}}
 </header>
 {{- template "palette" .Search}}
+{{- with .Notifications}}{{template "all-notifications" .}}{{end}}
 {{- if .HasWeather}}{{template "weather-icons"}}{{end}}
 {{- if .HasStatusGlyphs}}{{template "status-icons"}}{{end}}
 {{- template "clock" .}}
@@ -180,9 +181,9 @@
       </div>
       {{- with .Notifications}}
       {{- /* Empty rows until the client draws the messages: the Service Worker keeps the page. */}}
-      <section class="card notifications" aria-labelledby="notifications-title" aria-busy="true">
+      <section class="card notifications" aria-labelledby="notifications-title" aria-busy="true" tabindex="-1">
         <div class="notifications-header">
-          <h2 class="notifications-title" id="notifications-title">{{.}}</h2>
+          <h2 class="notifications-title" id="notifications-title">{{.Title}}</h2>
           <span class="notifications-note"></span>
           <span class="notifications-more notifications-more-card"></span>
           <span class="notifications-more notifications-more-strip"></span>
@@ -193,9 +194,27 @@
           <li class="notification"><span class="notification-title"></span><span class="notification-text"></span></li>
         </ul>
         <p class="notifications-message"></p>
+        {{- /* Lies over the whole card. The client shows it while there is a message. */}}
+        <button class="notifications-open" type="button" aria-haspopup="dialog" aria-label="{{.Open}}" hidden></button>
       </section>
       {{- end}}
     </div>
+{{- end}}
+{{- /* The full list, which the client fills when it opens. */}}
+{{- define "all-notifications"}}
+<dialog class="modal all-notifications" aria-labelledby="all-notifications-title">
+  <div class="all-notifications-header">
+    <h2 class="all-notifications-title" id="all-notifications-title">{{.Title}}</h2>
+    <button class="all-notifications-button all-notifications-hide" type="button">{{.HideAll}}</button>
+    <button class="all-notifications-button all-notifications-close" type="button" aria-label="{{.Close}}" title="{{.Close}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+    <p class="all-notifications-note"></p>
+  </div>
+  <div class="all-notifications-body" tabindex="-1">
+    <ul class="all-notifications-list"></ul>
+    <p class="all-notifications-message"></p>
+    <p class="all-notifications-older"></p>
+  </div>
+</dialog>
 {{- end}}
 {{- /* One symbol per api.Weather icon name. */}}
 {{- define "weather-icons"}}
@@ -229,7 +248,7 @@
 {{- define "status-warn"}}<svg class="status-warn" aria-hidden="true"><use href="#status-warn"></use></svg>{{end}}
 {{- /* The client fills the groups as the viewer types (docs/development/decisions/search.md). */}}
 {{- define "palette"}}
-<dialog class="palette" id="search" aria-label="{{.Label}}">
+<dialog class="modal palette" id="search" aria-label="{{.Label}}">
   <div class="palette-box">
     <label class="palette-input">
       <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
