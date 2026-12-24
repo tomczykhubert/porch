@@ -171,6 +171,8 @@ clock's time is set by the browser, so a cached page still shows the right time.
   switch user, log out and read the request log.
 - `tools/fakeapps` answers like the apps the widgets read, from the recorded answers in
   `internal/widgets/testdata`, and like ntfy, from the messages in `internal/notifications/testdata`.
+  Its tests also compare the apps' published OpenAPI specs with what the widgets read from it
+  (`make check-apis`).
 - `tools/configref` writes the generated key tables into the pages under `docs/`.
 
 `make dev`, the end-to-end tests, the speed measurement and the screenshots each run Porch behind

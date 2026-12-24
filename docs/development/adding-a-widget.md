@@ -63,6 +63,10 @@ The steps below are what the tests do not check either.
 7. **The sample.** So that `make dev` shows the widget, add routes for it to `tools/fakeapps`,
    answering from the recorded responses, and a tile to `examples/porch.yaml`. Copy the tile's logo
    unchanged from dashboard-icons, with a row in `examples/icons/NOTICE.md`.
+8. **The app's API spec.** Add the type to `specs` in `tools/fakeapps/published_test.go`, with the
+   address of the app's OpenAPI file, or to `noSpec` when it publishes none. `make check-apis`
+   finds what the widget reads through its sample and compares it with the spec, as a workflow does
+   every week.
 
 A menu's names are public from the release that first offers them: a name is never removed or
 renamed without an alias that keeps the old one working, with a warning in the log, for at least
