@@ -68,7 +68,7 @@
   padding: 0.375rem 0.75rem;
   border: 0;
   border-radius: var(--radius-pill);
-  background: var(--pill);
+  background: var(--pill-modal);
   color: inherit;
   font: inherit;
   font-weight: 500;
@@ -105,7 +105,7 @@
 }
 @media (hover: hover) {
   .all-notifications-button:hover {
-    background: color-mix(in srgb, var(--text) var(--hover-wash), var(--pill));
+    background: color-mix(in srgb, var(--text) var(--hover-wash), var(--pill-modal));
   }
 }
 
