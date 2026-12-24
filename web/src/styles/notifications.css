@@ -137,7 +137,7 @@
 
 /* Until the first answer, blocks in place of the messages, pulsing as a widget's (widgets.css). */
 .notifications[aria-busy="true"] .notification > * {
-  flex: none;
+  flex: 0 1 auto;
   align-self: center;
   width: 10rem;
   height: 0.75rem;

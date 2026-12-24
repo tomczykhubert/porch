@@ -87,6 +87,7 @@ test.describe("with answers of the test's own", () => {
     { name: "three columns", width: 1280, beside: true, height: 200 },
     { name: "two columns", width: 1000, beside: false, height: 48 },
     { name: "a phone", width: 390, beside: false, height: 48 },
+    { name: "a small phone", width: 320, beside: false, height: 48 },
   ]) {
     test(`${name}: the card keeps its place when the messages come`, async ({ page }) => {
       let release = () => {};
@@ -119,6 +120,8 @@ test.describe("with answers of the test's own", () => {
           );
       const before = await boxes();
       const linesBefore = await lines();
+      const inside = await card(page).evaluate((el) => el.scrollWidth <= el.clientWidth);
+      expect(inside, "the placeholder fits in the card").toBe(true);
       release();
       await expect(card(page)).not.toHaveAttribute("aria-busy");
       expect(await boxes()).toEqual(before);
