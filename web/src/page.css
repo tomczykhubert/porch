@@ -3,6 +3,7 @@
  * Colours are tokens; the theme follows the system unless <html data-theme> says dark or light.
  */
 
+@import "./styles/fonts.css";
 @import "./styles/theme.css";
 @import "./styles/base.css";
 @import "./styles/topbar.css";
@@ -17,5 +18,4 @@
 @import "./styles/status.css";
 @import "./styles/palette.css";
 @import "./styles/preview.css";
-@import "./styles/search-phone.css";
 @import "./styles/noscript.css";

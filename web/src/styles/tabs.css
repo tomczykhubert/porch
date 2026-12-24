@@ -167,3 +167,18 @@
     max-width: calc(100vw - 2rem);
   }
 }
+
+/* Hover, then the current tab (later, so it wins when hovered too). */
+.tab-links a:hover,
+.tab-more:hover,
+.tab-menu a:hover {
+  color: var(--text);
+  /* Not var(--pill): over an image the pill is opaque, and the bar under it is a pill too. */
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.tab-links a[aria-current="page"],
+.tab-more[data-current],
+.tab-menu a[aria-current="page"] {
+  background: var(--pill-active);
+  color: var(--pill-active-text);
+}

@@ -168,3 +168,12 @@
   color: var(--text);
   background: color-mix(in srgb, var(--text) 20%, transparent);
 }
+
+/* Phone: the palette fills the top of the screen, above the search field at the bottom. */
+@media (max-width: 40em) {
+  .palette {
+    width: calc(100% - 1rem);
+    max-height: calc(100% - 1rem - env(safe-area-inset-top));
+    margin: calc(0.5rem + env(safe-area-inset-top)) auto auto;
+  }
+}
