@@ -13,20 +13,20 @@ proxy or none.
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-desktop-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/home-desktop-light.webp">
   <img src="docs/screenshots/home-desktop-light.webp" width="100%"
-       alt="Porch's Home tab in a desktop browser: a clock with the weather in Berlin, then tiles for Immich, Jellyfin, Navidrome, Seerr, Audiobookshelf, Paperless-ngx, Mealie, Karakeep, Fitness and Sure. Two Immich tiles show photos, videos and disk use; one disk, at 96 %, is in orange. Jellyfin shows the streams playing and its movies and episodes. Seerr shows pending and processing requests and open issues. Paperless-ngx shows its documents, those in its inbox and its senders. Fitness shows 2400 kcal eaten, -400 kcal left and a progress of 120 %. Sure shows 4312 zł spent, in orange, 9870 zł income and 1.5 M zł net worth.">
+       alt="Porch's Home tab in a desktop browser, first screen: a clock with the weather in Berlin, then Media with two rows of four tiles (Immich, Jellyfin, Navidrome, Seerr, Immich archive, Audiobookshelf, Calibre-Web, Lidarr) and the start of Documents (Paperless-ngx, Mealie, Karakeep, Stirling PDF). Two Immich tiles show photos, videos and disk use; one disk, at 96 %, is in orange. Jellyfin shows the streams playing and its movies and episodes. Seerr shows pending and processing requests and open issues. Paperless-ngx shows its documents, those in its inbox and its senders. In the window's bottom right corner, an Other apps button with the icons of four apps kept off the page.">
 </picture>
 
 <p>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/search-desktop-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/search-desktop-light.webp">
-  <img src="docs/screenshots/search-desktop-light.webp" width="76.04%"
-       alt="The search palette after typing “ro”: apps in sections by group (Media, Infrastructure), a site (Router) with its preview on the right, and a DuckDuckGo search.">
+  <img src="docs/screenshots/search-desktop-light.webp" width="80.33%"
+       alt="The search palette opened by the Other apps button, with “is:hidden tab:Home” in the field: four apps kept off the page, in sections by group (Media, Documents). Radarr 4K is chosen, and its preview on the right shows its figures: 0 queued, 3 missing, 0 issues, and others."">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-phone-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/home-phone-light.webp">
-  <img src="docs/screenshots/home-phone-light.webp" width="21.96%"
+  <img src="docs/screenshots/home-phone-light.webp" width="17.67%"
        alt="Porch on a phone: the clock card and the tiles, widget tiles across the screen, with the search field at the bottom.">
 </picture>
 </p>

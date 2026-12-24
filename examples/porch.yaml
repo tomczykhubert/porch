@@ -12,7 +12,8 @@
 # (tools/fakeapps on 127.0.0.1:8090) answer the widgets and the "Up" checks from recorded
 # responses. The other states (Down, Checking, No data) are on Uptime Kuma and Immich (old) in the
 # Server tab. They have page: false, so the palette's preview shows them, reached from the tab's
-# Other apps button. Where the logos come from: icons/NOTICE.md.
+# Other apps button. The Home tab has that button too, for four apps off its page, two of them with
+# figures. Where the logos come from: icons/NOTICE.md.
 version: 1
 
 locale: en
@@ -44,6 +45,8 @@ weather:
 
 tabs:
   - name: Home
+    # An Other apps button, in the window's corner, for the apps that have page: false.
+    other_apps: true
     groups:
       - name: Media
         tiles:
@@ -97,6 +100,35 @@ tabs:
             description: Audiobooks and podcasts
             url: https://books.example.com
             monitor: false
+          - name: Calibre-Web
+            description: Ebooks
+            url: https://ebooks.example.com
+            monitor: false
+          - name: Lidarr
+            description: Music collection
+            url: https://lidarr.example.com
+            monitor: false
+          # The next two have page: false: off the page, behind the Other apps button.
+          - name: Radarr 4K
+            description: Films in 4K
+            url: https://movies-4k.example.com
+            page: false
+            monitor: false
+            icon: radarr.svg
+            widget:
+              type: radarr
+              url: http://127.0.0.1:8090/radarr
+              api_key: { env: RADARR_API_KEY }
+          - name: Sonarr anime
+            description: Anime series
+            url: https://anime.example.com
+            page: false
+            monitor: false
+            icon: sonarr.svg
+            widget:
+              type: sonarr
+              url: http://127.0.0.1:8090/sonarr
+              api_key: { env: SONARR_API_KEY }
       - name: Documents
         tiles:
           - name: Paperless-ngx
@@ -124,9 +156,23 @@ tabs:
             url: https://comics.example.com
             monitor: false
             audiences: [bob]
+          - name: Stirling PDF
+            description: PDF tools
+            url: https://pdf.example.com
+            monitor: false
+          - name: Syncthing
+            description: File sync between devices
+            url: https://sync.example.com
+            page: false
+            monitor: false
+          - name: Vaultwarden
+            description: Passwords
+            url: https://vault.example.com
+            page: false
+            monitor: false
       # A personal widget (docs/widgets/README.md): each person's tile reads SparkyFitness with their own
       # key, and shows them their own day; alice's is past her goal.
-      - name: Health
+      - name: Personal
         tiles:
           - name: Fitness
             description: Food and activity today
@@ -146,9 +192,7 @@ tabs:
               type: sparkyfitness
               url: http://127.0.0.1:8090/sparkyfitness
               api_key: { env: SPARKYFITNESS_KEY_BOB } # bob's own key, never alice's
-      # Another personal widget: alice's share of the family's money in Sure, past this month's budget.
-      - name: Money
-        tiles:
+          # Another personal widget: alice's share of the family's money in Sure, past this month's budget.
           - name: Sure
             description: Budget and net worth
             url: https://money.example.com
