@@ -26,19 +26,19 @@ type Scene = {
   name: string;
   viewport: { width: number; height: number };
   phone?: boolean;
-  // A window as tall as the whole tab. Not Playwright's fullPage, which keeps the page's
-  // background the height of the first screen and cuts its light off below it.
-  wholeTab?: boolean;
   query?: string; // typed into the search palette
+  // Opened by the Home tab's Other apps button, with this app chosen to fill the preview.
+  otherApps?: string;
 };
 
-const DESKTOP = { width: 1280, height: 800 };
+// Wide enough for four columns of tiles.
+const DESKTOP = { width: 1680, height: 800 };
+const DESKTOP_TALL = { width: 1680, height: 1050 };
 const PHONE = { width: 390, height: 844 };
 const SCENES: Scene[] = [
-  { name: "home-desktop", viewport: DESKTOP, wholeTab: true },
-  // "ro" finds every kind of result: apps with and without a logo, a group link by its address,
-  // a site and the web search.
-  { name: "search-desktop", viewport: DESKTOP, query: "ro" },
+  { name: "home-desktop", viewport: DESKTOP_TALL },
+  // The button's own query lists the apps off the page; Radarr 4K's preview shows its figures.
+  { name: "search-desktop", viewport: DESKTOP, otherApps: "Radarr 4K" },
   { name: "home-phone", viewport: PHONE, phone: true },
 ];
 
@@ -66,14 +66,9 @@ async function capture(browser: Browser, scene: Scene, theme: "light" | "dark"):
   const page = await context.newPage();
   await page.clock.setFixedTime(NOW);
   await answerWeather(page);
-  // The first visit fills the HTTP cache with the fonts (and measures the tab); the second draws
-  // in them.
+  // The first visit fills the HTTP cache with the fonts; the second draws in them.
   await page.goto("/");
   await settled(page);
-  if (scene.wholeTab) {
-    const height = await page.evaluate(() => document.documentElement.scrollHeight);
-    await page.setViewportSize({ width: scene.viewport.width, height });
-  }
   await page.goto("/");
   await settled(page);
 
@@ -84,9 +79,27 @@ async function capture(browser: Browser, scene: Scene, theme: "light" | "dark"):
     await expect(page.getByRole("combobox")).toHaveValue(scene.query);
     await expect(page.locator("#search-results")).toBeVisible();
   }
+  if (scene.otherApps) {
+    await openOtherApps(page, scene.otherApps);
+  }
   const png = await page.screenshot();
   await context.close();
   return png;
+}
+
+async function openOtherApps(page: Page, app: string): Promise<void> {
+  await page.locator("#tab-home .other-apps").click();
+  await expect(page.getByRole("combobox")).toHaveValue("is:hidden tab:Home ");
+  const selected = page.locator('.palette-row[aria-selected="true"] .palette-name');
+  for (let i = 0; i < 10 && (await selected.textContent()) !== app; i++) {
+    await page.keyboard.press("ArrowDown");
+  }
+  await expect(selected).toHaveText(app);
+  // The preview's figures arrive after the row is chosen.
+  await expect(page.locator(".palette-preview .preview-body .widget")).toHaveAttribute(
+    "data-widget-state",
+    "ok",
+  );
 }
 
 /**
