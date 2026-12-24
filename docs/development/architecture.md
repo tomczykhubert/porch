@@ -25,7 +25,7 @@ Every Go package starts with a comment saying what it is for.
 | `internal/icons` | Serving the deployer's icon files. |
 | `internal/i18n` | The UI's strings, one file per locale. |
 | `internal/assets` | Embedding the client's build output. |
-| `web/src` | The client: `page.css` and one TypeScript module per part of the page, mounted by `main.ts`. `sw.ts` is the Service Worker. Decisions are pure functions in modules of their own (`search.ts`, `browse.ts`, `query.ts`, `preview.ts`, `session.ts`, `tabs.ts`, `widgetstate.ts`, `worker-rules.ts`), apart from the modules that touch the page. |
+| `web/src` | The client: `page.css`, which only imports the styles in `styles/`, one file per part of the page in the order the built `page.css` has them, and one TypeScript module per part of the page, mounted by `main.ts`. `sw.ts` is the Service Worker. Decisions are pure functions in modules of their own (`search.ts`, `browse.ts`, `query.ts`, `preview.ts`, `session.ts`, `tabs.ts`, `widgetstate.ts`, `worker-rules.ts`), apart from the modules that touch the page. |
 | `web/e2e`, `web/perf`, `web/screenshots` | Playwright: the end-to-end tests, the new-tab speed measurement and the README's screenshots. |
 | `web/logo` | The logo and the icons the page's head links. |
 | `web/wallpaper` | Porch's built-in wallpapers and the script that draws them. |
