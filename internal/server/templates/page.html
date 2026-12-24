@@ -125,7 +125,7 @@
       {{- end}}
     </section>
   {{- end}}
-  {{- with .Dock}}{{template "dock" .}}{{end}}
+  {{- with .OtherApps}}{{template "other-apps" .}}{{end}}
   </section>
 {{- end}}
 </main>
@@ -142,26 +142,21 @@
 {{.Name}}</a>
 {{- end}}
 {{- end}}
-{{- /* A tab's dock: its apps off the page, as links. CSS clips the list to its rows until the script
-       trims it to what fits and shows "Show all"; the button stays in its place from the first
-       paint, so nothing moves. Without the script every app shows and the button does not. */}}
-{{- define "dock"}}
-<section class="group dock" aria-labelledby="{{.ID}}">
-  <h2 id="{{.ID}}">{{.Title}}</h2>
-  <div class="dock-card card">
-    <ul class="dock-list">
-    {{- range .Apps}}
-      <li><a class="dock-app" href="{{.URL}}" style="--tile-color: {{.Color}}">
-        {{- if .Icon.DarkURL}}<img class="dock-icon dock-logo light-only" src="{{.Icon.URL}}" alt="" width="40" height="40" loading="lazy"><img class="dock-icon dock-logo dark-only" src="{{.Icon.DarkURL}}" alt="" width="40" height="40" loading="lazy">
-        {{- else if .Icon.URL}}<img class="dock-icon dock-logo" src="{{.Icon.URL}}" alt="" width="40" height="40" loading="lazy">
-        {{- else}}<span class="dock-icon dock-initial" aria-hidden="true">{{.Initial}}</span>{{end -}}
-        <span class="dock-name">{{.Name}}</span></a></li>
-    {{- end}}
-    </ul>
-    <button class="dock-all" type="button" hidden aria-haspopup="dialog" aria-controls="search"{{with .Tab}} data-tab="{{.}}"{{end}}>
-      <span class="dock-all-text">{{.ShowAll}}</span> <span class="dock-count">{{.Count}}</span></button>
-  </div>
-</section>
+{{- /* A tab's Other apps button: a stack of its apps' icons, the words and the number of the apps the
+       palette lists. Hidden until the script, which opens the palette, shows it; page.css puts it in
+       the window's corner on a computer and at the end of the tab on a phone. */}}
+{{- define "other-apps"}}
+<button class="other-apps" type="button" hidden aria-haspopup="dialog" aria-controls="search"{{with .Tab}} data-tab="{{.}}"{{end}}>
+  <span class="other-apps-icons" aria-hidden="true">
+  {{- range .Icons}}
+    {{- if .Icon.DarkURL}}<img class="other-apps-icon light-only" src="{{.Icon.URL}}" alt="" width="28" height="28" loading="lazy"><img class="other-apps-icon dark-only" src="{{.Icon.DarkURL}}" alt="" width="28" height="28" loading="lazy">
+    {{- else if .Icon.URL}}<img class="other-apps-icon" src="{{.Icon.URL}}" alt="" width="28" height="28" loading="lazy">
+    {{- else}}<span class="other-apps-icon other-apps-initial" style="--tile-color: {{.Color}}">{{.Initial}}</span>{{end}}
+  {{- end}}
+  </span>
+  <span class="other-apps-text">{{.Title}}</span> <span class="other-apps-count">{{.Count}}</span>
+  <span class="other-apps-chevron" aria-hidden="true">›</span>
+</button>
 {{- end}}
 {{- /* An iconView's file, or its pair, of which page.css hides the other theme's. */}}
 {{- define "images"}}

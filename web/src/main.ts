@@ -1,6 +1,6 @@
 import { BOOT_ELEMENT_ID, parseBootData } from "./boot";
 import { mountClock } from "./clock";
-import { mountDocks } from "./dock";
+import { mountOtherApps } from "./otherapps";
 import { mountPalette } from "./palette";
 import { mountServiceWorker } from "./serviceworker";
 import { mountSessionCheck } from "./sessioncheck";
@@ -20,6 +20,6 @@ mountWeather(boot.locale);
 mountStatus(boot.labels ?? {}, boot.search ?? []);
 mountWidgets(boot.labels ?? {});
 const palette = mountPalette(boot.search ?? [], boot.webSearch, boot.labels ?? {});
-mountDocks((query) => palette.open(query));
+mountOtherApps((query) => palette.open(query));
 mountServiceWorker(boot.serviceWorker);
 mountSessionCheck(boot.user);

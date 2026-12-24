@@ -112,7 +112,7 @@ func TestTileIsOnThePageUnlessItSaysOtherwise(t *testing.T) {
 	}
 }
 
-func TestTabHasADockWhenItSaysSo(t *testing.T) {
+func TestTabHasTheOtherAppsButtonWhenItSaysSo(t *testing.T) {
 	c := mustParse(t, "version: 1\ntabs:\n  - name: Home\n    other_apps: true\n    groups:\n      - tiles:\n          - { name: A, url: \"https://a.example\", page: false }\n  - name: Work\n    groups:\n      - tiles:\n          - { name: B, url: \"https://b.example\" }\n")
 	if !c.Tabs[0].OtherApps || c.Tabs[1].OtherApps {
 		t.Errorf("other_apps of Home and Work: %v and %v, want true and false", c.Tabs[0].OtherApps, c.Tabs[1].OtherApps)
