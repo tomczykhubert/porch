@@ -27,7 +27,7 @@ proxy or none.
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-phone-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/home-phone-light.webp">
   <img src="docs/screenshots/home-phone-light.webp" width="17.67%"
-       alt="Porch on a phone: the clock card, one line with the newest notification under it, and the tiles, widget tiles across the screen, with the search field at the bottom.">
+       alt="Porch on a phone: the clock card, a strip with the newest notification under it, and the tiles, widget tiles across the screen, with the search field at the bottom.">
 </picture>
 </p>
 

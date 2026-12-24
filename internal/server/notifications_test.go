@@ -79,8 +79,9 @@ func TestPageNeverCarriesNotifications(t *testing.T) {
 	}
 	// The server holds the messages, yet the page, which the Service Worker keeps, has none.
 	page := askAs(t, srv, "/", "alice", "admins")
-	if !strings.Contains(page, `<section class="card notifications" aria-label="Notifications" aria-busy="true">`) {
-		t.Error("the page lacks the empty card")
+	if !strings.Contains(page, `<section class="card notifications" aria-labelledby="notifications-title" aria-busy="true">`) ||
+		!strings.Contains(page, `<h2 class="notifications-title" id="notifications-title">Notifications</h2>`) {
+		t.Error("the page lacks the empty card with its title")
 	}
 	for _, word := range []string{"message in", "topic-", "Household", "Servers"} {
 		if strings.Contains(page, word) {

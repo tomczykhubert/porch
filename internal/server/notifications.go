@@ -22,7 +22,7 @@ func notificationsHandler(svc *notifications.Service) scopedHandler {
 // addNotificationLabels gives the client the card's words, on a page that has the card.
 func addNotificationLabels(labels map[string]string, locale string) {
 	for _, key := range []string{
-		"notifications.empty", "notifications.unavailable", "notifications.not_updated",
+		"notifications.empty", "notifications.unavailable", "notifications.source_unavailable",
 		"notifications.more", "notifications.priority_high", "notifications.priority_urgent",
 	} {
 		labels[key] = i18n.T(locale, key)

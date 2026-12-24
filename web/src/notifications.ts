@@ -6,7 +6,7 @@ import { askJSON, type Failure, keepFresh, oneAtATime, round } from "./rounds";
 // The card of notifications beside the clock (docs/development/decisions/notifications.md). The
 // server renders it empty; the messages come from /api/notifications and are drawn as text only.
 
-/** How many messages the card has room for; the strip on narrow windows shows the first. */
+/** How many messages the card shows; the strip on narrow windows shows one. */
 const ROWS = 3;
 
 /**
@@ -42,7 +42,7 @@ export function isPending(answer: Answer): boolean {
   return answer.kind === "answer" && answer.body.sources.some((s) => s.state === "pending");
 }
 
-/** The words in place of messages, and the note beside them on what is not up to date. */
+/** The words in place of messages, and the note in the header: a source that failed, or offline. */
 export function wordsOf(
   { messages, sources, offline }: Known,
   labels: Record<string, string>,
@@ -61,7 +61,7 @@ export function wordsOf(
     message: empty ? label("notifications.empty") : "",
     // A function: a "$" in a name is not a pattern.
     note: failed.length
-      ? label("notifications.not_updated").replace("{source}", () => failed.join(", "))
+      ? label("notifications.source_unavailable").replace("{source}", () => failed.join(", "))
       : "",
   };
 }
@@ -107,11 +107,14 @@ function draw(card: HTMLElement, known: Known, labels: Record<string, string>, l
     const el = card.querySelector(`.notifications-${name}`);
     if (el) el.textContent = text;
   };
-  const more = messages.length - ROWS;
+  const more = (shown: number) =>
+    messages.length > shown
+      ? (labels["notifications.more"] ?? "").replace("{n}", `${messages.length - shown}`)
+      : "";
   set("message", message);
   set("note", note);
-  set("more", more > 0 ? (labels["notifications.more"] ?? "").replace("{n}", `${more}`) : "");
-  set("count", messages.length > 1 ? `+${messages.length - 1}` : "");
+  set("more-card", more(ROWS));
+  set("more-strip", more(1));
   card.removeAttribute("aria-busy");
 }
 

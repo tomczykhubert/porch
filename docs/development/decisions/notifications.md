@@ -21,7 +21,7 @@ the card looks in [UI](ui.md#notifications).
   only as http or https with a host and no user name.
 - **The newest message is always first.** Priorities 4 and 5 get the warning glyph and nothing else.
 - **A failed read keeps the messages**, unlike a widget's figures: each says when it was sent, and
-  the card names the source that is not up to date.
+  the card names the source that is unavailable.
 - **A source whose secret can't be read counts as failed.** Unlike a widget, the card has a place to
   say so.
 

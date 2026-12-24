@@ -103,11 +103,11 @@ version.
 ### Notifications
 
 - **The card takes the rest of the clock's row**, which is empty without it, at the clock's height
-  from three columns. Below, it is a strip of one line under the clock, as low as a control.
+  from three columns. Below, it is a strip under the clock with the newest message on one line.
+- **The title is in a row that existed**, with a failed source's note and the number of messages
+  left out, so it costs no message. It looks like a group's name.
 - **Lines are cut, never wrapped**, and the server renders the card empty, so it has one size in
   every state.
-- **A phone's strip leaves out the note beside a message**, that a source is not updated or that the
-  page is offline. There is no room for both.
 
 ### The top bar
 

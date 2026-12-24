@@ -61,7 +61,7 @@ Giving both forms, neither, or an empty name (`{ env: "" }`) is an error as well
   starts.
 - If the variable is unset or empty, or the file is missing or empty, what uses the secret is left
   out: the tile of a widget shows as a plain tile, and the card of notifications says that the
-  source is not updated. The server logs it once, naming the variable or file and never the value.
+  source is unavailable. The server logs it once, naming the variable or file and never the value.
 - `porch validate` does not read secrets, so it cannot tell that one is missing.
 - Values are never logged, never part of an error and never sent to the browser.
 
@@ -182,7 +182,7 @@ notifications:
   own `audiences`. A read-only user is enough: Porch only reads. A topic everyone may read needs no
   login.
 - The card shows the newest three messages of all the viewer's sources; on a window with fewer than
-  three columns it is one line under the clock with the newest. It is there only for a viewer with a
+  three columns it is a strip under the clock with the newest one. It is there only for a viewer with a
   source.
 - Porch keeps no messages. It shows those ntfy still has, 12 hours by default (`cache-duration` in
   ntfy's config), and at most the newest 50 of a source.

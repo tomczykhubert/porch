@@ -108,7 +108,7 @@ describe("wordsOf", () => {
     "widget.offline": "Offline",
     "notifications.empty": "None",
     "notifications.unavailable": "Unavailable",
-    "notifications.not_updated": "Not updated: {source}",
+    "notifications.source_unavailable": "Unavailable: {source}",
   };
   const ok = source("a", "ok");
   const failed = source("$& b", "unavailable");
@@ -120,20 +120,20 @@ describe("wordsOf", () => {
       name: "one source failed",
       known: { messages: [message], sources: [ok, failed] },
       message: "",
-      note: "Not updated: $& b",
+      note: "Unavailable: $& b",
     },
     {
       name: "one source failed, the other has no messages",
       known: { sources: [ok, failed] },
       message: "None",
-      note: "Not updated: $& b",
+      note: "Unavailable: $& b",
     },
     { name: "every source failed", known: { sources: [failed] }, message: "Unavailable", note: "" },
     {
       name: "every source failed, with messages from before",
       known: { messages: [message], sources: [source("a", "unavailable"), failed] },
       message: "",
-      note: "Not updated: a, $& b",
+      note: "Unavailable: a, $& b",
     },
     { name: "Porch never answered", known: {}, message: "Unavailable", note: "" },
     { name: "offline", known: { sources: [ok], offline: true }, message: "Offline", note: "" },

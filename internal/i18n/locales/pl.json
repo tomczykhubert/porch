@@ -22,7 +22,7 @@
   "notifications.title": "Powiadomienia",
   "notifications.empty": "Brak powiadomień",
   "notifications.unavailable": "Powiadomienia niedostępne",
-  "notifications.not_updated": "Nieaktualne: {source}",
+  "notifications.source_unavailable": "Niedostępne: {source}",
   "notifications.more": "Jeszcze {n}",
   "notifications.priority_high": "Wysoki priorytet",
   "notifications.priority_urgent": "Pilne",
