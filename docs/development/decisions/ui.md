@@ -266,7 +266,7 @@ Icons:
   comes last" in `web/e2e/widgets.spec.ts`).
 - **The right icon file must show from the first paint, without a script.** That works because
   `data-theme` is set before the stylesheet applies.
-- **The tokens over an image depend on the order of page.css.** The light block over an image comes
+- **The tokens over an image depend on the order of `styles/theme.css`.** The light block over an image comes
   before the dark blocks, which set its tokens again, so in the dark theme they win.
 - **`TestWallpaperContrast` measures areas of 4 × 4 of the wallpaper's pixels**, at every offset.
   A widget's bar, 5 px tall, covers at least that while the image is drawn at most 1.25 times its

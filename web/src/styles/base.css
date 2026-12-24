@@ -1,0 +1,54 @@
+/* Page. Sizes around text are rem in 0.125rem steps (AGENTS.md; TestRemSteps checks them). */
+html {
+  font-size: 1rem;
+  /* A focused tile scrolls to below the stuck top bar's strip: 0.75rem + 3rem + 0.75rem. */
+  scroll-padding-top: calc(4.5rem + env(safe-area-inset-top));
+}
+/* The page reaches the screen's edges (viewport-fit=cover); its content keeps clear of a phone's
+   notch, status bar and home indicator. Elsewhere the insets are 0. */
+body {
+  --gutter-left: max(clamp(16px, 4vw, 56px), env(safe-area-inset-left));
+  --gutter-right: max(clamp(16px, 4vw, 56px), env(safe-area-inset-right));
+  margin: 0;
+  min-height: 100vh;
+  padding: calc(2.5rem + env(safe-area-inset-top)) var(--gutter-right)
+    calc(2.5rem + env(safe-area-inset-bottom)) var(--gutter-left);
+  box-sizing: border-box;
+  font-family: "Inter Variable", system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+/*
+ * The background image (docs/development/decisions/ui.md#the-page), fixed to the window under a
+ * scrim of the theme's colour. It fades out over 64px at its top and bottom, so it meets Safari's
+ * flat bars, and the page's colour, without an edge.
+ */
+.page-background {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, #000 64px, #000 calc(100% - 64px), transparent);
+}
+/* A blurred image overhangs the layer by three times the blur, so its edges, which the blur fades,
+   stay off the screen. Without --blur the filter is invalid, so none applies. */
+.page-background img {
+  position: absolute;
+  inset: calc(-3 * var(--blur, 0px));
+  width: calc(100% + 6 * var(--blur, 0px));
+  height: calc(100% + 6 * var(--blur, 0px));
+  object-fit: cover;
+  filter: blur(var(--blur));
+}
+.page-background::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg) var(--dim), transparent);
+}
+
+a {
+  color: inherit;
+}

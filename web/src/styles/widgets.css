@@ -1,0 +1,214 @@
+/*
+ * A tile with a widget (docs/development/decisions/ui.md): the icon beside the name, the figures
+ * below. A figure past its threshold turns to the warning colour and the tile's status glyph warns
+ * (below); the words are there for screen readers too, so colour is never the only sign.
+ */
+.tile-widget {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: space-between;
+  align-items: center;
+  column-gap: 0.875rem;
+  row-gap: 1rem;
+}
+/* Room for the status glyph, top right, and a 0.5rem gap; kept on a tile without a status for its
+   warning glyph, so the name never moves when the glyph shows. */
+.tile-widget .tile-text {
+  padding-right: 2rem;
+}
+.tile-widget .tile-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tile-widget .tile-description {
+  margin-top: 0.125rem;
+  -webkit-line-clamp: 1;
+}
+.widget {
+  display: grid;
+  grid-column: 1 / -1;
+}
+.widget > * {
+  grid-area: 1 / 1; /* the figures and the message share one cell */
+}
+/*
+ * Each figure is at least --figure-min wide (the longest figure at this size in the display face:
+ * "-9999 kcal", "-99 tys. kcal") and at least its label's widest word, so neither runs into its
+ * neighbour. Only the labels count, not the values (contain: inline-size): the placeholder already
+ * has the labels, so nothing moves when the figures arrive. contain on the row keeps the labels'
+ * widths from widening the tile's icon column.
+ */
+.widget-figures {
+  --figure-min: 6.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  contain: inline-size;
+}
+.widget-figure {
+  display: flex;
+  flex: 1 1 var(--figure-min);
+  flex-direction: column;
+  min-width: min-content;
+}
+.widget-value {
+  font-family: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.125;
+  white-space: nowrap;
+  color: var(--figure);
+  contain: inline-size; /* its text does not size the figure (above) */
+  /* A last guard: a figure past the budget (a fallback font) is cut, never drawn over the next. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.widget-unit {
+  margin-left: 0.125rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.widget-bar {
+  display: block;
+  height: 5px;
+  margin-top: 0.375rem;
+  border-radius: 99px;
+  background: var(--bar-track);
+  overflow: hidden;
+}
+.widget-bar i {
+  display: block;
+  width: var(--bar, 0%);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--figure);
+}
+.widget-label {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.widget-warn .widget-value {
+  color: var(--warn);
+}
+.widget-warn .widget-bar i {
+  background: var(--warn);
+}
+/*
+ * "No data" and "Offline" stand over the figures, which stay in the layout, unseen: the tile keeps
+ * its height.
+ */
+.widget-message {
+  align-self: center;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+.widget[data-widget-state="unavailable"] .widget-figures,
+.widget[data-widget-state="offline"] .widget-figures {
+  visibility: hidden;
+}
+/*
+ * While the figures load, each value is a pulsing block of its own height, so the tile does not
+ * move when they arrive. The pulse starts after a delay: figures that come sooner never flicker,
+ * and a pulse running from the first frame makes a new tab slower to take typing (`make perf`).
+ */
+.widget[aria-busy="true"] .widget-value {
+  align-self: flex-start;
+  width: 3.5rem;
+  max-width: 100%;
+  border-radius: 0.375rem;
+  background: var(--bar-track);
+  color: transparent;
+  animation: widget-loading 1.6s ease-in-out 0.5s infinite;
+}
+.widget[aria-busy="true"] .widget-unit {
+  visibility: hidden;
+}
+@keyframes widget-loading {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .widget[aria-busy="true"] .widget-value {
+    background: none;
+    color: var(--text-muted);
+    animation: none;
+  }
+}
+/*
+ * The figures follow the tile's width (the tile is their container). Each step starts where three
+ * figures of the size above stop fitting (three --figure-min and two gaps), so three figures share
+ * the row down to the narrowest phones. TestGridFollowsTheFigureWidth checks the steps.
+ */
+@container (width < 20.25rem) {
+  .widget-figures {
+    --figure-min: 5.5rem;
+  }
+  .widget-value {
+    font-size: 1.25rem;
+  }
+}
+@container (width < 18rem) {
+  .widget-figures {
+    --figure-min: 4.625rem;
+  }
+  .widget-value {
+    font-size: 1rem;
+  }
+  .widget-unit {
+    font-size: 0.625rem;
+  }
+}
+
+/*
+ * Where a neighbour has a bar, a figure without one leaves the bar's room above its value: the
+ * value sits on its label, level with the bar, and the labels line up.
+ */
+.widget-figures:has(.widget-bar) .widget-figure:not(:has(.widget-bar)) .widget-value {
+  margin-top: calc(0.375rem + 5px); /* the bar's margin and height */
+}
+
+/* Words for screen readers only. */
+.visually-hidden,
+.tab-more[data-current] .tab-more-word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * Phone: a tile with a widget is laid out as on a desktop, across the row. A plain tile left
+ * without a partner in its row is low, with the icon beside the name.
+ */
+@media (max-width: 40em) {
+  .tile-lone {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.875rem;
+  }
+  .tile-widget .tile-icon,
+  .tile-lone .tile-icon {
+    width: 3rem;
+    height: 3rem;
+  }
+  .tile-widget .tile-initial,
+  .tile-lone .tile-initial {
+    border-radius: 0.875rem;
+    font-size: 1.25rem;
+  }
+  .tile-widget .tile-description,
+  .tile-lone .tile-description {
+    display: -webkit-box;
+  }
+}

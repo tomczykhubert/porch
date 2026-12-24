@@ -1,0 +1,22 @@
+/* Without the script a widget tile is a plain tile, not a placeholder forever, and the tabs that do
+   not fit scroll in the bar. Last in the file so it wins over the rules above. */
+@media (scripting: none) {
+  .widget {
+    display: none;
+  }
+  .tab-links {
+    overflow-x: auto;
+  }
+  .search-key {
+    display: none; /* it needs the script */
+  }
+}
+
+/* Without the script the Other apps button never shows, so the page keeps no room for it. Same
+   selectors as the room above, and later, so they win; a phone keeps its room for the search field. */
+@media (scripting: none) and (not (max-width: 40em)) {
+  body:has(.tab:target > .other-apps),
+  body:not(:has(.tab:target)):has(.tabs > .tab:first-child > .other-apps) {
+    padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
+  }
+}

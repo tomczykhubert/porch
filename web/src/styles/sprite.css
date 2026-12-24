@@ -1,0 +1,10 @@
+/*
+ * A sprite of icons referenced with <use>: takes no space. (The hidden attribute does not hide an
+ * <svg>; it would reserve the default 300 × 150 px.)
+ */
+.sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
