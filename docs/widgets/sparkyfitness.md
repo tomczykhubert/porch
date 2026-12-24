@@ -36,7 +36,7 @@ widget:
 
 ## Notes
 
-- The widget needs SparkyFitness 1.7 or later, and is tested against the answers of 1.13.
+- The widget needs SparkyFitness 1.7 or later, and is tested against the answers of SparkyFitness 1.13.
 - Today is the day in the person's time zone set in SparkyFitness, or UTC if they have none, not
   the Porch server's.
 - `remaining` and `progress` follow the person's goal adjustment mode. In the dynamic mode the

@@ -37,7 +37,7 @@ widget:
 
 ## Notes
 
-- The widget needs Sure 2026.11.30 or later, and is tested against the answers of 2026.12.9.
+- The widget needs Sure 2026.11.30 or later, and is tested against the answers of Sure 2026.12.9.
 - This month is Sure's: in the family's time zone, from the family's month start.
 - Sure makes a month's budget only when someone opens Budgets in that month. Until then, and when
   the family has turned the household budget off, the budget's figures have no data, and Porch's
