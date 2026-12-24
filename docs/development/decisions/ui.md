@@ -89,6 +89,9 @@ version.
   and no blur. The page behind the open palette is blurred only slightly, so it stays recognisable.
 - **Text is Inter and figures Space Grotesk.** A section heading is uppercase and muted, with one
   letter spacing everywhere.
+- **Inter's non-Latin files are stored on first use**, not when the Service Worker installs, so a
+  page in Latin script never downloads them. The first view or two draw another script in the
+  system font.
 - **Colour is always a token**, except white on an app's colour and black in masks. The accent
   marks keyboard focus and nothing else.
 - **States follow the kind of element.** A tile lifts on hover and on keyboard focus; an icon-only
@@ -245,6 +248,10 @@ The page and widget tiles:
 - `swap` for Space Grotesk: the clock would change face in view.
 - `size-adjust`ed fallback faces: fallbacks differ per system, and `local()` can't name SF.
 - `optional` for both faces: a first visit almost always drew the fallback.
+- A list in `sw.js` of the scripts the config uses, to store their files at install: made from every
+  audience's text, it tells a viewer that someone else has an item in another script; made per
+  viewer, it reinstalls the worker when the account changes. Either stores the file only about one
+  view earlier.
 - Columns sized to the values: the labels would move when the figures arrive.
 - Room for a bar under every value: a gap between value and label where there is no bar.
 - Labels pushed to the bottom (`margin-top: auto`): a label that wraps puts the others out of line.
