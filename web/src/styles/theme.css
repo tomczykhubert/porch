@@ -8,6 +8,7 @@
   --text: #12141a;
   --text-muted: #434958;
   --pill: rgb(15 20 30 / 0.06);
+  --pill-modal: var(--pill); /* a pill on a modal's glass */
   --row-chosen: rgb(15 20 30 / 0.08);
   --backdrop: rgb(238 240 244 / 0.55);
   --shadow-color: rgb(15 20 30 / 0.14);
@@ -54,6 +55,7 @@
     --text: #e6e9ef;
     --text-muted: #a9afbc;
     --pill: rgb(255 255 255 / 0.06);
+    --pill-modal: rgb(255 255 255 / 0.12);
     --row-chosen: rgb(255 255 255 / 0.12);
     --backdrop: rgb(5 6 9 / 0.45);
     --shadow-color: rgb(0 0 0 / 0.45);
@@ -80,6 +82,7 @@
   --text: #e6e9ef;
   --text-muted: #a9afbc;
   --pill: rgb(255 255 255 / 0.06);
+  --pill-modal: rgb(255 255 255 / 0.12);
   --row-chosen: rgb(255 255 255 / 0.12);
   --backdrop: rgb(5 6 9 / 0.45);
   --shadow-color: rgb(0 0 0 / 0.45);
