@@ -35,6 +35,7 @@ widget:
 
 ## Notes
 
+- The widget is tested with Seerr 3.5.
 - The widget is for Seerr 3.0 or later. Overseerr from 1.30 and Jellyseerr from 1.1.1, the projects
   Seerr continues, answer every name but `completed`; they are not tested.
 - The counts cover every user's requests, whoever looks at the tile.

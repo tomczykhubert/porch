@@ -33,5 +33,6 @@ widget:
 
 ## Notes
 
+- The widget is tested with Immich 4.0.1.
 - The disk shows as a warning at 90%.
 - The counts cover every user's photos and videos, whoever looks at the tile.

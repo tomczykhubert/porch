@@ -46,6 +46,9 @@ The steps below are what the tests do not check either.
    against the app's own errors: a wrong key, a missing permission, an answer without the fields. A
    recipe's test also needs an answer where every figure is 0 and one where every threshold is
    passed.
+   The version the answers come from goes in the Notes of the widget's page, in a line like "The
+   widget is tested against the answers of Immich 4.0.1." Whoever records new answers updates that
+   line in the same PR.
 4. **Words.** Add the labels to every locale file in `internal/i18n/locales/`: short nouns, read as
    column headers. In a label with `{n}`, a no-break space (U+00A0) joins the number to its unit.
 5. **Width.** A widget that brings a longer figure (a new unit, a count with a large total) adds it
@@ -55,6 +58,8 @@ The steps below are what the tests do not check either.
    deployer needs. Under "Keys", put the type's two markers, copied from another page with the
    type name changed; `make generate` writes the table between them. Link the page from
    [`docs/widgets/README.md`](../widgets/README.md).
+   Add the type to the dropdown of the form for a broken widget,
+   `.github/ISSUE_TEMPLATE/widget-broken.yml`.
 7. **The sample.** So that `make dev` shows the widget, add routes for it to `tools/fakeapps`,
    answering from the recorded responses, and a tile to `examples/porch.yaml`. Copy the tile's logo
    unchanged from dashboard-icons, with a row in `examples/icons/NOTICE.md`.

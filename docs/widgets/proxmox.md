@@ -55,5 +55,6 @@ widget:
 
 ## Notes
 
+- The widget is tested with Proxmox VE 9.3.
 - No figure shows as a warning.
 - A node that is down shows only as its guests not running.

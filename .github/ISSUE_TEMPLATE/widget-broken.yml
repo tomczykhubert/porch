@@ -1,0 +1,81 @@
+name: A widget stopped working
+description: A tile that had figures shows "No data", for example after an update of the app.
+labels: ["type:fix", "area:widgets"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Don't paste API keys, tokens, passwords, private addresses or the app's whole answer.
+        Porch's log keeps keys out, but its line has the tile's name and, for a network error, the
+        host and port.
+  - type: dropdown
+    id: type
+    attributes:
+      label: Widget type
+      description: The `type` of the widget in `porch.yaml`.
+      options:
+        - immich
+        - proxmox
+        - adguard
+        - alertmanager
+        - pbs
+        - backrest
+        - jellyfin
+        - seerr
+        - sonarr
+        - radarr
+        - bazarr
+        - paperless
+        - cleanuparr
+        - qbittorrent
+        - aurral
+        - sparkyfitness
+        - sure
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: The app's version
+      description: The version of the app the widget reads, as its own page shows it.
+      placeholder: "4.0.1"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Porch version
+      description: The image tag, or `version=` from the line Porch logs when it starts.
+      placeholder: "X.Y.Z"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: The log line
+      description: The line `widget not refreshed` from the log, for example from `docker compose logs porch`.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: worked
+    attributes:
+      label: The last app version that worked
+      description: If you know it.
+  - type: input
+    id: route
+    attributes:
+      label: How Porch reaches the app
+      description: Directly, through a proxy, or through Grafana (for Alertmanager).
+      placeholder: Directly, over the Docker network
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I removed keys, tokens and private addresses.
+          required: true
