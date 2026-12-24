@@ -1,5 +1,5 @@
 name: A widget stopped working
-description: A tile that had figures shows none, or wrong ones.
+description: A tile that had figures shows "No data", for example after an update of the app.
 labels: ["type:fix", "area:widgets"]
 body:
   - type: markdown
