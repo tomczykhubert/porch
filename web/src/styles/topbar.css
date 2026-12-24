@@ -61,8 +61,11 @@
 :root[data-theme="dark"] .theme-icon-dark {
   display: block;
 }
-.theme-switch:hover {
-  color: var(--text);
-  border-color: var(--card-edge-hover);
-  background: color-mix(in srgb, var(--text) var(--hover-wash), var(--pill));
+/* Only where a pointer hovers: after a tap a phone keeps the hover, and this stays on the page. */
+@media (hover: hover) {
+  .theme-switch:hover {
+    color: var(--text);
+    border-color: var(--card-edge-hover);
+    background: color-mix(in srgb, var(--text) var(--hover-wash), var(--pill));
+  }
 }

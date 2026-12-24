@@ -162,7 +162,7 @@
   }
 }
 .palette-row mark {
-  border-radius: 4px;
+  border-radius: var(--radius-small);
   color: var(--text);
   background: color-mix(in srgb, var(--text) 20%, transparent);
 }

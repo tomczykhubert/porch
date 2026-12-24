@@ -78,17 +78,17 @@ version.
 
 - **Shapes come from a few radii**: card, control, item, small and pill, and for an initial a
   share of its box, so it keeps one shape at every size. A menu's radius is its items' and its
-  padding, so the corners are concentric. A logo is never rounded.
+  padding, so the corners are concentric.
 - **Depth has three levels**: an edge (a card's inner highlight), a float (the More menu, the
   phone's search field and the Other apps button on a computer) and a modal (the palette). Their
-  colour follows the theme. Only a lifted tile casts its own colour.
+  colour follows the theme. What lifts casts a shadow of its own: a tile in its colour, an
+  icon-only link in the theme's.
 - **Glass is a translucent ground with a 1px edge.** Cards blur nothing; what lies over the page
   does: the palette and the menu (glass), the top bar's strip, the phone's search field and the
   Other apps button on a computer (bar). On a phone that button stands in the page, with no shadow
-  and no blur.
-- **Text is Inter and figures Space Grotesk.** Sizes are rem, written in place. Controls, units
-  and the clock weigh 500; names, headings, widget figures and the Other apps button's words 600.
-  A section heading is uppercase and muted, with one letter spacing everywhere.
+  and no blur. The page behind the open palette is blurred only slightly, so it stays recognisable.
+- **Text is Inter and figures Space Grotesk.** A section heading is uppercase and muted, with one
+  letter spacing everywhere.
 - **Colour is always a token**, except white on an app's colour and black in masks. The accent
   marks keyboard focus and nothing else.
 - **States follow the kind of element.** A tile lifts on hover and on keyboard focus; an icon-only
@@ -96,7 +96,8 @@ version.
   `--text`, its ground takes a wash of the text colour, and a bordered one gets `--card-edge-hover`.
   The current tab, More and menu item, and Open, are inverted; a chosen palette row has
   `--row-chosen`; More with its menu open looks as on hover. Focus is one ring, drawn above its
-  neighbours. Nothing has a pressed or disabled look.
+  neighbours. Nothing has a pressed or disabled look, so a control that stays on the page after a
+  tap has its hover only where a pointer hovers.
 - **Only what lifts moves**, over `--duration-hover`. With reduced motion nothing animates.
 
 ### The top bar
