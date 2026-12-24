@@ -38,6 +38,28 @@ describe("nextKnown", () => {
       },
     },
     {
+      name: "a source being read, with no messages yet, leaves the card as it is",
+      answers: [
+        answer([message], source("a", "ok"), source("b", "ok")),
+        answer([], source("a", "ok"), source("b", "pending")),
+      ],
+      want: {
+        messages: [message],
+        sources: [source("a", "ok"), source("b", "pending")],
+        offline: false,
+        loading: true,
+      },
+    },
+    {
+      name: "and once it is read, the card has what it said",
+      answers: [
+        answer([message], source("a", "ok")),
+        answer([], source("a", "pending")),
+        answer([], source("a", "ok")),
+      ],
+      want: { ...start, sources: [source("a", "ok")], loading: false },
+    },
+    {
       name: "a source still being read at the end of the round is unavailable, the others are not",
       answers: [answer([], source("a", "ok"), source("b", "pending")), { kind: "timeout" }],
       want: {

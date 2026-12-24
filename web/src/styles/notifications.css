@@ -27,6 +27,7 @@
   display: flex;
   align-items: baseline;
   gap: 0.5rem;
+  min-height: 1.25rem; /* a line of text, for the row that has none yet */
 }
 .notification-title,
 .notification-text,

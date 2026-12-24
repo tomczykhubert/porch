@@ -6,8 +6,11 @@ package notifications
 import (
 	"cmp"
 	"context"
+	"crypto/tls"
+	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"slices"
 	"strconv"
@@ -71,7 +74,8 @@ func (s *Service) Get(ctx context.Context, sources []config.NotificationSource) 
 	shown := map[string]bool{} // two sources may read one topic
 	for i, src := range sources {
 		e := entries[i]
-		if stateOf(e, now) == "pending" {
+		// After an old failure too: the read that is now running may end it.
+		if stateOf(e, now) != "ok" {
 			e = s.store.Await(ctx, keyOf(src))
 		}
 		out.Sources = append(out.Sources, api.NotificationSource{Name: src.Name, State: stateOf(e, now)})
@@ -143,23 +147,46 @@ func (s *Service) read(ctx context.Context, src config.NotificationSource, last 
 		return history{}, appclient.WithoutURL(err)
 	}
 	req.Header = login
+	started := s.store.Now()
 	res, err := appclient.WithoutRedirects(client).Do(req)
 	if err != nil {
-		return history{}, appclient.WithoutURL(err)
+		return history{}, noAnswer(err)
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
 		return history{}, fmt.Errorf("ntfy answered %d %s", res.StatusCode, http.StatusText(res.StatusCode))
 	}
+	// A copy: h changes its list in place, and the last one stays if this read fails.
 	h := history{messages: slices.Clone(last.messages), newest: last.newest}
 	skipped, cut, err := h.read(res.Body)
+	if err != nil {
+		return history{}, err
+	}
+	// A message dated in the future, by ntfy's clock, must not hide what comes before that time.
+	h.newest = min(h.newest, started.Unix())
 	if skipped {
 		s.warnOnce(src, "a message over 64 KiB is left out")
 	}
 	if cut {
 		s.warnOnce(src, "ntfy sent over 64 MiB at once, so its messages are read in parts; ntfy 2.28 or later sends less")
 	}
-	return h, err
+	return h, nil
+}
+
+// noAnswer says why a request brought no answer. Only a network or certificate error is quoted, as
+// it names no more than hosts: others can quote the answer, or a redirect with the topic in it.
+func noAnswer(err error) error {
+	var network *net.OpError
+	var certificate *tls.CertificateVerificationError
+	switch {
+	case errors.As(err, &network):
+		return network
+	case errors.As(err, &certificate):
+		return certificate
+	case errors.Is(err, context.DeadlineExceeded):
+		return fmt.Errorf("no answer within %s", timeout)
+	}
+	return errors.New("the answer is not valid HTTP")
 }
 
 // addressOf asks by time, never by a message's id: once that message has expired, ntfy answers

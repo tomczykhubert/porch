@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/tomczykhubert/porch/internal/api"
+	"github.com/tomczykhubert/porch/internal/appclient"
 	"github.com/tomczykhubert/porch/internal/config"
 )
 
@@ -99,7 +100,7 @@ func states(n api.Notifications) string {
 	return strings.Join(out, ", ")
 }
 
-// The messages in testdata are written by hand in the key set ntfy documents for its JSON stream.
+// The messages in testdata are made up. Their key set and order were checked against ntfy 2.39.0.
 func TestMessagesOfASource(t *testing.T) {
 	body, err := os.ReadFile("testdata/messages.ndjson")
 	if err != nil {
@@ -164,7 +165,12 @@ func TestAFailedReadKeepsTheMessages(t *testing.T) {
 	for _, broken := range []struct {
 		status int
 		body   string
-	}{{http.StatusBadGateway, ""}, {http.StatusOK, "<html>private</html>"}, {http.StatusOK, line(map[string]any{"id": "b", "time": 1001}) + "{}\n"}} {
+	}{
+		{http.StatusBadGateway, ""},
+		{http.StatusOK, "<html>private</html>"},
+		{http.StatusOK, line(map[string]any{"id": "b", "time": 1001}) + "{}\n"},
+		{http.StatusOK, line(map[string]any{"id": "b", "sequence_id": "a", "time": 1001, "event": "message_delete"}) + "{}\n"},
+	} {
 		f.answer(broken.status, broken.body)
 		*now = now.Add(time.Minute)
 		if got := s.Get(context.Background(), sources); titles(got) != "A" || states(got) != "Home unavailable" {
@@ -179,6 +185,43 @@ func TestAFailedReadKeepsTheMessages(t *testing.T) {
 	s.Get(context.Background(), sources)
 	if n := len(f.requests()); n != asked {
 		t.Error("asked again within a minute of a failure")
+	}
+}
+
+func TestATopicWithoutMessagesIsNoFailure(t *testing.T) {
+	s, _, _ := newService(nil)
+	got := s.Get(context.Background(), []config.NotificationSource{newFake(t, "").source("Home", "home")})
+	if titles(got) != "" || states(got) != "Home ok" {
+		t.Errorf("got %s (%s)", titles(got), states(got))
+	}
+}
+
+func TestTheFirstLookAfterARecoveryHasTheMessages(t *testing.T) {
+	f := newFake(t, line(map[string]any{"id": "a", "time": 1000, "title": "A"}))
+	f.answer(http.StatusBadGateway, "")
+	s, now, _ := newService(nil)
+	sources := []config.NotificationSource{f.source("Home", "home")}
+	if got := s.Get(context.Background(), sources); states(got) != "Home unavailable" {
+		t.Fatalf("got %s", states(got))
+	}
+	f.answer(http.StatusOK, line(map[string]any{"id": "a", "time": 1000, "title": "A"}))
+	*now = now.Add(time.Hour)
+	if got := s.Get(context.Background(), sources); titles(got) != "A" || states(got) != "Home ok" {
+		t.Errorf("got %s (%s)", titles(got), states(got))
+	}
+}
+
+// Nothing may be missed between two reads, however far ahead ntfy's clock is and however long
+// nobody looked.
+func TestAMessageDatedInTheFutureDoesNotMoveTheNextReadPastTheLast(t *testing.T) {
+	f := newFake(t, line(map[string]any{"id": "a", "time": written.Unix() + 3600}))
+	s, now, _ := newService(nil)
+	sources := []config.NotificationSource{f.source("Home", "home")}
+	s.Get(context.Background(), sources)
+	*now = now.Add(10 * time.Minute)
+	s.Get(context.Background(), sources)
+	if got, want := f.requests()[1].URL.Query().Get("since"), fmt.Sprint(written.Unix()-30); got != want {
+		t.Errorf("since=%s, want the time of the last read less the overlap, %s", got, want)
 	}
 }
 
@@ -252,19 +295,22 @@ func TestNothingPrivateIsLoggedOrAnswered(t *testing.T) {
 	refusing := newFake(t, `{"code":40301,"error":"s3cret-body"}`)
 	refusing.answer(http.StatusForbidden, refusing.body)
 	garbled := newFake(t, `{"event":"message","message":"s3cret-body`)
+	redirecting := newFake(t, "")
+	redirecting.header.Set("Location", "https://auth.example.com/x/s3cret-topic/%zz")
+	redirecting.answer(http.StatusFound, "")
 	gone := newFake(t, "")
 	gone.Close()
 	s, _, logs := newService(map[string]string{"T": "s3cret-token"})
 	var sources []config.NotificationSource
-	for i, f := range []*fakeNtfy{refusing, garbled, gone} {
+	for i, f := range []*fakeNtfy{refusing, garbled, redirecting, gone} {
 		src := f.source(fmt.Sprintf("Source %d", i), "s3cret-topic")
 		src.Token, src.SkipTLSVerify = &config.Secret{Env: "T"}, true
 		sources = append(sources, src)
 	}
-	unset := refusing.source("Source 3", "s3cret-topic")
+	unset := refusing.source("Source 4", "s3cret-topic")
 	unset.Token = &config.Secret{Env: "UNSET_TOKEN"}
 	got := s.Get(context.Background(), append(sources, unset))
-	if states(got) != "Source 0 unavailable, Source 1 unavailable, Source 2 unavailable, Source 3 unavailable" {
+	if states(got) != "Source 0 unavailable, Source 1 unavailable, Source 2 unavailable, Source 3 unavailable, Source 4 unavailable" {
 		t.Errorf("states: %s", states(got))
 	}
 	answer, _ := json.Marshal(got)
@@ -273,10 +319,43 @@ func TestNothingPrivateIsLoggedOrAnswered(t *testing.T) {
 			t.Errorf("%q got out:\n%s\n%s", private, logs, answer)
 		}
 	}
-	for _, why := range []string{"403 Forbidden", "not ntfy's", "UNSET_TOKEN"} {
+	for _, why := range []string{"403 Forbidden", "not ntfy's", "connection refused", "UNSET_TOKEN"} {
 		if !strings.Contains(logs.String(), why) {
 			t.Errorf("the log does not say %q:\n%s", why, logs)
 		}
+	}
+}
+
+func TestTheLogSaysWhyThereWasNoAnswer(t *testing.T) {
+	hang := make(chan struct{})
+	for _, tc := range []struct {
+		name, want string
+		serve      http.HandlerFunc
+	}{
+		{"too slow", "no answer within", func(http.ResponseWriter, *http.Request) { <-hang }},
+		{"not HTTP", "not valid HTTP", func(w http.ResponseWriter, _ *http.Request) {
+			c, _, _ := http.NewResponseController(w).Hijack()
+			_, _ = c.Write([]byte("s3cret-body\r\n\r\n"))
+			c.Close()
+		}},
+		{"broken off", "broke off", func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Length", "1000")
+			_, _ = w.Write([]byte("s3cret-body"))
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(tc.serve)
+			t.Cleanup(srv.Close)
+			if tc.name == "too slow" {
+				t.Cleanup(func() { close(hang) }) // before Close, which waits for the request
+			}
+			s, _, logs := newService(nil)
+			s.clients = appclient.New(config.SecretSource{}, 300*time.Millisecond)
+			s.Get(context.Background(), []config.NotificationSource{{Name: "Home", URL: config.URL(srv.URL), Topics: config.Topics{"a"}}})
+			if !strings.Contains(logs.String(), tc.want) || strings.Contains(logs.String(), "s3cret") {
+				t.Errorf("log: %s, want %q", logs, tc.want)
+			}
+		})
 	}
 }
 

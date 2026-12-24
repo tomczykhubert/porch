@@ -21,6 +21,7 @@ func TestFakeNtfy(t *testing.T) {
 		{"since an hour ago", fmt.Sprintf("/ntfy/home,backups/json?poll=1&since=%d", time.Now().Add(-time.Hour).Unix()), "", 200, 1},
 		{"a topic with nothing", "/ntfy/other/json?poll=1&since=all", "", 200, 0},
 		{"the protected topic with the token", "/ntfy/servers/json?poll=1&since=all", "test-key", 200, 2},
+		{"a wrong token", "/ntfy/home/json?poll=1&since=all", "wrong", 401, 1},
 		{"the protected topic without it", "/ntfy/home,servers/json?poll=1&since=all", "", 403, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

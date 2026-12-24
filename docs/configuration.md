@@ -191,6 +191,7 @@ notifications:
   a warning sign.
 - Messages that ntfy marks as updated, deleted or cleared change on the card too (ntfy 2.16 or
   later).
+- Tested with ntfy 2.39.0.
 
 ## Forward auth
 

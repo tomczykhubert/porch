@@ -3,8 +3,8 @@
 // once there is a value, and many tabs opening together cause one request. After a failure the last
 // good value stays and the next attempt waits.
 //
-// The store is generic because three kinds of value (widget fields, a weather reading, a tile
-// state) share exactly this algorithm.
+// The store is generic because several kinds of value (widget fields, a weather reading, a tile
+// state, a source's messages) share exactly this algorithm.
 package live
 
 import (

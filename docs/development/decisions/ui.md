@@ -106,8 +106,8 @@ version.
   from three columns. Below, it is a strip of one line under the clock, as low as a control.
 - **Lines are cut, never wrapped**, and the server renders the card empty, so it has one size in
   every state.
-- **A phone's strip leaves out which source is not updated** when it has a message to show. There is
-  no room for both.
+- **A phone's strip leaves out the note beside a message**, that a source is not updated or that the
+  page is offline. There is no room for both.
 
 ### The top bar
 

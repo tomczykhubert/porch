@@ -52,12 +52,16 @@ type event struct {
 	Click      string `json:"click"`
 }
 
+// errNotNtfy never quotes the answer, which may hold a message.
+var errNotNtfy = errors.New("the answer is not ntfy's")
+
 // read applies an answer's lines, oldest first, as they arrive. skipped: a line was too long. cut:
-// the answer was longer than maxRead; the next read goes on from there. An error never quotes the
-// answer, which may hold a message.
+// the answer was longer than maxRead; the next read goes on from there. An empty answer means no
+// messages, but one of too long lines alone is some other page.
 func (h *history) read(answer io.Reader) (skipped, cut bool, err error) {
 	limited := &io.LimitedReader{R: answer, N: maxRead}
 	lines := bufio.NewReaderSize(limited, maxLine)
+	events := 0
 	for {
 		line, err := lines.ReadSlice('\n')
 		for errors.Is(err, bufio.ErrBufferFull) {
@@ -65,20 +69,22 @@ func (h *history) read(answer io.Reader) (skipped, cut bool, err error) {
 			_, err = lines.ReadSlice('\n')
 		}
 		if err != nil && err != io.EOF {
-			return skipped, false, err
+			return skipped, false, errors.New("the answer broke off")
 		}
-		if err == io.EOF && limited.N == 0 {
-			return skipped, true, nil // the last line may be half of one
-		}
-		if len(bytes.TrimSpace(line)) > 0 {
+		cut = err == io.EOF && limited.N == 0
+		if !cut && len(bytes.TrimSpace(line)) > 0 { // when cut, the last line may be half of one
 			var e event
 			if json.Unmarshal(line, &e) != nil || e.Event == "" {
-				return skipped, false, errors.New("the answer is not ntfy's")
+				return skipped, false, errNotNtfy
 			}
 			h.apply(e)
+			events++
+		}
+		if err == io.EOF && skipped && events == 0 {
+			return skipped, cut, errNotNtfy
 		}
 		if err == io.EOF {
-			return skipped, false, nil
+			return skipped, cut, nil
 		}
 	}
 }

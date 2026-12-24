@@ -31,6 +31,15 @@ func TestALineOver64KiBIsSkipped(t *testing.T) {
 	}
 }
 
+func TestAPageOnOneLongLineIsNotAnEmptyAnswer(t *testing.T) {
+	page := "<html>" + strings.Repeat("x", 2*maxLine)
+	for name, answer := range map[string]io.Reader{"a page": strings.NewReader(page), "an endless page": &endless{line: page}} {
+		if _, _, err := new(history).read(answer); err == nil {
+			t.Errorf("%s was read as ntfy's answer", name)
+		}
+	}
+}
+
 // endless repeats one line forever and counts what was read of it.
 type endless struct {
 	line string

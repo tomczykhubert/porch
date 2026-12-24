@@ -9,7 +9,10 @@ import { askJSON, type Failure, keepFresh, oneAtATime, round } from "./rounds";
 /** How many messages the card has room for; the strip on narrow windows shows the first. */
 const ROWS = 3;
 
-/** What the card knows. `loading` until the first answer that says something. */
+/**
+ * What the card knows. While `loading`, the sources are being read with no message to show yet, and
+ * the card stays as it was drawn.
+ */
 export interface Known {
   messages: Notification[];
   sources: NotificationSource[];
@@ -23,8 +26,8 @@ export type Answer = { kind: "answer"; body: Notifications } | Failure;
 export function nextKnown(known: Known, answer: Answer): Known {
   if (answer.kind === "answer") {
     const { messages, sources } = answer.body;
-    const loading = known.loading && messages.length === 0 && isPending(answer);
-    return { messages, sources, offline: false, loading };
+    if (messages.length === 0 && isPending(answer)) return { ...known, sources, loading: true };
+    return { messages, sources, offline: false, loading: false };
   }
   if (answer.kind === "network-error") return { ...known, offline: true, loading: false };
   // The round ended with sources still being read, or Porch itself did not answer for any.

@@ -20,15 +20,19 @@ const ntfyProtected = "servers"
 
 // NewNtfy answers GET /ntfy/<topics>/json?poll=1&since=all|<Unix time> like ntfy, from the messages
 // under dir (internal/notifications/testdata). It moves their times by as long as has passed since
-// they were written, so they stay as old as they are and never expire.
+// they were written, measured once: ntfy never changes the time of a message.
 func NewNtfy(dir, token string) http.Handler {
 	mux := http.NewServeMux()
+	moved := time.Now().Unix() - ntfyWritten
 	mux.HandleFunc("GET /ntfy/{topics}/json", func(w http.ResponseWriter, r *http.Request) {
 		topics := strings.Split(r.PathValue("topics"), ",")
-		if slices.Contains(topics, ntfyProtected) && r.Header.Get("Authorization") != "Bearer "+token {
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusForbidden)
-			_, _ = w.Write([]byte(`{"code":40301,"http":403,"error":"forbidden","link":"https://ntfy.sh/docs/publish/#authentication"}` + "\n"))
+		login := r.Header.Get("Authorization")
+		if login != "" && login != "Bearer "+token {
+			refuseNtfy(w, http.StatusUnauthorized, `{"code":40101,"http":401,"error":"unauthorized","link":"https://ntfy.sh/docs/publish/#authentication"}`)
+			return
+		}
+		if login == "" && slices.Contains(topics, ntfyProtected) {
+			refuseNtfy(w, http.StatusForbidden, `{"code":40301,"http":403,"error":"forbidden","link":"https://ntfy.sh/docs/publish/#authentication"}`)
 			return
 		}
 		var since int64
@@ -39,19 +43,24 @@ func NewNtfy(dir, token string) http.Handler {
 				return
 			}
 		}
-		serveNtfyMessages(w, filepath.Join(dir, "messages.ndjson"), topics, since)
+		serveNtfyMessages(w, filepath.Join(dir, "messages.ndjson"), topics, since, moved)
 	})
 	return mux
 }
 
-func serveNtfyMessages(w http.ResponseWriter, path string, topics []string, since int64) {
+func refuseNtfy(w http.ResponseWriter, status int, body string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_, _ = w.Write([]byte(body + "\n"))
+}
+
+func serveNtfyMessages(w http.ResponseWriter, path string, topics []string, since, moved int64) {
 	body, err := os.ReadFile(path)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", "application/x-ndjson; charset=utf-8")
-	moved := time.Now().Unix() - ntfyWritten
 	for line := range bytes.Lines(body) {
 		var m map[string]any
 		decoder := json.NewDecoder(bytes.NewReader(line))

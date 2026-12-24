@@ -4,12 +4,15 @@ import type { Notifications } from "../src/generated/api";
 
 // The README's screenshots: each scene in the light and the dark theme, written to
 // docs/screenshots/<scene>-<theme>.webp (docs/development/decisions/examples.md). Every run draws
-// the same page: the clock and the weather are fixed, the notifications are as old as in the
-// stand-in, the widgets read the fake apps' recorded answers, and the browser's font cache is warm, so Inter (font-display: optional) is drawn.
+// the same page: the clock and the weather are fixed, the notifications are always as old, the
+// widgets read the fake apps' recorded answers, and the browser's font cache is warm, so Inter
+// (font-display: optional) is drawn.
 
 // A Tuesday morning in Berlin, the sample's weather place.
 const NOW = new Date("2026-12-15T09:41:00+01:00");
 const TIME_ZONE = "Europe/Berlin";
+// The newest notification's time. The others keep their distance to it.
+const NEWEST = new Date("2026-12-15T09:37:00+01:00");
 // The server cannot reach Open-Meteo (playwright.config.ts), so the page's request is answered
 // here.
 const WEATHER = {
@@ -104,26 +107,27 @@ async function openOtherApps(page: Page, app: string): Promise<void> {
 }
 
 /**
- * Answers the weather, and moves the notifications from the server's time to NOW, to the minute.
+ * Answers the weather, and moves the notifications so that the newest is from NEWEST.
  * A script in the page rather than page.route, which would turn off the HTTP cache the fonts are
  * read from.
  */
 async function answerForNow(page: Page): Promise<void> {
-  await page.addInitScript((weather) => {
-    const fetchFromNetwork = window.fetch.bind(window);
-    window.fetch = async (input, init) => {
-      const url = String(input);
-      if (url.endsWith("/api/weather")) return Response.json(weather);
-      const response = await fetchFromNetwork(input, init);
-      if (!url.endsWith("/api/notifications")) return response;
-      const answer = (await response.json()) as Notifications;
-      const age = Date.parse(response.headers.get("Date") ?? "") - Date.now();
-      for (const message of answer.messages) {
-        message.time = Math.round((message.time - age / 1000) / 60) * 60;
-      }
-      return Response.json(answer);
-    };
-  }, WEATHER);
+  await page.addInitScript(
+    ({ weather, newest }) => {
+      const fetchFromNetwork = window.fetch.bind(window);
+      window.fetch = async (input, init) => {
+        const url = String(input);
+        if (url.endsWith("/api/weather")) return Response.json(weather);
+        const response = await fetchFromNetwork(input, init);
+        if (!url.endsWith("/api/notifications")) return response;
+        const answer = (await response.json()) as Notifications;
+        const moved = newest / 1000 - (answer.messages[0]?.time ?? 0);
+        for (const message of answer.messages) message.time += moved;
+        return Response.json(answer);
+      };
+    },
+    { weather: WEATHER, newest: NEWEST.getTime() },
+  );
 }
 
 async function settled(page: Page): Promise<void> {

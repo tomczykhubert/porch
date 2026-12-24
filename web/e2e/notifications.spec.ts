@@ -107,10 +107,22 @@ test.describe("with answers of the test's own", () => {
             document.querySelector(selector)?.getBoundingClientRect().toJSON(),
           ),
         );
+      // Where each line stands: its width follows the text.
+      const lines = () =>
+        card(page)
+          .locator(".notifications-list, .notification")
+          .evaluateAll((els) =>
+            els.map((el) => {
+              const { left, top, height } = el.getBoundingClientRect();
+              return { left, top, height };
+            }),
+          );
       const before = await boxes();
+      const linesBefore = await lines();
       release();
       await expect(card(page)).not.toHaveAttribute("aria-busy");
       expect(await boxes()).toEqual(before);
+      expect(await lines()).toEqual(linesBefore);
 
       const [clock, notifications, tiles] = before;
       expect(tiles.top).toBeGreaterThan(notifications.bottom);
