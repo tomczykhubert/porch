@@ -38,14 +38,14 @@ version.
   across the wallpaper.
 - **Porch guarantees contrast on its own wallpaper**, checked by `TestWallpaperContrast` on the
   files. With the deployer's image, or a changed `blur` or `dim`, contrast is the deployer's.
-- **Above a phone, a column is never narrower than a widget tile showing three large figures**
-  (below the breakpoint the two columns can be, and a widget tile then takes the row), and the
-  grid has as many columns as fit, with no upper limit, edge to edge. From the window that holds
-  three such columns the grid is `repeat(auto-fill, minmax(<that width>, 1fr))`; below it, two
-  columns, because the server pairs plain tiles for exactly two (`row-wide`). The width and the
-  breakpoint follow from `--figure-min`. Rejected: stretching four columns (tiles mostly empty); a
-  page of fixed width with margins on very wide screens (space left empty); a fixed count at each
-  breakpoint (a rule per count, and wide screens stop at the last).
+- **Where a column can't hold a widget tile showing three large figures, the tile takes the row**;
+  from the window where one of two columns holds it, it never has to. The grid has as many columns
+  as fit, with no upper limit, edge to edge: from the window that holds three such columns it is
+  `repeat(auto-fill, minmax(<that width>, 1fr))`; below it, two columns, because the server pairs
+  plain tiles for exactly two (`row-wide`). The width and both breakpoints follow from
+  `--figure-min`. Rejected: stretching four columns (tiles mostly empty); a page of fixed width
+  with margins on very wide screens (space left empty); a fixed count at each breakpoint (a rule
+  per count, and wide screens stop at the last).
 - **A tile with `page: false` is left out of the page and kept in the search index.** A group
   with no tile and no link on the page is not rendered, header included, and a tab with no group
   left leaves the tab bar, the More menu and the tab results, unless it has an Other apps button.
@@ -59,12 +59,12 @@ version.
   and only the current tab's shows. A tab with nothing on the page but its button stays on the tab
   bar, so its apps keep their tab for `tab:` and their address. Its accessible name is its visible
   words with the number as a text, as the translations have no plural forms.
-- **On a computer the button stays in the window's bottom right corner; on a phone it stands at the
-  end of the tab.** The corner is read after the tiles and takes no row of the page, which leaves
-  room at its bottom only while the current tab has the button, so the last row is not covered.
-  It is over the content, on a translucent ground, and under the palette. On a phone the search
-  field already holds the bottom of the window, so the button follows the last group, above the
-  space the field has.
+- **On a computer the button stays in the window's bottom right corner; on a phone it stands at
+  the end of the tab.** The corner is read after the tiles and takes no row; the page leaves room
+  at its bottom only while the current tab has the button, so the last row is not covered. It is
+  over the content, on a translucent ground, and under the palette. On a phone the search field
+  already holds the bottom of the window, so the button follows the last group, above the space
+  the field has.
 - **The button opens the palette on `is:hidden tab:<name>`** (`is:hidden` when the page has one tab)
   ([search](search.md#decision)): every app of the tab off the page is listed there, in one order.
   The qualifiers are plain text in the field, to change or remove. The server renders it hidden
@@ -179,14 +179,14 @@ The policy:
 
 The page and widget tiles:
 
-- A flag on a group or a tab: hiding every tile already hides the group, and a second place to say
-  so could disagree with the tiles.
+- `page: false` on a group or a tab: hiding every tile already hides the group, and a second place
+  to say so could disagree with the tiles.
 - One Other apps entry for the whole file, placed among a group's tiles: it tied every tab's apps
   to one group, and a cell that spans two columns needed the server to fill the holes it left at
-  each column count. A card in the grid (it reads as one more app), a section of small tiles
-  (heavy for apps kept off the page) and a lone button without icons (no hint of what is in it)
-  in place of the button. A "+N" in the last icon's place: when everything fits there is no way
-  into the palette.
+  each column count.
+- In place of the button: a card in the grid (it reads as one more app), a section of small tiles
+  (heavy for apps kept off the page) and a lone button without icons (no hint of what is in it).
+- A "+N" in the last icon's place: when everything fits there is no way into the palette.
 - A dock, a row of icons with names at the end of the tab: it takes a whole row for a few icons, and
   with two apps off the page it is mostly empty. The button at the end of the tab on a computer: a
   row for one button. The button in the top bar: crowded on a phone, where tabs already go into

@@ -21,7 +21,7 @@ proxy or none.
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/search-desktop-dark.webp">
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/search-desktop-light.webp">
   <img src="docs/screenshots/search-desktop-light.webp" width="76.04%"
-       alt="The search palette after typing “ro”: apps (Navidrome, Proxmox VE, Proxmox Backup Server, Alertmanager and a Cloud backup link), a site (Router) and a DuckDuckGo search, in groups.">
+       alt="The search palette after typing “ro”: apps in sections by group (Media, Infrastructure), a site (Router) with its preview on the right, and a DuckDuckGo search.">
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-phone-dark.webp">
@@ -47,6 +47,8 @@ proxy or none.
 - **Each person sees only their own items.** Tabs, tiles and sites can be limited to audiences made
   from the proxy's groups and user names, and the server filters them.
   [Audiences](docs/configuration.md#audiences)
+- **Keep rarely used apps off the page.** `page: false` keeps a tile out of the grid; search and a
+  tab's Other apps button still reach it.
 - **Live status and figures.** A tile can show whether its app is up, and widgets show figures from
   Immich, Proxmox VE, AdGuard Home, Jellyfin, Alertmanager, Proxmox Backup Server, Backrest, Seerr,
   Sonarr, Radarr, Bazarr, Cleanuparr, qBittorrent, Aurral, Paperless-ngx, SparkyFitness and Sure,
