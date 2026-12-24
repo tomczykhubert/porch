@@ -319,6 +319,9 @@ func checkText(t *testing.T, theme string, tk map[string]string, page ground) gr
 	check("text", color("text"), pill.under("a hovered pill", washed(t, tk, color("text"))), 4.5)
 	check("the active tab's text", color("pill-active-text"), solid("its pill", color("pill-active")), 4.5)
 	check("focus ring (accent)", color("accent"), page, 3)
+	hovered := card.under("a hovered card", washed(t, tk, color("text"))) // the notifications'
+	check("text", color("text"), hovered, 4.5)
+	check("muted text", color("text-muted"), hovered, 4.5)
 	for _, label := range []string{"status-up", "status-unknown", "status-down"} {
 		check(label+" label", color(label), card, 4.5)
 	}

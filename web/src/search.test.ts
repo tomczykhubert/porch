@@ -9,6 +9,7 @@ import {
   search,
   shownAddress,
   typedAddress,
+  webAddress,
   webSearchURL,
 } from "./search";
 
@@ -272,6 +273,17 @@ describe("webSearchURL", () => {
   ])("%s with %j → %s", (template, query, want) => {
     expect(webSearchURL(template, query)).toBe(want);
   });
+});
+
+describe("webAddress", () => {
+  it.each([
+    ["https://pve.example.com:8006/#v1", "pve.example.com:8006"],
+    ["HTTP://nas.lan", "nas.lan"],
+    ["javascript:alert(1)", undefined],
+    ["data:text/html,x", undefined],
+    ["not an address", undefined],
+    ["", undefined],
+  ])("%j → %s", (address, host) => expect(webAddress(address)?.host).toBe(host));
 });
 
 describe("typedAddress", () => {

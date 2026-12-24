@@ -14,11 +14,12 @@ import (
 )
 
 const (
-	keep     = 50       // the newest messages kept of a source
+	keep     = 50       // the newest messages kept of a source; the full list names it (notifications.ts)
 	maxLine  = 64 << 10 // a longer line is skipped, so no message can fill the server's memory
 	maxRead  = 64 << 20 // of one answer: ntfy before 2.28 sends all it keeps, however much
 	maxTitle = 256      // characters
 	maxText  = 4096     // bytes, ntfy's own default limit
+	maxTags  = 20
 )
 
 // history is what Porch knows of a source: its newest messages, oldest first, and the time of the
@@ -34,22 +35,24 @@ type message struct {
 	title, text     string
 	link            string
 	priority        int
+	tags            []string
 }
 
 func (m message) expired(now time.Time) bool { return m.expires != 0 && m.expires <= now.Unix() }
 
 // event is a line of ntfy's answer, with the keys Porch uses.
 type event struct {
-	ID         string `json:"id"`
-	SequenceID string `json:"sequence_id"` // left out while it is the id
-	Event      string `json:"event"`
-	Topic      string `json:"topic"`
-	Time       int64  `json:"time"`
-	Expires    int64  `json:"expires"`
-	Title      string `json:"title"`
-	Message    string `json:"message"`
-	Priority   int    `json:"priority"`
-	Click      string `json:"click"`
+	ID         string   `json:"id"`
+	SequenceID string   `json:"sequence_id"` // left out while it is the id
+	Event      string   `json:"event"`
+	Topic      string   `json:"topic"`
+	Time       int64    `json:"time"`
+	Expires    int64    `json:"expires"`
+	Title      string   `json:"title"`
+	Message    string   `json:"message"`
+	Priority   int      `json:"priority"`
+	Click      string   `json:"click"`
+	Tags       []string `json:"tags"`
 }
 
 // errNotNtfy never quotes the answer, which may hold a message.
@@ -104,7 +107,7 @@ func (h *history) apply(e event) {
 	h.messages = append(h.messages, message{
 		topic: e.Topic, sequence: sequence, time: e.Time, expires: e.Expires,
 		title: clipTitle(strings.TrimSpace(e.Title)), text: clipText(e.Message),
-		link: safeLink(e.Click), priority: cmp.Or(e.Priority, 3),
+		link: safeLink(e.Click), priority: cmp.Or(e.Priority, 3), tags: clipTags(e.Tags),
 	})
 	if len(h.messages) > keep {
 		h.messages = slices.Delete(h.messages, 0, 1)
@@ -116,6 +119,16 @@ func clipTitle(s string) string {
 		return string(r[:maxTitle])
 	}
 	return s
+}
+
+func clipTags(tags []string) []string {
+	var out []string
+	for _, tag := range tags[:min(len(tags), maxTags)] {
+		if tag = strings.TrimSpace(tag); tag != "" {
+			out = append(out, clipTitle(tag))
+		}
+	}
+	return out
 }
 
 func clipText(s string) string {

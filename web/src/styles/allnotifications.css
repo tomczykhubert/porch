@@ -1,0 +1,158 @@
+/*
+ * The full list of notifications (docs/development/decisions/ui.md#notifications), a modal over the
+ * page: a header that stays, and the whole messages scrolling under it.
+ */
+.all-notifications {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+/* On a small phone Hide all may not fit beside the title: it wraps, and Close keeps its corner. */
+.all-notifications-header {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.75rem;
+  padding: 0.5rem 3.625rem 0.5rem 1.375rem;
+  border-bottom: 1px solid var(--card-edge);
+}
+.all-notifications-title {
+  margin: 0 auto 0 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 3rem;
+}
+.all-notifications-note,
+.all-notifications-message,
+.all-notifications-older {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--text-muted);
+}
+.all-notifications-note {
+  flex: 0 0 100%;
+  padding-bottom: 0.5rem;
+}
+.all-notifications-message,
+.all-notifications-older {
+  padding-block: 1rem;
+}
+.all-notifications-older {
+  border-top: 1px solid var(--card-edge);
+}
+.all-notifications-note:empty,
+.all-notifications-message:empty,
+.all-notifications-older:empty {
+  display: none;
+}
+.all-notifications-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none; /* allnotifications.ts keeps the place: Safari has no anchoring */
+  padding: 0 1.375rem max(0.5rem, env(safe-area-inset-bottom));
+  outline: 0; /* focused only so that the keyboard scrolls it */
+}
+.all-notifications-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The controls: drawn lower than the 3rem that can be clicked. */
+.all-notifications-button {
+  position: relative;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: 2rem;
+  padding: 0.375rem 0.75rem;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--pill);
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.all-notifications-button::before {
+  content: "";
+  position: absolute;
+  inset: -0.5rem 0;
+}
+.all-notifications-hide {
+  margin-block: 0.5rem;
+}
+.all-notifications-close {
+  position: absolute;
+  top: 1rem;
+  right: 0.875rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  padding: 0;
+}
+.all-notifications-close::before {
+  inset: -0.5rem;
+}
+.all-notifications-close svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+@media (hover: hover) {
+  .all-notifications-button:hover {
+    background: color-mix(in srgb, var(--text) var(--hover-wash), var(--pill));
+  }
+}
+
+.full-notification {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 0.75rem;
+  padding-block: 1rem;
+}
+.full-notification + .full-notification {
+  border-top: 1px solid var(--card-edge);
+}
+.full-notification-title,
+.full-notification-text,
+.full-notification-facts {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.full-notification-title {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+}
+.full-notification-hide {
+  margin-block: -0.25rem; /* the first line of the title keeps its height */
+}
+.full-notification-text,
+.full-notification-facts,
+.full-notification-link {
+  grid-column: 1 / -1;
+}
+.full-notification-text {
+  white-space: pre-line;
+}
+.full-notification-text:empty {
+  display: none;
+}
+.full-notification-facts {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--text-muted);
+}
+.full-notification-link {
+  justify-self: start;
+  height: auto;
+  min-height: 2rem;
+  margin-top: 0.5rem;
+  border-radius: var(--radius-card); /* a pill on one line, and round corners on more */
+  overflow-wrap: anywhere; /* never cut: the end of a host says whose it is */
+}

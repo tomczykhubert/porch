@@ -20,7 +20,7 @@ if (boot.weather) showWeather(boot.weather, boot.locale);
 mountWeather(boot.locale);
 mountStatus(boot.labels ?? {}, boot.search ?? []);
 mountWidgets(boot.labels ?? {});
-mountNotifications(boot.labels ?? {}, boot.locale);
+mountNotifications(boot.user, boot.labels ?? {}, boot.locale);
 const palette = mountPalette(boot.search ?? [], boot.webSearch, boot.labels ?? {});
 mountOtherApps((query) => palette.open(query));
 mountServiceWorker(boot.serviceWorker);
