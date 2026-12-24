@@ -34,7 +34,7 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (!PORCH_WORKER.enabled) return;
-  const route = routeOf(event.request, self.location.origin, PORCH_WORKER.precache);
+  const route = routeOf(event.request, self.location.origin);
   if (route === "page") {
     const refresh = refreshPage(event.request);
     const hit = cachedPage(pageKey(event.request.url));

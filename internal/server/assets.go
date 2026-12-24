@@ -68,11 +68,11 @@ func (a assetIndex) handler() http.Handler {
 }
 
 // precache lists what the Service Worker stores when it installs: not its own script, nor source
-// maps.
+// maps, nor the fonts of non-Latin scripts, which it keeps once a page uses them.
 func (a assetIndex) precache() []string {
 	var urls []string
 	for name := range a.versions {
-		if name == "sw.js" || path.Ext(name) == ".map" {
+		if name == "sw.js" || path.Ext(name) == ".map" || isNonLatinFont(name) {
 			continue
 		}
 		urls = append(urls, a.URL(name))
@@ -83,6 +83,12 @@ func (a assetIndex) precache() []string {
 
 func isFont(name string) bool {
 	return strings.HasPrefix(name, "fonts/")
+}
+
+// isNonLatinFont reads the script from the name the font package gives its files, such as
+// inter-latin-ext-wght-normal.
+func isNonLatinFont(name string) bool {
+	return isFont(name) && !strings.Contains(name, "-latin-")
 }
 
 func hasDotSegment(path string) bool {

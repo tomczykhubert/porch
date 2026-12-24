@@ -6,6 +6,7 @@
  * every state.
  */
 .notifications {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -83,6 +84,23 @@
 }
 .notifications-message {
   margin-block: auto;
+}
+/* Over the whole card, its border included, so a click anywhere on it opens the full list. */
+.notifications-open {
+  position: absolute;
+  inset: -1px;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+/* Only where a pointer hovers: after a tap a phone keeps the hover, and this stays on the page. */
+@media (hover: hover) {
+  .notifications:has(.notifications-open:hover) {
+    border-color: var(--card-edge-hover);
+    background: color-mix(in srgb, var(--text) var(--hover-wash), var(--card));
+  }
 }
 .notifications-more-card,
 .notification + .notification,

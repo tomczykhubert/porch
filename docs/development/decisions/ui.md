@@ -80,15 +80,19 @@ version.
   share of its box, so it keeps one shape at every size. A menu's radius is its items' and its
   padding, so the corners are concentric.
 - **Depth has three levels**: an edge (a card's inner highlight), a float (the More menu, the
-  phone's search field and the Other apps button on a computer) and a modal (the palette). Their
-  colour follows the theme. What lifts casts a shadow of its own: a tile in its colour, an
-  icon-only link in the theme's.
+  phone's search field and the Other apps button on a computer) and a modal (the palette and the
+  list of notifications). Their colour follows the theme. What lifts casts a shadow of its own: a
+  tile in its colour, an icon-only link in the theme's.
 - **Glass is a translucent ground with a 1px edge.** Cards blur nothing; what lies over the page
-  does: the palette and the menu (glass), the top bar's strip, the phone's search field and the
+  does: the modals and the menu (glass), the top bar's strip, the phone's search field and the
   Other apps button on a computer (bar). On a phone that button stands in the page, with no shadow
-  and no blur. The page behind the open palette is blurred only slightly, so it stays recognisable.
+  and no blur. The page behind an open modal is blurred only slightly, so it stays recognisable.
 - **Text is Inter and figures Space Grotesk.** A section heading is uppercase and muted, with one
   letter spacing everywhere.
+- **Inter's non-Latin files are stored on first use**, not when the Service Worker installs, so a
+  page in Latin script never downloads them. The first view or two draw another script in the
+  system font; a later one sometimes does too, as with Latin text, when the file isn't ready at
+  once.
 - **Colour is always a token**, except white on an app's colour and black in masks. The accent
   marks keyboard focus and nothing else.
 - **A button on a modal has a ground of its own** (`--pill-modal`), lighter in the dark theme: there
@@ -110,6 +114,13 @@ version.
   left out, so it costs no message. It looks like a group's name.
 - **Lines are cut, never wrapped**, and the server renders the card empty, so it has one size in
   every state.
+- **One empty button lies over the card and opens the full list**, so a screen reader still meets the
+  title as a heading and the messages as a list, once. It has the hover of a control, which doesn't
+  lift. Without a message there is no button.
+- **The list is a modal like the palette**, with the same ground, place and size. A refresh while it is
+  open moves neither the focus nor the text being read. The page behind doesn't scroll, and keeps
+  the room of its scrollbar.
+- **Typing in the list opens the palette in its place**, as anywhere on the page.
 
 ### The top bar
 
@@ -201,6 +212,11 @@ The top bar:
 - `apple-mobile-web-app-status-bar-style: black-translucent`: it only applies on the Home Screen,
   and its white status bar text is unreadable in the light theme.
 
+Notifications:
+
+- Only "+N more" as the button: with three messages or fewer, nothing would open a cut text or a link.
+- The messages unfolding in the page: the tiles below would move.
+
 The policy:
 
 - A nonce for the theme script: the Service Worker's cached page would reuse it.
@@ -247,6 +263,10 @@ The page and widget tiles:
 - `swap` for Space Grotesk: the clock would change face in view.
 - `size-adjust`ed fallback faces: fallbacks differ per system, and `local()` can't name SF.
 - `optional` for both faces: a first visit almost always drew the fallback.
+- A list in `sw.js` of the scripts the config uses, to store their files at install: made from every
+  audience's text, it tells a viewer that someone else has an item in another script; made per
+  viewer, it reinstalls the worker when the account changes. Either stores the file only about one
+  view earlier.
 - Columns sized to the values: the labels would move when the figures arrive.
 - Room for a bar under every value: a gap between value and label where there is no bar.
 - Labels pushed to the bottom (`margin-top: auto`): a label that wraps puts the others out of line.

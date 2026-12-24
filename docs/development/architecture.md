@@ -146,6 +146,9 @@ The rules are in [widgets](decisions/widgets.md), and the steps for a new one in
 3. `internal/notifications` starts the reads that are due, one per set of topics and login, and
    answers with the messages of the viewer's own sources. `history.go` applies ntfy's lines to what
    is known.
+4. A click on the card opens the full list (`allnotifications.ts`), a dialog that draws the same
+   answer. `hiding.ts` keeps in localStorage which messages this browser hides, and the card and the
+   list both show the rest.
 
 The rules are in [notifications](decisions/notifications.md).
 

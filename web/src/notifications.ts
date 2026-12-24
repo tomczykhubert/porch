@@ -1,6 +1,8 @@
+import { mountAllNotifications, titleOf } from "./allnotifications";
 import { timeOptions } from "./clock";
-import { element, glyph } from "./elements";
+import { element } from "./elements";
 import type { Notification, NotificationSource, Notifications } from "./generated/api";
+import { mountHiding } from "./hiding";
 import { askJSON, type Failure, keepFresh, oneAtATime, round } from "./rounds";
 
 // The card of notifications beside the clock (docs/development/decisions/notifications.md). The
@@ -8,6 +10,9 @@ import { askJSON, type Failure, keepFresh, oneAtATime, round } from "./rounds";
 
 /** How many messages the card shows; the strip on narrow windows shows one. */
 const ROWS = 3;
+
+/** How many messages of a source the server keeps (internal/notifications/history.go). */
+const KEPT = 50;
 
 /**
  * What the card knows. While `loading`, the sources are being read with no message to show yet, and
@@ -66,6 +71,15 @@ export function wordsOf(
   };
 }
 
+/** Says of which sources ntfy may have older messages than all that are here. */
+export function olderOf({ messages, sources }: Known, labels: Record<string, string>): string {
+  const full = sources
+    .map((s) => s.name)
+    .filter((name) => messages.filter((m) => m.source === name).length >= KEPT);
+  if (full.length === 0) return "";
+  return (labels["notifications.older"] ?? "").replace("{source}", () => full.join(", "));
+}
+
 /** The time today, with the weekday in the last week, else with the date. */
 export function formatWhen(at: Date, now: Date, locale: string): string {
   // Six days back, so a weekday names one day only.
@@ -79,17 +93,34 @@ export function formatWhen(at: Date, now: Date, locale: string): string {
   return new Intl.DateTimeFormat(locale, { ...day, ...timeOptions(locale) }).format(at);
 }
 
-export function mountNotifications(labels: Record<string, string>, locale: string): void {
+export function mountNotifications(
+  user: string,
+  labels: Record<string, string>,
+  locale: string,
+): void {
   const card = document.querySelector<HTMLElement>(".notifications");
   if (!card) return;
   let known: Known = { messages: [], sources: [], offline: false, loading: true };
+  const drawAll = () => {
+    const visible = { ...known, messages: hiding.visible(known.messages) };
+    drawCard(card, visible, labels, locale);
+    const older = visible.messages.length > 0 ? olderOf(known, labels) : "";
+    drawList({ messages: visible.messages, ...wordsOf(visible, labels), older });
+  };
+  const hiding = mountHiding(user, () => {
+    if (!known.loading) drawAll();
+  });
+  const drawList = mountAllNotifications(card, labels, locale, (messages) => {
+    hiding.hide(messages);
+    drawAll();
+  });
   const refresh = oneAtATime(() =>
     round(
       (signal) => askJSON<Notifications>("/api/notifications", signal),
       isPending,
       (answer) => {
         known = nextKnown(known, answer);
-        if (!known.loading) draw(card, known, labels, locale);
+        if (!known.loading) drawAll();
       },
     ),
   );
@@ -97,7 +128,7 @@ export function mountNotifications(labels: Record<string, string>, locale: strin
   keepFresh(refresh);
 }
 
-function draw(card: HTMLElement, known: Known, labels: Record<string, string>, locale: string) {
+function drawCard(card: HTMLElement, known: Known, labels: Record<string, string>, locale: string) {
   const { messages } = known;
   const { message, note } = wordsOf(known, labels);
   const now = new Date();
@@ -126,14 +157,7 @@ function row(
 ): HTMLElement {
   const el = element("li", "notification");
   const title = element("span", "notification-title");
-  if (m.priority >= 4) {
-    const words = labels[`notifications.priority_${m.priority > 4 ? "urgent" : "high"}`] ?? "";
-    title.append(
-      glyph("status-warn", "notification-warn"),
-      element("span", "visually-hidden", `${words}: `),
-    );
-  }
-  title.append(m.title);
+  title.append(...titleOf(m, labels));
   const at = new Date(m.time * 1000);
   const time = element("time", "notification-time", formatWhen(at, now, locale));
   time.dateTime = at.toISOString();

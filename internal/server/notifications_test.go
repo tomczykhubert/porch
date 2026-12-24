@@ -19,7 +19,7 @@ func ntfyServer(t *testing.T) *httptest.Server {
 	t.Helper()
 	ntfy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		topic, _, _ := strings.Cut(r.URL.Path[1:], "/")
-		_, _ = io.WriteString(w, `{"id":"`+topic+`","time":1000,"event":"message","topic":"`+topic+`","message":"message in `+strings.TrimPrefix(topic, "topic-")+`"}`+"\n")
+		_, _ = io.WriteString(w, `{"id":"`+topic+`","time":1000,"event":"message","topic":"`+topic+`","expires":4102444800,"tags":["tag-`+strings.TrimPrefix(topic, "topic-")+`"],"message":"message in `+strings.TrimPrefix(topic, "topic-")+`"}`+"\n")
 	}))
 	t.Cleanup(ntfy.Close)
 	cfg := audiencesConfig + `
@@ -42,13 +42,16 @@ func assertNotificationsReachOnlyTheirAudience(t *testing.T) {
 	srv := ntfyServer(t)
 	// The admin first: the server then holds the messages bob must not get.
 	admin, user := askAs(t, srv, "/api/notifications", "alice", "admins"), askAs(t, srv, "/api/notifications", "bob", "users")
-	for _, word := range []string{"message in home", "message in pve", "Household", "Servers"} {
+	for _, word := range []string{"message in home", "message in pve", `"source":"Household"`, `"source":"Servers"`, `"tag-home"`, `"tag-pve"`, `"key":"`, `"expires":4102444800`} {
 		if !strings.Contains(admin, word) {
 			t.Errorf("the admin's answer lacks %q: %s", word, admin)
 		}
 	}
 	if !strings.Contains(user, "message in home") || strings.Contains(user, "pve") || strings.Contains(user, "Servers") {
 		t.Errorf("the user's answer: %s", user)
+	}
+	if strings.Count(admin, `"key"`) != 2 || strings.Count(user, `"key"`) != 1 {
+		t.Errorf("keys: want both messages' for the admin and one for the user:\n%s\n%s", admin, user)
 	}
 	if strings.Contains(admin+user, "topic-") {
 		t.Errorf("an answer names a topic: %s", admin)
@@ -79,11 +82,14 @@ func TestPageNeverCarriesNotifications(t *testing.T) {
 	}
 	// The server holds the messages, yet the page, which the Service Worker keeps, has none.
 	page := askAs(t, srv, "/", "alice", "admins")
-	if !strings.Contains(page, `<section class="card notifications" aria-labelledby="notifications-title" aria-busy="true">`) ||
+	if !strings.Contains(page, `<section class="card notifications" aria-labelledby="notifications-title" aria-busy="true" tabindex="-1">`) ||
 		!strings.Contains(page, `<h2 class="notifications-title" id="notifications-title">Notifications</h2>`) {
 		t.Error("the page lacks the empty card with its title")
 	}
-	for _, word := range []string{"message in", "topic-", "Household", "Servers"} {
+	if !strings.Contains(page, `<ul class="all-notifications-list"></ul>`) {
+		t.Error("the page lacks the empty list")
+	}
+	for _, word := range []string{"message in", "topic-", "tag-", "Household", "Servers", `"key"`} {
 		if strings.Contains(page, word) {
 			t.Errorf("the page carries %q", word)
 		}

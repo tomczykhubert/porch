@@ -15,8 +15,9 @@ one audience's data to another.
 
 A Service Worker serves the last page at once and checks the session in the background.
 
-- **Cache.** The worker stores the client's files and each page with the icons it links. A
-  navigation gets the cached page immediately, and the worker refreshes it in the background.
+- **Cache.** The worker stores the client's files and each page with the icons it links; a
+  non-Latin font is stored when a page first uses it. A navigation gets the cached page
+  immediately, and the worker refreshes it in the background.
 - **Session check.** The page asks `/api/session`, without following redirects, whenever the
   viewer comes to it or back to it, never on a timer. Only Porch's own JSON with the page's user
   id means the session holds. A redirect, a 401, a 403, a 200 that isn't Porch's JSON, or another
@@ -83,7 +84,8 @@ keep passing in both browsers; the rest are unit tests of `worker-rules.ts` and 
   a new `Response` from the body would drop the policy.
 - **Icons stored with a page**, and the deployer's background image, are read from the page's
   text, not listed in `sw.js`, which is the same for every audience and would reveal other
-  audiences' icons. Porch's own wallpaper is a client file, stored when the worker installs.
+  audiences' icons; a list of the fonts the config's text needs would reveal their scripts. Porch's
+  own wallpaper is a client file, stored when the worker installs.
 - **The user id** is a hash of the name, so the name is not in the cached page. It has no secret:
   whoever can read the cache can test guesses, but they can see that user's page anyway.
 - **`/api/widgets` and `/api/notifications` never decide about leaving the page.**

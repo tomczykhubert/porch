@@ -22,16 +22,21 @@ export async function hasCompleteCache(page: Page): Promise<boolean> {
 }
 
 export async function cachedIcons(page: Page): Promise<string[]> {
-  return page.evaluate(async () => {
+  return cachedPaths(page, "/icons/");
+}
+
+/** The addresses under a folder that the worker's caches hold. */
+export async function cachedPaths(page: Page, folder: string): Promise<string[]> {
+  return page.evaluate(async (folder) => {
     const paths: string[] = [];
     for (const name of await caches.keys()) {
       for (const entry of await (await caches.open(name)).keys()) {
         const path = new URL(entry.url).pathname;
-        if (path.startsWith("/icons/")) paths.push(path);
+        if (path.startsWith(folder)) paths.push(path);
       }
     }
     return paths.sort();
-  });
+  }, folder);
 }
 
 /** Whether page.css and main.js came from the worker; filled as the page loads. */
