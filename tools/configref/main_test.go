@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -25,6 +26,53 @@ func TestTheDocsAreUpToDate(t *testing.T) {
 			t.Errorf("%s is out of date: run 'make generate' and commit", path)
 		}
 	}
+}
+
+// appOf names each widget type's app as its page spells it. A type missing here fails the test
+// below, so that its author adds it.
+var appOf = map[string]string{
+	"immich": "Immich", "proxmox": "Proxmox VE", "adguard": "AdGuard Home", "alertmanager": "Alertmanager",
+	"pbs": "PBS", "backrest": "Backrest", "jellyfin": "Jellyfin", "seerr": "Seerr", "sonarr": "Sonarr",
+	"radarr": "Radarr", "bazarr": "Bazarr", "paperless": "Paperless-ngx", "cleanuparr": "Cleanuparr",
+	"qbittorrent": "qBittorrent", "aurral": "Aurral", "sparkyfitness": "SparkyFitness", "sure": "Sure",
+}
+
+// The form for a broken widget asks for the app's version, so each widget's page, in its Notes,
+// says which version the widget is tested with. Sonarr and Radarr share a page.
+func TestEveryWidgetPageStatesTheVersionOfItsApp(t *testing.T) {
+	for _, widgetType := range config.WidgetTypes {
+		page := pageOfType(t, widgetType)
+		app, ok := appOf[widgetType]
+		if !ok {
+			t.Errorf("add widget type %q to appOf in this test, with its app's name as its page spells it", widgetType)
+			continue
+		}
+		text := strings.Join(strings.Fields(page), " ")
+		stated := regexp.MustCompile(`tested (?:against the answers of|with) .{0,30}?` + regexp.QuoteMeta(app) + ` v?\d`)
+		if !stated.MatchString(text) {
+			t.Errorf("the page of widget type %q does not state the version of %s it is tested with: add to its Notes a line like \"The widget is tested with %s 1.2.\"", widgetType, app, app)
+		}
+	}
+}
+
+// pageOfType returns the page under docs/widgets that holds the keys of widgetType.
+func pageOfType(t *testing.T, widgetType string) string {
+	t.Helper()
+	pages, err := filepath.Glob("../../docs/widgets/*.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range pages {
+		text, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(text), config.WidgetKeysBegin(widgetType)) {
+			return string(text)
+		}
+	}
+	t.Fatalf("no page under docs/widgets holds the keys of widget type %q", widgetType)
+	return ""
 }
 
 func TestUpdateWritesTheGeneratedPartsAndKeepsTheRest(t *testing.T) {

@@ -52,7 +52,9 @@ tabs:
   followed.
 - Credentials are [secrets](../configuration.md#secrets), from an environment variable or a file.
   One that cannot be read leaves the widget out. One the app refuses leaves the tile with no data,
-  and the server's log says so.
+  and the server's log says so. If a widget that worked shows no data after the app was updated,
+  [report it](https://github.com/tomczykhubert/porch/issues/new?template=widget-broken.yml) with the
+  log line and both versions.
 - Where a widget has `fields`, it picks up to three figures, shown in the order given; without it,
   the widget shows its defaults. A name the app's version does not answer leaves the whole widget
   with no data, and the log names what is missing. A name, once offered, keeps working: a rename

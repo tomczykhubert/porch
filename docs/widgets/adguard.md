@@ -37,4 +37,5 @@ widget:
 
 ## Notes
 
+- The widget is tested with AdGuard Home 1.0.3.
 - No figure shows as a warning.
