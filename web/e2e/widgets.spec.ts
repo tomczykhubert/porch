@@ -364,6 +364,38 @@ test.describe("with the figures given by the test", () => {
     }
     expect(problems).toEqual([]);
   });
+
+  // A long name takes its second line in the room the tile already has (#239).
+  test("a name on two lines moves nothing around it and stays clear of it, at any width", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const label = (await widestLabel(page)).text;
+    const field = { value: "88", unit: "%", bar: 1, label };
+    await serveFigures(page, () => ({ state: "ok", fields: [field, field, field] }));
+    await page.goto("/");
+    await expect(page.locator(".widget[data-widget-state='ok']")).toHaveCount(WIDGETS);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+    const longNames = ["Kopie zapasowe ".repeat(12), "Dokumentenverwaltung".repeat(9)];
+    const around = ".bento > li, .tile-icon, .tile-status, .widget-figure";
+    const problems: string[] = [];
+    for (const width of await layoutBands(page)) {
+      await page.setViewportSize({ width, height: 900 });
+      await nameWidgetTiles(page, "Zdjęcia");
+      const before = await boxesOf(page, around);
+      const found = await headProblems(page, 1);
+      for (const name of longNames) {
+        await nameWidgetTiles(page, name);
+        found.push(...(await headProblems(page, 2)), ...(await labelProblems(page)));
+        if (JSON.stringify(await boxesOf(page, around)) !== JSON.stringify(before)) {
+          found.push(`"${name}" moves or resizes something around it`);
+        }
+      }
+      problems.push(...found.map((p) => `${width} px: ${p}`));
+    }
+    expect(problems).toEqual([]);
+  });
 });
 
 // Every word a status label holds.
@@ -1108,6 +1140,55 @@ async function wrapProblems(page: Page, sources: Record<string, string>): Promis
     }
     return problems;
   }, sources);
+}
+
+/** Gives every widget tile this name, and a description. */
+async function nameWidgetTiles(page: Page, name: string): Promise<void> {
+  await page.locator(".tile-widget .tile-text").evaluateAll((texts, name) => {
+    for (const text of texts) {
+      const [title, description] = [document.createElement("span"), document.createElement("span")];
+      title.className = "tile-name";
+      title.textContent = name;
+      description.className = "tile-description";
+      description.textContent = "Wspólna biblioteka";
+      text.replaceChildren(title, description);
+    }
+  }, name);
+}
+
+/**
+ * What is wrong with the widget tiles' names and descriptions as drawn: a name not on that many
+ * lines, a one-line name and its description off the middle of the icon, or a text within half a
+ * rem of the figures or the tile's top edge.
+ */
+async function headProblems(page: Page, lines: number): Promise<string[]> {
+  return page.locator(".tile-widget").evaluateAll((tiles, lines) => {
+    const problems: string[] = [];
+    const halfRem = parseFloat(getComputedStyle(document.documentElement).fontSize) / 2;
+    for (const tile of tiles) {
+      // An icon with a file per theme is two images, one of them hidden.
+      const boxes = (selector: string) =>
+        [...tile.querySelectorAll(selector)]
+          .map((el) => el.getBoundingClientRect())
+          .filter((box) => box.height > 0);
+      const [icon] = boxes(".tile-icon") as [DOMRect];
+      const [name] = boxes(".tile-name") as [DOMRect];
+      const [description] = boxes(".tile-description") as [DOMRect];
+      const nameEl = tile.querySelector(".tile-name") as Element;
+      const what = `"${nameEl.textContent}"`;
+      const drawn = Math.round(name.height / (1.2 * parseFloat(getComputedStyle(nameEl).fontSize)));
+      if (drawn !== lines) problems.push(`${what} is on ${drawn} lines, not ${lines}`);
+      const offMiddle = (name.top + description.bottom - icon.top - icon.bottom) / 2;
+      if (lines === 1 && Math.abs(offMiddle) > 0.5) {
+        problems.push(`${what} is ${offMiddle} px off the middle of its icon`);
+      }
+      const above = name.top - tile.getBoundingClientRect().top;
+      const below = Math.min(...boxes(".widget-value").map((b) => b.top)) - description.bottom;
+      if (above < halfRem) problems.push(`${what} is ${above} px from the tile's top`);
+      if (below < halfRem) problems.push(`${what} leaves ${below} px above the figures`);
+    }
+    return problems;
+  }, lines);
 }
 
 /** Whether anything moves or changes size when every figure crosses its threshold, and back. */

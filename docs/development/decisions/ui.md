@@ -155,6 +155,9 @@ version.
 - **A tile's labels line up, and each value sits on its own label.** Where one figure has a bar,
   the others leave its room above their values. CSS can't tell the rows of wrapped figures apart,
   so a row without a bar under one with a bar leaves that room too.
+- **A name takes up to two lines and the description stays, in the room the tile already has**, so
+  no tile or row gets taller: on a desktop the space above the figures, on a phone a little of the
+  gaps around the icon.
 - **Colour is never the only sign of a warning.** The status glyph shows which tile needs
   attention, and lightness shows which figure. The one warning colour per theme is at least 3:1
   from the other figures and from every ground it sits on.
@@ -265,6 +268,8 @@ The page and widget tiles:
   audience's text, it tells a viewer that someone else has an item in another script; made per
   viewer, it reinstalls the worker when the account changes. Either stores the file only about one
   view earlier.
+- Hiding a widget tile's description when its name takes two lines: it would come and go with the
+  window's width.
 - Columns sized to the values: the labels would move when the figures arrive.
 - Room for a bar under every value: a gap between value and label where there is no bar.
 - Labels pushed to the bottom (`margin-top: auto`): a label that wraps puts the others out of line.
