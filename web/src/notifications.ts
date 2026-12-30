@@ -1,8 +1,9 @@
-import { mountAllNotifications, titleOf } from "./allnotifications";
+import { mountAllNotifications } from "./allnotifications";
 import { timeOptions } from "./clock";
 import { element } from "./elements";
 import type { Notification, NotificationSource, Notifications } from "./generated/api";
 import { mountHiding } from "./hiding";
+import { markAndTitle } from "./notificationmark";
 import { askJSON, type Failure, keepFresh, oneAtATime, round } from "./rounds";
 
 // The card of notifications beside the clock (docs/development/decisions/notifications.md). The
@@ -157,10 +158,11 @@ function row(
 ): HTMLElement {
   const el = element("li", "notification");
   const title = element("span", "notification-title");
-  title.append(...titleOf(m, labels));
+  const named = markAndTitle(m, labels);
+  title.append(...named.title);
   const at = new Date(m.time * 1000);
   const time = element("time", "notification-time", formatWhen(at, now, locale));
   time.dateTime = at.toISOString();
-  el.append(title, element("span", "notification-text", m.message), time);
+  el.append(named.mark, title, element("span", "notification-text", m.message), time);
   return el;
 }

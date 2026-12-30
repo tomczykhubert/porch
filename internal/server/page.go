@@ -23,7 +23,7 @@ type pageView struct {
 	ThemeSwitch     *themeSwitchView   // nil when the config hides the switch
 	HasWeather      bool               // the config has a place
 	Notifications   *notificationsView // nil when the viewer has no source
-	HasStatusGlyphs bool               // some tile has a status label or a widget, or there are notifications (the warning glyph)
+	HasStatusGlyphs bool               // some tile has a status label or a widget, or there are notifications (their marks)
 	Tabs            []tabView          // what the page shows: nothing that is off the page
 	Index           []tabView          // every tab, group and tile of the viewer, those off the page too: what search finds
 	TabWords        tabWords           // the More button's and its menu's words

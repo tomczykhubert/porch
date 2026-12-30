@@ -3,6 +3,7 @@
  * page: a header that stays, and the whole messages scrolling under it.
  */
 .all-notifications {
+  --modal-width: 52rem;
   font-size: 0.875rem;
   line-height: 1.25rem;
 }
@@ -111,7 +112,7 @@
 
 .full-notification {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 0.25rem 0.75rem;
   padding-block: 1rem;
 }
@@ -129,15 +130,23 @@
   font-weight: 600;
   line-height: 1.5rem;
 }
+/* Level with the title's first line. */
+.full-notification .notification-mark {
+  align-self: start;
+  width: 1.5rem;
+  height: 1.5rem;
+}
 .full-notification-hide {
   margin-block: -0.25rem; /* the first line of the title keeps its height */
 }
 .full-notification-text,
 .full-notification-facts,
 .full-notification-link {
-  grid-column: 1 / -1;
+  grid-column: 2 / -1;
 }
 .full-notification-text {
+  font-size: 1rem;
+  line-height: 1.5rem;
   white-space: pre-line;
 }
 .full-notification-text:empty {
@@ -155,4 +164,11 @@
   margin-top: 0.5rem;
   border-radius: var(--radius-card); /* a pill on one line, and round corners on more */
   overflow-wrap: anywhere; /* never cut: the end of a host says whose it is */
+}
+@media (max-width: 40em) {
+  .full-notification-text,
+  .full-notification-facts,
+  .full-notification-link {
+    grid-column: 1 / -1;
+  }
 }

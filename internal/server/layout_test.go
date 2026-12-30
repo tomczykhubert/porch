@@ -21,6 +21,8 @@ func TestGridFollowsTheFigureWidth(t *testing.T) {
 	// (clamp(16px, 4vw, 56px) each side) and a classic scrollbar of 17 px; up to the next 0.125em.
 	em := func(px float64) float64 { return math.Ceil(px/16*8) / 8 }
 	three := em((3*column + 2*16 + 17) / 0.92)
+	// The side padding is at its 56 px there.
+	four := em(4*column + 3*16 + 17 + 2*56)
 	two := em((2*column + 16 + 17) / 0.92)
 	for _, tc := range []struct {
 		what    string
@@ -29,6 +31,7 @@ func TestGridFollowsTheFigureWidth(t *testing.T) {
 	}{
 		{"as many columns as fit from", `@media \(min-width: ([\d.]+)em\) \{\s*\.bento \{\s*grid-template-columns: repeat\(auto-fill,`, three},
 		{"the notifications beside the clock from", `@media \(min-width: ([\d.]+)em\) \{\s*\.notifications \{`, three},
+		{"the newest notification large from", `@media \(min-width: ([\d.]+)em\) \{\s*\.notifications-list \{`, four},
 		{"no column narrower than, in rem,", `\.bento \{\s*grid-template-columns: repeat\(auto-fill, minmax\(([\d.]+)rem, 1fr\)\)`, column / 16},
 		{"a widget tile across two columns up to", `@media \(max-width: ([\d.]+)em\) \{\s*\.bento > \.row-wide \{`, two},
 		// One column holds a widget tile from there, and the preview pane is that tile's width.
