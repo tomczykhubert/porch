@@ -43,7 +43,8 @@
  * TestGridFollowsTheFigureWidth (internal/server) does this sum from --figure-min. It assumes the
  * default 16 px text size: with a smaller one, the room just above the breakpoint can be about
  * 1 px short behind a scrollbar, and auto-fill then drops to two columns there, as the grid has
- * below it. No tile spans more than a column above the breakpoint, so no row has a hole.
+ * below it. A column is also at least a quarter of the page (less the gap, so rounding never leaves
+ * three), up to 35rem: so there are four until five of 35rem fit. No tile spans more than a column above the breakpoint, so no row has a hole.
  */
 .bento {
   list-style: none;
@@ -56,7 +57,7 @@
 }
 @media (min-width: 79.625em) {
   .bento {
-    grid-template-columns: repeat(auto-fill, minmax(23.375rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(max(23.375rem, min(25% - 1rem, 35rem)), 1fr));
   }
 }
 @media (max-width: 40em) {
