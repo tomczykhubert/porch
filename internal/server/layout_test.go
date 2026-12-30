@@ -31,12 +31,12 @@ func TestGridFollowsTheFigureWidth(t *testing.T) {
 	}{
 		{"as many columns as fit from", `@media \(min-width: ([\d.]+)em\) \{\s*\.bento \{\s*grid-template-columns: repeat\(auto-fill,`, three},
 		{"the notifications beside the clock from", `@media \(min-width: ([\d.]+)em\) \{\s*\.notifications \{`, three},
-		{"the newest notification large from", `@media \(min-width: ([\d.]+)em\) \{\s*\.notifications-list \{`, four},
 		{"no column narrower than, in rem,", `\.bento \{\s*grid-template-columns: repeat\(auto-fill, minmax\(([\d.]+)rem, 1fr\)\)`, column / 16},
 		{"a widget tile across two columns up to", `@media \(max-width: ([\d.]+)em\) \{\s*\.bento > \.row-wide \{`, two},
 		// One column holds a widget tile from there, and the preview pane is that tile's width.
 		{"the preview pane from", `@media \(min-width: ([\d.]+)em\) and \(min-height: [\d.]+em\) \{\s*\.palette \{`, two},
 		{"the preview pane as wide as a tile, in rem,", `\.palette-preview \{[^}]*\swidth: ([\d.]+)rem;`, column / 16},
+		{"the newest notification large from", `@media \(min-width: ([\d.]+)em\) \{\s*\.notifications-list \{`, four},
 	} {
 		if got := cssNumber(t, css, tc.pattern); got != tc.want {
 			t.Errorf("%s %v, want %v (from --figure-min %vrem)", tc.what, got, tc.want, figure)
