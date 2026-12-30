@@ -4,7 +4,13 @@
   flex-direction: column;
   min-height: 0;
 }
+.palette-header {
+  display: flex;
+  align-items: center;
+}
 .palette-input {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 0.875rem;
@@ -23,6 +29,16 @@
   color: inherit;
   font: inherit;
   font-size: 1.25rem;
+}
+/* Only on a phone, where a long list leaves nothing beside the palette to tap and there is no Esc. */
+.palette-close {
+  display: none;
+}
+@media (max-width: 40em) {
+  .palette-close {
+    display: grid;
+    margin-right: 0.875rem;
+  }
 }
 /* Empty, the words that no app is kept take no room, and the live region stays in place. */
 .palette-empty {

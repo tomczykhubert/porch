@@ -206,7 +206,7 @@
   <div class="all-notifications-header">
     <h2 class="all-notifications-title" id="all-notifications-title">{{.Title}}</h2>
     <button class="all-notifications-button all-notifications-hide" type="button">{{.HideAll}}</button>
-    <button class="all-notifications-button all-notifications-close" type="button" aria-label="{{.Close}}" title="{{.Close}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+    <button class="modal-close all-notifications-close" type="button" aria-label="{{.Close}}" title="{{.Close}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
     <p class="all-notifications-note"></p>
   </div>
   <div class="all-notifications-body" tabindex="-1">
@@ -250,10 +250,13 @@
 {{- define "palette"}}
 <dialog class="modal palette" id="search" aria-label="{{.Label}}">
   <div class="palette-box">
-    <label class="palette-input">
-      <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input type="text" role="combobox" aria-label="{{.Label}}" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
-    </label>
+    <div class="palette-header">
+      <label class="palette-input">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="text" role="combobox" aria-label="{{.Label}}" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      </label>
+      <button class="modal-close palette-close" type="button" aria-label="{{.Close}}" title="{{.Close}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+    </div>
     {{- /* Says when the qualifiers keep no app; empty, it takes no room. */}}
     <p class="palette-empty" role="status" data-words="{{.NoMatch}}"></p>
     <div class="palette-body">
