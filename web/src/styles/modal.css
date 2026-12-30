@@ -26,6 +26,39 @@
   background: var(--backdrop);
   backdrop-filter: blur(3px);
 }
+/* Closes it: drawn smaller than the 3rem that can be clicked. */
+.modal-close {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--pill-modal);
+  color: inherit;
+  cursor: pointer;
+}
+.modal-close::before {
+  content: "";
+  position: absolute;
+  inset: -0.5rem;
+}
+.modal-close svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+@media (hover: hover) {
+  .modal-close:hover {
+    background: color-mix(in srgb, var(--text) var(--hover-wash), var(--pill-modal));
+  }
+}
 
 /* Phone: a modal fills the top of the screen, above the search field at the bottom. */
 @media (max-width: 40em) {

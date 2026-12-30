@@ -97,6 +97,9 @@ version.
   marks keyboard focus and nothing else.
 - **A button on a modal has a ground of its own** (`--pill-modal`), lighter in the dark theme: there
   the page's pill has nearly the colour of the modal's glass.
+- **A modal closes with Esc, a click beside it or its Close button.** The palette shows the button
+  only on a phone, where a long list fills the window and there is no Esc. Rejected: a shorter
+  palette there, which costs rows and leaves nothing that says how to close it.
 - **States follow the kind of element.** A tile lifts on hover and on keyboard focus; an icon-only
   link does the same, less far. A control, pill or button doesn't move: on hover its text turns to
   `--text`, its ground takes a wash of the text colour, and a bordered one gets `--card-edge-hover`.
