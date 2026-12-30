@@ -54,16 +54,19 @@ for (const [typed, name, url] of [
   });
 }
 
-// Below 1274 px the grid has two columns; from there as many as fit, each as wide as the tile that
-// holds a widget's three figures (374 px) or wider.
+// Below 1274 px the grid has two columns; from there as many as fit up to four, each as
+// wide as the tile that holds a widget's three figures (374 px) or wider. A fifth comes where all
+// five are 560 px.
 for (const [width, columns] of [
   [1273, 2],
   [1274, 3],
   [1280, 3],
   [1800, 4],
-  [2200, 5],
-  [2600, 6],
-  [3440, 8],
+  [2560, 4],
+  [2975, 4],
+  [2976, 5],
+  [3440, 5],
+  [3840, 6],
 ] as const) {
   test(`the grid has ${columns} columns, ${width} px wide`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });

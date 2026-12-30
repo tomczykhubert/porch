@@ -39,13 +39,14 @@ version.
 - **Porch guarantees contrast on its own wallpaper**, checked by `TestWallpaperContrast` on the
   files. With the deployer's image, or a changed `blur` or `dim`, contrast is the deployer's.
 - **Where a column can't hold a widget tile showing three large figures, the tile takes the row**;
-  from the window where one of two columns holds it, it never has to. The grid has as many columns
-  as fit, with no upper limit, edge to edge: from the window that holds three such columns it is
-  `repeat(auto-fill, minmax(<that width>, 1fr))`; below it, two columns, because the server pairs
-  plain tiles for exactly two (`row-wide`). The width and both breakpoints follow from
-  `--figure-min`. Rejected: stretching four columns (tiles mostly empty); a page of fixed width
-  with margins on very wide screens (space left empty); a fixed count at each breakpoint (a rule
-  per count, and wide screens stop at the last).
+  from the window where one of two columns holds it, it never has to. The grid goes edge to
+  edge: from the window that holds three such columns it has as many as fit, up to four; below it,
+  two, because the server pairs plain tiles for exactly two (`row-wide`). The width and both
+  breakpoints follow from `--figure-min`. A fifth column, and each further one, comes only where
+  all are 35rem wide, on an ultrawide screen. Rejected: as many of the narrowest columns as fit (on
+  a 2560 px screen six, so groups of three or four tiles leave a third of the page or more empty);
+  four at every width (on an ultrawide screen tiles are mostly empty); a page of fixed width with
+  margins on very wide screens (space left empty).
 - **A tile with `page: false` is left out of the page and kept in the search index.** A group
   with no tile and no link on the page is not rendered, header included, and a tab with no group
   left leaves the tab bar, the More menu and the tab results, unless it has an Other apps button.
