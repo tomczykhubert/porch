@@ -210,6 +210,21 @@ for (const { device, viewport } of [
   });
 }
 
+// Regression test: a long list left nothing beside the palette to tap, and a phone has no Esc.
+for (const width of [320, 390]) {
+  test(`on a phone (${width} px) a button closes the palette when the list fills the window`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 400 });
+    await page.locator(".search-field").click();
+    const results = palette(page).locator(".palette-results");
+    expect(await results.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+
+    await palette(page).getByRole("button", { name: "Close" }).click();
+    await expect(palette(page)).toBeHidden();
+  });
+}
+
 // Whether a click at the input's centre reaches it: it is not clipped away or covered.
 function inputIsReached(page: Page): Promise<boolean> {
   return input(page).evaluate((el) => {

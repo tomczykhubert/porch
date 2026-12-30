@@ -319,6 +319,7 @@ type searchView struct {
 	Filters      string // heads the suggested qualifiers
 	TabKey       string // names the key that accepts a suggestion
 	NoMatch      string // says that the qualifiers keep no app
+	Close        string // names the button that closes the palette on a phone
 	Preview      previewWords
 }
 
@@ -341,6 +342,7 @@ func newSearchView(locale string) searchView {
 		Filters:      i18n.T(locale, "search.group_filters"),
 		TabKey:       i18n.T(locale, "search.tab_key"),
 		NoMatch:      i18n.T(locale, "search.no_match"),
+		Close:        i18n.T(locale, "search.close"),
 		Preview: previewWords{
 			Label:  i18n.T(locale, "preview.label"),
 			Open:   i18n.T(locale, "preview.open"),
