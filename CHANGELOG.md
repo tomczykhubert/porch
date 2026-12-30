@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.3](https://github.com/tomczykhubert/porch/compare/v0.4.2...v0.4.3) (2026-12-30)
+
+
+### Features
+
+* **ui:** four columns up to the width of an ultrawide screen ([#321](https://github.com/tomczykhubert/porch/issues/321)) ([eb8eabf](https://github.com/tomczykhubert/porch/commit/eb8eabf97310649d42ebb3ed16663ac6e964ff47))
+* **ui:** notifications are easier to read, in the card and in the full list ([#322](https://github.com/tomczykhubert/porch/issues/322)) ([ae4ffeb](https://github.com/tomczykhubert/porch/commit/ae4ffeb0b7e6b253c1be1d1d15802364510f2262))
+
+
+### Bug fixes
+
+* **ui:** the palette has a close button on a phone ([#320](https://github.com/tomczykhubert/porch/issues/320)) ([ddeddfa](https://github.com/tomczykhubert/porch/commit/ddeddfa59e90dc1e7e9ead16dbe7c30ed5840854))
+
 ## [0.4.2](https://github.com/tomczykhubert/porch/compare/v0.4.1...v0.4.2) (2026-12-24)
 
 
