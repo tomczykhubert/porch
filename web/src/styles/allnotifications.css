@@ -88,21 +88,6 @@
   position: absolute;
   top: 1rem;
   right: 0.875rem;
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  padding: 0;
-}
-.all-notifications-close::before {
-  inset: -0.5rem;
-}
-.all-notifications-close svg {
-  width: 1.5rem;
-  height: 1.5rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
 }
 @media (hover: hover) {
   .all-notifications-button:hover {

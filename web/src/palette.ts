@@ -43,8 +43,10 @@ export function mountPalette(
   const results = dialog?.querySelector<HTMLElement>(".palette-results");
   const pane = dialog?.querySelector<HTMLElement>(".palette-preview");
   const empty = dialog?.querySelector<HTMLElement>(".palette-empty");
+  const closing = dialog?.querySelector<HTMLButtonElement>(".palette-close");
   const field = document.querySelector<HTMLButtonElement>(".search-field");
-  if (!dialog || !input || !results || !pane || !empty || !field) return { open: () => {} };
+  if (!dialog || !input || !results || !pane || !empty || !closing || !field)
+    return { open: () => {} };
   const close = () => dialog.close();
   const preview = mountPreview(pane, items, web, labels, (e) => {
     if (!opensElsewhere(e)) close();
@@ -83,8 +85,9 @@ export function mountPalette(
   input.addEventListener("keydown", (e) => {
     if (dialog.open) list.onKey(e);
   });
+  closing.addEventListener("click", close);
   dialog.addEventListener("click", (e) => {
-    if (e.target === dialog) dialog.close(); // the backdrop: the box inside fills the dialog
+    if (e.target === dialog) close(); // the backdrop: the box inside fills the dialog
   });
   return { open };
 }
