@@ -1,6 +1,7 @@
 import { timeOptions } from "./clock";
-import { element, glyph } from "./elements";
+import { element } from "./elements";
 import type { Notification } from "./generated/api";
+import { markAndTitle } from "./notificationmark";
 import { webAddress } from "./search";
 
 // The full list of notifications: a dialog that the card opens
@@ -154,7 +155,8 @@ function row(
   const label = (key: string) => labels[`notifications.${key}`] ?? "";
   const li = element("li", "full-notification");
   const title = element("h3", "full-notification-title");
-  title.append(...titleOf(m, labels));
+  const named = markAndTitle(m, labels);
+  title.append(...named.title);
 
   const button = element(
     "button",
@@ -177,7 +179,7 @@ function row(
   facts.append(time, " · ", element("span", "visually-hidden", `${label("source")}: `), m.source);
   if (m.tags) facts.append(` · ${m.tags.join(", ")}`);
 
-  li.append(title, button, element("p", "full-notification-text", m.message), facts);
+  li.append(named.mark, title, button, element("p", "full-notification-text", m.message), facts);
   const address = webAddress(m.link ?? "");
   if (address) {
     const words = label("link").replace("{host}", () => address.host);
@@ -186,17 +188,6 @@ function row(
     li.append(link);
   }
   return li;
-}
-
-/** The title, after the warning glyph and its words on a message of priority 4 or 5. */
-export function titleOf(m: Notification, labels: Record<string, string>): (Node | string)[] {
-  if (m.priority < 4) return [m.title];
-  const words = labels[`notifications.priority_${m.priority > 4 ? "urgent" : "high"}`] ?? "";
-  return [
-    glyph("status-warn", "notification-warn"),
-    element("span", "visually-hidden", `${words}: `),
-    m.title,
-  ];
 }
 
 /** The page behind doesn't scroll. A scrollbar that takes room leaves it empty, so nothing moves. */

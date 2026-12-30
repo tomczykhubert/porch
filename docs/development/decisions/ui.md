@@ -116,12 +116,17 @@ version.
   from three columns. Below, it is a strip under the clock with the newest message on one line.
 - **The title is in a row that existed**, with a failed source's note and the number of messages
   left out, so it costs no message. It looks like a group's name.
-- **Lines are cut, never wrapped**, and the server renders the card empty, so it has one size in
+- **From four columns the newest message is large**, with up to three lines of its text, and the next
+  two stand beside it. With three columns the card is one column wide, so its three messages are
+  equal, with one line of text each. Rejected: three equal messages at every width (a wide card is
+  mostly empty while the text is cut); two larger ones (one message fewer, and no more of its text).
+- **A text is cut to the lines it has**, and the server renders the card empty, so it has one size in
   every state.
 - **One empty button lies over the card and opens the full list**, so a screen reader still meets the
   title as a heading and the messages as a list, once. It has the hover of a control, which doesn't
   lift. Without a message there is no button.
-- **The list is a modal like the palette**, with the same ground, place and size. A refresh while it is
+- **The list is a modal like the palette**, with the same ground and place. It is 52rem wide, for
+  text to read; at the palette's full width Hide is far from a short message. A refresh while it is
   open moves neither the focus nor the text being read. The page behind doesn't scroll, and keeps
   the room of its scrollbar.
 - **Typing in the list opens the palette in its place**, as anywhere on the page.

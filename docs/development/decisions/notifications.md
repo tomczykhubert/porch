@@ -20,7 +20,12 @@ the card looks in [UI](ui.md#notifications).
   source's name, never the topic. A message without a title has its source's name in its place. A
   link passes only as http or https with a host and no user name, and the list shows that host whole:
   its end says whose it is.
-- **The newest message is always first.** Priorities 4 and 5 get the warning glyph and nothing else.
+- **The newest message is always first.** Priorities 4 and 5 get the warning mark and nothing
+  else.
+- **Every message has a mark**, drawn as a tile's status. The emoji many servers begin a title with
+  (⚠️, 🚨, ❌, ✅) choose it, and the mark takes the emoji's place, so the card keeps the page's look;
+  a screen reader still gets the emoji. Any other emoji stays in the title, and a message without
+  one of the four has a bell.
 - **A failed read keeps the messages**, unlike a widget's figures: each says when it was sent, and
   the card names the source that is unavailable.
 - **A source whose secret can't be read counts as failed.** Unlike a widget, the card has a place to

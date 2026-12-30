@@ -21,6 +21,8 @@ func TestGridFollowsTheFigureWidth(t *testing.T) {
 	// (clamp(16px, 4vw, 56px) each side) and a classic scrollbar of 17 px; up to the next 0.125em.
 	em := func(px float64) float64 { return math.Ceil(px/16*8) / 8 }
 	three := em((3*column + 2*16 + 17) / 0.92)
+	// The side padding is at its 56 px there.
+	four := em(4*column + 3*16 + 17 + 2*56)
 	two := em((2*column + 16 + 17) / 0.92)
 	for _, tc := range []struct {
 		what    string
@@ -34,6 +36,7 @@ func TestGridFollowsTheFigureWidth(t *testing.T) {
 		// One column holds a widget tile from there, and the preview pane is that tile's width.
 		{"the preview pane from", `@media \(min-width: ([\d.]+)em\) and \(min-height: [\d.]+em\) \{\s*\.palette \{`, two},
 		{"the preview pane as wide as a tile, in rem,", `\.palette-preview \{[^}]*\swidth: ([\d.]+)rem;`, column / 16},
+		{"the newest notification large from", `@media \(min-width: ([\d.]+)em\) \{\s*\.notifications-list \{`, four},
 	} {
 		if got := cssNumber(t, css, tc.pattern); got != tc.want {
 			t.Errorf("%s %v, want %v (from --figure-min %vrem)", tc.what, got, tc.want, figure)

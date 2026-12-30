@@ -273,7 +273,7 @@ test("a click anywhere on the card opens every message, whole", async ({ page })
   );
   await expect(list(page).getByRole("listitem").nth(6).getByRole("link")).toHaveCount(0);
   const twoLines = await list(page).getByText("3 machines, 41.2 GB").boundingBox();
-  expect(twoLines?.height).toBe(40);
+  expect(twoLines?.height).toBe(48);
   await expect(list(page).getByText("Older ones are in ntfy")).toHaveCount(0);
   expect(asked, "requests to open the list").toBe(0);
 });

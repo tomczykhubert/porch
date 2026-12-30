@@ -1,7 +1,7 @@
 /* What opens over the dimmed, blurred page: the palette and the list of notifications. */
 .modal {
   box-sizing: border-box;
-  width: min(40rem, calc(100% - 2rem));
+  width: min(var(--modal-width, 40rem), calc(100% - 2rem));
   max-width: none;
   max-height: calc(100% - 9rem);
   margin: 6.875rem auto auto;
